@@ -16,7 +16,7 @@
       "text": "◆",
       "tooltip": "Proxy On",
       "color": "yellow",
-      "command": "git config --global http.proxy http://cosmos-vip.intra.renault.fr:3128",
+      "command": "source ./setup_env.sh && git config --global http.proxy $PROXY_URL",
       "alignment": "left",
       "skipTerminateQuickPick": false,
       "priority": 0
