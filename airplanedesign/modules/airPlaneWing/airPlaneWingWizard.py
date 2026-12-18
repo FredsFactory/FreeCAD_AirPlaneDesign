@@ -44,7 +44,7 @@ except ImportError:
     from freecad_imports import App, Gui, Vector, Console, FreeCAD, FreeCADGui
 
 from .airPlaneSWPanel import WingSPanel, ViewProviderPanel
-from App.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
+from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .airPlaneWingUI import WingEditorPanel
 
 #################################################
@@ -54,7 +54,7 @@ from .airPlaneWingUI import WingEditorPanel
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-from App.paths import PROFILE_DIR
+from airplanedesign.paths import PROFILE_DIR
 
 _wingRibProfilDir = PROFILE_DIR
 

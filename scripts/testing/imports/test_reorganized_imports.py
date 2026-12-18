@@ -11,16 +11,16 @@ def test_imports():
 
     try:
         # Test de l'import principal qui posait problème
-        from App.modules.airPlaneWing.airPlaneWPanel import WingPanel
+        from airplanedesign.modules.airPlaneWing.airPlaneWPanel import WingPanel
 
         print("✅ airPlaneWPanel importé avec succès")
 
         # Test des autres imports
-        from App.modules.airPlaneWing.airPlaneWingUI import WingEditorPanel
+        from airplanedesign.modules.airPlaneWing.airPlaneWingUI import WingEditorPanel
 
         print("✅ airPlaneWingUI importé avec succès")
 
-        from App.modules.airPlaneWing.airPlaneWing import Wing
+        from airplanedesign.modules.airPlaneWing.airPlaneWing import Wing
 
         print("✅ airPlaneWing importé avec succès")
 

@@ -46,7 +46,7 @@ except ImportError:
 from FreeCAD import Units
 from PySide import QtCore
 from PySide import QtGui
-from App.paths import PROFILE_DIR, ui_path
+from airplanedesign.paths import PROFILE_DIR, ui_path
 
 # from airPlaneRib import WingRib, ViewProviderWingRib
 # from .airPlaneWingUI import WingEditorPanel

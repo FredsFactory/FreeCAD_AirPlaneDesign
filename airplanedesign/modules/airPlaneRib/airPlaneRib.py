@@ -38,8 +38,8 @@ except ImportError:
 
 from PySide import QtCore
 from PySide import QtGui
-from App.paths import resolve_profile_path
-from App.paths import ui_path
+from airplanedesign.paths import resolve_profile_path
+from airplanedesign.paths import ui_path
 from .airPlaneAirFoil import process
 from .airPlaneDesignProfilUI import SelectObjectUI
 from .airPlaneAirFoilNaca import generateNaca
@@ -377,8 +377,8 @@ class RibTaskPanel:
         # Imports paresseux : XFoil (binaire natif, macOS uniquement pour
         # l'instant) et Plot (addon) sont optionnels.
         try:
-            from App.xfoil.xfoil import XFoil
-            from App.xfoil.model import Airfoil
+            from airplanedesign.xfoil.xfoil import XFoil
+            from airplanedesign.xfoil.model import Airfoil
         except Exception as e:
             Console.PrintError(f"AirPlaneDesign: XFoil unavailable: {e}\n")
             return

@@ -1,7 +1,7 @@
 """Compatibility shim — do not add code here.
 
 Saved .FCStd documents store this bare module name for their Proxy classes.
-The maintained code lives in App.modules.airPlaneRib.airPlaneRib; this file only re-exports it so old
+The maintained code lives in airplanedesign.modules.airPlaneRib.airPlaneRib; this file only re-exports it so old
 documents keep loading (see docs/IMPROVEMENT_PLAN.md, phase 0/4/7).
 """
-from App.modules.airPlaneRib.airPlaneRib import *  # noqa: F401,F403
+from airplanedesign.modules.airPlaneRib.airPlaneRib import *  # noqa: F401,F403

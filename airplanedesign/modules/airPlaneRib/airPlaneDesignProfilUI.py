@@ -20,7 +20,7 @@
 ################################################
 import FreeCAD, FreeCADGui, os
 from PySide import QtCore, QtGui, QtUiTools
-from App.paths import PROFILE_DIR, ui_path
+from airplanedesign.paths import PROFILE_DIR, ui_path
 from .airPlaneAirFoilNaca import generateNacaCoords
 from .airPlaneAirFoil import readpointsonfile
 

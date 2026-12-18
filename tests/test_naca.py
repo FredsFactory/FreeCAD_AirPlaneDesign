@@ -1,6 +1,6 @@
 import pytest
 
-from App.modules.airPlaneRib import airPlaneAirFoilNaca as naca
+from airplanedesign.modules.airPlaneRib import airPlaneAirFoilNaca as naca
 
 
 def _split(coords):

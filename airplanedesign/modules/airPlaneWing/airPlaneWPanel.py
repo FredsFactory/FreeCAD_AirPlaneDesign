@@ -57,7 +57,7 @@ except ImportError:
     CurvedShapes = None
     epsilon = 1e-6  # valeur de repli, inutilisée tant que l'addon est absent
 
-from App.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
+from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 
 
 def _require_curvedshapes():
@@ -214,7 +214,7 @@ def distribute(x, distribution, reverse=False):
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-from App.paths import PROFILE_DIR
+from airplanedesign.paths import PROFILE_DIR
 
 _wingRibProfilDir = PROFILE_DIR
 

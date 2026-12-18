@@ -1,7 +1,7 @@
 """Compatibility shim — do not add code here.
 
 Saved .FCStd documents store this bare module name for their Proxy classes.
-The maintained code lives in App.modules.airPlaneWing.airPlanePanel; this file only re-exports it so old
+The maintained code lives in airplanedesign.modules.airPlaneWing.airPlanePanel; this file only re-exports it so old
 documents keep loading (see docs/IMPROVEMENT_PLAN.md, phase 0/4/7).
 """
-from App.modules.airPlaneWing.airPlanePanel import *  # noqa: F401,F403
+from airplanedesign.modules.airPlaneWing.airPlanePanel import *  # noqa: F401,F403

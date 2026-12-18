@@ -27,8 +27,8 @@ __url__ = "https://fredsfactory.fr"
 import freecad_imports
 from freecad_imports import App, Vector, Part, FreeCAD
 
-from App.core import naca as _core_naca
-from App.core.naca import interpolate, linspace  # noqa: F401  (re-exported)
+from airplanedesign.core import naca as _core_naca
+from airplanedesign.core.naca import interpolate, linspace  # noqa: F401  (re-exported)
 
 
 def naca4(number, n, finite_TE=False, half_cosine_spacing=False):

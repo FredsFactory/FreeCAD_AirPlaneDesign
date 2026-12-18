@@ -1,6 +1,6 @@
 import pytest
 
-from App.modules.airPlaneRib import airPlaneAirFoil as foil
+from airplanedesign.modules.airPlaneRib import airPlaneAirFoil as foil
 
 
 def _write(tmp_path, text):

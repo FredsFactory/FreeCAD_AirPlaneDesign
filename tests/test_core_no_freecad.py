@@ -1,10 +1,10 @@
-"""``App.core`` must stay importable without FreeCAD."""
+"""``airplanedesign.core`` must stay importable without FreeCAD."""
 import subprocess
 import sys
 
 import pytest
 
-from App.core import airfoil_dat, naca
+from airplanedesign.core import airfoil_dat, naca
 
 
 def test_core_imports_without_freecad():
@@ -18,8 +18,8 @@ def test_core_imports_without_freecad():
         "        if name.split('.')[0] in ('FreeCAD','FreeCADGui','Part'):\n"
         "            raise ImportError('blocked ' + name)\n"
         "sys.meta_path.insert(0, Block())\n"
-        "import App.core.naca, App.core.airfoil_dat\n"
-        "print(len(App.core.naca.naca_points('2412', 20)))\n"
+        "import airplanedesign.core.naca, airplanedesign.core.airfoil_dat\n"
+        "print(len(airplanedesign.core.naca.naca_points('2412', 20)))\n"
     )
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr

@@ -1,6 +1,6 @@
 import os
 
-from App import paths
+from airplanedesign import paths
 
 
 def test_existing_path_unchanged(tmp_path):

@@ -7,4 +7,4 @@ __pycache__/
 # Local secrets / environment (never commit)
 .env
 .env.*
-App/.env.local
+airplanedesign/.env.local

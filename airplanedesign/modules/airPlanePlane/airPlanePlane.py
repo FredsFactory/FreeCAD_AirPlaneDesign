@@ -27,7 +27,7 @@ import FreeCAD, FreeCADGui, os
 
 from PySide import QtCore
 from PySide import QtGui
-from App.paths import ui_path
+from airplanedesign.paths import ui_path
 
 FreeCADGui.addLanguagePath(":/translations")
 

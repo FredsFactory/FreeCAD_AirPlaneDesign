@@ -27,7 +27,7 @@
 
 
 import FreeCAD, FreeCADGui, Part, re
-from App.core.airfoil_dat import read_dat_file
+from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
 
 

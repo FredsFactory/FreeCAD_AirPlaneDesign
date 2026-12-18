@@ -152,16 +152,16 @@ class AirPlaneDesignWorkbench(Workbench):
         # les autres commandes de se charger.
         # (module, commande) — l'ordre définit celui de la barre d'outils.
         modules = [
-            ("App.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
-            ("App.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
-            ("App.modules.airPlaneWing.airPlaneWPanel", "airPlaneDesignWingPanel"),
-            ("App.modules.airPlaneRib.airPlaneRib", "airPlaneDesignWRib"),
+            ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
+            ("airplanedesign.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
+            ("airplanedesign.modules.airPlaneWing.airPlaneWPanel", "airPlaneDesignWingPanel"),
+            ("airplanedesign.modules.airPlaneRib.airPlaneRib", "airPlaneDesignWRib"),
             (
-                "App.modules.airPlaneWing.airPlaneWingWizard",
+                "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
                 "airPlaneDesignWingWizard",
             ),
-            ("App.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
-            ("App.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneDesignNacelle"),
+            ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
+            ("airplanedesign.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneDesignNacelle"),
         ]
 
         self.comList = []
