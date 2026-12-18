@@ -95,68 +95,6 @@ def translate(context, text, disambig=None):
     return QtCore.QCoreApplication.translate(context, text, disambig)
 
 
-def scaleByBoundbox(shape, boundbox, doScaleXYZ, copy=True):
-    basebbox = shape.BoundBox
-    # basebbox=[1.0,1.0,1.0]
-    scalevec = Vector(1, 1, 1)
-    if doScaleXYZ[0] and basebbox.XLength > epsilon:
-        scalevec.x = boundbox.XLength / basebbox.XLength
-    if doScaleXYZ[1] and basebbox.YLength > epsilon:
-        scalevec.y = boundbox.YLength / basebbox.YLength
-    if doScaleXYZ[2] and basebbox.ZLength > epsilon:
-        scalevec.z = boundbox.ZLength / basebbox.ZLength
-
-    scalevec.x = boundbox.XLength
-    scalevec.y = boundbox.YLength
-    scalevec.z = boundbox.ZLength
-
-    if scalevec.x < epsilon:
-        if doScaleXYZ[0]:
-            scalevec.x = epsilon
-        else:
-            scalevec.x = 1
-    if scalevec.y < epsilon:
-        if doScaleXYZ[1]:
-            scalevec.y = epsilon
-        else:
-            scalevec.y = 1
-    if scalevec.z < epsilon:
-        if doScaleXYZ[2]:
-            scalevec.z = epsilon
-        else:
-            scalevec.z = 1
-
-    _rib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "Rib00")
-    print("Scale in scaleByBoundbox")
-    print(scalevec)
-    WingRib(
-        _rib,
-        os.path.join(PROFILE_DIR, "naca", "naca2412.dat"),
-        False,
-        0,
-        scalevec.x,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    )
-    ViewProviderWingRib(_rib.ViewObject)
-    _rib.Placement = shape.Placement
-    # dolly = scale(shape, scalevec, basebbox.Center, copy)
-    # dolly.Placement = shape.Placement
-
-    if doScaleXYZ[0]:
-        _rib.Placement.Base.x += boundbox.XMin - basebbox.XMin * scalevec.x
-    if doScaleXYZ[1]:
-        _rib.Placement.Base.y += boundbox.YMin - basebbox.YMin * scalevec.y
-    if doScaleXYZ[2]:
-        _rib.Placement.Base.z += boundbox.ZMin - basebbox.ZMin * scalevec.z
-
-    return _rib  # dolly
-
-
 def scaleByBoundbox2(shape, boundbox, doScaleXYZ):
     basebbox = shape.BoundBox
     scalevec = Vector(1, 1, 1)
@@ -506,32 +444,6 @@ class WingPanel:
             if len(obj.Ribs) > 0:
                 self.deleteAllRib(obj)
             self.execute(obj, False)
-
-    def createLeadingEdge(self, obj):
-        print("Create LeadingEdge:")
-
-        leadingEdge = FreeCAD.activeDocument().addObject(
-            "Sketcher::SketchObject", "LeadingEdge"
-        )
-
-        leadingEdge.Placement(
-            FreeCAD.Vector(0.000000, 0.000000, 0.000000),
-            FreeCAD.Rotation(0.000000, 0.000000, 0.000000, 1.000000),
-        )
-        leadingEdge.addGeometry(
-            Part.LineSegment(
-                FreeCAD.Vector(-410.985718, 84.541397, 0),
-                FreeCAD.Vector(-375.014648, 308.281403, 0),
-            ),
-            False,
-        )
-
-        # -----------------------START------------------------------------------
-        # Code from CurvedShapes workbench adapted for Airplanedesign.
-        # __author__ = "Christian Bergmann"
-        # __license__ = "LGPL 2.1"
-        #
-        # ----------------------------------------------------------------------
 
     def createRib(self, obj, chord, posvec, direction, rotaxis, angle):
         # basebbox = obj.RootRib.Shape.BoundBox,basepl = obj.RootRib.Placement, print("Create Rib new release")
