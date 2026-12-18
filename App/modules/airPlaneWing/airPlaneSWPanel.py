@@ -66,7 +66,9 @@ def translate(context, text, disambig=None):
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-_wingRibProfilDir = FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/wingribprofil"
+from App.paths import PROFILE_DIR
+
+_wingRibProfilDir = PROFILE_DIR
 
 
 class WingSPanel:
@@ -271,7 +273,7 @@ class CommandWPanel:
         _rootRib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "RibRoot_")
         WingRib(
             _rootRib,
-            "/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",
+            os.path.join(PROFILE_DIR, "naca", "naca2412.dat"),
             False,
             0,
             200,
@@ -287,7 +289,7 @@ class CommandWPanel:
         _tipRib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "RibTip_")
         WingRib(
             _tipRib,
-            "/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",
+            os.path.join(PROFILE_DIR, "naca", "naca2412.dat"),
             False,
             0,
             200,

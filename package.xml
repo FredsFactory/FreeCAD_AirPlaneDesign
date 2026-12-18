@@ -8,6 +8,11 @@
   <url type="repository" branch="master">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign</url>
   <url type="readme">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign/blob/master/README.md</url>
 
+  <!-- Required by wing panels (App/modules/airPlaneWing/airPlaneWPanel.py) -->
+  <depend>CurvedShapes</depend>
+  <!-- Used by the airfoil / XFoil code -->
+  <depend type="python">numpy</depend>
+
   <content>
     <workbench>
       <classname>AirPlaneDesignWorkbench</classname>

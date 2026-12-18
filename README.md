@@ -40,7 +40,6 @@ Ensure the plane is selected in the navigation window and select "Create/Add a w
 Ensure the wing is selected in the navigation window and select "Wing Wizard"
 Click "Fill in Sheet With Example" to create the demo wing
 
->>>>>>> remotes/origin/master
 ## Usage
 
 The menu contains with the following functions:  
@@ -85,6 +84,8 @@ Nacelle feature :
 
 
 ## Roadmap
+
+Detailed analysis and phased improvement plan (EN/FR): [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md)
 
 V0.4 :
 - [X] Add NACA profil generator

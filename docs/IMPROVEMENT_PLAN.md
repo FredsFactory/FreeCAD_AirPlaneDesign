@@ -1,0 +1,139 @@
+# AirPlaneDesign — Improvement Plan / Plan d'amélioration
+
+Status / Statut: **in progress / en cours** — updated as phases complete / mis à jour à chaque phase.
+Sources: static reviews by ECC agents `python-reviewer` and `architect` (nothing was run inside FreeCAD; findings are not all individually verified / revues statiques, rien n'a été exécuté dans FreeCAD).
+
+---
+
+# English
+
+## 1. Context
+FreeCAD workbench for parametric airplane design: Plane, Wing, WingPanel, Rib (NACA or `.dat` airfoils), Nacelle, XFoil analysis, CurvedShapes for solids. ~4,000 lines of business code (`App/modules`, `App/xfoil`).
+
+## 2. Key findings
+
+### 2.1 Startup is fragile
+- `Initialize()` (InitGui.py) imports 7 modules with no `try/except`: one failure (CurvedShapes, `FreeCAD.Plot`, xfoil binary) stops registration of all following commands.
+- `App/xfoil/xfoil.py:30` loads `libxfoil.*` at import time; only a macOS `.dylib` ships, so Linux/Windows cannot load the workbench (`airPlaneRib` imports xfoil at module level, and nearly everything imports `airPlaneRib`).
+- `airPlaneRib.py:48-53` imports a test fixture (`App.xfoil.test_airfoils`) and `FreeCAD.Plot` in production.
+- `package.xml`: `freecadmin 0.18.0`; CurvedShapes and numpy not declared.
+
+### 2.2 Repository hygiene and security
+- `InitGui.py:87` runs `debugpy.listen(5678)` on every FreeCAD start; dev reload tooling and a "Development" toolbar are loaded in production.
+- `App/.env.local` (contains a `PROXY_URL`) is untracked but **not** in `.gitignore`.
+- ~20 stale, diverged duplicates at the repo root (`airPlaneWPanel.py`, `airPlaneRib.py`, `reload_*.py`, `test_*.py`, 11 `.md` guides duplicated in `scripts/docs`), some with hardcoded `/Users/...` paths.
+- **Keep** root `libAeroShapes.py`: `airPlaneNacelle.py:29` imports it.
+- `README.md:43` contains a leftover merge marker.
+
+### 2.3 Functional bugs (ranked)
+1. NACA 5-digit rear camber slope has the wrong sign — `airPlaneAirFoilNaca.py:297`.
+2. NACA number not validated; `n<=0` gives ZeroDivisionError — `airPlaneAirFoilNaca.py:225-231,60,161`.
+3. `.dat` parser: regex rejects `-0.0001` and `e-5` exponents; file never closed (`afile.close` without `()`); <3 points crashes — `airPlaneAirFoil.py:52-78`.
+4. Proxies store `self.obj` (breaks reload of saved documents); no `onDocumentRestored`; `onChanged` calls `execute` during restore — `airPlaneWPanel.py:85,456-494`, also SWPanel, Wing, Plane, Nacelle.
+5. `deleteAllRib` uses `.Label` instead of `.Name`; `obj.Ribs` never cleared — `airPlaneWPanel.py:610`.
+6. `sumbbox` unbound without hull curves; `WingEdges.append` does not persist; `WingPanel(obj, None, …)` crash — `airPlaneWPanel.py:909,1021,1172`.
+7. Editing Chord/Placement does not propagate to existing ribs (`updateRib` dead) — `airPlaneWPanel.py:895`.
+8. `PathLog` never imported, so the error handler itself raises `NameError` — `airPlanePanel.py:186`, `airPlanePlane.py:101`.
+9. Dead/duplicated code: `xfoilSimulation` defined twice, `createLeadingEdge`, `scaleByBoundbox`, unused rotation params, `makeRibs` ≈260 lines/7 levels deep.
+
+### 2.4 Architecture
+- Objects, ViewProviders, TaskPanels and Commands live in the same files → no headless recompute, no unit tests, no CI.
+- Top-level package `App` clashes with the `import FreeCAD as App` alias, **and its module paths are pickled inside `.FCStd` files**: any move/rename requires re-export shims.
+- `.ui` files loaded through `getUserAppDataDir() + "Mod/AirPlaneDesign/..."` (breaks if the folder is renamed). Only `airPlaneNacelle.py` uses a correct relative path.
+- Orphan command `airPlaneDesignSWingPanel`; four classes named `CommandWPanel`.
+
+## 3. Phases
+
+| # | Phase | Content | Risk |
+|---|-------|---------|------|
+| 0 | Safety net | Record golden baseline of the example documents (volumes, bounding boxes); grep `.FCStd` `Document.xml` for Proxy module names | Low |
+| 1 | Hygiene | Complete `.gitignore`; remove root duplicates (**keep `libAeroShapes.py`**); fix README | Low |
+| 2 | Robust startup | Gate debugpy/dev tools behind `AIRPLANEDESIGN_DEV=1`; per-command `try/except` in `Initialize()`; lazy xfoil/Plot/CurvedShapes; `__file__`-relative `.ui` paths; update `package.xml` | Medium |
+| 3 | Critical bugs | NACA sign + validation; new `.dat` parser; `sumbbox`, `PathLog`, `deleteAllRib`, `WingEdges` | Low (with tests) |
+| 4 | Persistence | Remove `self.obj` from Proxies; guarded `addProperty`; `onDocumentRestored`; skip `onChanged` while `Document.Restoring` | **High** |
+| 5 | Tests | Extract pure math to `core/` (no FreeCAD import); pytest + GitHub Actions; reference values for NACA 2412 / 23012 | Low |
+| 6 | Split | Separate object / viewprovider / taskpanel / command; split `makeRibs`, `Activated`; delete dead code | Medium |
+| 7 | Rename `App` | Only after 0–6, keep re-export shims for ≥1 release | **High** |
+| 8 | Portability | Per-platform xfoil binaries or `xfoil` subprocess fallback; verify PySide6 on FreeCAD 1.x | Medium |
+
+Target layout (phase 5–7): `core/` (pure Python), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
+
+## 4. Open questions
+- Does `FreeCAD.Plot` still exist in FreeCAD v26?
+- Nacelle internals and the end of `airPlaneSWPanel.py` were not reviewed.
+- Was the `PROXY_URL` ever shared or committed elsewhere? Rotate if so.
+
+---
+
+# Français
+
+## 1. Contexte
+Workbench FreeCAD de conception paramétrique d'avion : Plane, Wing, WingPanel, Rib (profils NACA ou `.dat`), Nacelle, analyse XFoil, CurvedShapes pour les solides. ~4 000 lignes de code métier (`App/modules`, `App/xfoil`).
+
+## 2. Constats principaux
+
+### 2.1 Démarrage fragile
+- `Initialize()` (InitGui.py) importe 7 modules sans `try/except` : un échec (CurvedShapes, `FreeCAD.Plot`, binaire xfoil) coupe l'enregistrement de toutes les commandes suivantes.
+- `App/xfoil/xfoil.py:30` charge `libxfoil.*` à l'import ; seule une `.dylib` macOS est livrée, donc Linux/Windows ne peuvent pas charger le workbench (`airPlaneRib` importe xfoil au niveau module, et presque tout importe `airPlaneRib`).
+- `airPlaneRib.py:48-53` importe une fixture de test (`App.xfoil.test_airfoils`) et `FreeCAD.Plot` en production.
+- `package.xml` : `freecadmin 0.18.0` ; CurvedShapes et numpy non déclarés.
+
+### 2.2 Hygiène du dépôt et sécurité
+- `InitGui.py:87` lance `debugpy.listen(5678)` à chaque démarrage de FreeCAD ; les outils de rechargement et une barre « Development » sont chargés en production.
+- `App/.env.local` (contient un `PROXY_URL`) n'est pas suivi mais **absent** du `.gitignore`.
+- ~20 doublons divergents à la racine (`airPlaneWPanel.py`, `airPlaneRib.py`, `reload_*.py`, `test_*.py`, 11 guides `.md` déjà dans `scripts/docs`), certains avec des chemins `/Users/...` en dur.
+- **Conserver** `libAeroShapes.py` à la racine : `airPlaneNacelle.py:29` l'importe.
+- `README.md:43` contient un marqueur de merge oublié.
+
+### 2.3 Bugs fonctionnels (par priorité)
+1. Pente de cambrure arrière NACA 5 chiffres : mauvais signe — `airPlaneAirFoilNaca.py:297`.
+2. Numéro NACA non validé ; `n<=0` donne une division par zéro — `airPlaneAirFoilNaca.py:225-231,60,161`.
+3. Parseur `.dat` : la regex rejette `-0.0001` et les exposants `e-5` ; fichier jamais fermé (`afile.close` sans `()`) ; <3 points plante — `airPlaneAirFoil.py:52-78`.
+4. Les Proxy stockent `self.obj` (casse le rechargement des documents) ; pas d'`onDocumentRestored` ; `onChanged` appelle `execute` pendant la restauration — `airPlaneWPanel.py:85,456-494`, idem SWPanel, Wing, Plane, Nacelle.
+5. `deleteAllRib` utilise `.Label` au lieu de `.Name` ; `obj.Ribs` jamais vidé — `airPlaneWPanel.py:610`.
+6. `sumbbox` non initialisé sans courbes de coque ; `WingEdges.append` ne persiste pas ; plantage de `WingPanel(obj, None, …)` — `airPlaneWPanel.py:909,1021,1172`.
+7. Modifier corde/placement ne se propage pas aux nervures existantes (`updateRib` mort) — `airPlaneWPanel.py:895`.
+8. `PathLog` jamais importé : le gestionnaire d'erreur lève lui-même une `NameError` — `airPlanePanel.py:186`, `airPlanePlane.py:101`.
+9. Code mort/dupliqué : `xfoilSimulation` défini deux fois, `createLeadingEdge`, `scaleByBoundbox`, paramètres de rotation inutiles, `makeRibs` ≈260 lignes sur 7 niveaux.
+
+### 2.4 Architecture
+- Objets, ViewProviders, panneaux et commandes dans les mêmes fichiers → pas de recalcul headless, pas de tests unitaires, pas de CI.
+- Le package `App` entre en conflit avec l'alias `import FreeCAD as App`, **et ses chemins de module sont sérialisés dans les `.FCStd`** : tout déplacement/renommage exige des shims de ré-export.
+- Les `.ui` sont chargés via `getUserAppDataDir() + "Mod/AirPlaneDesign/..."` (casse si le dossier est renommé). Seul `airPlaneNacelle.py` utilise un chemin relatif correct.
+- Commande orpheline `airPlaneDesignSWingPanel` ; quatre classes nommées `CommandWPanel`.
+
+## 3. Phases
+
+| # | Phase | Contenu | Risque |
+|---|-------|---------|--------|
+| 0 | Filet de sécurité | Enregistrer une baseline des documents d'exemple (volumes, boîtes englobantes) ; chercher dans les `Document.xml` des `.FCStd` les noms de modules des Proxy | Faible |
+| 1 | Hygiène | Compléter `.gitignore` ; supprimer les doublons racine (**garder `libAeroShapes.py`**) ; corriger le README | Faible |
+| 2 | Démarrage robuste | debugpy/outils dev derrière `AIRPLANEDESIGN_DEV=1` ; `try/except` par commande dans `Initialize()` ; xfoil/Plot/CurvedShapes paresseux ; chemins `.ui` relatifs à `__file__` ; `package.xml` | Moyen |
+| 3 | Bugs critiques | Signe NACA + validation ; nouveau parseur `.dat` ; `sumbbox`, `PathLog`, `deleteAllRib`, `WingEdges` | Faible (avec tests) |
+| 4 | Persistance | Retirer `self.obj` des Proxy ; `addProperty` gardé ; `onDocumentRestored` ; ignorer `onChanged` pendant `Document.Restoring` | **Élevé** |
+| 5 | Tests | Extraire le calcul pur dans `core/` (sans import FreeCAD) ; pytest + GitHub Actions ; valeurs de référence NACA 2412 / 23012 | Faible |
+| 6 | Découpage | Séparer objet / vue / panneau / commande ; découper `makeRibs`, `Activated` ; supprimer le code mort | Moyen |
+| 7 | Renommer `App` | Seulement après 0–6, shims de ré-export pendant ≥1 version | **Élevé** |
+| 8 | Portabilité | Binaires xfoil par plateforme ou repli sous-processus ; vérifier PySide6 sur FreeCAD 1.x | Moyen |
+
+Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
+
+## 4. Questions ouvertes
+- `FreeCAD.Plot` existe-t-il encore dans FreeCAD v26 ?
+- Les internes de la Nacelle et la fin de `airPlaneSWPanel.py` n'ont pas été relus.
+- Le `PROXY_URL` a-t-il déjà été partagé ou commité ailleurs ? À renouveler le cas échéant.
+
+---
+
+# Execution log / Journal d'exécution
+
+| Date | Phase | Status / Statut | Notes |
+|------|-------|-----------------|-------|
+| 2026-12-18 | Plan | written / rédigé | this document / ce document |
+| 2026-12-18 | 0 | partial / partielle | Example `.FCStd` files reference **bare** module names (`airPlaneRib`, `airPlaneWPanel`, `airPlanePanel`, `airPlaneWing`, `airPlanePlane`), not `App.modules.*`. Root `airPlaneRib.py`, `airPlaneWPanel.py`, `airPlanePanel.py` must NOT be deleted before compatibility shims exist (phase 6/7). Golden volume/bbox baseline still to do (needs FreeCAD). / Les exemples `.FCStd` référencent des noms de modules **nus** : ne pas supprimer ces 3 fichiers racine avant les shims. Baseline volumes/bbox restant à faire (nécessite FreeCAD). |
+| 2026-12-18 | 2 | done in code, untested in FreeCAD / fait, non testé dans FreeCAD | Second part: XFoil and Plot imported lazily in `xfoilSimulation()` (duplicate definition removed, test fixture import dropped); `xfoil.py` locates `libxfoil.*` lazily and raises a clear `RuntimeError` instead of an `IndexError` at import; CurvedShapes is optional at import (`CurvedShapes = None`, guard in `execute` and in the command's `Activated`, popup moved out of import time); new `App/paths.py` (computed from `__file__`, no FreeCAD import) replaces every `getUserAppDataDir() + "Mod/AirPlaneDesign/..."` and the 3 hardcoded `/Users/fredericnivoix/...` rib paths; `package.xml` now declares `CurvedShapes` and `numpy`. Not changed on purpose: `freecadmin` stays 0.18.0 (raising it drops older FreeCAD users — maintainer decision). / Seconde partie : imports paresseux XFoil/Plot, `libxfoil` cherchée à la demande, CurvedShapes optionnel à l'import, `App/paths.py` à la place des chemins `getUserAppDataDir()` et des 3 chemins `/Users/...`, dépendances déclarées dans `package.xml`. `freecadmin` laissé à 0.18.0 volontairement. |
+| 2026-12-18 | 2 (part 1) | done / fait | Done in `InitGui.py`: debugpy, hot-reload and the "Development" toolbar/menu only load when `AIRPLANEDESIGN_DEV=1` (set in the VS Code task "Launch FreeCAD with Debug"); each of the 7 command modules is imported in its own `try/except` and a failure is logged with `Console.PrintError` while the other commands still load. Syntax checked only — **not yet tested inside FreeCAD**. Remaining: lazy xfoil/Plot/CurvedShapes, `__file__`-relative `.ui` paths, `package.xml`. / Fait dans `InitGui.py` : debugpy, rechargement et barre « Development » seulement avec `AIRPLANEDESIGN_DEV=1` ; chaque module de commande est importé dans son propre `try/except`. Syntaxe vérifiée seulement — **pas encore testé dans FreeCAD**. Reste : imports paresseux, chemins `.ui`, `package.xml`. |
+| 2026-12-18 | 1 | partial / partielle | Done: `.gitignore` completed (`.env*`, `App/.env.local`, `.venv`, `*.pyc`, `.DS_Store`); README merge marker removed + link to this plan. **Correction:** root dev/test scripts (`task_runner.py`, `reload_*.py`, `test_*.py`, `demo_*.py`, …) are called by `.vscode/tasks.json` and `task_runner.py` — they cannot be deleted without migrating the VS Code tasks first. Not done: root duplicates removal. / Fait : `.gitignore`, marqueur de merge. **Correction :** les scripts racine sont utilisés par `.vscode/tasks.json` : migrer les tâches avant suppression. Non fait : suppression des doublons racine. |
+| 2026-12-18 | 2 (verify) | verified in FreeCAD 26.3 via MCP / vérifié via MCP | Workbench activates with an empty console; the 8 commands are registered; wizard object path (2 `WingRib` + `WingSPanel`, profile `e205.dat`) recomputes: panel volume 624 503.9 mm³, bbox X 0–200, Y 0–500. Observation: `RibTip_0` stays `Touched` after recompute (to investigate in phase 4). Note: the profile argument of `WingRib` must be a `.dat` path, not a name like `naca2412`. / Le workbench s'active sans erreur, 8 commandes enregistrées, le chemin objets du wizard se recalcule. `RibTip_0` reste `Touched` (à investiguer en phase 4). |
+| 2026-12-18 | 3 | mostly done, verified in FreeCAD / quasi terminée, vérifiée | `airPlaneAirFoilNaca.py`: NACA 5-digit camber slope sign fixed and branch split moved from `p` to `m` (both branches now meet at `m`); `generateNacaCoords` validates the number (4–5 digits) and `n>=1` (`ValueError`). Check NACA 23012: max camber 1.84 % at x=0.146, thickness 12.0 %, camber → 0 at the trailing edge. `airPlaneAirFoil.py`: new `.dat` regex (accepts `-0.0001`, `5.0e-5`, integers), file read in a `with`, `ValueError` if <3 points. `PathLog` → `FreeCAD.Console.PrintError` (Panel, Plane). `deleteAllRib` uses `.Name`, clears `Ribs`, no stray `removeObject("myObjectName")`. `sumbbox` initialised (copy of first bbox, `print` removed). `WingEdges` is now reassigned (persists). Not done: `WingPanel(obj, None, …)` crash; `updateRib` propagation (item 7). / Corrections NACA, parseur `.dat`, `PathLog`, `deleteAllRib`, `sumbbox`, `WingEdges`. Reste : plantage `WingPanel(obj, None, …)` et propagation `updateRib` (point 7). |
+| 2026-12-18 | 5 (part 1) | done / fait | `tests/` (pytest, 19 tests, run **outside** FreeCAD thanks to fakes in `tests/conftest.py`): NACA 2412 / 23012 reference values (max camber, position, thickness), continuity of the camber line at `m`, aft slope sign (the test fails if the old sign is restored — checked), number/`n` validation, `.dat` parser (negatives, exponents, commas, headers, non-UTF-8, <3 points). `.github/workflows/tests.yml` runs them on push/PR. Run locally: `pip install pytest && python -m pytest tests`. Not done yet: extracting pure math into `core/`, tests for rib/panel geometry. / Tests pytest (19) exécutables hors FreeCAD, CI GitHub Actions. Reste : extraction vers `core/`, tests géométrie nervure/panneau. |

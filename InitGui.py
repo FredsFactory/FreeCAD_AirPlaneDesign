@@ -83,23 +83,29 @@ def setup_debug():
         print(f"⚠️ Erreur lors de l'initialisation du débogueur : {e}")
 
 
-# Démarrer le débogage
-setup_debug()
+# Outils de développement (debugpy, rechargement à chaud, raccourcis) :
+# désactivés par défaut, activés seulement avec AIRPLANEDESIGN_DEV=1
+# (ex. la tâche VS Code "Launch FreeCAD with Debug").
+DEV_MODE = os.environ.get("AIRPLANEDESIGN_DEV") == "1"
 
-# Importer le module de rechargement pour le développement
-try:
-    import scripts.development.reload_workbench as reload_workbench
+if DEV_MODE:
+    # Démarrer le débogage
+    setup_debug()
 
-    print("🔄 Module de rechargement disponible")
-    print(
-        "💡 Tapez 'reload_workbench.reload()' ou 'reload_workbench.rl()' dans la console pour recharger"
-    )
+    # Importer le module de rechargement pour le développement
+    try:
+        import scripts.development.reload_workbench as reload_workbench
 
-    # Configurer les raccourcis clavier
-    import scripts.development.keyboard_shortcuts
+        print("🔄 Module de rechargement disponible")
+        print(
+            "💡 Tapez 'reload_workbench.reload()' ou 'reload_workbench.rl()' dans la console pour recharger"
+        )
 
-except Exception as e:
-    print(f"⚠️ Module de rechargement non disponible : {e}")
+        # Configurer les raccourcis clavier
+        import scripts.development.keyboard_shortcuts
+
+    except Exception as e:
+        print(f"⚠️ Module de rechargement non disponible : {e}")
 
 # Qt translation handling
 # from DraftGui import translate
@@ -131,50 +137,47 @@ class AirPlaneDesignWorkbench(Workbench):
         def QT_TRANSLATE_NOOP(scope, text):
             return text
 
-        print("Initialisation workbench")
+        # FreeCAD exécute InitGui.py dans un espace de noms séparé : les noms
+        # définis au niveau du module ne sont pas visibles ici, d'où ces imports
+        # locaux.
+        import importlib
+        import os
+        import FreeCAD
+
+        dev_mode = os.environ.get("AIRPLANEDESIGN_DEV") == "1"
+
         # "This function is executed when FreeCAD starts"
-        import App.modules.airPlaneWing.airPlanePanel as airPlanePanel
-        import App.modules.airPlaneRib.airPlaneRib as airPlaneRib
-        import App.modules.airPlanePlane.airPlanePlane as airPlanePlane
-        import App.modules.airPlaneWing.airPlaneWPanel as airPlaneWPanel
-        import App.modules.airPlaneWing.airPlaneWing as airPlaneWing
-        import App.modules.airPlaneWing.airPlaneWingWizard as airPlaneWingWizard
-        import App.modules.airPlaneNacelle.airPlaneNacelle as airPlaneNacelle
-
-        # Importer les commandes de rechargement pour le développement
-        try:
-            from scripts.development import reload_commands
-
-            # S'assurer que les commandes sont enregistrées
-            if hasattr(reload_commands, "register_commands"):
-                reload_commands.register_commands()
-
-            print("🔧 Commandes de rechargement chargées")
-        except Exception as e:
-            print(f"⚠️ Commandes de rechargement non disponibles : {e}")
-
-        # Liste des commandes principales
-        self.comList = [
-            "airPlaneDesignPlane",
-            "airPlaneDesignWing",
-            "airPlaneDesignWingPanel",
-            "airPlaneDesignWRib",
-            "airPlaneDesignWingWizard",
-            "airPlaneDesignWPanel",
-            "airPlaneDesignNacelle",
+        # Chaque module enregistre sa commande à l'import. Un échec d'import
+        # (CurvedShapes absent, binaire xfoil manquant...) ne doit pas empêcher
+        # les autres commandes de se charger.
+        # (module, commande) — l'ordre définit celui de la barre d'outils.
+        modules = [
+            ("App.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
+            ("App.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
+            ("App.modules.airPlaneWing.airPlaneWPanel", "airPlaneDesignWingPanel"),
+            ("App.modules.airPlaneRib.airPlaneRib", "airPlaneDesignWRib"),
+            (
+                "App.modules.airPlaneWing.airPlaneWingWizard",
+                "airPlaneDesignWingWizard",
+            ),
+            ("App.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
+            ("App.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneDesignNacelle"),
         ]
 
-        # Liste des commandes de développement
-        self.devComList = ["ReloadWorkbench", "ToggleAutoReload"]
+        self.comList = []
+        for module_name, command in modules:
+            try:
+                importlib.import_module(module_name)
+                self.comList.append(command)
+            except Exception as e:
+                FreeCAD.Console.PrintError(
+                    f"AirPlaneDesign: cannot load {module_name} "
+                    f"(command {command} disabled): {e}\n"
+                )
 
         # creates a new toolbar with your commands
         self.appendToolbar(
             QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design"), self.comList
-        )
-
-        # Toolbar de développement (optionnel)
-        self.appendToolbar(
-            QT_TRANSLATE_NOOP("AirPlaneDesign", "Development"), self.devComList
         )
 
         # creates a new menu
@@ -182,10 +185,28 @@ class AirPlaneDesignWorkbench(Workbench):
             [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")], self.comList
         )
 
-        # Menu de développement
-        self.appendMenu(
-            [QT_TRANSLATE_NOOP("AirPlaneDesign", "Development")], self.devComList
-        )
+        # Outils de développement : uniquement avec AIRPLANEDESIGN_DEV=1
+        self.devComList = []
+        if dev_mode:
+            try:
+                from scripts.development import reload_commands
+
+                # S'assurer que les commandes sont enregistrées
+                if hasattr(reload_commands, "register_commands"):
+                    reload_commands.register_commands()
+
+                self.devComList = ["ReloadWorkbench", "ToggleAutoReload"]
+                print("🔧 Commandes de rechargement chargées")
+            except Exception as e:
+                print(f"⚠️ Commandes de rechargement non disponibles : {e}")
+
+        if self.devComList:
+            self.appendToolbar(
+                QT_TRANSLATE_NOOP("AirPlaneDesign", "Development"), self.devComList
+            )
+            self.appendMenu(
+                [QT_TRANSLATE_NOOP("AirPlaneDesign", "Development")], self.devComList
+            )
 
     def Activated(self):
         # This function is executed when the workbench is activated

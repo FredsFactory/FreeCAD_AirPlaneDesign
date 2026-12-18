@@ -38,19 +38,15 @@ except ImportError:
 
 from PySide import QtCore
 from PySide import QtGui
+from App.paths import ui_path
 from .airPlaneAirFoil import process
 from .airPlaneDesignProfilUI import SelectObjectUI
 from .airPlaneAirFoilNaca import generateNaca
 
 import numpy as np
 
-
-from App.xfoil.xfoil import XFoil
-from App.xfoil.model import Airfoil
-
-from App.xfoil.test_airfoils import naca0012
-
-import FreeCAD.Plot as Plot
+# XFoil (binaire natif) et Plot (addon) sont importés à la demande dans
+# xfoilSimulation() : leur absence ne doit pas empêcher le workbench de charger.
 
 
 FreeCADGui.addLanguagePath(":/translations")
@@ -251,9 +247,7 @@ class RibTaskPanel:
 
     def __init__(self, vobj):
         self.obj = vobj
-        path_to_ui = (
-            FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/resources/ribTaskPanel.ui"
-        )
+        path_to_ui = ui_path("ribTaskPanel.ui")
         self.form = FreeCADGui.PySideUic.loadUi(path_to_ui)
         self.update(vobj)
         self.form.xfoilSimulation.clicked.connect(self.xfoilSimulation)
@@ -349,98 +343,49 @@ class RibTaskPanel:
         return True
 
     def xfoilSimulation(self):
-        # naca0012 = Airfoil(x=np.array(),y=np.array)
+        # Imports paresseux : XFoil (binaire natif, macOS uniquement pour
+        # l'instant) et Plot (addon) sont optionnels.
+        try:
+            from App.xfoil.xfoil import XFoil
+            from App.xfoil.model import Airfoil
+        except Exception as e:
+            Console.PrintError(f"AirPlaneDesign: XFoil unavailable: {e}\n")
+            return
+        try:
+            import Plot
+        except ImportError:
+            try:
+                import FreeCAD.Plot as Plot
+            except ImportError:
+                Console.PrintError(
+                    "AirPlaneDesign: the Plot workbench addon is required "
+                    "to display XFoil results.\n"
+                )
+                return
+
         xx = []
         yy = []
         for vect in self.obj.Object.Coordinates:
             xx.append(vect[0])
             yy.append(vect[2])
 
-        xf = XFoil()
-        xf.airfoil = Airfoil(np.array(xx), np.array(yy))  # naca0012#
+        try:
+            xf = XFoil()
+        except Exception as e:
+            Console.PrintError(f"AirPlaneDesign: cannot start XFoil: {e}\n")
+            return
+        xf.airfoil = Airfoil(np.array(xx), np.array(yy))
 
         xf.max_iter = 40
         # Cl=Cz coefficients de portance
         # Cd =Cx coefficients de trainée
         # Cm coefficients de moment
         for i in [100000, 200000, 500000]:
-            xf.Re = i  # 1000000
-            # a, cl, cd, cm, cp = xf.aseq(-20, 20, 0.5)#xf.cseq(-0.5, 0.5, 0.05)#
-
+            xf.Re = i
             cl, cd, cm, cp = xf.a(0)
-
-            print("a")
-            # print(a)
-            print("cl")
-            print(cl)
+            print("cl", cl)
             # trainée / portance
-            # Plot.plot(cm,a)
-            # Plot.plot(cl,a)
-            # Plot.plot(cd,a)
             Plot.plot(cl, cd)
-            # Plot.plot(xx,yy)
-
-            # Plot.plot(xx,yy)
-            # Plot.plot(a,cm)
-
-        # Plot.plot(a,cl)
-        # Plot.plot(a,cd)
-        # Plot.plot(a,cm)
-        # Plot.plot(a,cp)
-        # Plot.plot(a,cm)
-        # Plot.plot(a,cd)
-        # Plot.plot(a,cl)
-        # print(a)
-        print(cl)
-        print("Profil")
-        print(naca0012)
-
-    def xfoilSimulation(self):
-        # naca0012 = Airfoil(x=np.array(),y=np.array)
-        xx = []
-        yy = []
-        for vect in self.obj.Object.Coordinates:
-            xx.append(vect[0])
-            yy.append(vect[2])
-
-        xf = XFoil()
-        xf.airfoil = Airfoil(np.array(xx), np.array(yy))  # naca0012#
-
-        xf.max_iter = 40
-        # Cl=Cz coefficients de portance
-        # Cd =Cx coefficients de trainée
-        # Cm coefficients de moment
-        for i in [100000, 200000, 500000]:
-            xf.Re = i  # 1000000
-            # a, cl, cd, cm, cp = xf.aseq(-20, 20, 0.5)#xf.cseq(-0.5, 0.5, 0.05)#
-
-            cl, cd, cm, cp = xf.a(0)
-
-            print("a")
-            # print(a)
-            print("cl")
-            print(cl)
-            # trainée / portance
-            # Plot.plot(cm,a)
-            # Plot.plot(cl,a)
-            # Plot.plot(cd,a)
-            Plot.plot(cl, cd)
-            # Plot.plot(xx,yy)
-
-            # Plot.plot(xx,yy)
-            # Plot.plot(a,cm)
-
-        # Plot.plot(a,cl)
-        # Plot.plot(a,cd)
-        # Plot.plot(a,cm)
-        # Plot.plot(a,cp)
-        # Plot.plot(a,cm)
-        # Plot.plot(a,cd)
-        # Plot.plot(a,cl)
-        # print(a)
-        print(cl)
-        print("Profil")
-        print(naca0012)
 
     def retranslateUi(self, TaskPanel):
         # TaskPanel.setWindowTitle(QtGui.QApplication.translate("draft", "Faces", None))

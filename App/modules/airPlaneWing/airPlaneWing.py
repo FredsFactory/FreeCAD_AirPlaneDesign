@@ -46,6 +46,7 @@ except ImportError:
 from FreeCAD import Units
 from PySide import QtCore
 from PySide import QtGui
+from App.paths import PROFILE_DIR, ui_path
 
 # from airPlaneRib import WingRib, ViewProviderWingRib
 # from .airPlaneWingUI import WingEditorPanel
@@ -75,7 +76,7 @@ def translate(context, text, disambig=None):
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-_wingRibProfilDir = FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/wingribprofil"
+_wingRibProfilDir = PROFILE_DIR
 
 
 class Wing:
@@ -198,10 +199,7 @@ class WingTaskPanel:
 
     def __init__(self, vobj):
         self.obj = vobj
-        path_to_ui = (
-            FreeCAD.getUserAppDataDir()
-            + "Mod/AirPlaneDesign/resources/airPlaneWpanelTask.ui"
-        )
+        path_to_ui = ui_path("airPlaneWpanelTask.ui")
         self.form = FreeCADGui.PySideUic.loadUi(path_to_ui)
         self.update(vobj)
 

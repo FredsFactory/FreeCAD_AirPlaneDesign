@@ -42,20 +42,19 @@ def translate(context, text, disambig=None):
 #  This module provides tools to build a
 #  wing panel
 #################################################
-if open.__module__ in ["__builtin__", "io"]:
-    pythonopen = open
-
-
 def readpointsonfile(filename):
     # The common airfoil dat format has many flavors, This code should work with almost every dialect,
     # Regex to identify data rows and throw away unused metadata
+    num = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
     regex = re.compile(
-        r"^\s*(?P<xval>(\-|\d*)\.\d+(E\-?\d+)?)\,?\s*(?P<yval>\-?\s*\d*\.\d+(E\-?\d+)?)\s*$"
+        r"^\s*(?P<xval>" + num + r")\s*,?\s*(?P<yval>" + num + r")\s*$"
     )
-    afile = pythonopen(filename, "r")
+    # errors="replace": some .dat headers are not valid UTF-8
+    with open(filename, "r", encoding="utf-8", errors="replace") as afile:
+        lines = afile.readlines()
     coords = []
     # Collect the data for the upper and the lower side separately if possible
-    for lin in afile:
+    for lin in lines:
         curdat = regex.match(lin)
         if curdat != None:
             x = float(curdat.group("xval"))
@@ -71,11 +70,12 @@ def readpointsonfile(filename):
                 )
         # End of if curdat != None
     # End of for lin in file
-    afile.close
 
     if len(coords) < 3:
-        FreeCAD.Console.PrintError("Did not find enough coordinates\n")
-        return
+        raise ValueError(
+            "Did not find enough coordinates in %r (found %d, need at least 3)"
+            % (filename, len(coords))
+        )
     # sometimes coords are divided in upper an lower side
     # so that x-coordinate begin new from leading or trailing edge
     # check for start coordinates in the middle of list

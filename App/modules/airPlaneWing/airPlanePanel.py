@@ -55,7 +55,9 @@ from .airPlaneWingUI import WingEditorPanel
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-_wingRibProfilDir = FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/wingribprofil"
+from App.paths import PROFILE_DIR
+
+_wingRibProfilDir = PROFILE_DIR
 
 
 class WPanel:
@@ -183,7 +185,7 @@ class WPanel:
                 try:
                     group.insert(group.index(before), op)
                 except Exception as e:
-                    PathLog.error(e)
+                    FreeCAD.Console.PrintError("%s\n" % e)
                     group.append(op)
             else:
                 group.append(op)

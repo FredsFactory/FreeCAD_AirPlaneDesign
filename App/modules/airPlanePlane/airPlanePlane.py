@@ -27,6 +27,7 @@ import FreeCAD, FreeCADGui, os
 
 from PySide import QtCore
 from PySide import QtGui
+from App.paths import ui_path
 
 FreeCADGui.addLanguagePath(":/translations")
 
@@ -98,7 +99,7 @@ class Plane:
                     if removeBefore:
                         group.remove(before)
                 except Exception as e:  # pylint: disable=broad-except
-                    PathLog.error(e)
+                    FreeCAD.Console.PrintError("%s\n" % e)
                     group.append(op)
             else:
                 group.append(op)
@@ -112,10 +113,7 @@ class PlaneTaskPanel:
     def __init__(self, vobj):
         print("init RibTaskPanel")
         self.obj = vobj
-        path_to_ui = (
-            FreeCAD.getUserAppDataDir()
-            + "Mod/AirPlaneDesign/resources/airPlaneDesignEdit.ui"
-        )
+        path_to_ui = ui_path("airPlaneDesignEdit.ui")
         self.form = FreeCADGui.PySideUic.loadUi(path_to_ui)
         self.update(vobj)
 

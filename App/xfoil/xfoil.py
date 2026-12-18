@@ -27,8 +27,22 @@ from tempfile import NamedTemporaryFile
 from .model import Airfoil
 
 here = os.path.abspath(os.path.dirname(__file__))
-lib_path = glob.glob(os.path.join(here, 'libxfoil.*'))[0]
-lib_ext = lib_path[lib_path.rfind('.'):]
+
+
+def _find_lib():
+    """Locate the native xfoil library (looked up lazily, not at import time).
+
+    Raises
+    ------
+    RuntimeError
+        If no ``libxfoil.*`` binary is shipped for this platform.
+    """
+    matches = glob.glob(os.path.join(here, 'libxfoil.*'))
+    if not matches:
+        raise RuntimeError(
+            "libxfoil binary not found in %s (only macOS .dylib is shipped)" % here
+        )
+    return matches[0]
 
 fptr = POINTER(c_float)
 bptr = POINTER(c_bool)
@@ -49,6 +63,10 @@ class XFoil(object):
 
     def __init__(self):
         super().__init__()
+        self._lib = None
+        self._lib_path = None
+        lib_path = _find_lib()
+        lib_ext = lib_path[lib_path.rfind('.'):]
         tmp = NamedTemporaryFile(mode='wb', delete=False, suffix=lib_ext)
         tmp.close()
         self._lib_path = tmp.name
@@ -63,6 +81,11 @@ class XFoil(object):
         self._lib.get_n_crit.restype = c_float
 
     def __del__(self):
+        if getattr(self, '_lib', None) is None:
+            # constructor failed before the library was loaded
+            if getattr(self, '_lib_path', None) and os.path.exists(self._lib_path):
+                os.remove(self._lib_path)
+            return
         handle = self._lib._handle
         del self._lib
         try:

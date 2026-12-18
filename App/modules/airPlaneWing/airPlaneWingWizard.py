@@ -54,7 +54,9 @@ from .airPlaneWingUI import WingEditorPanel
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-_wingRibProfilDir = FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/wingribprofil"
+from App.paths import PROFILE_DIR
+
+_wingRibProfilDir = PROFILE_DIR
 
 
 class CommandWPanel:
@@ -71,6 +73,12 @@ class CommandWPanel:
         selection = FreeCADGui.Selection.getSelectionEx()
         if selection:
             base = FreeCAD.ActiveDocument.getObject((selection[0].ObjectName))
+            if not hasattr(base, "WingPanels"):
+                FreeCAD.Console.PrintError(
+                    "Wing wizard: the selected object is not a Wing. Select a "
+                    "Wing (or nothing) before launching the wizard.\n"
+                )
+                return
 
         PanelTable = []
         editor = WingEditorPanel()

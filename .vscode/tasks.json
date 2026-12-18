@@ -151,6 +151,11 @@
             "type": "shell",
             "command": "/Applications/FreeCAD.app/Contents/MacOS/FreeCAD",
             "args": [],
+            "options": {
+                "env": {
+                    "AIRPLANEDESIGN_DEV": "1"
+                }
+            },
             "group": "build",
             "presentation": {
                 "echo": true,

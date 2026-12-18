@@ -176,8 +176,9 @@ def naca4(number, n, finite_TE=False, half_cosine_spacing=False):
         for xx in x
     ]
 
-    xc1 = [xx for xx in x if xx <= p]
-    xc2 = [xx for xx in x if xx > p]
+    # The camber line switches formula at x = m (not at p): both branches meet at m
+    xc1 = [xx for xx in x if xx <= m]
+    xc2 = [xx for xx in x if xx > m]
 
     if p == 0:
         xu = x
@@ -266,8 +267,9 @@ def naca5(number, n, finite_TE=False, half_cosine_spacing=False):
     m = interpolate(P, M, [p])[0]
     k1 = interpolate(M, K, [m])[0]
 
-    xc1 = [xx for xx in x if xx <= p]
-    xc2 = [xx for xx in x if xx > p]
+    # The camber line switches formula at x = m (not at p): both branches meet at m
+    xc1 = [xx for xx in x if xx <= m]
+    xc2 = [xx for xx in x if xx > m]
     # xc = xc1 + xc2
 
     if p == 0:
@@ -294,7 +296,7 @@ def naca5(number, n, finite_TE=False, half_cosine_spacing=False):
             * (3 * pow(xx, 2) - 6 * m * xx + pow(m, 2) * (3 - m))
             for xx in xc1
         ]
-        dyc2_dx = [cld / 0.3 * (1.0 / 6.0) * k1 * pow(m, 3)] * len(xc2)
+        dyc2_dx = [-cld / 0.3 * (1.0 / 6.0) * k1 * pow(m, 3)] * len(xc2)
 
         dyc_dx = dyc1_dx + dyc2_dx
         theta = [atan(xx) for xx in dyc_dx]
@@ -336,6 +338,14 @@ def generateNacaCoords(
     rotY,
     rotZ,
 ):
+    number = str(number).strip()
+    if not number.isdigit() or len(number) not in (4, 5):
+        raise ValueError(
+            "Invalid NACA number %r: expected 4 or 5 digits" % number
+        )
+    if int(n) < 1:
+        raise ValueError("Invalid NACA point count %r: must be >= 1" % n)
+    n = int(n)
     coords = []
     if len(number) == 4:
         coords = naca4(number, n, finite_TE, half_cosine_spacing)

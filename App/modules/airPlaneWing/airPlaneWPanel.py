@@ -44,32 +44,43 @@ import os
 import WorkingPlane
 import CompoundTools.Explode
 
+import CompoundTools
+
+# CurvedShapes est un addon externe. Son absence ne doit pas empêcher le
+# workbench de se charger : les commandes qui en dépendent le signalent
+# à l'utilisation (voir _require_curvedshapes).
 try:
     import CurvedShapes
+
+    epsilon = CurvedShapes.epsilon
 except ImportError:
-    # FreeCAD.Console.PrintError("The 'CurvedShapes' module is required. Please install or load it first.\n")
-    # Create a custom popup using PySide
-    msg_box = QtGui.QMessageBox()
-    msg_box.setIcon(QtGui.QMessageBox.Critical)
-    msg_box.setWindowTitle("Dependency Error")
-    msg_box.setText("The 'CurvedShapes' module is required but not found.")
-    msg_box.setInformativeText("Please install the 'CurvedShapes' module to continue.")
-    msg_box.setStandardButtons(QtGui.QMessageBox.Ok)
-    msg_box.exec_()
-    if "FreeCADGui" in globals():
-        FreeCADGui.runCommand("Std_AddonMgr", 0)
-import math
+    CurvedShapes = None
+    epsilon = 1e-6  # valeur de repli, inutilisée tant que l'addon est absent
 
-import os
 from App.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
-from PySide import QtCore
 
-# import airPlaneDesingCurvedArray
-import CompoundTools.Explode
-import CurvedShapes, CompoundTools
 
-global epsilon
-epsilon = CurvedShapes.epsilon
+def _require_curvedshapes():
+    """Return True if CurvedShapes is available, else tell the user and
+    open the Addon Manager."""
+    if CurvedShapes is not None:
+        return True
+    FreeCAD.Console.PrintError(
+        "AirPlaneDesign: the 'CurvedShapes' addon is required for wing panels.\n"
+    )
+    if FreeCAD.GuiUp:
+        msg_box = QtGui.QMessageBox()
+        msg_box.setIcon(QtGui.QMessageBox.Critical)
+        msg_box.setWindowTitle("Dependency Error")
+        msg_box.setText("The 'CurvedShapes' module is required but not found.")
+        msg_box.setInformativeText(
+            "Please install the 'CurvedShapes' addon to continue."
+        )
+        msg_box.setStandardButtons(QtGui.QMessageBox.Ok)
+        msg_box.exec_()
+        FreeCADGui.runCommand("Std_AddonMgr", 0)
+    return False
+
 
 # Chemin vers les icônes dans le répertoire racine du workbench (remonte 4 niveaux: airPlaneWPanel → modules → App → AirPlaneDesign)
 smWB_icons_path = os.path.join(
@@ -120,7 +131,7 @@ def scaleByBoundbox(shape, boundbox, doScaleXYZ, copy=True):
     print(scalevec)
     WingRib(
         _rib,
-        "/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",
+        os.path.join(PROFILE_DIR, "naca", "naca2412.dat"),
         False,
         0,
         scalevec.x,
@@ -265,7 +276,9 @@ def distribute(x, distribution, reverse=False):
 if open.__module__ in ["__builtin__", "io"]:
     pythonopen = open
 
-_wingRibProfilDir = FreeCAD.getUserAppDataDir() + "Mod/AirPlaneDesign/wingribprofil"
+from App.paths import PROFILE_DIR
+
+_wingRibProfilDir = PROFILE_DIR
 
 
 class WingPanel:
@@ -607,9 +620,10 @@ class WingPanel:
 
     def deleteAllRib(self, obj):
         # print("Delete a rib")
-        for rib in obj.Ribs:
-            FreeCAD.ActiveDocument.removeObject(rib.Label)
-        FreeCAD.ActiveDocument.removeObject("myObjectName")
+        doc = obj.Document
+        for rib in list(obj.Ribs):
+            doc.removeObject(rib.Name)
+        obj.Ribs = []
 
     def wingpshape(self, obj):
         a = []
@@ -888,6 +902,12 @@ class WingPanel:
         print("------------End of makeRibs function------------")
 
     def execute(self, prop, update=True):
+        if CurvedShapes is None:
+            FreeCAD.Console.PrintError(
+                "AirPlaneDesign: 'CurvedShapes' addon missing, "
+                "cannot recompute the wing panel.\n"
+            )
+            return
         print("wingPanel : Execute function")
 
         FreeCAD.Console.PrintMessage("  update  : " + str(update) + "\n")
@@ -904,15 +924,15 @@ class WingPanel:
         self.doScaleXYZ = []
         self.doScaleXYZsum = [False, False, False]
         # Pour le bord d'attaque et le bord de fuite calcul de la BoundBox
+        sumbbox = None
         for h in prop.Hullcurves:
 
             bbox = h.Shape.BoundBox
 
-            if h == prop.Hullcurves[0]:
-                sumbbox = bbox
+            if sumbbox is None:
+                sumbbox = FreeCAD.BoundBox(bbox)
             else:
                 sumbbox.add(bbox)
-            print(sumbbox)
             doScale = [False, False, False]
 
             # Détermine les axes où il est nécessaire de faire une mise à l'échelle.
@@ -927,7 +947,7 @@ class WingPanel:
 
             self.doScaleXYZ.append(doScale)
 
-        if sumbbox:
+        if sumbbox is not None:
             if sumbbox.XLength > epsilon:
                 self.doScaleXYZsum[0] = True
 
@@ -1010,6 +1030,8 @@ class CommandWPanel:
         return not FreeCAD.ActiveDocument is None
 
     def Activated(self):
+        if not _require_curvedshapes():
+            return
         b = []
         selection = FreeCADGui.Selection.getSelectionEx()
         if selection:
@@ -1018,9 +1040,9 @@ class CommandWPanel:
                 b = base.WingPanels
                 _rootRib = FreeCAD.ActiveDocument.getObject((selection[1].ObjectName))
                 _path = FreeCAD.ActiveDocument.getObject((selection[2].ObjectName))
-                base.WingEdges.append(_path)
+                base.WingEdges = list(base.WingEdges) + [_path]
                 _envelope = FreeCAD.ActiveDocument.getObject((selection[3].ObjectName))
-                base.WingEdges.append(_envelope)
+                base.WingEdges = list(base.WingEdges) + [_envelope]
                 _leadingedge = FreeCAD.ActiveDocument.getObject(
                     (selection[3].ObjectName)
                 )  # A netoyer en doublon

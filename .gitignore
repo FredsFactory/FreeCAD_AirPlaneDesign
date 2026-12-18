@@ -1,2 +1,10 @@
 venv
+.venv/
 __pycache__/
+*.pyc
+.DS_Store
+
+# Local secrets / environment (never commit)
+.env
+.env.*
+App/.env.local
