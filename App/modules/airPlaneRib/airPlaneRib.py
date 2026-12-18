@@ -38,6 +38,7 @@ except ImportError:
 
 from PySide import QtCore
 from PySide import QtGui
+from App.paths import resolve_profile_path
 from App.paths import ui_path
 from .airPlaneAirFoil import process
 from .airPlaneDesignProfilUI import SelectObjectUI
@@ -172,8 +173,38 @@ class WingRib:
 
         # List Geometry to edit list of points
 
+    # Properties added after the first release, with their defaults. Documents
+    # saved by older versions do not have them.
+    _OPTIONAL_PROPERTIES = (
+        ("App::PropertyInteger", "NacaNbrPoint", "NacaProfil", 0),
+        (APP_PROPERTY_BOOL, "finite_TE", "NacaProfil", False),
+        (APP_PROPERTY_BOOL, "useSpline", "Rib", True),
+        (APP_PROPERTY_BOOL, "splitSpline", "Rib", False),
+        ("App::PropertyLength", "Thickness", "Rib", 0),
+        ("App::PropertyLength", "wingkey", "Rib", 0),
+        ("App::PropertyVectorList", "Coordinates", "Rib", []),
+    )
+
+    def onDocumentRestored(self, fp):
+        """Re-attach the proxy and add properties missing from old documents."""
+        fp.Proxy = self
+        for ptype, name, group, default in self._OPTIONAL_PROPERTIES:
+            if name not in fp.PropertiesList:
+                fp.addProperty(ptype, name, group, "")
+                setattr(fp, name, default)
+        # profile saved with an absolute path from another install
+        fixed = resolve_profile_path(fp.RibProfil)
+        if fixed != fp.RibProfil:
+            FreeCAD.Console.PrintWarning(
+                "%s: profile %s not found, using %s\n"
+                % (fp.Name, fp.RibProfil, fixed)
+            )
+            fp.RibProfil = fixed
+
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""
+        if fp.Document is None or fp.Document.Restoring:
+            return
         if (str(prop) == "RibProfil") and (
             fp.PropertiesList.__contains__("Coordinates")
         ):

@@ -90,22 +90,6 @@ class Plane:
         #   Do something when doing a recomputation, this method is mandatory
         FreeCAD.Console.PrintMessage("Wing : execute process\n")
 
-    def addWing(self, op, before=None, removeBefore=False):
-        group = self.obj.Wings.Group
-        if op not in group:
-            if before:
-                try:
-                    group.insert(group.index(before), op)
-                    if removeBefore:
-                        group.remove(before)
-                except Exception as e:  # pylint: disable=broad-except
-                    FreeCAD.Console.PrintError("%s\n" % e)
-                    group.append(op)
-            else:
-                group.append(op)
-            self.obj.Wings.Group = group
-            op.Path.Center = self.obj.Operations.Path.Center
-
 
 class PlaneTaskPanel:
     """A TaskPanel for the Rib"""

@@ -85,7 +85,6 @@ class WingSPanel:
     ):
         # _parent,_NberOfPanel,_panelInput,_rootChord,_tipChord,_panelLength,_tipTwist,_dihedral):
         """Add some custom properties to our box feature"""
-        self.obj = obj
         obj.Proxy = self
         # obj.addProperty("App::PropertyLink","Base","WingPanel",QtCore.QT_TRANSLATE_NOOP("App::Property","Tip Rib of the panel")).Base=_rootRib#
         obj.addProperty(

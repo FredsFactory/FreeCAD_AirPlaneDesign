@@ -308,7 +308,6 @@ class WingPanel:
 
         # _rootRib,_tipRib,
         """Add some custom properties to our box feature"""
-        self.obj = obj
 
         obj.addProperty(
             "App::PropertyLink",
@@ -471,6 +470,8 @@ class WingPanel:
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""
+        if obj.Document is None or obj.Document.Restoring:
+            return  # properties are being loaded one by one: do not recompute
         FreeCAD.Console.PrintMessage(
             "******* onChanged routine *********************\n"
             + " Change property: "
@@ -908,11 +909,19 @@ class WingPanel:
                 "cannot recompute the wing panel.\n"
             )
             return
+        if not hasattr(prop, "Ribs"):
+            # Object saved by an old release whose WingPanel had another
+            # property set (RootRib/TipRib...). Keep its stored shape.
+            FreeCAD.Console.PrintWarning(
+                "%s: legacy WingPanel format (no 'Ribs' property); "
+                "keeping the stored shape, not recomputed.\n" % prop.Name
+            )
+            return
         print("wingPanel : Execute function")
 
         FreeCAD.Console.PrintMessage("  update  : " + str(update) + "\n")
 
-        if not (self.obj.Ribs):
+        if not (prop.Ribs):
             update = False
         else:
             update = True

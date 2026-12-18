@@ -178,20 +178,6 @@ class WPanel:
         """Do something when doing a recomputation, this method is mandatory"""
         FreeCAD.Console.PrintMessage("Recompute Python Wing feature\n")
 
-    def addOperation(self, op, before=None):
-        group = self.obj.Operations.Group
-        if op not in group:
-            if before:
-                try:
-                    group.insert(group.index(before), op)
-                except Exception as e:
-                    FreeCAD.Console.PrintError("%s\n" % e)
-                    group.append(op)
-            else:
-                group.append(op)
-            self.obj.Operations.Group = group
-            op.Path.Center = self.obj.Operations.Path.Center
-
 
 class ViewProviderPanel:
     def __init__(self, obj):
