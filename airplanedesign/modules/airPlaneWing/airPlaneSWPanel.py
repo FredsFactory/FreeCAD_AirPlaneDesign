@@ -178,7 +178,7 @@ class WingSPanel:
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""
-        FreeCAD.Console.PrintMessage("Change property: " + str(prop) + "\n")
+        FreeCAD.Console.PrintLog("Change property: " + str(prop) + "\n")
 
     def execute(self, obj):
         """Do something when doing a recomputation, this method is mandatory"""
@@ -207,7 +207,7 @@ class WingSPanel:
             else:
                 print("Wing Panel : structure, not implemented yet")
         # FreeCAD.ActiveDocument.recompute()
-        FreeCAD.Console.PrintMessage("Recompute Python Wing feature\n")
+        FreeCAD.Console.PrintLog("Recompute Python Wing feature\n")
 
 
 class ViewProviderPanel:

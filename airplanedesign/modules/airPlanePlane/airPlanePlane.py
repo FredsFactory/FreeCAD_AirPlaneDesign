@@ -84,11 +84,11 @@ class Plane:
 
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""
-        FreeCAD.Console.PrintMessage("Wing: Change property  " + str(prop) + "\n")
+        FreeCAD.Console.PrintLog("Wing: Change property  " + str(prop) + "\n")
 
     def execute(self, fp):
         #   Do something when doing a recomputation, this method is mandatory
-        FreeCAD.Console.PrintMessage("Wing : execute process\n")
+        FreeCAD.Console.PrintLog("Wing : execute process\n")
 
 
 class PlaneTaskPanel:
