@@ -498,14 +498,14 @@ class WingPanel:
                 return
 
         if prop in proplist:
-            if obj.Items != len(obj.Ribs):
-                print("Need to delete and recreate all Ribs")
-                if len(obj.Ribs) > 0:
-                    self.deleteAllRib(obj)
-                self.execute(obj, False)
-            else:
-                print("Just need an update of all Ribs")
-                self.execute(obj, True)
+            # Any change of the panel geometry (hull curves, axis, offsets,
+            # number of items, twist...) rebuilds the ribs from scratch so
+            # they always match the panel parameters. Manual edits made on
+            # the generated ribs are therefore not kept.
+            print("Delete and recreate all Ribs")
+            if len(obj.Ribs) > 0:
+                self.deleteAllRib(obj)
+            self.execute(obj, False)
 
     def createLeadingEdge(self, obj):
         print("Create LeadingEdge:")
