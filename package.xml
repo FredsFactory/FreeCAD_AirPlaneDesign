@@ -18,7 +18,7 @@
       <classname>AirPlaneDesignWorkbench</classname>
       <subdirectory>./</subdirectory>
       <icon>resources/icons/appicon.svg</icon>
-      <freecadmin>0.18.0</freecadmin>
+      <freecadmin>26.0.0</freecadmin>
     </workbench>
   </content>
 

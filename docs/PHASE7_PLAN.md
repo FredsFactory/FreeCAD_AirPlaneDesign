@@ -33,7 +33,7 @@ After the rename **both** must keep loading, and new documents must write the ne
 6. **Keep the `App` alias shim for ≥ 1 release**, log a one-line deprecation warning when it is used by a legacy document, remove it in a later release.
 
 ## Rollback
-Everything lands in separate commits on a branch (`phase7-rename`); revert = `git revert` of the series. Do not merge before step 4 passes on FreeCAD **26.x and one older version** if available.
+Everything lands in separate commits on a branch (`phase7-rename`); revert = `git revert` of the series. Do not merge before step 4 passes on FreeCAD 26.x.
 
 ## Test data to create first (before touching code)
 - `tests/data/pre-rename.FCStd`: wing + ribs + panel saved from current HEAD (covers the `App.modules.*` family).
@@ -43,8 +43,8 @@ Everything lands in separate commits on a branch (`phase7-rename`); revert = `gi
 Splitting objects / view providers / task panels / commands into files (phase 6 remainder) — do it **after** the rename, in the new package, with shims for the old module paths (same alias mechanism), so files move only once more.
 
 ## Decisions needed
-1. Name: `airplanedesign` OK?
-2. Minimum FreeCAD version to test on (README/`package.xml` say 0.18.0, not tested since 0.2x).
+1. ~~Name~~ **Decided: `airplanedesign`.**
+2. ~~Minimum FreeCAD version~~ **Decided: latest only (26.x, tested on 26.3).** `package.xml` `freecadmin` and README updated; no older-version testing needed.
 3. OK to commit `tests/data/pre-rename.FCStd` (binary, small)?
 
 ---
@@ -78,4 +78,4 @@ Commits séparés sur une branche `phase7-rename` ; `git revert` de la série.
 Séparation objet/vue/panneau/commande : **après** le renommage, dans le nouveau paquet, avec le même mécanisme d'alias.
 
 ## Décisions à prendre
-1. Nom `airplanedesign` ? 2. Version minimale de FreeCAD à tester (le README annonce 0.18.0, non testé depuis). 3. Accord pour commiter `tests/data/pre-rename.FCStd` (binaire, petit) ?
+1. Nom : **décidé, `airplanedesign`.** 2. Version minimale : **décidé, dernière version uniquement (26.x).** 3. Accord pour commiter `tests/data/pre-rename.FCStd` (binaire, petit) ?

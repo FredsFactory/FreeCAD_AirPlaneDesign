@@ -23,7 +23,7 @@ Naca Rib generator.
 **v0.001**: 11 July 2018: Initial version
 
 ## Prerequisites
-* FreeCAD >= v0.18
+* FreeCAD >= v26 (tested on 26.3)
 install "Plot"  & "Curved shapes" WorkBench.
 
 ## Installation
