@@ -44,6 +44,22 @@ def _find_lib():
         )
     return matches[0]
 
+def _explain_load_error(lib_path, exc):
+    """Turn a dlopen failure into a message the user can act on."""
+    import platform
+
+    machine = platform.machine()
+    msg = str(exc)
+    if "incompatible architecture" in msg or "wrong ELF class" in msg:
+        return (
+            "the bundled XFoil library (%s) was built for another processor "
+            "architecture than this computer (%s); XFoil analysis is not "
+            "available here (the rest of AirPlaneDesign is not affected)"
+            % (os.path.basename(lib_path), machine)
+        )
+    return "cannot load the XFoil library %s: %s" % (os.path.basename(lib_path), msg)
+
+
 fptr = POINTER(c_float)
 bptr = POINTER(c_bool)
 
@@ -71,7 +87,12 @@ class XFoil(object):
         tmp.close()
         self._lib_path = tmp.name
         copy2(lib_path, self._lib_path)
-        self._lib = cdll.LoadLibrary(self._lib_path)
+        try:
+            self._lib = cdll.LoadLibrary(self._lib_path)
+        except OSError as exc:
+            os.remove(self._lib_path)
+            self._lib_path = None
+            raise RuntimeError(_explain_load_error(lib_path, exc)) from None
         self._lib.init()
         self._airfoil = None
 
