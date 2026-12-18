@@ -634,273 +634,87 @@ class WingPanel:
         obj.Shape = CurvedShapes.makeSurfaceSolid(a, False)
 
     def makeRibs(self, obj, update):
-        # obj.LeadingEdge, obj.traillingedge, obj.Path, obj.Hullcurves=[obj.leadingedge,obj.traillingedge]
-        ribs = []
-        if update == True:
-            FreeCAD.Console.PrintMessage(
-                "MakeRibs update ------------------------------------\n"
-            )
-            # for i in range(0,len(obj.Ribs)) :
-            #    direction=FreeCAD.Vector([0,0,0])
-            #    chord=obj.Ribs[i].Chord
-            ###    angle=obj.Ribs[i].Placement.Rotation.Angle
-            # self.updateRib(obj, obj.Ribs[i].Chord, obj.Ribs[i].Placement.Base,direction ,obj.Ribs[i].Placement.Rotation.Angle,i)
-            # self.updateRib(obj, chord, posvecrib,direction, rotaxis,angle,i)
-            ribs = obj.Ribs
+        """Create the panel ribs (or keep the existing ones) and the panel shape."""
+        if update:
+            FreeCAD.Console.PrintMessage("MakeRibs: reuse existing ribs\n")
+            ribs = list(obj.Ribs)
         else:
             FreeCAD.Console.PrintMessage(
-                "MakeRibs create ------------------------------------\n"
+                "MakeRibs: create %d ribs, %d hull curves\n"
+                % (int(obj.Items), len(obj.Hullcurves))
             )
-            FreeCAD.Console.PrintMessage(
-                "  Number of Hullcurves  : " + str(len(obj.Hullcurves)) + "\n"
-            )
-
-            # --------------CurvesPathArray code--------------------------
-            curvebox = FreeCAD.BoundBox(
-                float("-inf"),
-                float("-inf"),
-                float("-inf"),
-                float("inf"),
-                float("inf"),
-                float("inf"),
-            )
-            for n in range(0, len(obj.Hullcurves)):
-                cbbx = obj.Hullcurves[n].Shape.BoundBox
-                if self.doScaleXYZ[n][0]:
-                    if cbbx.XMin > curvebox.XMin:
-                        curvebox.XMin = cbbx.XMin
-                    if cbbx.XMax < curvebox.XMax:
-                        curvebox.XMax = cbbx.XMax
-                if self.doScaleXYZ[n][1]:
-                    if cbbx.YMin > curvebox.YMin:
-                        curvebox.YMin = cbbx.YMin
-                    if cbbx.YMax < curvebox.YMax:
-                        curvebox.YMax = cbbx.YMax
-                if self.doScaleXYZ[n][2]:
-                    if cbbx.ZMin > curvebox.ZMin:
-                        curvebox.ZMin = cbbx.ZMin
-                    if cbbx.ZMax < curvebox.ZMax:
-                        curvebox.ZMax = cbbx.ZMax
-
-                if len(obj.Hullcurves) > 0:
-                    if curvebox.XMin == float("-inf"):
-                        curvebox.XMin = obj.Hullcurves[0].Shape.BoundBox.XMin
-                if curvebox.XMax == float("inf"):
-                    curvebox.XMax = obj.Hullcurves[0].Shape.BoundBox.XMax
-                if curvebox.YMin == float("-inf"):
-                    curvebox.YMin = obj.Hullcurves[0].Shape.BoundBox.YMin
-                if curvebox.YMax == float("inf"):
-                    curvebox.YMax = obj.Hullcurves[0].Shape.BoundBox.YMax
-                if curvebox.ZMin == float("-inf"):
-                    curvebox.ZMin = obj.Hullcurves[0].Shape.BoundBox.ZMin
-                if curvebox.ZMax == float("inf"):
-                    curvebox.ZMax = obj.Hullcurves[0].Shape.BoundBox.ZMax
-
-            edges = Part.__sortEdges__(obj.Path.Shape.Edges)
-            leadingedge_edges = Part.__sortEdges__(
-                obj.LeadingEdge.Shape.Edges
-            )  # leadingedge_edges=Part.sortEdges(obj.LeadingEdge.Shape.Edges)  # deprecated !
-
-            FreeCAD.Console.PrintMessage("  Len of edges  : " + str(len(edges)) + "\n")
-            FreeCAD.Console.PrintMessage(
-                "  Items         : " + str(int(obj.Items)) + "\n"
-            )
-
-            maxlen = obj.LeadingEdge.Shape.Length
-
-            for n in range(0, int(obj.Items)):
-                FreeCAD.Console.PrintMessage(
-                    "  Rib number                 : --- " + str(n) + " ---\n"
-                )
-                plen = obj.OffsetStart
-                if obj.Items > 1:
-                    plen += (
-                        (maxlen - obj.OffsetStart - obj.OffsetEnd)
-                        * n
-                        / (float(obj.Items) - 1)
-                    )
-
-                for edge in edges:
-                    if plen > edge.Length:
-                        plen = edge.Length
-                    if plen > edge.Length:
-                        print("  plen > edge.Length:")
-                        # plen -= edge.Length
-                    else:
-                        param = edge.getParameterByLength(plen)
-                        direction = edge.tangentAt(param)  # path direction
-                        posvec = edge.valueAt(param)  # on path
-                        posvec_path = edge.valueAt(param)
-
-                        directionleadingedge = leadingedge_edges[0].tangentAt(
-                            param
-                        )  # leadinedge direction
-                        param_leadingedge = leadingedge_edges[0].getParameterByLength(
-                            plen
-                        )
-                        posvec_leadingedge = leadingedge_edges[0].valueAt(
-                            param_leadingedge
-                        )
-
-                        normal = CurvedShapes.getNormal(obj.Base)  # get the rib normal
-                        rotaxis = normal.cross(direction)
-
-                        angle = math.degrees(normal.getAngle(direction))
-
-                        planEdge = Part.makePlane(
-                            edge.Length, edge.Length, FreeCAD.Vector(0, 0, 0), direction
-                        ).Faces[0]
-                        FreeCAD.Console.PrintMessage(
-                            "      planEdge             : " + str(planEdge) + "\n"
-                        )
-                        uv = planEdge.Surface.parameter(posvec_path)
-                        normaledge = planEdge.normalAt(uv[0], uv[1])
-                        FreeCAD.Console.PrintMessage(
-                            "  normaledge                 : --- "
-                            + str(normaledge)
-                            + " ---\n"
-                        )
-
-                        planLeadingedge = Part.makePlane(
-                            leadingedge_edges[0].Length,
-                            leadingedge_edges[0].Length,
-                            FreeCAD.Vector(0, 0, 0),
-                            directionleadingedge,
-                        )
-                        FreeCAD.Console.PrintMessage(
-                            "      planLeadingedge             : "
-                            + str(planLeadingedge)
-                            + "\n"
-                        )
-                        uv = planLeadingedge.Surface.parameter(posvec_leadingedge)
-                        normaLeadingedge = planLeadingedge.normalAt(uv[0], uv[1])
-                        FreeCAD.Console.PrintMessage(
-                            "  normaLeadingedge                 c: --- "
-                            + str(normaLeadingedge)
-                            + " ---\n"
-                        )
-
-                        # l=Part.Line(FreeCAD.Vector(posvec_path),normaledge)
-                        ##ll=Part.Line(FreeCAD.Vector(posvec_leadingedge),normaLeadingedge)
-
-                        # point=l.intersect(normaLeadingedge)
-
-                        # p=App.Vector(1,1,1)
-                        # posvec_path.projectToPlane(App.Vector(0,0,0),App.Vector(1,0,1))
-                        # point =normaLeadingedge.cross() #
-                        point = FreeCAD.Vector(
-                            posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
-                        )  # math.sqrt(posvec.x*posvec.x+posvec.y*posvec.y))#posvec_path.projectToPlane(planLeadingedge)
-
-                        # point=planLeadingedge.projectPoint.(FreeCAD.Vector(posvec_path))
-                        FreeCAD.Console.PrintMessage(
-                            "      Intercsection                 : --- "
-                            + str(point)
-                            + " ---\n"
-                        )
-                        # normalleadingedge=leadingedge_edges[0].normalAt(param_leadingedge)
-                        # A=DraftGeomUtils.findIntersection(normaledge,normalleadingedge)
-                        # posvecrib=FreeCAD.Vector(posvec_leadingedge.x, posvec_leadingedge.y,posvec_path.z)
-                        # posvecrib=FreeCAD.Vector(posvec_path.x, posvec_path.y,posvec_path.z)
-                        posvecrib = FreeCAD.Vector(point.x, point.y, point.z)
-
-                        if len(obj.Ribs) < obj.Items:
-
-                            FreeCAD.Console.PrintMessage(
-                                "      Rib normal             : " + str(normal) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path Plen              : " + str(plen) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path Param             : " + str(param) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path Position          : " + str(posvec) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path Direction         : "
-                                + str(direction)
-                                + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path doScaleXYZ        : "
-                                + str(self.doScaleXYZ)
-                                + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      LeadingEdge doScaleXYZ : "
-                                + str(self.doScaleXYZ)
-                                + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Leading position       : "
-                                + str(posvec_leadingedge)
-                                + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Path position          : "
-                                + str(posvec_path)
-                                + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Rib Angle              : " + str(angle) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Rotaxis                : " + str(rotaxis) + "\n"
-                            )
-                            FreeCAD.Console.PrintMessage(
-                                "      Rotaxis.Length         : "
-                                + str(rotaxis.Length)
-                                + "\n"
-                            )
-                            # plane = Part.Plane(posvecrib, direction)
-                            # Part.show(plane)
-                            # bbox = CurvedShapes.boundbox_from_intersect(obj.Hullcurves, posvecrib, direction, self.doScaleXYZ,False)
-
-                            bbox = CurvedShapes.boundbox_from_intersect(
-                                obj.Hullcurves,
-                                posvec_leadingedge,
-                                direction,
-                                self.doScaleXYZ,
-                                False,
-                            )
-                            if bbox:
-                                x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
-                                    obj.Base.Shape, bbox, self.doScaleXYZsum
-                                )
-                                FreeCAD.Console.PrintMessage(
-                                    "      scalex" + str(scalex) + " \n"
-                                )
-                                FreeCAD.Console.PrintMessage(
-                                    "      scaley" + str(scaley) + " \n"
-                                )
-                                FreeCAD.Console.PrintMessage(
-                                    "      scalez" + str(scalez) + " \n"
-                                )
-                                chord = scalex
-                                rib = self.createRib(
-                                    obj, chord, posvecrib, direction, rotaxis, angle
-                                )  # posvec_leadingedge
-                                FreeCAD.Console.PrintMessage(
-                                    "      Rib.Label         : " + str(rib.Label) + "\n"
-                                )
-                                if rib:
-                                    ribs.append(rib)
-                            else:
-                                FreeCAD.Console.PrintMessage(
-                                    "      Error : not bbox ------------\n"
-                                )
+            ribs = self._createRibs(obj)
 
         if len(ribs) > 1:
             FreeCAD.Console.PrintMessage(
                 "     Number of rib created : " + str(len(ribs)) + "\n"
             )
             self.wingpshape(obj)
-            if update == False:
+            if not update:
                 obj.Ribs = ribs
 
-        print("------------End of makeRibs function------------")
+    @staticmethod
+    def _ribPathLength(obj, index, maxlen):
+        """Distance along the path/leading edge of rib number ``index``."""
+        plen = obj.OffsetStart
+        if obj.Items > 1:
+            plen += (
+                (maxlen - obj.OffsetStart - obj.OffsetEnd)
+                * index
+                / (float(obj.Items) - 1)
+            )
+        return plen
+
+    def _createRibs(self, obj):
+        """Create one rib per item along the path; returns the list of ribs."""
+        edges = Part.__sortEdges__(obj.Path.Shape.Edges)
+        leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
+        maxlen = obj.LeadingEdge.Shape.Length
+        normal = CurvedShapes.getNormal(obj.Base)  # rib normal
+
+        ribs = []
+        for n in range(0, int(obj.Items)):
+            plen = self._ribPathLength(obj, n, maxlen)
+            for edge in edges:
+                if plen > edge.Length:
+                    plen = edge.Length
+                rib = self._createRibOnEdge(obj, edge, leadingedge, plen, normal)
+                if rib:
+                    ribs.append(rib)
+        return ribs
+
+    def _createRibOnEdge(self, obj, edge, leadingedge, plen, normal):
+        """Build the rib at distance ``plen`` of ``edge``; None if no hull bbox."""
+        param = edge.getParameterByLength(plen)
+        direction = edge.tangentAt(param)  # path direction
+        posvec_path = edge.valueAt(param)
+        posvec_leadingedge = leadingedge.valueAt(leadingedge.getParameterByLength(plen))
+
+        rotaxis = normal.cross(direction)
+        angle = math.degrees(normal.getAngle(direction))
+        # rib origin: leading edge in X/Y, path in Z
+        posvecrib = FreeCAD.Vector(
+            posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
+        )
+
+        bbox = CurvedShapes.boundbox_from_intersect(
+            obj.Hullcurves,
+            posvec_leadingedge,
+            direction,
+            self.doScaleXYZ,
+            False,
+        )
+        if not bbox:
+            FreeCAD.Console.PrintMessage("      Error : not bbox ------------\n")
+            return None
+        x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
+            obj.Base.Shape, bbox, self.doScaleXYZsum
+        )
+        rib = self.createRib(obj, scalex, posvecrib, direction, rotaxis, angle)
+        FreeCAD.Console.PrintMessage(
+            "      Rib %s chord %.3f at %s\n" % (rib.Label, scalex, posvecrib)
+        )
+        return rib
 
     def execute(self, prop, update=True):
         if CurvedShapes is None:
