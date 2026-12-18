@@ -27,6 +27,7 @@
 
 
 import FreeCAD, FreeCADGui, Part, re
+from App.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
 
 
@@ -43,48 +44,14 @@ def translate(context, text, disambig=None):
 #  wing panel
 #################################################
 def readpointsonfile(filename):
-    # The common airfoil dat format has many flavors, This code should work with almost every dialect,
-    # Regex to identify data rows and throw away unused metadata
-    num = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
-    regex = re.compile(
-        r"^\s*(?P<xval>" + num + r")\s*,?\s*(?P<yval>" + num + r")\s*$"
-    )
-    # errors="replace": some .dat headers are not valid UTF-8
-    with open(filename, "r", encoding="utf-8", errors="replace") as afile:
-        lines = afile.readlines()
-    coords = []
-    # Collect the data for the upper and the lower side separately if possible
-    for lin in lines:
-        curdat = regex.match(lin)
-        if curdat != None:
-            x = float(curdat.group("xval"))
-            y = 0  # posY
-            z = float(curdat.group("yval"))
-            # ignore points out of range, small tolerance for x value and arbitrary limit for y value, this is necessary because Lednicer
-            # format airfoil files include a line indicating the number of coordinates in the same format of the coordinates.
-            if (x < 1.01) and (z < 1) and (x > -0.01) and (z > -1):
-                coords.append(FreeCAD.Vector(x, y, z))
-            else:
-                FreeCAD.Console.PrintWarning(
-                    "Ignoring coordinates out of range -0.01<x<1.01 and/or -1<z<1. If this is a Lednicer format airfoil this is normal."
-                )
-        # End of if curdat != None
-    # End of for lin in file
-
-    if len(coords) < 3:
-        raise ValueError(
-            "Did not find enough coordinates in %r (found %d, need at least 3)"
-            % (filename, len(coords))
+    """Read an airfoil ``.dat`` file as a list of ``FreeCAD.Vector`` (x, 0, z)."""
+    points, ignored = read_dat_file(filename)
+    if ignored:
+        FreeCAD.Console.PrintWarning(
+            "Ignoring %d coordinates out of range -0.01<x<1.01 and/or -1<z<1. "
+            "If this is a Lednicer format airfoil this is normal.\n" % ignored
         )
-    # sometimes coords are divided in upper an lower side
-    # so that x-coordinate begin new from leading or trailing edge
-    # check for start coordinates in the middle of list
-
-    if coords[0:-1].count(coords[0]) > 1:
-        flippoint = coords.index(coords[0], 1)
-        coords[: flippoint + 1] = coords[flippoint - 1 :: -1]
-
-    return coords
+    return [FreeCAD.Vector(x, 0, z) for x, z in points]
 
 
 def process(
