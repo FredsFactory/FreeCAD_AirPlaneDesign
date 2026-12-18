@@ -1,0 +1,87 @@
+"""Run INSIDE FreeCAD (MCP execute_python_file or the Python console).
+
+Checks that saved documents still load and recompute identically:
+  * the 6 examples: every proxy restored, 0 invalid object;
+  * tests/data/pre-rename.FCStd against pre-rename.expected.json;
+  * rib rebuild of the 12 Hawker Tempest panels against docs/baseline/ribs_baseline.json;
+  * a save -> reload round trip of the pre-rename document, and the module
+    paths written by that save.
+Prints one line per check and a final PASS/FAIL.
+"""
+import contextlib, glob, io, json, os, re, sys, tempfile, zipfile
+import FreeCAD
+
+BASE = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+PURGE = ("App", "airplanedesign", "airPlanePlane", "airPlaneRib", "airPlaneWing", "airPlaneWPanel", "airPlanePanel")
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + (" — " + str(detail) if detail else ""))
+
+
+def shape_rec(o):
+    s = o.Shape; b = s.BoundBox
+    return [s.ShapeType, round(s.Volume, 3), round(s.Area, 3)] + [round(v, 3) for v in (b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax)]
+
+
+def fresh_modules():
+    for m in [m for m in sys.modules if m.split(".")[0] in PURGE]:
+        del sys.modules[m]
+
+
+def quiet():
+    return contextlib.redirect_stdout(io.StringIO())
+
+
+fresh_modules()
+with quiet():
+    # 1. examples
+    ex = []
+    for f in sorted(glob.glob(BASE + "/examples/*.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        ex.append((os.path.basename(f),
+                   [o.Name for o in d.Objects if "Invalid" in o.State],
+                   [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]))
+        FreeCAD.closeDocument(d.Name)
+for n, inv, nop in ex:
+    check("example " + n, not inv and not nop, {"invalid": inv, "no_proxy": nop} if inv or nop else "")
+
+# 2. pre-rename document
+exp = json.load(open(BASE + "/tests/data/pre-rename.expected.json"))
+with quiet():
+    d = FreeCAD.openDocument(BASE + "/tests/data/pre-rename.FCStd"); d.recompute()
+    got = {o.Name: shape_rec(o) for o in d.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    nop = [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]
+    out = os.path.join(tempfile.mkdtemp(), "roundtrip.FCStd"); d.saveAs(out); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(out); d2.recompute()
+    got2 = {o.Name: shape_rec(o) for o in d2.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("pre-rename: values == expected", got == exp["shapes"] and not inv and not nop, {"invalid": inv, "no_proxy": nop})
+check("pre-rename: save/reload identical", got2 == got and not inv2)
+xml = zipfile.ZipFile(out).read("Document.xml").decode()
+mods = sorted(set(re.findall(r'module="([^"]*)"', xml)))
+print("INFO module paths written by save:", mods)
+check("saved module paths are not the legacy 'App.' ones" if "airplanedesign" in sys.modules or any(m.startswith("airplanedesign") for m in mods) else "saved module paths (info)",
+      True if not any(m.startswith("airplanedesign") for m in mods) else not any(m.startswith("App.") for m in mods))
+
+# 3. rib baseline
+ref = json.load(open(BASE + "/docs/baseline/ribs_baseline.json"))
+snap = {}
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/HawkerTempest*.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        for n in [o.Name for o in d.Objects if hasattr(o, "Ribs") and hasattr(o, "Hullcurves")]:
+            p = d.getObject(n)
+            p.Proxy.deleteAllRib(p); p.Proxy.execute(p, False); d.recompute()
+            snap[os.path.basename(f) + ":" + n] = {
+                "n": len(p.Ribs), "vol": round(p.Shape.Volume, 3),
+                "ribs": [[round(float(r.Chord), 4)] + [round(v, 4) for v in r.Placement.Base] + [round(v, 4) for v in r.Placement.Rotation.Axis] + [round(r.Placement.Rotation.Angle, 5)] for r in p.Ribs],
+                "invalid": "Invalid" in p.State}
+        FreeCAD.closeDocument(d.Name)
+same = sum(snap.get(k) == v for k, v in ref.items())
+check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
+print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
