@@ -43,7 +43,8 @@ with quiet():
         d = FreeCAD.openDocument(f); d.recompute()
         ex.append((os.path.basename(f),
                    [o.Name for o in d.Objects if "Invalid" in o.State],
-                   [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]))
+                   [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]
+                   + [o.Name + "(view)" for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "ViewObject", None) is not None and getattr(o.ViewObject, "Proxy", None) in (None, "")]))
         FreeCAD.closeDocument(d.Name)
 for n, inv, nop in ex:
     check("example " + n, not inv and not nop, {"invalid": inv, "no_proxy": nop} if inv or nop else "")
@@ -55,6 +56,7 @@ with quiet():
     got = {o.Name: shape_rec(o) for o in d.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     nop = [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]
+    nop += [o.Name + "(view)" for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "ViewObject", None) is not None and getattr(o.ViewObject, "Proxy", None) in (None, "")]
     out = os.path.join(tempfile.mkdtemp(), "roundtrip.FCStd"); d.saveAs(out); FreeCAD.closeDocument(d.Name)
     d2 = FreeCAD.openDocument(out); d2.recompute()
     got2 = {o.Name: shape_rec(o) for o in d2.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
