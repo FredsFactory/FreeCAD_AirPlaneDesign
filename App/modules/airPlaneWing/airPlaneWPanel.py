@@ -1219,22 +1219,11 @@ class CommandWPanel:
                     b.append(obj)
                     FreeCAD.ActiveDocument.recompute()
             else:
-                # ---------------------création des nervures temporaires
-                # _rootRib=FreeCAD.ActiveDocument.addObject("Part::FeaturePython","RibRoot_")
-                # WingRib(_rootRib,"/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",False,0,200,0,0,0,0,0,0)
-                # ViewProviderWingRib(_rootRib.ViewObject)
-
-                # _tipRib=FreeCAD.ActiveDocument.addObject("Part::FeaturePython","RibTip_")
-                # WingRib(_tipRib,"/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",False,0,200,0,500,0,0,0,0)
-                # ViewProviderWingRib(_tipRib.ViewObject)
-
-                # ----------
-
-                obj = FreeCAD.ActiveDocument.addObject(
-                    "Part::FeaturePython", "WingPanel"
+                FreeCAD.Console.PrintError(
+                    "Wing panel: select exactly 4 objects in this order: "
+                    "Wing, root rib, path, envelope.\n"
                 )
-                WingPanel(obj, None, None, None, None, None, 200, 100, 100, 0, 0)
-                ViewProviderPanel(obj.ViewObject)
+                return
 
         if selection:  # selection==None :
             try:
