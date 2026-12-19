@@ -28,7 +28,6 @@ COMMAND_MODULES = [
         "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
         "airPlaneDesignWingWizard",
     ),
-    ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
     (
         "airplanedesign.modules.airPlaneNacelle.airPlaneNacelle",
         "airPlaneDesignNacelle",

@@ -129,10 +129,13 @@ check("ribs: distinct and spanning the whole path", not geo_problems, geo_proble
 same = sum(snap.get(k) == v for k, v in ref.items())
 check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
 # 4. creation commands with a Wing selected (what the toolbar buttons do)
-def _wing_doc():
+def _wing_doc(skeleton=False):
     import airplanedesign.modules.airPlaneWing.airPlaneWing as W
     d = FreeCAD.newDocument("cmdcheck")
     w = d.addObject("Part::FeaturePython", "Wing"); W.Wing(w, []); W.ViewProviderWing(w.ViewObject)
+    if skeleton:   # root rib + the three single sketches, no panel yet (what the Wing command leaves before its first panel)
+        import airplanedesign.modules.airPlaneWing.wingCommand as _WCmd
+        _WCmd.createWingSkeleton(d, w)
     import FreeCADGui
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(w)
     return d, w
@@ -148,9 +151,9 @@ with quiet():
 
     _Z.WingEditorPanel = _AutoEditor
     cmd_res = {}
-    for label, run in (("panel button, one wing", lambda: _P.CommandWPanel().Activated()),
-                       ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated())):
-        d, w = _wing_doc()
+    for label, run, skeleton in (("panel button, one wing", lambda: _P.CommandWPanel().Activated(), True),
+                                 ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated(), False)):
+        d, w = _wing_doc(skeleton)
         run(); d.recompute()
         cmd_res[label] = (len(w.WingPanels), [o.Name for o in d.Objects if "Invalid" in o.State],
                           [o.Name for o in d.Objects if o.Name.startswith("Rib") and "Touched" in o.State])
@@ -445,14 +448,21 @@ with quiet():
     rr = d.addObject("Part::FeaturePython", "Root")
     _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
     lw.RootRib = rr
-    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
-    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(0, 0, 0), V(20, 500, 0)), False); le_.addGeometry(Part.LineSegment(V(200, 0, 0), V(120, 500, 0)), False)
+    sys.path.insert(0, BASE + "/tests/freecad")
+    import legacy_wing as _LW
+    lp = d.addObject("Sketcher::SketchObject", "P")
+    lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False); lp.addGeometry(Part.LineSegment(V(0, 500, 0), V(0, 1000, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E")
+    for a, b in (((0, 0), (20, 500)), ((20, 500), (40, 1000)), ((200, 0), (120, 500)), ((120, 500), (90, 1000))):
+        le_.addGeometry(Part.LineSegment(V(a[0], a[1], 0), V(b[0], b[1], 0)), False)
     d.recompute()
-    _PC.buildWingPanels(lw, rr, lp, le_, items=2); d.recompute()
-    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
-    _PC.CommandWPanel().Activated(); d.recompute()                 # second panel, per-panel sketches
+    _LW.build_legacy_panels(lw, rr, lp, le_, items=2); d.recompute()   # two panels, one sketch per curve and panel
     def lrows(): return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in lw.WingPanels]
     legacy_rows = lrows(); legacy_segments = [int(p.Segment) for p in lw.WingPanels]
+    n_obj = len(d.Objects)
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated()                                 # the panel button asks to convert, creates nothing
+    button_refused = len(d.Objects) == n_obj and len(lw.WingPanels) == 2
     _CV.convertWingToSketches(lw)
     converted_rows = lrows(); new_segments = [int(p.Segment) for p in lw.WingPanels]
     joined = [(c.First, c.FirstPos, c.Second, c.SecondPos) for c in lw.LeadingEdgeSketch.Constraints]
@@ -472,6 +482,7 @@ with quiet():
         except _CV.ConversionError as e:
             refuse[wname] = (str(e), len(dd.Objects) == n_before)
         FreeCAD.closeDocument(dd.Name)
+check("the panel button refuses a wing made before the single-sketch release (asks to convert it)", button_refused)
 check("convert a wing: same ribs and values, panels read segments 0 and 1 of three sketches joined by a coincident constraint",
       converted_rows == legacy_rows and legacy_segments == [-1, -1] and new_segments == [0, 1] and counts == [2, 2, 2] and joined == [(0, 2, 1, 1)] and not inv_c and not tch_c,
       {"before": legacy_rows, "after": converted_rows, "segments": new_segments, "counts": counts, "joins": joined, "invalid": inv_c, "touched": tch_c})
@@ -646,7 +657,8 @@ with quiet():
     lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
     le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(-10, 0, 0), V(-10, 500, 0)), False); le_.addGeometry(ell(), False)
     d.recompute()
-    _PC2.buildWingPanels(lw, rr, lp, le_, items=3); d.recompute()
+    import legacy_wing as _LW2
+    _LW2.build_legacy_panels(lw, rr, lp, le_, items=3); d.recompute()
     rows_ = lambda: [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in q.Ribs] for q in lw.WingPanels]
     before_conv = rows_()
     try:

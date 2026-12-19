@@ -1,6 +1,6 @@
 # Wing wizard — clean-up and redesign (phase 12) — plan to validate
 
-*Status: plan only, nothing implemented. English first, version française plus bas.*
+*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Step 12.1 done; 12.2–12.5 to do. English first, version française plus bas.*
 
 ## 1. What exists today (inventory, checked in the code)
 
@@ -76,7 +76,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 ### 3.6 Decisions to validate (recommendation first)
 
-* **A.** Per-panel-sketch ways of working (pre phase 9): **keep** `appendWingPanel` / `buildWingPanels` for old wings until the *Convert a wing* command is the documented path; remove in a later clean-up. (Alternative: remove now and require conversion.)
+* **A.** Per-panel-sketch ways of working (pre phase 9): **removed now, conversion required** (decision of 2026-12-19). `appendWingPanel`, `buildWingPanels`, `_lineSketch` and the legacy branches of the panel button are gone; on a wing made that way the panel button asks to use *Convert a wing to single sketches*. The engine still *reads* such wings (the Hawker examples), and the tests build one with `tests/freecad/legacy_wing.py`.
 * **B.** `wingTaskPanel` (double click on a wing): **keep for now**; a later step replaces it by the new dialog in "edit" mode (not in this phase).
 * **C.** Keep `WPanel` and `WingSPanel` as loaders **and** keep the cavity code's support of `WingSPanel` — **yes**.
 * **D.** One profile per wing in v1, per-row profile (own root rib) in a later step — **yes**.
@@ -88,7 +88,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 # Assistant de création d'aile — nettoyage et refonte (phase 12) — plan à valider
 
-*Statut : plan seul, rien n'est implémenté.*
+*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étape 12.1 faite ; 12.2–12.5 à faire.*
 
 ## 1. L'existant (inventaire vérifié dans le code)
 
@@ -164,7 +164,7 @@ Retirées : les trois colonnes de rotation (rien dans le nouveau moteur ne les l
 
 ### 3.6 Décisions à valider (recommandation en premier)
 
-* **A.** Mode « un sketch par panneau » (avant la phase 9) : **garder** `appendWingPanel` / `buildWingPanels` pour les anciennes ailes tant que *Convert a wing* n'est pas le chemin documenté ; suppression dans un nettoyage ultérieur. (Alternative : supprimer maintenant et exiger la conversion.)
+* **A.** Mode « un sketch par panneau » (avant la phase 9) : **supprimé maintenant, conversion exigée** (décision du 2026-12-19). `appendWingPanel`, `buildWingPanels`, `_lineSketch` et les branches anciennes du bouton panneau ont disparu ; sur une aile faite ainsi, le bouton panneau demande d'utiliser *Convert a wing to single sketches*. Le moteur *lit* toujours ces ailes (les exemples Hawker), et les tests en construisent une avec `tests/freecad/legacy_wing.py`.
 * **B.** `wingTaskPanel` (double clic sur une aile) : **garder pour l'instant** ; une étape ultérieure le remplace par le nouveau dialogue en mode « édition » (hors de cette phase).
 * **C.** Garder `WPanel` et `WingSPanel` comme chargeurs **et** la prise en charge de `WingSPanel` par le code des cavités — **oui**.
 * **D.** Un profil par aile en v1, un par ligne (nervure d'emplanture propre) dans une étape ultérieure — **oui**.

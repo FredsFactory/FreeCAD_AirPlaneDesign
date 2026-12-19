@@ -7,6 +7,9 @@
 - The Python package `App` is now **`airplanedesign`**. Documents saved by earlier versions still open (a deprecated `App` alias and the bare module names keep working); re-save them to write the new module paths. Do not `import App.…` in new code. / Le paquet `App` devient `airplanedesign` ; les anciens documents s'ouvrent encore, réenregistrez-les.
 - Changing a wing panel's geometry (hull curves, axis, offsets, number of items, twist…) now **rebuilds its ribs**; manual edits made on generated ribs are not kept. / Modifier la géométrie d'un panneau recrée ses nervures.
 
+### Removed / Supprimé
+- **The old wing creation code**: the toolbar command *Create a wing (old release)* (the `WPanel` group), `swpanelCommand.py` (an old "add a panel" command that only the panel button reached as a fallback), and the pre-single-sketch ways of building panels (`appendWingPanel`, `buildWingPanels`, one sketch per curve and per panel). The panel button on a wing made that way now asks to use *Convert a wing to single sketches*. The `WPanel` and `WingSPanel` classes stay so that old documents (e.g. `Wing-example.FCStd`) still open. / Ancien code de création supprimé ; les anciens documents s'ouvrent toujours.
+
 ### Fixed / Corrigé
 - **Deleting the leading edge or trailing edge sketch of a wing crashed FreeCAD**: while FreeCAD was breaking the link, each panel rebuilt its ribs, removing objects in the middle of the removal. The panel now waits (and tells how to rebuild the sketch). / Suppression d'un sketch de bord : plus de plantage.
 - **NACA 4 digit profiles with camber were slightly wrong** (up to 1.7 % of the chord on a 4412): the camber line switched between its two parabolas at the camber value instead of the position of the maximum camber. Found while merging the cavity tests of `master`, which compare against the original coordinates. A regression test pins it. / Profils NACA 4 chiffres cambrés corrigés.
