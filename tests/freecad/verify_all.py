@@ -167,11 +167,13 @@ with quiet():
     _W.CommandWing().Activated()          # no recompute afterwards: what the button does
     wing = d.getObject("Wing")
     names_all = [o.Name for o in d.Objects]
-    skel_ok = (wing.RootRib.Name == "WingRootRib" and [e.Name for e in wing.WingEdges] == ["WingPath", "WingEnvelope"])
+    skel_ok = (wing.RootRib.Name == "WingRootRib" and [e.Name for e in wing.WingEdges] == ["WingPath", "WingLeadingEdge", "WingTrailingEdge"]
+               and (wing.PathSketch.Name, wing.LeadingEdgeSketch.Name, wing.TrailingEdgeSketch.Name) == ("WingPath", "WingLeadingEdge", "WingTrailingEdge"))
     panels = [p.Name for p in wing.WingPanels]
     panel = wing.WingPanels[0] if panels else None
     chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
-    labels = sorted(o.Label for o in d.Objects if o.TypeId == "Sketcher::SketchObject" and o.Label in ("path0", "leadInEdges0", "trailingEdge0"))
+    labels = sorted(o.Label for o in d.Objects if o.TypeId == "Sketcher::SketchObject")
+    reads = panel is not None and int(panel.Segment) == 0 and panel.LeadingEdge is wing.LeadingEdgeSketch and panel.TrailingEdge is wing.TrailingEdgeSketch and panel.Path is wing.PathSketch
     tip_label = panel.Ribs[-1].Label if panel else None
     right_after = {
         "tip rib shape": bool(panel) and not panel.Ribs[-1].Shape.isNull(),
@@ -188,15 +190,15 @@ with quiet():
     ribs2 = [o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]
     chained = len(wing.WingPanels) == 2 and wing.WingPanels[1].Base is wing.WingPanels[0].Ribs[-1] and wing.WingPanels[1].Ribs[0] is wing.WingPanels[0].Ribs[-1]
     inv2 = [o.Name for o in d.Objects if "Invalid" in o.State]
-    dup = [e.Name for e in wing.WingEdges] != ["WingPath", "WingEnvelope"]
+    dup = [e.Name for e in wing.WingEdges] != ["WingPath", "WingLeadingEdge", "WingTrailingEdge"]
     FreeCAD.closeDocument(d.Name)
-check("new wing: skeleton objects (root rib, path, envelope) linked", skel_ok, names_all)
+check("new wing: root rib and the three single sketches (path, leading edge, trailing edge) linked", skel_ok, names_all)
 rib_objs = [n for n in names_all if n in ("WingRootRib", "Rib", "Rib001", "WingTipRib")]
 check("new wing: exactly two ribs, root (emplanture) and tip (saumon)",
       rib_objs == ["WingRootRib", "Rib"] and tip_label == "WingTipRib", {"rib objects": rib_objs, "tip label": tip_label})
-check("new wing: first panel with root rib and tip rib, leading/trailing edge + path sketches",
-      len(panels) == 1 and chords == [200.0, 100.0] and labels == ["leadInEdges0", "path0", "trailingEdge0"] and not inv,
-      {"panels": panels, "chords": chords, "labels": labels, "invalid": inv})
+check("new wing: first panel = segment 0 of those sketches, with root rib and tip rib",
+      len(panels) == 1 and chords == [200.0, 100.0] and labels == ["WingLeadingEdge", "WingPath", "WingTrailingEdge"] and reads and not inv,
+      {"panels": panels, "chords": chords, "sketches": labels, "panel reads segment 0 of them": reads, "invalid": inv})
 check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
       right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
@@ -214,8 +216,8 @@ with quiet():
     d = FreeCAD.newDocument("follow")
     FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
     created = ribs_of(d)
-    d.getObject("leadInEdges0").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0))]       # edit the LE sketch
-    d.getObject("trailingEdge0").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]    # edit the TE sketch
+    d.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0))]       # edit the LE sketch
+    d.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]    # edit the TE sketch
     d.recompute()
     moved = ribs_of(d)
     stable = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
@@ -223,8 +225,8 @@ with quiet():
     f = os.path.join(tempfile.mkdtemp(), "follow.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
     d2 = FreeCAD.openDocument(f); d2.recompute()
     reloaded = ribs_of(d2)
-    d2.getObject("leadInEdges0").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0))]
-    d2.getObject("trailingEdge0").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
+    d2.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0))]
+    d2.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
     d2.recompute()
     moved_again = ribs_of(d2)
     inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
@@ -246,7 +248,7 @@ with quiet():
         r = d.getObject("WingPanel0").Ribs[-1]
         return round(float(r.Chord), 2), tuple(round(c, 1) for c in r.Placement.Base)
     def edit_le(end):
-        le = d.getObject("leadInEdges0")
+        le = d.getObject("WingLeadingEdge")
         gd.setEdit(le.Name); le.Geometry = [Part.LineSegment(V(0, 0, 0), V(*end))]; gd.resetEdit()
     edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: 120 - 60
     edit_le((40, 600, 0)); beyond = tip()           # LE longer than the TE: the TE is extended
@@ -271,7 +273,7 @@ with quiet():
     def rows():
         return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
     three = rows()
-    le0 = d.getObject("leadInEdges0"); gd.setEdit(le0.Name)
+    le0 = d.getObject("WingLeadingEdge"); gd.setEdit(le0.Name)
     le0.Geometry = [Part.LineSegment(V(0, 0, 0), V(60, 500, 0))]; gd.resetEdit()
     moved = rows()
     wing.WingPanels[0].Items = 3; d.recompute()

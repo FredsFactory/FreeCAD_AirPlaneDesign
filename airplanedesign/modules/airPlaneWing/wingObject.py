@@ -82,11 +82,30 @@ class Wing:
             QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
         ).Structure = False
         self._addRootRib(obj)
+        self._addSketchLinks(obj)
 
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
         if "RootRib" not in obj.PropertiesList:
             self._addRootRib(obj)
+        self._addSketchLinks(obj)
+
+    @staticmethod
+    def _addSketchLinks(obj):
+        """Links to the leading edge, trailing edge and path sketches that hold
+        all the panels of the wing (one segment per panel)."""
+        for name, doc in (
+            ("LeadingEdgeSketch", "Sketch of the leading edge, one segment per panel"),
+            ("TrailingEdgeSketch", "Sketch of the trailing edge, one segment per panel"),
+            ("PathSketch", "Sketch of the path the ribs follow, one segment per panel"),
+        ):
+            if name not in obj.PropertiesList:
+                obj.addProperty(
+                    "App::PropertyLink",
+                    name,
+                    "Wing",
+                    QtCore.QT_TRANSLATE_NOOP("App::Property", doc),
+                )
 
     @staticmethod
     def _addRootRib(obj):

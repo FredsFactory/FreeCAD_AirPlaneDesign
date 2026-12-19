@@ -34,7 +34,7 @@ from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProvider
 from .panelCommon import CurvedShapes
 from .wingViewProvider import ViewProviderWing
 from .wingObject import Wing
-from .wpanelCommand import buildWingPanels
+from .wpanelCommand import buildSegmentPanel
 
 # Default wing skeleton (mm): span along Y, root chord 200, tip chord 100
 ROOT_CHORD = 200.0
@@ -45,16 +45,16 @@ DEFAULT_ITEMS = 2  # ribs of the first panel: the root rib and the tip rib
 
 
 def createWingSkeleton(doc, wing):
-    """Create the objects the first wing panel is built from and link them to ``wing``.
+    """Create the objects the wing is built from and link them to ``wing``.
 
     * a root rib (NACA 2412, chord ``ROOT_CHORD``) at the origin,
-    * a path sketch: the line the ribs are distributed along (Y axis),
-    * an envelope sketch: the leading edge and the trailing edge.
+    * ``WingPath``: one sketch, the line the ribs are distributed along (Y axis),
+    * ``WingLeadingEdge`` and ``WingTrailingEdge``: one sketch each.
 
-    They are what the "wing panel" command expects next to the wing (Wing, root
-    rib, path, envelope). Edit the sketches to shape the wing: one segment per
-    side and per panel (several connected segments give several panels).
-    Returns ``(root_rib, path, envelope)``.
+    The three sketches hold the whole wing, one segment per panel (one segment
+    now): the segments of two neighbouring panels share their end point, so
+    moving a junction moves both sections. Edit them to shape the wing; the
+    ribs follow. Returns ``(root_rib, path, leading_edge, trailing_edge)``.
     """
     V = FreeCAD.Vector
 
@@ -74,25 +74,29 @@ def createWingSkeleton(doc, wing):
     )
     ViewProviderWingRib(root_rib.ViewObject)
 
-    path = doc.addObject("Sketcher::SketchObject", "WingPath")
-    path.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, SEMI_SPAN, 0)), False)
+    def sketch(name, start, end):
+        sk = doc.addObject("Sketcher::SketchObject", name)
+        sk.Label = name
+        sk.addGeometry(Part.LineSegment(V(*start), V(*end)), False)
+        return sk
 
-    envelope = doc.addObject("Sketcher::SketchObject", "WingEnvelope")
-    envelope.addGeometry(  # leading edge
-        Part.LineSegment(V(0, 0, 0), V(LEADING_EDGE_SWEEP, SEMI_SPAN, 0)), False
+    path = sketch("WingPath", (0, 0, 0), (0, SEMI_SPAN, 0))
+    leading = sketch(
+        "WingLeadingEdge", (0, 0, 0), (LEADING_EDGE_SWEEP, SEMI_SPAN, 0)
     )
-    envelope.addGeometry(  # trailing edge
-        Part.LineSegment(
-            V(ROOT_CHORD, 0, 0),
-            V(LEADING_EDGE_SWEEP + TIP_CHORD, SEMI_SPAN, 0),
-        ),
-        False,
+    trailing = sketch(
+        "WingTrailingEdge",
+        (ROOT_CHORD, 0, 0),
+        (LEADING_EDGE_SWEEP + TIP_CHORD, SEMI_SPAN, 0),
     )
 
     wing.RootRib = root_rib
-    wing.WingEdges = [path, envelope]
+    wing.PathSketch = path
+    wing.LeadingEdgeSketch = leading
+    wing.TrailingEdgeSketch = trailing
+    wing.WingEdges = [path, leading, trailing]
     doc.recompute()
-    return root_rib, path, envelope
+    return root_rib, path, leading, trailing
 
 
 class CommandWing:
@@ -122,7 +126,7 @@ class CommandWing:
         # obj=FreeCAD.ActiveDocument.addObject("App::DocumentObjectGroupPython","Wing")
         Wing(obj, _wPanels)
         ViewProviderWing(obj.ViewObject)
-        root_rib, path, envelope = createWingSkeleton(FreeCAD.ActiveDocument, obj)
+        root_rib, path, leading, trailing = createWingSkeleton(FreeCAD.ActiveDocument, obj)
 
         b = []
         if selection:  # selection==None :
@@ -141,12 +145,9 @@ class CommandWing:
                 b.append(obj)
                 base.Group = b
 
-        # First panel, built from the skeleton: root rib + tip rib, with the
-        # leading edge, trailing edge and path sketches it is made from.
+        # First panel = segment 0 of the three sketches: root rib + tip rib.
         if CurvedShapes is not None:
-            panels = buildWingPanels(obj, root_rib, path, envelope, items=DEFAULT_ITEMS)
-            if panels and len(panels[0].Ribs) >= 2:
-                panels[0].Ribs[-1].Label = "WingTipRib"  # root rib: WingRootRib
+            buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
         else:
             FreeCAD.Console.PrintWarning(
                 "Wing: the 'CurvedShapes' addon is missing, the first panel was "

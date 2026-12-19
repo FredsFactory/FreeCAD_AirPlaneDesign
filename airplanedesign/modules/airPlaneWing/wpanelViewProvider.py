@@ -67,10 +67,10 @@ class ViewProviderPanel:
             # Legacy WingPanel (documents saved by old releases, e.g.
             # Plane-example): the panel is lofted between a root and a tip rib.
             return [r for r in (obj.TipRib, obj.RootRib) if r]
-        children = [
-            getattr(obj, name, None)
-            for name in ("Base", "Path", "LeadingEdge", "TrailingEdge")
-        ]
+        names = ("Base", "Path", "LeadingEdge", "TrailingEdge")
+        if int(getattr(obj, "Segment", -1)) >= 0:
+            names = ("Base",)  # the wing-level sketches are shown under the wing
+        children = [getattr(obj, name, None) for name in names]
         children = [c for c in children if c] + list(getattr(obj, "Ribs", None) or [])
         return [c for i, c in enumerate(children) if c not in children[:i]]
 

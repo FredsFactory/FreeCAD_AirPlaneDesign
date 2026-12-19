@@ -57,6 +57,49 @@ def _with(objects, obj):
     return objects if obj in objects else objects + [obj]
 
 
+def buildSegmentPanel(wing, segment=0, items=None):
+    """Create the panel that reads ``segment`` of the wing's leading-edge,
+    trailing-edge and path sketches (``wing.LeadingEdgeSketch`` ...).
+
+    Segment 0 starts from the wing's root rib. The sketches are shared by all
+    the panels of the wing: nothing is copied, editing a sketch moves the ribs
+    of every panel that reads it. Returns the new panel.
+    """
+    doc = wing.Document
+    root = wing.RootRib if segment == 0 else wing.WingPanels[-1].Ribs[-1]
+    panel = doc.addObject("Part::FeaturePython", "WingPanel%d" % segment)
+    WingPanel(
+        panel,
+        root,
+        wing.PathSketch,
+        None,
+        wing.LeadingEdgeSketch,
+        wing.TrailingEdgeSketch,
+        200,
+        100,
+        100,
+        0,
+        0,
+        items=5 if items is None else items,
+        segment=segment,
+    )
+    ViewProviderPanel(panel.ViewObject)
+    wing.WingPanels = list(wing.WingPanels) + [panel]
+    doc.recompute()
+    if panel.Ribs:
+        panel.Ribs[-1].Label = "WingTipRib" + ("%03d" % segment if segment else "")
+    return panel
+
+
+def _hasSketches(wing):
+    """True if ``wing`` holds its panels in single leading edge / trailing edge /
+    path sketches (wings made since phase 9)."""
+    return all(
+        getattr(wing, name, None) is not None
+        for name in ("LeadingEdgeSketch", "TrailingEdgeSketch", "PathSketch")
+    )
+
+
 def _tipEnd(shape, tip_point):
     """End of the curve ``shape`` nearest to ``tip_point``: the point and the
     unit tangent pointing out of the curve there."""
@@ -316,6 +359,9 @@ class CommandWPanel:
                 return
             root = getattr(wing, "RootRib", None)
             edges = list(wing.WingEdges)
+            if _hasSketches(wing) and root is not None and CurvedShapes is not None:
+                buildSegmentPanel(wing, 0)  # no panel yet: start from the root rib
+                return
             if root is not None and len(edges) >= 2 and CurvedShapes is not None:
                 # the wing skeleton made when the wing was created: root rib,
                 # path sketch, envelope sketch

@@ -83,11 +83,23 @@ class WingPanel:
         extract=False,
         Twist=0,
         _ribs=[],
+        segment=-1,
     ):
 
         # _rootRib,_tipRib,
         """Add some custom properties to our box feature"""
 
+        # first, so that the ribs are never built for the wrong segment
+        obj.addProperty(
+            "App::PropertyInteger",
+            "Segment",
+            "WingPanel",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Segment of the leading-edge, trailing-edge and path sketches that "
+                "this panel uses (-1: those sketches hold this panel only)",
+            ),
+        ).Segment = segment
         obj.addProperty(
             "App::PropertyLink",
             "Base",
@@ -241,16 +253,6 @@ class WingPanel:
         ).DistributionReverse = _distributionReverse
         obj.Distribution = ["linear", "parabolic", "x³", "sinusoidal", "elliptic"]
         obj.Distribution = _distribution
-        obj.addProperty(
-            "App::PropertyInteger",
-            "Segment",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP(
-                "App::Property",
-                "Segment of the leading-edge, trailing-edge and path sketches that "
-                "this panel uses (-1: those sketches hold this panel only)",
-            ),
-        ).Segment = -1
         self.extract = extract
         self.doScaleXYZ = []
         self.doScaleXYZsum = [False, False, False]
