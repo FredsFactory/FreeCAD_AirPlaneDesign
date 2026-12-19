@@ -1,6 +1,6 @@
 # Wing wizard — clean-up and redesign (phase 12) — plan to validate
 
-*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Step 12.1 done; 12.2–12.5 to do. English first, version française plus bas.*
+*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Steps 12.1, 12.2 and 12.3 done; 12.4–12.5 to do. English first, version française plus bas.*
 
 ## 1. What exists today (inventory, checked in the code)
 
@@ -56,7 +56,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 ### 3.3 Code layout
 
 * `wizardBuild.py` — **no UI**: `planformFromRows(rows)` (rows → stations: y, z, nose x, chord, twist), `buildWing(doc, spec, attach_to=None)` (skeleton with N segments, panels, intermediate ribs, twist, cavities, then `applyPlanform` for an elliptic spec). Tested headless like the other engine modules.
-* `wizardDialog.py` — the dialog and the preview, calling `wizardBuild`. Loaded `.ui` replaced by `resources/airPlaneWingWizard.ui` (rewritten; the old file removed).
+* `wizardDialog.py` — the dialog and the preview, calling `wizardBuild`. **Built in code, not from a `.ui` file** (changed from the first plan: the table, the preview and the validation are tied together and are easier to keep right and to test in Python); the old `.ui` is removed.
 * `airPlaneWingWizard.py` — becomes a thin command (`airPlaneDesignWingWizard`) opening the dialog.
 * Last used values kept in the FreeCAD user parameters (roadmap item *"wizard remembers settings"*).
 
@@ -88,7 +88,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 # Assistant de création d'aile — nettoyage et refonte (phase 12) — plan à valider
 
-*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étape 12.1 faite ; 12.2–12.5 à faire.*
+*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étapes 12.1, 12.2 et 12.3 faites ; 12.4–12.5 à faire.*
 
 ## 1. L'existant (inventaire vérifié dans le code)
 
@@ -144,7 +144,7 @@ Retirées : les trois colonnes de rotation (rien dans le nouveau moteur ne les l
 ### 3.3 Organisation du code
 
 * `wizardBuild.py` — **sans interface** : `planformFromRows(rows)` (lignes → stations : y, z, x du nez, corde, vrillage), `buildWing(doc, spec, attach_to=None)` (squelette à N segments, panneaux, nervures intermédiaires, vrillage, cavités, puis `applyPlanform` pour une spec elliptique). Testé sans interface comme les autres modules moteur.
-* `wizardDialog.py` — le dialogue et l'aperçu, qui appellent `wizardBuild`. Le `.ui` chargé est remplacé par `resources/airPlaneWingWizard.ui` (réécrit ; l'ancien supprimé).
+* `wizardDialog.py` — le dialogue et l'aperçu, qui appellent `wizardBuild`. **Construit en code, sans fichier `.ui`** (changé par rapport au premier plan : la table, l'aperçu et la validation sont liés et plus faciles à tenir justes et à tester en Python) ; l'ancien `.ui` est supprimé.
 * `airPlaneWingWizard.py` — devient une commande mince (`airPlaneDesignWingWizard`) qui ouvre le dialogue.
 * Dernières valeurs gardées dans les paramètres utilisateur FreeCAD (point de la feuille de route *« l'assistant se souvient des réglages »*).
 

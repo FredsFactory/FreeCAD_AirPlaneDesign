@@ -143,19 +143,18 @@ def _wing_doc(skeleton=False):
 with quiet():
     import airplanedesign.modules.airPlaneWing.airPlaneWPanel as _P
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z
-    import airplanedesign.modules.airPlaneWing.airPlaneWingUI as _U
-
-    class _AutoEditor(_U.WingEditorPanel):
-        def setupUi(self):
-            super().setupUi(); self.form.filSheet.click(); self.form.exec_ = lambda: 1
-
-    _Z.WingEditorPanel = _AutoEditor
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D
+    _D.WizardDialog.exec_ = lambda self: 1      # accept the example the dialog opens with (3 panels)
     cmd_res = {}
     for label, run, skeleton in (("panel button, one wing", lambda: _P.CommandWPanel().Activated(), True),
-                                 ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated(), False)):
+                                 ("wing wizard, one wing", lambda: _Z.CommandWingWizard().Activated(), False)):
         d, w = _wing_doc(skeleton)
+        import FreeCADGui as _G
+        if not skeleton:
+            _G.Selection.clearSelection()            # the wizard builds a new wing: nothing selected
         run(); d.recompute()
-        cmd_res[label] = (len(w.WingPanels), [o.Name for o in d.Objects if "Invalid" in o.State],
+        target = w if skeleton else next((o for o in d.Objects if hasattr(o, "WingPanels") and o is not w and o.WingPanels), None)
+        cmd_res[label] = (len(target.WingPanels) if target is not None else 0, [o.Name for o in d.Objects if "Invalid" in o.State],
                           [o.Name for o in d.Objects if o.Name.startswith("Rib") and "Touched" in o.State])
         FreeCAD.closeDocument(d.Name)
 for label, (n, inv, touched) in cmd_res.items():
@@ -752,5 +751,56 @@ check("path and edges hold one segment per panel after create / append / insert 
       all(v == [] for v in steps.values()) and segs == [n_panels] * 3 and broken == ["PathSketch"]
       and fixed == [] and segs_after == [n_panels] * 3 and ribs_same and not inv_w and not tch_w,
       {"checks": steps, "segments": segs, "panels": n_panels, "broken": broken, "after repair": fixed, "segments after": segs_after, "ribs same": ribs_same, "invalid": inv_w, "touched": tch_w})
+
+# 23. the wizard dialog: table, chained root chords, validation, preview, cancel
+with quiet():
+    from PySide import QtCore as _Qc, QtWidgets as _Qw
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D2
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z2
+    dlg = _D2.WizardDialog()
+    ex = dlg.rows()
+    start = (len(ex), ex[0]["root_chord"], ex[1]["root_chord"], dlg.error())
+    readout0 = dlg.readout.text()
+    items0 = len(dlg.scene.items())
+    dlg.table.item(0, 2).setText("180")                               # tip chord of panel 1 ...
+    chained = dlg.table.item(1, 1).text() == "180" and not (dlg.table.item(1, 1).flags() & _Qc.Qt.ItemIsEditable)   # ... is the root chord of panel 2
+    first_free = bool(dlg.table.item(0, 1).flags() & _Qc.Qt.ItemIsEditable)
+    dlg.addRow(); added = dlg.table.rowCount()
+    dlg.table.setCurrentCell(added - 1, 0); dlg.removeRow(); removed = dlg.table.rowCount()
+    dlg.table.item(1, 0).setText("abc"); err_text = dlg.error(); dlg.table.item(1, 0).setText("300")
+    dlg.table.item(0, 3).setText("12,5"); comma = dlg.rows()[0]["sweep"] == "12.5"
+    dlg.table.item(2, 6).setText("1.5"); err_ribs = dlg.error(); dlg.table.item(2, 6).setText("0")
+    shown_error = "panel 3" in (err_ribs or "")
+    box_calls = []
+    _orig_warning = _Qw.QMessageBox.warning
+    _Qw.QMessageBox.warning = staticmethod(lambda *a, **k: box_calls.append(a[-1]))
+    dlg.table.item(1, 0).setText("-5"); dlg.accept(); stayed_open = dlg.result() == 0 and len(box_calls) == 1; dlg.table.item(1, 0).setText("300")
+    _Qw.QMessageBox.warning = _orig_warning
+    dlg.fillExample()
+    spec = dlg.spec()
+    spec_ok = len(spec["rows"]) == 3 and spec["profile"] == "NACA 2412" and spec["name"] == "Wing" and spec["planform"] is None
+    # cancel: the command creates nothing
+    d = FreeCAD.newDocument("wizcancel")
+    FreeCADGui.Selection.clearSelection()
+    n_before = len(d.Objects)
+    _D2.WizardDialog.exec_ = lambda self: 0
+    _Z2.CommandWingWizard().Activated()
+    nothing = len(d.Objects) == n_before
+    # a plane selected: the new wing hangs on it
+    import airplanedesign.modules.airPlanePlane.airPlanePlane as _Pl
+    _D2.WizardDialog.exec_ = lambda self: 1
+    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane); 
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(plane)
+    _Z2.CommandWingWizard().Activated()
+    hung = len(plane.Wings) == 1 and len(plane.Wings[0].WingPanels) == 3
+    inv_dlg = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+    dlg.close()
+check("wizard dialog: example opens valid with chained root chords; edits follow; wrong cells reported (panel named) and refused on Create; decimal comma; add/remove; cancel creates nothing; a plane gets the wing",
+      start == (3, "250", "200", None) and "Half span 900 mm" in readout0 and "3 panel(s), 7 rib(s)" in readout0 and items0 == 8
+      and chained and first_free and added == 4 and removed == 3 and err_text and "panel 2" in err_text and comma and shown_error
+      and stayed_open and spec_ok and nothing and hung and not inv_dlg,
+      {"start": start, "readout": readout0, "scene items": items0, "chained": chained, "first root editable": first_free, "rows add/remove": (added, removed),
+       "error": err_text, "comma": comma, "ribs error": err_ribs, "stayed open": stayed_open, "spec": spec_ok, "cancel": nothing, "plane": hung, "invalid": inv_dlg})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

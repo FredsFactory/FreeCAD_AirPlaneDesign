@@ -8,6 +8,7 @@
 - Changing a wing panel's geometry (hull curves, axis, offsets, number of items, twist…) now **rebuilds its ribs**; manual edits made on generated ribs are not kept. / Modifier la géométrie d'un panneau recrée ses nervures.
 
 ### Removed / Supprimé
+- **The old wizard dialog** (`airPlaneWingUI.py`, `resources/airPlaneDesignWingdialog.ui`, thirteen columns with three unused rotations and an empty *Elliptical Wing* tab) and the old wizard code that built a lofted `WingSPanel` per row. / Ancien dialogue de l'assistant supprimé.
 - **The old wing creation code**: the toolbar command *Create a wing (old release)* (the `WPanel` group), `swpanelCommand.py` (an old "add a panel" command that only the panel button reached as a fallback), and the pre-single-sketch ways of building panels (`appendWingPanel`, `buildWingPanels`, one sketch per curve and per panel). The panel button on a wing made that way now asks to use *Convert a wing to single sketches*. The `WPanel` and `WingSPanel` classes stay so that old documents (e.g. `Wing-example.FCStd`) still open. / Ancien code de création supprimé ; les anciens documents s'ouvrent toujours.
 
 ### Fixed / Corrigé
@@ -39,6 +40,7 @@
 - `package.xml` declares `CurvedShapes` and `numpy`.
 
 ### Added / Ajouté
+- **New wing wizard dialog** (`wizardDialog.py`, `airPlaneWingWizard.py`): a table with one row per panel (span, root chord, tip chord, sweep, dihedral, twist, intermediate ribs, cavity wall), the root chord of each panel following the tip chord of the previous one (shown greyed), a profile field (NACA code or `.dat` file), add / remove panel and an example, a live top-view preview of the planform with the ribs, and a read-out (half span, chords, half-wing area, aspect ratio, number of panels and ribs). A wrong cell is named in the read-out and refuses *Create* with a message; *Cancel* creates nothing; a decimal comma is accepted; the whole wing is one undo step; a selected plane gets the new wing, a selected wing is refused with the way to add a panel.
 - **Wizard builder (`wizardBuild.py`, no user interface)**: builds a wing from rows (one per panel: span, root/tip chord, sweep, dihedral, twist, intermediate ribs, cavity wall) on the current engine, optionally redrawn as an elliptic planform (`ellipticRows` gives the scaffold: equal panels or panels shrinking towards the tip); wrong rows are refused with the panel and the reason before anything is created; a cavity the section cannot take leaves the panel solid with a warning. The profile can be a `.dat` file or a NACA code (`NACA 2412`, generated with 40 points per surface: the cavity needs finer sections than most `.dat` files give).
 - **Twist on single-sketch panels**: `TipTwist` (absolute angle at the panel tip, degrees, positive = nose up) now twists the ribs about their own span axis, from the tip twist of the previous panel to this one; the shared junction rib has one twist. Nothing changes while it is 0.
 - **`Solid` is effective**: the panel's `Solid` property (default off, as before) now makes the loft a solid; the wizard turns it on for a panel that asks for a cavity.
