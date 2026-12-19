@@ -31,18 +31,21 @@ from .wingCommon import (  # noqa: F401
     smWB_icons_path,
 )
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
+from .panelCommon import CurvedShapes
 from .wingViewProvider import ViewProviderWing
 from .wingObject import Wing
+from .wpanelCommand import buildWingPanels
 
 # Default wing skeleton (mm): span along Y, root chord 200, tip chord 100
 ROOT_CHORD = 200.0
 SEMI_SPAN = 500.0
 LEADING_EDGE_SWEEP = 20.0
 TIP_CHORD = 100.0
+DEFAULT_ITEMS = 2  # ribs of the first panel: the root rib and the tip rib
 
 
 def createWingSkeleton(doc, wing):
-    """Create the objects a wing panel is built from and link them to ``wing``.
+    """Create the objects the first wing panel is built from and link them to ``wing``.
 
     * a root rib (NACA 2412, chord ``ROOT_CHORD``) at the origin,
     * a path sketch: the line the ribs are distributed along (Y axis),
@@ -138,11 +141,17 @@ class CommandWing:
                 b.append(obj)
                 base.Group = b
 
-        # Preselect Wing, root rib, path, envelope (in this order): the "wing
-        # panel" button can be used right away.
+        # First panel, built from the skeleton: root rib + tip rib, with the
+        # leading edge, trailing edge and path sketches it is made from.
+        if CurvedShapes is not None:
+            buildWingPanels(obj, root_rib, path, envelope, items=DEFAULT_ITEMS)
+        else:
+            FreeCAD.Console.PrintWarning(
+                "Wing: the 'CurvedShapes' addon is missing, the first panel was "
+                "not created (use the wing wizard or install CurvedShapes).\n"
+            )
         FreeCADGui.Selection.clearSelection()
-        for o in (obj, root_rib, path, envelope):
-            FreeCADGui.Selection.addSelection(o)
+        FreeCADGui.Selection.addSelection(obj)
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()
         FreeCAD.Gui.SendMsgToActiveView("ViewFit")
 

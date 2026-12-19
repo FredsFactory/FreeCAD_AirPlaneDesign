@@ -56,6 +56,191 @@ def _with(objects, obj):
     return objects if obj in objects else objects + [obj]
 
 
+def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
+    """Build the wing panels of ``base`` from a root rib, a path and an envelope.
+
+    ``_path`` is the line the ribs are distributed along; ``_envelope`` holds
+    two sets of connected edges, the leading edge and the trailing edge (one
+    segment per panel). For each panel, a path sketch, a leading-edge sketch
+    and a trailing-edge sketch are made and a ``WingPanel`` is created from
+    them. ``items`` is the number of ribs per panel (default: the panel's own
+    default). Returns the list of the new panels.
+    """
+    previous_workbench = FreeCADGui.activeWorkbench().name()
+    b = list(base.WingPanels)
+    created = []
+    base.WingEdges = _with(base.WingEdges, _path)
+    base.WingEdges = _with(base.WingEdges, _envelope)
+    wingsketch = _envelope
+    # Separate leadInEdge & trailingEdge
+    edges = Part.sortEdges(
+        wingsketch.Shape.Edges
+    )  # Separate, #edges=Part.sortEdges(wingsketch.Shape.Edges) # deprecated ?
+    paths = Part.__sortEdges__(_path.Shape.Edges)
+    leadInEdges = edges[0]  # id the leading edge
+    trailingEdges = edges[1]  # id the trailing edge
+    FreeCAD.Console.PrintMessage("Edges number : " + str(len(edges)) + "\n")
+    if len(edges) != 2:
+        FreeCAD.Console.PrintMessage(
+            "Edges must be 2 and not " + str(len(edges)) + "\n"
+        )
+        return []
+
+    nbOfPanels = len(leadInEdges)
+    FreeCAD.Console.PrintMessage(
+        "-------------------- Wing Panel --------------------" + "\n"
+    )
+    FreeCAD.Console.PrintMessage("  Rib :" + str(_rootRib.Label) + "\n")
+    FreeCAD.Console.PrintMessage("  Wing :" + str(base.Label) + "\n")
+    FreeCAD.Console.PrintMessage("  Path :" + str(_path.Label) + "\n")
+    FreeCAD.Console.PrintMessage(
+        "  envelope :" + str(_envelope.Label) + "\n"
+    )
+    FreeCAD.Console.PrintMessage(
+        "  envelope placement:" + str(_envelope.Placement) + "\n"
+    )
+    FreeCAD.Console.PrintMessage(
+        "  Number of Panels :" + str(nbOfPanels) + "\n"
+    )
+
+    pmin = 0
+    pmax = 0
+    for i in range(0, nbOfPanels):  # for each panel
+        pmin = 0  # pmax
+        pmax = leadInEdges[i].Length
+        param = leadInEdges[i].getParameterByLength(pmin)
+        param2 = leadInEdges[i].getParameterByLength(pmax)
+        direction = leadInEdges[i].tangentAt(param)
+        posvec = leadInEdges[i].valueAt(param)
+        posvec2 = leadInEdges[i].valueAt(param2)
+
+        # normal = CurvedShapes.getNormal(obj.Base)
+        # rotaxis = normal.cross(direction)
+        # angle = math.degrees(normal.getAngle(direction))
+        bbox = leadInEdges[i].BoundBox
+        bbox2 = trailingEdges[i].BoundBox
+
+        FreeCAD.Console.PrintMessage(
+            "  Panel n° " + str(i) + " ------------------------\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "  leadInEdges id        :" + str(leadInEdges[i]) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "  leadInEdges Length    :" + str(leadInEdges[i].Length) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "  trailingEdges id      :" + str(trailingEdges[i]) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "  trailingEdges Length  :"
+            + str(trailingEdges[i].Length)
+            + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "  direction             :" + str(direction) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     pmin               : " + str(pmin) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     Param              : " + str(param) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     Position           : " + str(posvec) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     Position2          : " + str(posvec2) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     BoundBox leadInEdges   : " + str(bbox) + "\n"
+        )
+        FreeCAD.Console.PrintMessage(
+            "     BoundBox trailingEdges   : " + str(bbox2) + "\n"
+        )
+
+        FreeCADGui.activateWorkbench("DraftWorkbench")
+        plane = WorkingPlane.plane()
+        FreeCAD.DraftWorkingPlane = plane
+
+        # workplane = WorkingPlane.plane()
+        workplane = FreeCAD.DraftWorkingPlane
+        v1 = FreeCAD.Vector(
+            0, 1, 0
+        ).normalize()  # paths[i].tangentAt(param).normalize()
+        v2 = FreeCAD.Vector(0, 0, 1).normalize()
+        # workplane.alignToPointAndAxis(v1, v2, 0)
+
+        # FreeCAD.DraftWorkingPlane.alignToPointAndAxis(v1, v2, 0)
+        # FreeCADGui.Snapper.toggleGrid()
+
+        FreeCAD.Console.PrintMessage("     V1   : " + str(v1) + "\n")
+        FreeCAD.Console.PrintMessage("     V2   : " + str(v2) + "\n")
+
+        # workplane.alignToPointAndAxis( v1, v2, 0)
+        # FreeCADGui.Snapper.toggleGrid()
+        FreeCADGui.activeDocument().activeView().setCameraOrientation(
+            _path.Placement.Rotation
+        )
+
+        # paths[i].
+
+        FreeCAD.Console.PrintMessage(
+            "     pathline   : " + str(paths[i]) + "\n"
+        )
+        # pathline=Part.Line(paths[i].Geometry)
+
+        myObj0 = Draft.makeSketch(paths[i], autoconstraints=True)
+        # myObj1=Part.Line(paths[i].Content)
+        myObj0.Label = "path" + str(i)
+
+        vec = _envelope.Placement.Rotation
+        FreeCADGui.activeDocument().activeView().setCameraOrientation(
+            vec
+        )  # (0,0,0,1))
+        myObj1 = Draft.makeSketch(
+            leadInEdges[i],
+            name="leadInEdges" + str(i),
+            autoconstraints=True,
+        )
+        # myObj1=Part.Line()
+        myObj1.Label = "leadInEdges" + str(i)
+
+        FreeCADGui.activeDocument().activeView().setCameraOrientation(vec)
+        myObj2 = Draft.makeSketch(trailingEdges[i], autoconstraints=True)
+        myObj2.Label = "trailingEdge" + str(i)
+
+        obj = FreeCAD.ActiveDocument.addObject(
+            "Part::FeaturePython", "WingPanel" + str(i)
+        )
+
+        WingPanel(
+            obj,
+            _rootRib,
+            myObj0,
+            _envelope,
+            myObj1,
+            myObj2,
+            200,
+            100,
+            100,
+            0,
+            0,
+            items=5 if items is None else items,
+        )
+        # WingPanel(obj,_rootRib,_path,_envelope,myObj1,myObj2,200,100,100,0,0)
+        # WingPanel(obj,_rootRib,_path,_envelope,leadInEdges[i],trailingEdges[i],200,100,100,0,0)
+
+        # WingPanel(obj,_rootRib,_path,leadInEdges[i],trailingEdges[i],200,100,100,0,0)
+        ViewProviderPanel(obj.ViewObject)
+        b.append(obj)
+        created.append(obj)
+        FreeCAD.ActiveDocument.recompute()
+    base.WingPanels = b
+    FreeCADGui.activateWorkbench(previous_workbench)  # Draft was needed above
+    return created
+
+
 class CommandWPanel:
     "the WingPanel command definition"
 
@@ -100,190 +285,9 @@ class CommandWPanel:
             return
         if not _require_curvedshapes():
             return
-        b = []
-        if names:
-            if len(names) == 4:
-                base = FreeCAD.ActiveDocument.getObject((names[0]))
-                b = base.WingPanels
-                _rootRib = FreeCAD.ActiveDocument.getObject((names[1]))
-                _path = FreeCAD.ActiveDocument.getObject((names[2]))
-                base.WingEdges = _with(base.WingEdges, _path)
-                _envelope = FreeCAD.ActiveDocument.getObject((names[3]))
-                base.WingEdges = _with(base.WingEdges, _envelope)
-                _leadingedge = FreeCAD.ActiveDocument.getObject(
-                    (names[3])
-                )  # A netoyer en doublon
-                wingsketch = FreeCAD.ActiveDocument.getObject((names[3]))
-                # Separate leadInEdge & trailingEdge
-                edges = Part.sortEdges(
-                    wingsketch.Shape.Edges
-                )  # Separate, #edges=Part.sortEdges(wingsketch.Shape.Edges) # deprecated ?
-                paths = Part.__sortEdges__(_path.Shape.Edges)
-                leadInEdges = edges[0]  # id the leading edge
-                trailingEdges = edges[1]  # id the trailing edge
-                FreeCAD.Console.PrintMessage("Edges number : " + str(len(edges)) + "\n")
-                if len(edges) != 2:
-                    FreeCAD.Console.PrintMessage(
-                        "Edges must be 2 and not " + str(len(edges)) + "\n"
-                    )
-                    return
-
-                nbOfPanels = len(leadInEdges)
-                FreeCAD.Console.PrintMessage(
-                    "-------------------- Wing Panel --------------------" + "\n"
-                )
-                FreeCAD.Console.PrintMessage("  Rib :" + str(_rootRib.Label) + "\n")
-                FreeCAD.Console.PrintMessage("  Wing :" + str(base.Label) + "\n")
-                FreeCAD.Console.PrintMessage("  Path :" + str(_path.Label) + "\n")
-                FreeCAD.Console.PrintMessage(
-                    "  envelope :" + str(_envelope.Label) + "\n"
-                )
-                FreeCAD.Console.PrintMessage(
-                    "  envelope placement:" + str(_envelope.Placement) + "\n"
-                )
-                FreeCAD.Console.PrintMessage(
-                    "  Number of Panels :" + str(nbOfPanels) + "\n"
-                )
-
-                pmin = 0
-                pmax = 0
-                for i in range(0, nbOfPanels):  # for each panel
-                    pmin = 0  # pmax
-                    pmax = leadInEdges[i].Length
-                    param = leadInEdges[i].getParameterByLength(pmin)
-                    param2 = leadInEdges[i].getParameterByLength(pmax)
-                    direction = leadInEdges[i].tangentAt(param)
-                    posvec = leadInEdges[i].valueAt(param)
-                    posvec2 = leadInEdges[i].valueAt(param2)
-
-                    # normal = CurvedShapes.getNormal(obj.Base)
-                    # rotaxis = normal.cross(direction)
-                    # angle = math.degrees(normal.getAngle(direction))
-                    bbox = leadInEdges[i].BoundBox
-                    bbox2 = trailingEdges[i].BoundBox
-
-                    FreeCAD.Console.PrintMessage(
-                        "  Panel n° " + str(i) + " ------------------------\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "  leadInEdges id        :" + str(leadInEdges[i]) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "  leadInEdges Length    :" + str(leadInEdges[i].Length) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "  trailingEdges id      :" + str(trailingEdges[i]) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "  trailingEdges Length  :"
-                        + str(trailingEdges[i].Length)
-                        + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "  direction             :" + str(direction) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     pmin               : " + str(pmin) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     Param              : " + str(param) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     Position           : " + str(posvec) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     Position2          : " + str(posvec2) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     BoundBox leadInEdges   : " + str(bbox) + "\n"
-                    )
-                    FreeCAD.Console.PrintMessage(
-                        "     BoundBox trailingEdges   : " + str(bbox2) + "\n"
-                    )
-
-                    FreeCADGui.activateWorkbench("DraftWorkbench")
-                    plane = WorkingPlane.plane()
-                    FreeCAD.DraftWorkingPlane = plane
-
-                    # workplane = WorkingPlane.plane()
-                    workplane = FreeCAD.DraftWorkingPlane
-                    v1 = FreeCAD.Vector(
-                        0, 1, 0
-                    ).normalize()  # paths[i].tangentAt(param).normalize()
-                    v2 = FreeCAD.Vector(0, 0, 1).normalize()
-                    # workplane.alignToPointAndAxis(v1, v2, 0)
-
-                    # FreeCAD.DraftWorkingPlane.alignToPointAndAxis(v1, v2, 0)
-                    # FreeCADGui.Snapper.toggleGrid()
-
-                    FreeCAD.Console.PrintMessage("     V1   : " + str(v1) + "\n")
-                    FreeCAD.Console.PrintMessage("     V2   : " + str(v2) + "\n")
-
-                    # workplane.alignToPointAndAxis( v1, v2, 0)
-                    # FreeCADGui.Snapper.toggleGrid()
-                    FreeCADGui.activeDocument().activeView().setCameraOrientation(
-                        _path.Placement.Rotation
-                    )
-
-                    # paths[i].
-
-                    FreeCAD.Console.PrintMessage(
-                        "     pathline   : " + str(paths[i]) + "\n"
-                    )
-                    # pathline=Part.Line(paths[i].Geometry)
-
-                    myObj0 = Draft.makeSketch(paths[i], autoconstraints=True)
-                    # myObj1=Part.Line(paths[i].Content)
-                    myObj0.Label = "path" + str(i)
-
-                    vec = _envelope.Placement.Rotation
-                    FreeCADGui.activeDocument().activeView().setCameraOrientation(
-                        vec
-                    )  # (0,0,0,1))
-                    myObj1 = Draft.makeSketch(
-                        leadInEdges[i],
-                        name="leadInEdges" + str(i),
-                        autoconstraints=True,
-                    )
-                    # myObj1=Part.Line()
-                    myObj1.Label = "leadInEdges" + str(i)
-
-                    FreeCADGui.activeDocument().activeView().setCameraOrientation(vec)
-                    myObj2 = Draft.makeSketch(trailingEdges[i], autoconstraints=True)
-                    myObj2.Label = "trailingEdge" + str(i)
-
-                    obj = FreeCAD.ActiveDocument.addObject(
-                        "Part::FeaturePython", "WingPanel" + str(i)
-                    )
-
-                    WingPanel(
-                        obj,
-                        _rootRib,
-                        myObj0,
-                        _envelope,
-                        myObj1,
-                        myObj2,
-                        200,
-                        100,
-                        100,
-                        0,
-                        0,
-                    )
-                    # WingPanel(obj,_rootRib,_path,_envelope,myObj1,myObj2,200,100,100,0,0)
-                    # WingPanel(obj,_rootRib,_path,_envelope,leadInEdges[i],trailingEdges[i],200,100,100,0,0)
-
-                    # WingPanel(obj,_rootRib,_path,leadInEdges[i],trailingEdges[i],200,100,100,0,0)
-                    ViewProviderPanel(obj.ViewObject)
-                    b.append(obj)
-                    FreeCAD.ActiveDocument.recompute()
-
-        if selection:  # selection==None :
-            try:
-                # b=base.WingPanels
-                # b.append(obj)
-                base.WingPanels = b
-            except:
-                print("The selection is not a wing")
+        doc = FreeCAD.ActiveDocument
+        base, root_rib, path, envelope = (doc.getObject(n) for n in names)
+        buildWingPanels(base, root_rib, path, envelope)
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()
         FreeCAD.Gui.SendMsgToActiveView("ViewFit")
 
