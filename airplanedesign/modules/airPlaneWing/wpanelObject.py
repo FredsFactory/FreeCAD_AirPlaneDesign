@@ -403,9 +403,9 @@ class WingPanel:
             FreeCAD.Console.PrintMessage(
                 "     Number of rib created : " + str(len(ribs)) + "\n"
             )
-            self.wingpshape(obj)
             if not update:
-                obj.Ribs = ribs
+                obj.Ribs = ribs  # before the loft, which reads obj.Ribs
+            self.wingpshape(obj)
 
     @staticmethod
     def _ribPathLength(obj, index, length):
@@ -501,6 +501,9 @@ class WingPanel:
             FreeCAD.Console.PrintLog("      Rib %s is the root rib\n" % base.Label)
             return base
         rib = self.createRib(obj, scalex, posvecrib, direction, rotaxis, angle)
+        # The panel shape is lofted from the ribs' shapes right after this: a
+        # rib created during a recompute has no shape until the next one.
+        rib.recompute()
         FreeCAD.Console.PrintMessage(
             "      Rib %s chord %.3f at %s\n" % (rib.Label, scalex, posvecrib)
         )

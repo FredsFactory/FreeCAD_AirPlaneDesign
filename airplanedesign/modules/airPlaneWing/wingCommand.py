@@ -152,6 +152,7 @@ class CommandWing:
                 "Wing: the 'CurvedShapes' addon is missing, the first panel was "
                 "not created (use the wing wizard or install CurvedShapes).\n"
             )
+        FreeCAD.ActiveDocument.recompute()  # leave every new object up to date
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(obj)
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()

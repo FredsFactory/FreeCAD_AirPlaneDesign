@@ -164,7 +164,7 @@ with quiet():
     import airplanedesign.modules.airPlaneWing.airPlaneWing as _W
     wb_before = FreeCADGui.activeWorkbench().name()
     d = FreeCAD.newDocument("skeleton")
-    _W.CommandWing().Activated(); d.recompute()
+    _W.CommandWing().Activated()          # no recompute afterwards: what the button does
     wing = d.getObject("Wing")
     names_all = [o.Name for o in d.Objects]
     skel_ok = (wing.RootRib.Name == "WingRootRib" and [e.Name for e in wing.WingEdges] == ["WingPath", "WingEnvelope"])
@@ -173,6 +173,11 @@ with quiet():
     chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
     labels = sorted(o.Label for o in d.Objects if o.Name.startswith("Sketch") or o.Name.startswith("leadIn"))
     tip_label = panel.Ribs[-1].Label if panel else None
+    right_after = {
+        "tip rib shape": bool(panel) and not panel.Ribs[-1].Shape.isNull(),
+        "panel faces": len(panel.Shape.Faces) if panel else 0,
+        "touched": [o.Name for o in d.Objects if o.Name in ("WingRootRib", "Rib", "WingPanel0") and "Touched" in o.State],
+    }
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     wb_after = FreeCADGui.activeWorkbench().name()
     sel = [x.ObjectName for x in FreeCADGui.Selection.getSelectionEx()]
@@ -190,6 +195,8 @@ check("new wing: exactly two ribs, root (emplanture) and tip (saumon)",
 check("new wing: first panel with root rib and tip rib, leading/trailing edge + path sketches",
       len(panels) == 1 and chords == [200.0, 100.0] and labels == ["leadInEdges0", "path0", "trailingEdge0"] and not inv,
       {"panels": panels, "chords": chords, "labels": labels, "invalid": inv})
+check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
+      right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
 check("panel button on the wing adds a second panel, no duplicate links", len(panels2) == 2 and not inv2 and not dup, {"panels": panels2, "invalid": inv2})
 
