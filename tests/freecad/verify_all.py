@@ -519,4 +519,25 @@ check("the wing sits on its path: every rib origin is on the line after a segmen
       max(off) < 1e-3 and tip_row == (54.8, (0.0, 951.7, 163.3)) and not on_inv and not on_tch,
       {"distance of the rib origins to the path": off, "tip": tip_row, "invalid": on_inv, "touched": on_tch})
 
+# 16. intermediate ribs per panel: IntermediateRibs <-> Items, working distribution
+with quiet():
+    d = FreeCAD.newDocument("interribs")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    pn = d.getObject("Wing").WingPanels[0]
+    def ys_(): return [round(float(r.Placement.Base.y), 1) for r in pn.Ribs]
+    out = {"new": (int(pn.IntermediateRibs), float(pn.Items), ys_())}
+    pn.IntermediateRibs = 3; d.recompute(); out["3"] = (float(pn.Items), ys_())
+    pn.Items = 4; d.recompute(); out["items4"] = (int(pn.IntermediateRibs), ys_())
+    pn.IntermediateRibs = 4; pn.Distribution = "parabolic"; d.recompute(); out["parabolic"] = ys_()
+    pn.DistributionReverse = True; d.recompute(); out["parabolic reversed"] = ys_()
+    pn.Distribution = "linear"; pn.DistributionReverse = False; d.recompute(); out["linear again"] = ys_()
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("intermediate ribs: IntermediateRibs and Items follow each other, the distribution spaces the ribs (linear unchanged)",
+      out["new"] == (0, 2.0, [0.0, 500.0]) and out["3"] == (5.0, [0.0, 125.0, 250.0, 375.0, 500.0])
+      and out["items4"] == (2, [0.0, 166.7, 333.3, 500.0])
+      and out["parabolic"] == [0.0, 20.0, 80.0, 180.0, 320.0, 500.0]
+      and out["parabolic reversed"] == [0.0, 180.0, 320.0, 420.0, 480.0, 500.0]
+      and out["linear again"] == [0.0, 100.0, 200.0, 300.0, 400.0, 500.0] and not inv_, out)
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

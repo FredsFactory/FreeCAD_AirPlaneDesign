@@ -47,7 +47,7 @@ import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .panelCommon import CurvedShapes, epsilon, translate
-from .panelGeometry import orientedSegments, scaleByBoundbox2
+from .panelGeometry import distribute, orientedSegments, scaleByBoundbox2
 
 #################################################
 #
@@ -218,6 +218,7 @@ class WingPanel:
         obj.addProperty(
             "App::PropertyQuantity", "Items", "Design", "Nr. of array items"
         ).Items = items
+        self._addIntermediateRibs(obj, items)
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -271,6 +272,8 @@ class WingPanel:
             + str(prop)
             + "\n"
         )
+        if self._syncRibCount(obj, prop) and prop == "IntermediateRibs":
+            return  # Items was changed: its own onChanged rebuilds the ribs
         if prop == "RootRibShared" and hasattr(obj, "PreviousPanel"):
             self._applyRootSharing(obj)
             return
@@ -600,13 +603,72 @@ class WingPanel:
         if obj.Items > 1:
             plen += (
                 (length - obj.OffsetStart - obj.OffsetEnd)
-                * index
-                / (float(obj.Items) - 1)
+                * WingPanel._ribFraction(obj, index)
             )
         return plen
 
+    @staticmethod
+    def _ribFraction(obj, index):
+        """Fraction (0 at the root rib, 1 at the tip rib) of rib ``index``.
+
+        ``linear`` is the plain even spacing. The other distributions are
+        normalised so that they always run from 0 to 1 whatever the direction
+        of the underlying function; ``DistributionReverse`` mirrors them
+        (the ribs gather at the other end).
+        """
+        x = index / (float(obj.Items) - 1)
+        mode = str(getattr(obj, "Distribution", "linear"))
+        if mode == "linear":
+            return x
+
+        def norm(t):
+            d0, d1 = distribute(0.0, mode), distribute(1.0, mode)
+            return (distribute(t, mode) - d0) / (d1 - d0)
+
+        if getattr(obj, "DistributionReverse", False):
+            return 1.0 - norm(1.0 - x)
+        return norm(x)
+
+    @staticmethod
+    def _addIntermediateRibs(obj, items):
+        """``IntermediateRibs``: ribs between the root rib and the tip rib of the
+        panel. ``Items`` (all the ribs, root and tip included) follows it."""
+        obj.addProperty(
+            "App::PropertyIntegerConstraint",
+            "IntermediateRibs",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Number of ribs between the root rib and the tip rib of this panel "
+                "(Items = this + 2)",
+            ),
+        ).IntermediateRibs = (max(0, int(round(float(items))) - 2), 0, 200, 1)
+
+    def _syncRibCount(self, obj, prop):
+        """Keep ``IntermediateRibs`` and ``Items`` consistent; True if ``prop``
+        was one of them (the rebuild is then done by the ``Items`` change)."""
+        if prop not in ("IntermediateRibs", "Items") or "IntermediateRibs" not in obj.PropertiesList:
+            return False
+        if getattr(self, "_syncing", False):
+            return True
+        self._syncing = True
+        try:
+            if prop == "IntermediateRibs":
+                wanted = int(obj.IntermediateRibs) + 2
+                if int(round(float(obj.Items))) != wanted:
+                    obj.Items = wanted  # this triggers the rebuild
+            else:
+                wanted = max(0, int(round(float(obj.Items))) - 2)
+                if int(obj.IntermediateRibs) != wanted:
+                    obj.IntermediateRibs = wanted
+        finally:
+            self._syncing = False
+        return prop == "IntermediateRibs"
+
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
+        if "IntermediateRibs" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addIntermediateRibs(obj, obj.Items)
         if "Segment" not in obj.PropertiesList:
             obj.addProperty(
                 "App::PropertyInteger",
