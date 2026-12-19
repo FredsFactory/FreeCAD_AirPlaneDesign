@@ -160,7 +160,7 @@ class WingRib:
             "App::PropertyLength",
             "wingkey",
             "Rib",
-            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Wing Key"),
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Wing Key (unused: see the WingKey structure element)"),
         )
         obj.addProperty(
             "App::PropertyVectorList",

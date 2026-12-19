@@ -19,6 +19,7 @@ from airplanedesign.paths import PROFILE_DIR
 import airplanedesign.modules.airPlaneRib.ribObject as RO
 import airplanedesign.modules.airPlaneStructure.cutout as CU
 import airplanedesign.modules.airPlaneStructure.spar as SP
+import airplanedesign.modules.airPlaneStructure.wingkey as WK
 import airplanedesign.modules.airPlaneWing.wizardBuild as WB
 import airplanedesign.modules.airPlaneWing.wpanelObject as PO
 import airplanedesign.modules.airPlaneWing.wingCommand as WC
@@ -157,6 +158,38 @@ try:
     snap3 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w3))
     check("after save / reload the spars still cut the ribs and the bodies are valid", snap3 == snap and doc3.getObject("WingSparBody").Shape.isValid() and invalid(doc3) == [], (snap, snap3))
     FreeCAD.closeDocument(doc3.Name)
+    # ------------------------------------------------------------ wing key (13.4)
+    doc = new_doc("key")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    before = {r.Name: r.Shape.Area for r in ribs}
+    key = WK.makeKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0, clearance=0.2)
+    doc.recompute()
+    poly = lambda r: 0.5 * WK.SEGMENTS * math.sin(2 * math.pi / WK.SEGMENTS) * r * r
+    removed = {round(r.Placement.Base.y): round(before[r.Name] - r.Shape.Area, 2) for r in ribs}
+    check("the key cuts a round hole in each rib it crosses: sleeve hole at the root (r 5.2), rod hole beyond (r 4.2); the ribs past its length are untouched",
+          abs(removed[0] - poly(5.2)) < 0.1 and abs(removed[133] - poly(4.2)) < 0.1 and removed[267] == 0 and removed[400] == 0 and removed[550] == 0, removed)
+    bb = key.Shape.BoundBox
+    check("its solid is a straight rod along the span (y 0 to 250) with its sleeve, valid, volume = rod + sleeve",
+          key.Shape.isValid() and abs(bb.YMin) < 1e-6 and abs(bb.YMax - 250.0) < 1e-6
+          and abs(key.Shape.Volume / (math.pi * 16 * 250 + math.pi * (25 - 16) * 80) - 1.0) < 0.01, (bb.YMin, bb.YMax, key.Shape.Volume))
+    root_pos = (round(key.X.Value, 3), round(key.Z.Value, 3))
+    check("the axis is at 30 % of the root chord on the mean line of the root profile (x 75)", abs(root_pos[0] - 75.0) < 1e-6 and abs(root_pos[1]) < 8.0, root_pos)
+    check("a swept wing: the hole stays on the key axis, so it moves in each rib's own frame (x local = 75 - sweep)",
+          abs(key.Proxy.ribSection(key, [r for r in ribs if round(r.Placement.Base.y) == 133][0])[0].CenterOfMass.x - (75.0 - ribs[1].Placement.Base.x)) < 0.05, ribs[1].Placement.Base.x)
+    key.Diameter = 6.0; key.Clearance = 0.0; doc.recompute()
+    removed2 = round(before[ribs[1].Name] - ribs[1].Shape.Area, 2)
+    check("editing the diameter re-cuts the ribs and rebuilds the solid", abs(removed2 - poly(3.0)) < 0.1 and abs(key.Shape.Volume / (math.pi * 9 * 250 + math.pi * (25 - 9) * 80) - 1.0) < 0.01, (removed2, key.Shape.Volume))
+    check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
+    snap = sorted((r.Name, round(r.Shape.Area, 3)) for r in ribs)
+    path = os.path.join(tempfile.mkdtemp(), "key.FCStd")
+    doc.saveAs(path); FreeCAD.closeDocument(doc.Name)
+    doc4 = FreeCAD.openDocument(path); doc4.recompute()
+    w4 = next(o for o in doc4.Objects if hasattr(o, "WingPanels"))
+    snap4 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w4))
+    check("after save / reload the key still cuts the ribs", snap4 == snap and invalid(doc4) == [], (snap, snap4))
+    FreeCAD.closeDocument(doc4.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
