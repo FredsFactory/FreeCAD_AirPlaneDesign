@@ -220,8 +220,8 @@ with quiet():
     d = FreeCAD.newDocument("follow")
     FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
     created = ribs_of(d)
-    d.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0))]       # edit the LE sketch
-    d.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]    # edit the TE sketch
+    d.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 500, 0))]       # edit the LE sketch (same span as the path)
+    d.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 500, 0))]    # edit the TE sketch
     d.recompute()
     moved = ribs_of(d)
     stable = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
@@ -229,18 +229,18 @@ with quiet():
     f = os.path.join(tempfile.mkdtemp(), "follow.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
     d2 = FreeCAD.openDocument(f); d2.recompute()
     reloaded = ribs_of(d2)
-    d2.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0))]
-    d2.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
+    d2.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 500, 0))]
+    d2.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 500, 0))]
     d2.recompute()
     moved_again = ribs_of(d2)
     inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
     FreeCAD.closeDocument(d2.Name)
 check("ribs follow the leading / trailing edge sketches (root and tip move and resize)",
       created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (0.0, 500.0, 0.0))]
-      and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 600.0, 0.0))] and not stable and not inv_a,
+      and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 500.0, 0.0))] and not stable and not inv_a,
       {"created": created, "moved": moved, "touched": stable, "invalid": inv_a})
 check("ribs still follow after save and reload",
-      reloaded == moved and moved_again == [(200.0, (0.0, 0.0, 0.0)), (100.0, (30.0, 400.0, 0.0))] and not inv_b,
+      reloaded == moved and moved_again == [(200.0, (0.0, 0.0, 0.0)), (100.0, (30.0, 500.0, 0.0))] and not inv_b,
       {"reloaded": reloaded, "moved_again": moved_again, "invalid": inv_b})
 
 # 7. editing only the leading edge sketch (the GUI way: edit mode, then leave it)
@@ -255,15 +255,18 @@ with quiet():
         le = d.getObject("WingLeadingEdge")
         gd.setEdit(le.Name); le.Geometry = [Part.LineSegment(V(0, 0, 0), V(*end))]; gd.resetEdit()
     edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: TE at 100, LE at 60 -> 40
-    edit_le((40, 600, 0)); beyond = tip()           # LE longer than the TE: the TE is extended (x = 80 at y = 600)
-    edit_le((15, 400, 0)); shorter = tip()          # LE shorter: TE at y=400 is x=120
+    edit_le((15, 400, 0)); shorter = tip()          # LE ends before the path: continued (x = 18.75 at y = 500); TE x = 100 -> 81.25
+    edit_le((0, 500, 0))
+    pa = d.getObject("WingPath"); g = list(pa.Geometry)
+    g[0] = Part.LineSegment(g[0].StartPoint, V(600, 0, 0)); pa.Geometry = g; d.recompute()
+    beyond = tip()                                  # path longer than both edges: both continued at y = 600 (LE x = 0, TE x = 80)
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     touched = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
     FreeCAD.closeDocument(d.Name)
-check("leading edge edited alone: tip chord and position recomputed at once (no manual recompute)",
-      shifted == (40.0, (60.0, 500.0, 0.0)) and beyond == (40.0, (40.0, 600.0, 0.0))
-      and shorter == (105.0, (15.0, 400.0, 0.0)) and not inv and not touched,
-      {"sideways": shifted, "beyond trailing edge": beyond, "shorter": shorter, "invalid": inv, "touched": touched})
+check("leading edge edited alone / path lengthened: tip chord and position recomputed at once; stations stay on the path, the edges are read (and continued if short) at that span",
+      shifted == (40.0, (60.0, 500.0, 0.0)) and shorter == (81.25, (18.8, 500.0, 0.0))
+      and beyond == (80.0, (0.0, 600.0, 0.0)) and not inv and not touched,
+      {"sideways": shifted, "leading edge shorter than the path": shorter, "path longer than both edges": beyond, "invalid": inv, "touched": touched})
 
 # 8. chained panels: shared tip rib moves once, survives a rebuild, survives save/reload
 with quiet():
@@ -496,5 +499,24 @@ check("insert a panel: cutting the first panel of two gives 3 panels, one new ri
       split_after == [[split_before[0][0], (150.0, (0.0, 250.0, 0.0))], [(150.0, (0.0, 250.0, 0.0)), split_before[0][1]], split_before[1]]
       and split_segments == [0, 1, 2] and split_counts == [3, 3, 3] and len(split_ribs) == 4 and not split_inv and not split_tch,
       {"before": split_before, "after": split_after, "segments": split_segments, "sketch segments": split_counts, "ribs": split_ribs, "invalid": split_inv, "touched": split_tch})
+
+# 15. the wing sits on its path: dragging a path segment up and shorter keeps every rib on the line
+with quiet():
+    d = FreeCAD.newDocument("onpath")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    g = list(wing.PathSketch.Geometry); g[1] = Part.LineSegment(g[1].StartPoint, V(951.7, 163.3, 0))   # up, and 48 mm shorter in span
+    wing.PathSketch.Geometry = g; d.recompute()
+    ribs_ = [r for p in wing.WingPanels for r in p.Ribs]
+    off = [round(Part.Vertex(r.Placement.Base).distToShape(wing.PathSketch.Shape)[0], 4) for r in ribs_]
+    tip = ribs_[-1]
+    tip_row = (round(float(tip.Chord), 1), tuple(round(c, 1) for c in tip.Placement.Base))
+    on_inv = [o.Name for o in d.Objects if "Invalid" in o.State]; on_tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("the wing sits on its path: every rib origin is on the line after a segment is dragged up and shorter (tip at the path end, chord read at that span)",
+      max(off) < 1e-3 and tip_row == (54.8, (0.0, 951.7, 163.3)) and not on_inv and not on_tch,
+      {"distance of the rib origins to the path": off, "tip": tip_row, "invalid": on_inv, "touched": on_tch})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

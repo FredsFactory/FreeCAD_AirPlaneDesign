@@ -871,6 +871,20 @@ class WingPanel:
                 box.add(crossing)
         return box
 
+    @staticmethod
+    def _leadingEdgeAt(obj, span, near):
+        """Point of the whole leading edge sketch at the span (Y) ``span``;
+        ``near`` picks one when the leading edge crosses that span several times.
+        Continued along its end if the leading edge stops before that span."""
+        shape = obj.LeadingEdge.Shape
+        point = FreeCAD.Vector(0, span, 0)
+        size = 4 * shape.BoundBox.DiagonalLength + 1000
+        plane = Part.Plane(point, FreeCAD.Vector(0, 1, 0)).toShape(-size, size, -size, size)
+        crossings = [v.Point for v in shape.section(plane).Vertexes]
+        if not crossings:
+            return WingPanel._extendedPoint(shape, point, FreeCAD.Vector(0, 1, 0))
+        return min(crossings, key=lambda q: (q - near).Length)
+
     def _ribTarget(
         self, obj, edge, leadingedge, plen, plen_le, normal, direction=None
     ):
@@ -885,13 +899,25 @@ class WingPanel:
         posvec_leadingedge = leadingedge.valueAt(
             leadingedge.getParameterByLength(plen_le)
         )
-
-        rotaxis = normal.cross(direction)
-        angle = math.degrees(normal.getAngle(direction))
-        # rib origin: leading edge in X/Y, path in Z
-        posvecrib = FreeCAD.Vector(
-            posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
-        )
+        if int(getattr(obj, "Segment", -1)) >= 0:
+            # The wing sits on its path: the rib is at the span (Y) and the height
+            # (Z) of the path point; the leading edge only gives the X of the
+            # nose at that span. (Taking Y from the leading edge instead left the
+            # wing off the line as soon as the path was drawn with another Y
+            # extent than the leading edge, e.g. a segment dragged up.)
+            posvec_leadingedge = self._leadingEdgeAt(obj, posvec_path.y, posvec_leadingedge)
+            posvecrib = FreeCAD.Vector(
+                posvec_leadingedge.x, posvec_path.y, posvec_path.z
+            )
+            rotaxis = normal.cross(direction)
+            angle = math.degrees(normal.getAngle(direction))
+        else:
+            rotaxis = normal.cross(direction)
+            angle = math.degrees(normal.getAngle(direction))
+            # rib origin: leading edge in X/Y, path in Z
+            posvecrib = FreeCAD.Vector(
+                posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
+            )
 
         bbox = self._stationBoundBox(obj, posvec_leadingedge, direction)
         if not bbox:
