@@ -41,7 +41,8 @@ ROOT_CHORD = 200.0
 SEMI_SPAN = 500.0
 LEADING_EDGE_SWEEP = 0.0  # no sweep by default: the path and the leading edge coincide
 TIP_CHORD = 100.0
-DEFAULT_ITEMS = 2  # ribs of the first panel: the root rib and the tip rib
+DEFAULT_INTERMEDIATE_RIBS = 0  # ribs between the root rib and the tip rib of a new wing
+DEFAULT_ITEMS = DEFAULT_INTERMEDIATE_RIBS + 2  # all the ribs of the first panel
 
 
 def createWingSkeleton(doc, wing):

@@ -86,10 +86,17 @@ def splitPanel(panel, fraction=0.5):
     if previous is not None and not getattr(panel, "RootRibShared", True):
         own_root = panel.OwnRootRib
 
+    # the junction rib counts as one of the intermediate ribs: the root half
+    # (new panel) gets the larger share, the tip half (this panel) the rest
+    inner = max(0, int(panel.IntermediateRibs) - 1)
+    new_inner, tip_inner = (inner + 1) // 2, inner // 2
+
     for p in panels:
         p.Proxy._suspended = True  # no rebuild while the wing is restructured
     new = None
     try:
+        panel.Items = tip_inner + 2  # suspended: both properties are set by hand
+        panel.IntermediateRibs = tip_inner
         for sketch in (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch):
             _splitSegment(sketch, segment, fraction, root_point)
         for p in panels:
@@ -105,7 +112,7 @@ def splitPanel(panel, fraction=0.5):
         new = doc.addObject("Part::FeaturePython", "WingPanel%d" % segment)
         WingPanel(
             new, root, wing.PathSketch, None, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch,
-            200, 100, 100, 0, 0, items=int(panel.Items), segment=segment,
+            200, 100, 100, 0, 0, items=new_inner + 2, segment=segment,
         )  # builds its ribs: the root one is `root`, the tip one is the new junction rib
         ViewProviderPanel(new.ViewObject)
         new.Proxy._suspended = True

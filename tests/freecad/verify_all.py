@@ -564,4 +564,36 @@ check("intermediate ribs: changing their number keeps the existing rib objects, 
       and ys_ == [0.0, 250.0, 500.0] and not inv_ and not tch_,
       {"first": first, "more": more, "less": less, "chain": chain, "labels": labels, "y": ys_, "invalid": inv_, "touched": tch_})
 
+# 18. ribs per section: the command function, the cut rule, the default
+with quiet():
+    import airplanedesign.modules.airPlaneWing.panelRibs as _R
+    import airplanedesign.modules.airPlaneWing.panelSplit as _S
+    d = FreeCAD.newDocument("sections")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1 = wg.WingPanels
+    _R.setRibsPerSection(_R.panelsOf([wg]), 2)                 # the whole wing
+    wing_all = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    _R.setRibsPerSection(_R.panelsOf([p1]), 4)                 # one panel
+    one = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    try:
+        _R.setRibsPerSection([p0], 999); refused = False
+    except _R.RibsError:
+        refused = True
+    _R.setRibsPerSection([p0], 3)
+    new = _S.splitPanel(p0)                                       # 3 intermediate: junction + 1 + 1
+    cut3 = [int(p.IntermediateRibs) for p in wg.WingPanels]; ribs3 = [len(p.Ribs) for p in wg.WingPanels]
+    _R.setRibsPerSection([new], 0)
+    new2 = _S.splitPanel(new)                                     # 0 intermediate stays 0 / 0
+    cut0 = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    shared = all(wg.WingPanels[i].Ribs[-1] is wg.WingPanels[i + 1].Ribs[0] for i in range(len(wg.WingPanels) - 1))
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("ribs per section: whole wing / one panel / refused above the limit; cutting a panel shares its intermediate ribs (3 -> 1+junction+1, 0 -> 0+0), junctions shared",
+      wing_all == [2, 2] and one == [2, 4] and refused and cut3 == [1, 1, 4] and ribs3 == [3, 3, 6]
+      and cut0 == [0, 0, 1, 4] and shared and not inv_ and not tch_,
+      {"whole wing": wing_all, "one panel": one, "refused": refused, "cut 3": cut3, "ribs after cut": ribs3, "cut 0": cut0, "shared": shared, "invalid": inv_, "touched": tch_})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

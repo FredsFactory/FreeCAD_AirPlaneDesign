@@ -45,6 +45,10 @@ MENU_MODULES = [
         "airplanedesign.modules.airPlaneWing.panelSplit",
         "airPlaneDesignSplitPanel",
     ),
+    (
+        "airplanedesign.modules.airPlaneWing.panelRibs",
+        "airPlaneDesignRibsPerSection",
+    ),
 ]
 
 # modules that survive a reload (this registry must not be lost)
