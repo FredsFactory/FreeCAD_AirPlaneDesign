@@ -55,6 +55,7 @@ FreeCAD workbench for parametric airplane design: Plane, Wing, WingPanel, Rib (N
 | 6 | Split | Separate object / viewprovider / taskpanel / command; split `makeRibs`, `Activated`; delete dead code | Medium |
 | 7 | Rename `App` | Only after 0–6, keep re-export shims for ≥1 release | **High** |
 | 8 | Portability | Per-platform xfoil binaries or `xfoil` subprocess fallback; verify PySide6 on FreeCAD 1.x | Medium |
+| 9 | Wing edges in single sketches | One leading-edge, one trailing-edge and one path sketch per wing; panels read a `Segment` of them (see §5) | Medium–High |
 
 Target layout (phase 5–7): `core/` (pure Python), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
@@ -62,6 +63,33 @@ Target layout (phase 5–7): `core/` (pure Python), `analysis/xfoil/`, `objects/
 - Does `FreeCAD.Plot` still exist in FreeCAD v26?
 - Nacelle internals and the end of `airPlaneSWPanel.py` were not reviewed.
 - Was the `PROXY_URL` ever shared or committed elsewhere? Rotate if so.
+
+## 5. Phase 9 — Leading edge, trailing edge and path in single sketches (design, not implemented)
+
+**Why.** Today each panel has its own copies of the path, leading-edge and trailing-edge sketches (`path<i>`, `leadInEdges<i>`, `trailingEdge<i>`). Panels are chained through a shared rib only: the *geometry* of two sections is not linked at their junction, so moving a junction point has to be repeated by hand in both sections.
+
+**Model.**
+```
+Wing
+ ├─ WingLeadingEdge   one sketch: all leading-edge segments, end to end
+ ├─ WingTrailingEdge  one sketch: all trailing-edge segments
+ ├─ WingPath          one sketch: all path segments (span, dihedral)
+ ├─ WingPanel<i>      property Segment = i
+ └─ ribs              N panels → N+1 ribs (root, junctions, tip)
+```
+1. **Junctions are linked by construction.** The end of segment *i* and the start of segment *i+1* are one sketch point (coincident constraint). Moving it moves both sections; the junction rib follows. Both panels compute that rib from the same vertex, so they cannot disagree.
+2. **`Segment` property** on each panel: index of its segment in the three sketches. Rib stations stay computed as fractions along the segment (leading edge and path separately).
+3. **Hull curves = the whole sketches.** The rib plane crosses a polyline monotonic along the path exactly once, so no per-panel copy is needed.
+4. **Adding a panel appends one segment to each of the three sketches** (starting at the previous end, same direction / span / taper rule as today), creates the panel with `Segment = n`, and shares the previous tip rib as now (`RootRibShared` unchanged).
+5. **Constraints** (horizontal, distances, symmetry...) can be set on the whole wing in the three sketches.
+
+**Code impact.** Wing creation builds the three sketches with one segment each (replacing `WingEnvelope` and the `*_0` copies); `appendWingPanel` appends segments instead of creating sketches; `_ribPlan` / `_ribTarget` take segment *i* of the leading edge and path and use the full sketches as hull curves; `buildWingPanels` and the 4-object command keep working in "legacy mode"; documents and panels without `Segment` keep today's behaviour (per-panel sketches), so existing files still open.
+
+**Points to handle.** (a) At a kink of the path (dihedral change) the rib plane of the junction rib should follow the bisector of the two tangents, otherwise both panels would compute different chords/orientations for it. (b) The three sketches must have the same number of segments: check and report. (c) The polylines must stay monotonic along the path: warn otherwise (the existing "extend the shorter curve" fallback stays). (d) Removing / inserting a panel means removing / inserting a segment and renumbering `Segment`.
+
+**Steps (each verified in FreeCAD with `tests/freecad/verify_all.py`, then committed).** 1) `Segment` property and reading segment *i* (legacy mode untouched). 2) New wings with the three sketches. 3) Adding a panel appends segments. 4) Bisector at kinks; optional "convert this wing" command for existing wings.
+
+**Decisions still open (recommended answer first).** (1) Leading and trailing edge in two separate sketches (recommended) or in one common sketch? (2) Path in one sketch for the whole wing (recommended)? (3) Convert existing wings with a command, or leave them in legacy mode?
 
 ---
 
@@ -115,6 +143,7 @@ Workbench FreeCAD de conception paramétrique d'avion : Plane, Wing, WingPanel, 
 | 6 | Découpage | Séparer objet / vue / panneau / commande ; découper `makeRibs`, `Activated` ; supprimer le code mort | Moyen |
 | 7 | Renommer `App` | Seulement après 0–6, shims de ré-export pendant ≥1 version | **Élevé** |
 | 8 | Portabilité | Binaires xfoil par plateforme ou repli sous-processus ; vérifier PySide6 sur FreeCAD 1.x | Moyen |
+| 9 | Bords dans des sketches uniques | Un sketch de bord d'attaque, un de bord de fuite et un de chemin par aile ; les panneaux lisent un `Segment` (voir §5) | Moyen–Élevé |
 
 Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
@@ -122,6 +151,33 @@ Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `ob
 - `FreeCAD.Plot` existe-t-il encore dans FreeCAD v26 ?
 - Les internes de la Nacelle et la fin de `airPlaneSWPanel.py` n'ont pas été relus.
 - Le `PROXY_URL` a-t-il déjà été partagé ou commité ailleurs ? À renouveler le cas échéant.
+
+## 5. Phase 9 — Bord d'attaque, bord de fuite et chemin dans des sketches uniques (conception, non implémentée)
+
+**Pourquoi.** Aujourd'hui chaque panneau a ses copies des sketches de chemin, de bord d'attaque et de bord de fuite (`path<i>`, `leadInEdges<i>`, `trailingEdge<i>`). Les panneaux ne sont chaînés que par une nervure partagée : la *géométrie* de deux tronçons n'est pas liée à leur jonction, et déplacer un point de jonction doit être refait à la main dans les deux tronçons.
+
+**Modèle.**
+```
+Wing
+ ├─ WingLeadingEdge   un sketch : tous les segments du bord d'attaque, bout à bout
+ ├─ WingTrailingEdge  un sketch : tous les segments du bord de fuite
+ ├─ WingPath          un sketch : tous les segments du chemin (envergure, dièdre)
+ ├─ WingPanel<i>      propriété Segment = i
+ └─ nervures          N panneaux → N+1 nervures (emplanture, jonctions, saumon)
+```
+1. **Les jonctions sont liées par construction.** La fin du segment *i* et le début du segment *i+1* sont un seul point du sketch (contrainte de coïncidence). Le déplacer modifie les deux tronçons ; la nervure de jonction suit. Les deux panneaux la calculent depuis le même sommet : ils ne peuvent plus se contredire.
+2. **Propriété `Segment`** de chaque panneau : indice de son segment dans les trois sketches. Les stations des nervures restent calculées par fractions le long du segment (bord d'attaque et chemin séparément).
+3. **Courbes de coque = les sketches complets.** Le plan d'une nervure coupe une polyligne monotone le long du chemin exactement une fois : plus de copie par panneau.
+4. **Ajouter un panneau ajoute un segment à chacun des trois sketches** (depuis l'extrémité précédente, même règle de direction / envergure / effilement qu'aujourd'hui), crée le panneau avec `Segment = n` et partage le saumon précédent comme maintenant (`RootRibShared` inchangé).
+5. **Contraintes** (horizontale, distances, symétrie...) possibles sur toute l'aile dans les trois sketches.
+
+**Impact sur le code.** La création d'une aile construit les trois sketches avec un segment chacun (à la place de `WingEnvelope` et des copies `*_0`) ; `appendWingPanel` ajoute des segments au lieu de créer des sketches ; `_ribPlan` / `_ribTarget` prennent le segment *i* du bord d'attaque et du chemin et utilisent les sketches complets comme courbes de coque ; `buildWingPanels` et la commande à 4 objets continuent de marcher en « mode ancien » ; les documents et panneaux sans `Segment` gardent le comportement actuel (sketches par panneau) : les fichiers existants s'ouvrent toujours.
+
+**Points à traiter.** (a) À un coude du chemin (changement de dièdre), le plan de la nervure de jonction doit suivre la bissectrice des deux tangentes, sinon les deux panneaux calculeraient des cordes/orientations différentes. (b) Les trois sketches doivent avoir le même nombre de segments : vérifier et signaler. (c) Les polylignes doivent rester monotones le long du chemin : avertir sinon (le repli « prolonger la courbe la plus courte » reste). (d) Supprimer / insérer un panneau = supprimer / insérer un segment et renuméroter `Segment`.
+
+**Étapes (chacune vérifiée dans FreeCAD avec `tests/freecad/verify_all.py`, puis commitée).** 1) Propriété `Segment` et lecture du segment *i* (mode ancien intact). 2) Nouvelles ailes avec les trois sketches. 3) Ajout d'un panneau = ajout de segments. 4) Bissectrice aux coudes ; commande « convertir cette aile » optionnelle pour les ailes existantes.
+
+**Décisions encore ouvertes (réponse recommandée en premier).** (1) Bord d'attaque et bord de fuite dans deux sketches séparés (recommandé) ou dans un sketch commun ? (2) Chemin dans un seul sketch pour toute l'aile (recommandé) ? (3) Convertir les ailes existantes avec une commande, ou les laisser en mode ancien ?
 
 ---
 
@@ -164,3 +220,4 @@ Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `ob
 | 2026-12-19 | bug: editing the leading edge alone, chord not recomputed | fixed (one case reproduced), verified in FreeCAD 26.3 / corrigé | **Report:** "when the leading edge is modified the ribs must be recomputed, notably the chord". **What I could reproduce** (GUI sequence emulated with `setEdit` / `resetEdit`): editing the LE sketch alone, with a sideways move, a shorter or a different root, was already handled (chord and position correct after leaving edit mode, nothing touched). **The failing case:** the LE tip moved *beyond* the end of the TE (e.g. LE to y = 600 while the TE stops at y = 500): the TE does not cross the rib plane, CurvedShapes then only sees the LE, and the tip chord collapsed to **0** (degenerate rib) until the TE was edited too. **Fix (`wpanelObject.py`):** `_stationBoundBox` — when a hull curve stops before the station its end is continued along its tangent (with a console warning); otherwise the CurvedShapes result is used unchanged (Hawker baselines identical). Result for the failing case: tip chord 64 (TE extended to y = 600, x = 104, minus 40) instead of 0; then 100 once the TE is edited. **Checks (`verify_all.py` 23/23):** LE alone sideways → 60, beyond the TE → 64, shorter → 121, positions right, nothing touched/invalid; 36 pytest. **Not reproduced:** a lag requiring a manual recompute after leaving sketch edit mode (the panel recomputed in the same pass in all my tests) — if it still happens, the exact steps are needed. / Cas corrigé : BA prolongé au-delà du BF → corde nulle ; la corde est maintenant calculée sur le prolongement du BF. |
 | 2026-12-19 | feature: chained panels (new section starts at the previous tip rib) | done, verified in FreeCAD 26.3 / fait, vérifié | **Request:** adding a panel to a wing that already has one must reuse the same ribs and put the root of the new section on the tip of the last one. **Done:** `appendWingPanel(wing)` (`wpanelCommand.py`; the panel button with a single Wing that already has a panel selected): the new panel's `Base` is the last panel's tip rib, which also becomes its first rib (reused through the exact-coincidence test, no copy); it gets `path<n>`, `leadInEdges<n>`, `trailingEdge<n>` sketches (lines) starting at the previous tip points and continuing the path direction, the span, the leading-edge direction and the taper (tip/root chord of the last panel, ≥ 0.3); `Axis` is copied from the previous panel so the first rib matches exactly. **Shared-rib rules (`wpanelObject.py`):** `_updateRibs` does not move a rib owned by another panel (otherwise two panels would fight over it); `deleteAllRib` keeps a tip rib that another panel uses as Base, and `_createRibs` offers kept ribs back for reuse; `claimChildren` shows a shared rib under its owner only. **Checks (`verify_all.py`, 27/27):** 2 panels → 3 rib objects (not 4), `WingPanel1.Base` is `WingPanel0.Ribs[-1]`; 3 panels → 4 ribs with chords 200/100/50/25; moving panel 0's leading-edge tip moves the shared rib once for both panels, nothing touched; `Items`=3 on panel 0 keeps the shared tip and adds one middle rib (5 rib objects); everything identical after save/reload; 36 pytest. **Limit:** the new panel's own sketches are not linked to the previous panel's: after moving a tip, edit the next section's sketches to restart there (the shared rib itself is already in place). / Tronçons chaînés : le saumon du précédent est l'emplanture du suivant. |
 | 2026-12-19 | feature: root rib of a chained panel — shown, editable, shared or own | done, verified in FreeCAD 26.3 / fait, vérifié | **Request:** in an additional panel the root rib (emplanture) must be represented in the panel, be at creation the same rib as the previous panel's tip, be editable, and the user must be able to choose whether it is identical to the previous one. **Done:** chained panels get `PreviousPanel` (link), `OwnRootRib` (link) and **`RootRibShared`** (bool, default True). `claimChildren` now always shows the root rib (`Base`) under the panel (it also stays under the previous panel as its tip). Unchecking `RootRibShared` creates an own root rib — an exact copy of the previous tip (profile, chord, placement) — makes it the panel's `Base` and rebuilds the ribs; it is a normal rib: open it and change the airfoil etc. (chord and position keep following the panel's sketches); checking it again points `Base` back at the previous tip and the own rib is removed with the rebuilt ribs. **Safety:** `deleteAllRib` never deletes a rib used by another panel (as Base or among its ribs) and offers it back for reuse; when a panel rebuilds, the tip rib the next panel starts from stays the tip (moved if needed) instead of being replaced by a new rib. **Checks (`verify_all.py`, 31/31):** root rib shown in the panel and shared by default; switching off gives an identical own rib while the chain keeps its tip rib (panel 2 still starts at it); editing the own rib's airfoil leaves the previous tip untouched; own rib persists through save/reload; switching back removes it; no invalid/touched objects; 36 pytest. **Not verified:** how the FreeCAD tree widget draws one object under two parents (checked through `claimChildren`, not on screen) — please look at it in the GUI. / Emplanture affichée dans le panneau, partagée ou propre selon `RootRibShared`. |
+| 2026-12-19 | 9 (design) | planned, not implemented / prévu, non implémenté | Phase 9 added to the plan (§5 in both languages): leading edge, trailing edge and path each in **one** sketch per wing, panels read a `Segment`, junctions linked by construction, legacy per-panel sketches kept for old documents. Three decisions are still open (sketch layout, single path sketch, conversion of existing wings). Motivation: after the chained-panel work the junction rib is shared but the sketches of two sections are not linked. / Phase 9 ajoutée au plan : bords et chemin dans un sketch unique par aile ; trois décisions ouvertes. |
