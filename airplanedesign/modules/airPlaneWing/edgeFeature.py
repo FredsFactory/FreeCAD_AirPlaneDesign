@@ -50,6 +50,10 @@ def sourceEdge(shape, kind, index):
 class WingEdge:
     """One curve of a wing panel, kept linked to the sketch it comes from.
 
+    No longer created by the wing commands (the panel curves are real,
+    editable sketches, see ``makeWingSketch``); kept so documents made with it
+    still open.
+
     Editing the envelope or the path sketch recomputes this curve, then the
     wing panel, which moves and resizes its ribs.
     """
@@ -117,3 +121,33 @@ def makeWingEdge(name, source, kind, index, doc=None):
         obj.ViewObject.Visibility = False
     obj.recompute()  # the panel reads the shape right away
     return obj
+
+
+def _geometry_matching(source, edge, tol=1e-6):
+    """Index of the geometry of sketch ``source`` that is ``edge`` (global shape)."""
+    middle = edge.valueAt((edge.FirstParameter + edge.LastParameter) / 2)
+    for i, geo in enumerate(source.Geometry):
+        shape = geo.toShape()
+        shape.Placement = source.Placement.multiply(shape.Placement)
+        if shape.distToShape(Part.Vertex(middle))[0] < tol:
+            return i
+    raise RuntimeError("%s: no geometry matches the requested edge" % source.Label)
+
+
+def makeWingSketch(name, source, kind, index, doc=None):
+    """Create an editable sketch holding one curve of ``source``.
+
+    The new sketch has the same placement as ``source`` and a copy of the
+    geometry of its ``index``-th leading edge / trailing edge / path segment.
+    It is a normal sketch: open it, move points, add constraints. The wing
+    panel depends on it and moves / resizes its ribs when it changes.
+    """
+    doc = doc or FreeCAD.ActiveDocument
+    edge = sourceEdge(source.Shape, kind, index)
+    geometry = source.Geometry[_geometry_matching(source, edge)]
+    sketch = doc.addObject("Sketcher::SketchObject", name)
+    sketch.Label = name
+    sketch.Placement = source.Placement
+    sketch.addGeometry(geometry.copy(), False)
+    sketch.recompute()  # the panel reads the shape right away
+    return sketch

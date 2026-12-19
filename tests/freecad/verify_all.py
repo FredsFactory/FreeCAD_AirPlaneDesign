@@ -171,7 +171,7 @@ with quiet():
     panels = [p.Name for p in wing.WingPanels]
     panel = wing.WingPanels[0] if panels else None
     chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
-    labels = sorted(o.Label for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingEdge")
+    labels = sorted(o.Label for o in d.Objects if o.TypeId == "Sketcher::SketchObject" and o.Label in ("path0", "leadInEdges0", "trailingEdge0"))
     tip_label = panel.Ribs[-1].Label if panel else None
     right_after = {
         "tip rib shape": bool(panel) and not panel.Ribs[-1].Shape.isNull(),
@@ -210,7 +210,8 @@ with quiet():
     d = FreeCAD.newDocument("follow")
     FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
     created = ribs_of(d)
-    d.getObject("WingEnvelope").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0)), Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]
+    d.getObject("leadInEdges0").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0))]       # edit the LE sketch
+    d.getObject("trailingEdge0").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]    # edit the TE sketch
     d.recompute()
     moved = ribs_of(d)
     stable = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
@@ -218,12 +219,13 @@ with quiet():
     f = os.path.join(tempfile.mkdtemp(), "follow.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
     d2 = FreeCAD.openDocument(f); d2.recompute()
     reloaded = ribs_of(d2)
-    d2.getObject("WingEnvelope").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0)), Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
+    d2.getObject("leadInEdges0").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0))]
+    d2.getObject("trailingEdge0").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
     d2.recompute()
     moved_again = ribs_of(d2)
     inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
     FreeCAD.closeDocument(d2.Name)
-check("ribs follow the envelope lines (root and tip move and resize)",
+check("ribs follow the leading / trailing edge sketches (root and tip move and resize)",
       created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (20.0, 500.0, 0.0))]
       and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 600.0, 0.0))] and not stable and not inv_a,
       {"created": created, "moved": moved, "touched": stable, "invalid": inv_a})

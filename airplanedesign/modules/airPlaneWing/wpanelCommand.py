@@ -48,7 +48,7 @@ import CompoundTools
 from .panelCommon import CurvedShapes, _require_curvedshapes, smWB_icons_path
 from .wpanelObject import WingPanel
 from .wpanelViewProvider import ViewProviderPanel
-from .edgeFeature import LEADING, PATH, TRAILING, makeWingEdge
+from .edgeFeature import LEADING, PATH, TRAILING, makeWingSketch
 
 
 def _with(objects, obj):
@@ -62,8 +62,8 @@ def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
 
     ``_path`` is the line the ribs are distributed along; ``_envelope`` holds
     two sets of connected edges, the leading edge and the trailing edge (one
-    segment per panel). For each panel, a path curve, a leading-edge curve
-    and a trailing-edge curve (linked to the sketches) are made and a ``WingPanel`` is created from
+    segment per panel). For each panel, a path sketch, a leading-edge sketch
+    and a trailing-edge sketch (editable copies of the segments) are made and a ``WingPanel`` is created from
     them. ``items`` is the number of ribs per panel (default: the panel's own
     default). Returns the list of the new panels.
     """
@@ -159,11 +159,11 @@ def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
             "     BoundBox trailingEdges   : " + str(bbox2) + "\n"
         )
 
-        # Curves of this panel: linked to the sketches, so editing the path or
-        # the envelope moves and resizes the ribs.
-        myObj0 = makeWingEdge("path" + str(i), _path, PATH, i)
-        myObj1 = makeWingEdge("leadInEdges" + str(i), _envelope, LEADING, i)
-        myObj2 = makeWingEdge("trailingEdge" + str(i), _envelope, TRAILING, i)
+        # Curves of this panel: real sketches (copies of the path / envelope
+        # segments). Edit them: the panel moves and resizes its ribs.
+        myObj0 = makeWingSketch("path" + str(i), _path, PATH, i)
+        myObj1 = makeWingSketch("leadInEdges" + str(i), _envelope, LEADING, i)
+        myObj2 = makeWingSketch("trailingEdge" + str(i), _envelope, TRAILING, i)
 
         obj = FreeCAD.ActiveDocument.addObject(
             "Part::FeaturePython", "WingPanel" + str(i)
