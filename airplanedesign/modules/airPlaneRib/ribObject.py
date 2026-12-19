@@ -263,10 +263,13 @@ class WingRib:
         if fp.Thickness != 0:
             slab = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
             side = getattr(fp, "ThicknessSide", "+Y")
-            if side == "centered":
-                slab.translate(FreeCAD.Vector(0, -0.5 * float(fp.Thickness), 0))
-            elif side == "-Y":
-                slab.translate(FreeCAD.Vector(0, -float(fp.Thickness), 0))
+            shift = {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(fp.Thickness)
+            if shift:
+                # move the geometry itself: translate() / transformShape() would change the
+                # placement of the shape, which a Part feature copies into its own Placement
+                move = FreeCAD.Matrix()
+                move.move(FreeCAD.Vector(0, shift, 0))
+                slab = slab.transformGeometry(move)
             fp.Shape = slab
         else:
             # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))

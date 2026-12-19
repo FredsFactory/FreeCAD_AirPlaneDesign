@@ -892,7 +892,7 @@ with quiet():
     d.recompute()
     panels = list(wing.WingPanels); mid = panels[0].Ribs[1]
     ed = _RE.RibEditor(loose)
-    first = (ed.nacaRadio.isChecked(), ed.datRadio.isChecked(), ed.thicknessSpin.value(), ed.error(), "Thickness 12.0" in ed.readout.text(), len(ed.profileList) >= 5, ed.chordSpin.isEnabled())
+    first = (ed.nacaRadio.isChecked(), ed.datRadio.isChecked(), ed.thicknessSpin.value(), ed.error(), "Thickness 12.0" in ed.readout.text(), ed.profileList.count() >= 5, ed.chordSpin.isEnabled())
     # 1. switch the loose .dat rib to NACA 4412 / 30 points / finite TE, centred thickness
     ed.nacaRadio.setChecked(True); ed.nacaEdit.setText("4412"); ed.pointsSpin.setValue(30); ed.finiteBox.setChecked(True); ed.sideCombo.setCurrentText("centered"); ed.thicknessSpin.setValue(4.0); ed.chordSpin.setValue(140.0)
     live_readout = ed.readout.text()
