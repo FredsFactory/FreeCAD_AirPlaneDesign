@@ -75,6 +75,10 @@ class ViewProviderPanel:
         return [c for i, c in enumerate(children) if c not in children[:i]]
 
     def onDelete(self, feature, subelements):
+        # avoid a FreeCAD crash when the panel is removed (see prepareDelete)
+        panel = feature.Object
+        if getattr(panel, "Proxy", None) is not None and hasattr(panel.Proxy, "prepareDelete"):
+            panel.Proxy.prepareDelete(panel)
         return True
 
     def onChanged(self, fp, prop):

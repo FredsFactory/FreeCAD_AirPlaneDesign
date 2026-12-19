@@ -455,6 +455,20 @@ class WingPanel:
             for other in rib.InList
         )
 
+    @staticmethod
+    def prepareDelete(obj):
+        """Unlink what would make FreeCAD crash when this panel is removed.
+
+        FreeCAD 26.3 can segfault in ``Document.removeObject`` (``breakLinks``)
+        when the object has the same target in a link *list* and in a single
+        link property (here ``Hullcurves`` and ``LeadingEdge``/``TrailingEdge``).
+        The hull curves are rebuilt from those links anyway, so emptying the
+        list before the removal is harmless. Called by the view provider's
+        ``onDelete``.
+        """
+        if "Hullcurves" in obj.PropertiesList:
+            obj.Hullcurves = []
+
     def deleteAllRib(self, obj):
         # print("Delete a rib")
         doc = obj.Document
