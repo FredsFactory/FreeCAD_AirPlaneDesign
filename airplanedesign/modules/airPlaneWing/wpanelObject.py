@@ -375,10 +375,35 @@ class WingPanel:
     def deleteAllRib(self, obj):
         # print("Delete a rib")
         doc = obj.Document
+        kept = []
         for rib in list(obj.Ribs):
-            if rib is not obj.Base:  # the root rib may be the Base itself
-                doc.removeObject(rib.Name)
+            if rib is obj.Base:  # the root rib may be the Base itself
+                continue
+            if self._usedByOtherPanel(obj, rib):
+                kept.append(rib)  # tip rib shared with the next panel
+                continue
+            doc.removeObject(rib.Name)
         obj.Ribs = []
+        # offered back to _createRibs, which reuses them where they still fit
+        self._keptRibs = kept
+
+    @staticmethod
+    def _usedByOtherPanel(obj, rib):
+        """True if another panel has ``rib`` as its Base (chained panels share
+        the tip rib of one as the root rib of the next)."""
+        return any(
+            other is not obj and getattr(other, "Base", None) is rib
+            for other in rib.InList
+        )
+
+    @staticmethod
+    def _ownedElsewhere(obj, rib):
+        """True if ``rib`` is this panel's Base and a rib of another panel: the
+        tip rib of the previous panel, which that panel moves."""
+        return rib is obj.Base and any(
+            other is not obj and rib in (getattr(other, "Ribs", None) or [])
+            for other in rib.InList
+        )
 
     def wingpshape(self, obj):
         a = []
@@ -457,15 +482,25 @@ class WingPanel:
     def _createRibs(self, obj):
         """Create one rib per planned position; returns the list of ribs."""
         ribs = []
-        reusable_base = obj.Base  # may serve as the first rib, once
+        # ribs that may serve as one of the new ones, each once: the Base (root
+        # rib of a new wing, or tip rib of the previous panel) and the shared
+        # tip rib kept when the ribs were deleted
+        reusable = [obj.Base] + list(getattr(self, "_keptRibs", []))
+        self._keptRibs = []
         for chord, position, direction, rotaxis, angle in self._ribPlan(obj):
-            if reusable_base is not None and self._sameRib(
-                reusable_base, chord, position, rotaxis, angle
-            ):
-                # the first rib would duplicate the Base rib exactly (root rib
-                # of a new wing): use the Base itself instead of a copy on it
-                ribs.append(reusable_base)
-                reusable_base = None
+            same = next(
+                (
+                    r
+                    for r in reusable
+                    if r is not None
+                    and self._sameRib(r, chord, position, rotaxis, angle)
+                ),
+                None,
+            )
+            if same is not None:
+                # the rib would duplicate an existing one exactly: use it
+                ribs.append(same)
+                reusable.remove(same)
                 continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
@@ -491,6 +526,8 @@ class WingPanel:
             )
             return ribs
         for rib, (chord, position, _direction, rotaxis, angle) in zip(ribs, plan):
+            if self._ownedElsewhere(obj, rib):
+                continue  # tip rib of the previous panel: that panel moves it
             placement = FreeCAD.Placement(position, FreeCAD.Rotation(rotaxis, angle))
             changed = False
             if abs(float(rib.Chord) - chord) > 1e-6:

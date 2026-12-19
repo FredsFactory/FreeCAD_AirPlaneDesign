@@ -185,6 +185,8 @@ with quiet():
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
     _P.CommandWPanel().Activated(); d.recompute()
     panels2 = [p.Name for p in wing.WingPanels]
+    ribs2 = [o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]
+    chained = len(wing.WingPanels) == 2 and wing.WingPanels[1].Base is wing.WingPanels[0].Ribs[-1] and wing.WingPanels[1].Ribs[0] is wing.WingPanels[0].Ribs[-1]
     inv2 = [o.Name for o in d.Objects if "Invalid" in o.State]
     dup = [e.Name for e in wing.WingEdges] != ["WingPath", "WingEnvelope"]
     FreeCAD.closeDocument(d.Name)
@@ -198,7 +200,9 @@ check("new wing: first panel with root rib and tip rib, leading/trailing edge + 
 check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
       right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
-check("panel button on the wing adds a second panel, no duplicate links", len(panels2) == 2 and not inv2 and not dup, {"panels": panels2, "invalid": inv2})
+check("second panel is chained: its root rib is the tip rib of the first (3 ribs, not 4)",
+      len(panels2) == 2 and ribs2 == ["WingRootRib", "Rib", "Rib001"] and chained and not inv2 and not dup,
+      {"panels": panels2, "rib objects": ribs2, "chained": chained, "invalid": inv2})
 
 # 6. ribs follow the leading / trailing edge lines (also after save and reload)
 with quiet():
@@ -254,5 +258,38 @@ check("leading edge edited alone: tip chord and position recomputed at once (no 
       shifted == (60.0, (60.0, 500.0, 0.0)) and beyond == (64.0, (40.0, 600.0, 0.0))
       and shorter == (121.0, (15.0, 400.0, 0.0)) and not inv and not touched,
       {"sideways": shifted, "beyond trailing edge": beyond, "shorter": shorter, "invalid": inv, "touched": touched})
+
+# 8. chained panels: shared tip rib moves once, survives a rebuild, survives save/reload
+with quiet():
+    d = FreeCAD.newDocument("chainverify")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing"); gd = FreeCADGui.getDocument(d.Name)
+    def press():
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    press(); press()
+    def rows():
+        return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    three = rows()
+    le0 = d.getObject("leadInEdges0"); gd.setEdit(le0.Name)
+    le0.Geometry = [Part.LineSegment(V(0, 0, 0), V(60, 500, 0))]; gd.resetEdit()
+    moved = rows()
+    wing.WingPanels[0].Items = 3; d.recompute()
+    rebuilt = rows()
+    ribs_all = [o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]
+    base_ok = wing.WingPanels[1].Base is wing.WingPanels[0].Ribs[-1]
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]; tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    f = os.path.join(tempfile.mkdtemp(), "chain.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); wing2 = d2.getObject("Wing")
+    same_after_reload = [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing2.WingPanels] == rebuilt
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("chained panels: 3 panels share their tip ribs (4 rib objects)",
+      [len(x) for x in three] == [2, 2, 2] and three[0][-1] == three[1][0] and three[1][-1] == three[2][0], three)
+check("chained panels: moving a tip moves the shared rib for both panels, nothing touched",
+      moved[0][-1] == moved[1][0] == ("Rib", 60.0, (60.0, 500.0, 0.0)) and not tch and not inv, {"moved": moved, "touched": tch, "invalid": inv})
+check("chained panels: rebuilding a panel keeps and reuses the shared rib",
+      base_ok and rebuilt[0][-1][0] == "Rib" and rebuilt[1][0][0] == "Rib" and len(ribs_all) == 5 and not inv, {"ribs": ribs_all, "rebuilt": rebuilt})
+check("chained panels: identical after save and reload", same_after_reload and not inv2, {"invalid": inv2})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

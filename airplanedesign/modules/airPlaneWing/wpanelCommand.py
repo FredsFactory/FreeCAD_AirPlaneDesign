@@ -57,6 +57,94 @@ def _with(objects, obj):
     return objects if obj in objects else objects + [obj]
 
 
+def _tipEnd(shape, tip_point):
+    """End of the curve ``shape`` nearest to ``tip_point``: the point and the
+    unit tangent pointing out of the curve there."""
+    edges = Part.__sortEdges__(shape.Edges)
+    first, last = edges[0], edges[-1]
+    start = first.valueAt(first.FirstParameter)
+    end = last.valueAt(last.LastParameter)
+    if (end - tip_point).Length <= (start - tip_point).Length:
+        tangent = last.tangentAt(last.LastParameter)
+        return end, FreeCAD.Vector(tangent).normalize(), last.Length
+    tangent = first.tangentAt(first.FirstParameter) * -1
+    return start, FreeCAD.Vector(tangent).normalize(), first.Length
+
+
+def _lineSketch(name, start, end, like):
+    """A sketch holding one line from ``start`` to ``end`` (global points),
+    placed like the sketch ``like``."""
+    sketch = FreeCAD.ActiveDocument.addObject("Sketcher::SketchObject", name)
+    sketch.Label = name
+    sketch.Placement = like.Placement
+    inverse = like.Placement.inverse()
+    local0, local1 = inverse.multVec(start), inverse.multVec(end)
+    # a sketch is flat: whatever leaves its plane is dropped
+    local0.z = local1.z = 0
+    sketch.addGeometry(Part.LineSegment(local0, local1), False)
+    sketch.recompute()
+    return sketch
+
+
+def appendWingPanel(wing, items=None):
+    """Add a panel after the last one of ``wing`` and chain it to it.
+
+    The new panel reuses the existing tip rib ("saumon") of the last panel as
+    its own root rib ("emplanture"): no new rib is made there. Its path,
+    leading edge and trailing edge sketches start where those of the last panel
+    end and continue the same way (same direction and span, same taper). Edit
+    them to shape the new section; the ribs follow. Returns the new panel.
+    """
+    doc = wing.Document
+    previous = wing.WingPanels[-1]
+    tip_rib = previous.Ribs[-1]
+    tip_point = tip_rib.Placement.Base
+
+    path_end, path_dir, path_length = _tipEnd(previous.Path.Shape, tip_point)
+    le_end, le_dir, _ = _tipEnd(previous.LeadingEdge.Shape, tip_point)
+    te_end, _, _ = _tipEnd(previous.TrailingEdge.Shape, tip_point)
+
+    # same span along the path; the leading edge advances as much along it
+    advance = max(le_dir.dot(path_dir), 0.2)
+    new_le_end = le_end + le_dir * (path_length / advance)
+    # same taper as the last panel (tip chord / root chord), never more than 1
+    root_chord = float(previous.Ribs[0].Chord)
+    taper = 1.0
+    if root_chord > 1e-6 and float(tip_rib.Chord) < root_chord:
+        taper = max(float(tip_rib.Chord) / root_chord, 0.3)
+    new_te_end = new_le_end + (te_end - le_end) * taper
+
+    index = len(wing.WingPanels)
+    path = _lineSketch("path%d" % index, path_end, path_end + path_dir * path_length, previous.Path)
+    le = _lineSketch("leadInEdges%d" % index, le_end, new_le_end, previous.LeadingEdge)
+    te = _lineSketch("trailingEdge%d" % index, te_end, new_te_end, previous.TrailingEdge)
+
+    panel = doc.addObject("Part::FeaturePython", "WingPanel" + str(index))
+    WingPanel(
+        panel,
+        tip_rib,  # root rib of the new panel = tip rib of the last one
+        path,
+        previous.Envelope,
+        le,
+        te,
+        200,
+        100,
+        100,
+        0,
+        0,
+        items=int(previous.Items) if items is None else items,
+    )
+    ViewProviderPanel(panel.ViewObject)
+    # same rib plane normal as the last panel, so that the first rib is
+    # exactly the shared tip rib and not a copy of it
+    panel.Axis = previous.Axis
+    wing.WingPanels = list(wing.WingPanels) + [panel]
+    doc.recompute()
+    if panel.Ribs:
+        panel.Ribs[-1].Label = "WingTipRib%03d" % index
+    return panel
+
+
 def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
     """Build the wing panels of ``base`` from a root rib, a path and an envelope.
 
@@ -217,6 +305,12 @@ class CommandWPanel:
         names = [sel.ObjectName for sel in selection]
         if len(selection) == 1 and hasattr(selection[0].Object, "WingPanels"):
             wing = selection[0].Object
+            last = wing.WingPanels[-1] if wing.WingPanels else None
+            if last is not None and len(getattr(last, "Ribs", None) or []) >= 2:
+                # the wing already has a panel: chain a new one to its tip rib
+                if _require_curvedshapes():
+                    appendWingPanel(wing)
+                return
             root = getattr(wing, "RootRib", None)
             edges = list(wing.WingEdges)
             if root is not None and len(edges) >= 2 and CurvedShapes is not None:

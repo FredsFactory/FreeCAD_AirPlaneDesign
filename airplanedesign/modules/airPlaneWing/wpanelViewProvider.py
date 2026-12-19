@@ -72,6 +72,19 @@ class ViewProviderPanel:
             for name in ("Base", "Path", "LeadingEdge", "TrailingEdge")
         ]
         children = [c for c in children if c] + list(getattr(obj, "Ribs", None) or [])
+        # the root rib of a chained panel is the tip rib of the previous one:
+        # it is shown under that panel only
+        children = [
+            c
+            for c in children
+            if not (
+                c is obj.Base
+                and any(
+                    other is not obj and c in (getattr(other, "Ribs", None) or [])
+                    for other in c.InList
+                )
+            )
+        ]
         return [c for i, c in enumerate(children) if c not in children[:i]]
 
     def onDelete(self, feature, subelements):
