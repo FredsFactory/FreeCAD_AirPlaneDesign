@@ -20,6 +20,7 @@ import airplanedesign.modules.airPlaneRib.ribObject as RO
 import airplanedesign.modules.airPlaneStructure.cutout as CU
 import airplanedesign.modules.airPlaneStructure.spar as SP
 import airplanedesign.modules.airPlaneStructure.wingkey as WK
+import airplanedesign.modules.airPlaneStructure.comb as CB
 import airplanedesign.modules.airPlaneWing.wizardBuild as WB
 import airplanedesign.modules.airPlaneWing.wpanelObject as PO
 import airplanedesign.modules.airPlaneWing.wingCommand as WC
@@ -190,6 +191,41 @@ try:
     snap4 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w4))
     check("after save / reload the key still cuts the ribs", snap4 == snap and invalid(doc4) == [], (snap, snap4))
     FreeCAD.closeDocument(doc4.Name)
+    # ------------------------------------------------------------ comb (13.5)
+    doc = new_doc("comb")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    before = {r.Name: r.Shape.Area for r in ribs}
+    comb = CB.makeComb(wing, chord=12.0, width=6.0, height=4.0, slot_width=2.2, slot_depth=2.0, side="bottom")
+    doc.recompute()
+    body = doc.getObject("WingCombBody")
+    removed = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
+    check("each rib is notched where the strip passes (the unslotted half: 6 x 2)", len(ribs) == 5 and all(abs(v - 12.0) < 1e-3 for v in removed.values()), removed)
+    length = max(r.Placement.Base.y for r in ribs) - min(r.Placement.Base.y for r in ribs)
+    expected = 24.0 * length - len(ribs) * (6.0 * 2.0 * 2.2)
+    check("the comb is one valid solid: strip volume minus one slot per rib (6 x 2 x 2.2 each)", body.Shape.isValid() and abs(body.Shape.Volume / expected - 1.0) < 0.03, (body.Shape.Volume, expected))
+    probe = []
+    for r in ribs[1:-1]:
+        cx, z0, z1 = comb.Proxy._frame(comb, r)
+        zs = z0 + 1.0                                                   # inside the slotted half
+        in_slot = r.Placement.multVec(FreeCAD.Vector(cx, 0, zs))
+        beside = r.Placement.multVec(FreeCAD.Vector(cx, 2.0, zs))       # 2 mm further along the span: strip material
+        probe.append((body.Shape.isInside(in_slot, 1e-6, True), body.Shape.isInside(beside, 1e-6, True)))
+    check("a slot at every inner rib: empty on the rib plane, material 2 mm beside it", all(p == (False, True) for p in probe), probe)
+    comb.Side = "top"; doc.recompute()
+    cx, z0, z1 = comb.Proxy._frame(comb, ribs[2])
+    top_probe = (body.Shape.isInside(ribs[2].Placement.multVec(FreeCAD.Vector(cx, 0, z1 - 1.0)), 1e-6, True), body.Shape.isInside(ribs[2].Placement.multVec(FreeCAD.Vector(cx, 0, z0 + 1.0)), 1e-6, True))
+    check("with the slots on the top side the slot moves there and the ribs are notched from the bottom", top_probe == (False, True) and abs((before[ribs[2].Name] - ribs[2].Shape.Area) - 12.0) < 1e-3, top_probe)
+    check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
+    snap = sorted((r.Name, round(r.Shape.Area, 3)) for r in ribs)
+    path = os.path.join(tempfile.mkdtemp(), "comb.FCStd")
+    doc.saveAs(path); FreeCAD.closeDocument(doc.Name)
+    doc5 = FreeCAD.openDocument(path); doc5.recompute()
+    w5 = next(o for o in doc5.Objects if hasattr(o, "WingPanels"))
+    snap5 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w5))
+    check("after save / reload the comb still notches the ribs and its body is valid", snap5 == snap and doc5.getObject("WingCombBody").Shape.isValid() and invalid(doc5) == [], (snap, snap5))
+    FreeCAD.closeDocument(doc5.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
