@@ -665,4 +665,50 @@ check("elliptic edge: insert cuts the arc in two arcs at the path station (chord
        "TE joins": app_joins, "invalid": inv_a, "touched": tch_a, "convert error": conv_err, "converted geometry": conv_geo,
        "ribs before/after convert": (before_conv, after_conv), "invalid convert": inv_c2})
 
+# 21. planform command: elliptic / elliptic edge / straight, and the elliptic-wing command
+with quiet():
+    import math as _m
+    import airplanedesign.modules.airPlaneWing.planform as _PF
+    d = FreeCAD.newDocument("planform")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    _P2 = _PC2
+    _P2.appendSegmentPanel(wg); d.recompute()                       # two panels: 0..500..1000
+    def prow(): return [[(round(r.Placement.Base.y), round(float(r.Chord), 1), round(r.Placement.Base.x, 1)) for r in q.Ribs] for q in wg.WingPanels]
+    _PF.applyPlanform(wg, "elliptic", 3)
+    ell_rows = prow()
+    ell_ok = all(abs(c - max(_PF.chord_at(200.0, 1000.0, y), 2.0)) < 0.11 and abs(x - (50.0 - _PF.chord_at(200.0, 1000.0, y) / 4)) < 0.11 or (y == 1000)
+                 for q in ell_rows for (y, c, x) in q)
+    geo = ([type(g).__name__ for g in wg.LeadingEdgeSketch.Geometry], [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry])
+    joins = (len(wg.LeadingEdgeSketch.Constraints), len(wg.TrailingEdgeSketch.Constraints))
+    ribs_per = [len(q.Ribs) for q in wg.WingPanels]
+    one_junction = wg.WingPanels[0].Ribs[-1] is wg.WingPanels[1].Ribs[0]
+    area = 0.0                                                       # planform area by trapezoids over the ribs, vs pi*c0*b/4
+    for q in wg.WingPanels:
+        for r0, r1 in zip(q.Ribs[:-1], q.Ribs[1:]):
+            area += (float(r0.Chord) + float(r1.Chord)) / 2 * (r1.Placement.Base.y - r0.Placement.Base.y)
+    area_ref = _m.pi * 200.0 * 1000.0 / 4
+    _PF.applyPlanform(wg, "straight")
+    straight_geo = [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry]
+    straight_rows = prow()
+    _PF.applyPlanform(wg, "elliptic_te", 1)
+    te_only = ([type(g).__name__ for g in wg.LeadingEdgeSketch.Geometry], [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry])
+    te_chords = [[c for (_y, c, _x) in q] for q in prow()]
+    inv_p = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_p = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+    d = FreeCAD.newDocument("ellwing")
+    FreeCADGui.Selection.clearSelection(); _PF.CommandEllipticWing().Activated()
+    ew = d.getObject("Wing")
+    new_rows = [[round(float(r.Chord), 1) for r in q.Ribs] for q in ew.WingPanels]
+    inv_e = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("planform command: elliptic wing = analytic chords and nose line (0.1 mm), area within 2 % of pi*c0*b/4, arcs joined, one junction rib; straight / elliptic trailing edge only; the elliptic-wing command",
+      ell_ok and geo == (["ArcOfEllipse"] * 2, ["ArcOfEllipse"] * 2) and joins == (1, 1) and ribs_per == [5, 5] and one_junction
+      and abs(area / area_ref - 1) < 0.02 and straight_geo == ["LineSegment"] * 2
+      and te_only == (["LineSegment"] * 2, ["ArcOfEllipse"] * 2) and not inv_p and not tch_p
+      and new_rows == [[200.0, 196.0, 183.3, 160.0, 120.0, 2.0]] and not inv_e,
+      {"elliptic ribs": ell_rows, "geometry": geo, "joins": joins, "ribs per panel": ribs_per, "junction shared": one_junction,
+       "area / (pi c0 b / 4)": round(area / area_ref, 4), "straight": straight_geo, "straight ribs": straight_rows, "te only": te_only, "te chords": te_chords,
+       "elliptic wing chords": new_rows, "invalid": (inv_p, inv_e), "touched": tch_p})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

@@ -118,7 +118,7 @@ V0.4 :
 
 Planned next (see docs/IMPROVEMENT_PLAN.md §6–§7):
 - [ ] Number of intermediate ribs per wing section, with a working rib distribution
-- [ ] Elliptical leading and trailing edges (tip policy done; planform command, elliptic-wing preset to come) — chord `c(y) = c0·sqrt(1-(y/b)^2)`, see the figure in docs/IMPROVEMENT_PLAN.md §7
+- [x] Elliptical leading and trailing edges: menu *Planform shape...* and *New elliptic wing* (workbench menu, after a restart) — chord `c(y) = c0·sqrt(1-(y/b)^2)`, see the figure in docs/IMPROVEMENT_PLAN.md §7
 
 ![Elliptic trailing edge](docs/images/elliptic-trailing-edge.png)
 

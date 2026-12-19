@@ -53,6 +53,14 @@ MENU_MODULES = [
         "airplanedesign.modules.airPlaneWing.panelRibs",
         "airPlaneDesignRibsPerSection",
     ),
+    (
+        "airplanedesign.modules.airPlaneWing.planform",
+        "airPlaneDesignPlanform",
+    ),
+    (
+        "airplanedesign.modules.airPlaneWing.planform",
+        "airPlaneDesignEllipticWing",
+    ),
 ]
 
 # modules that survive a reload (this registry must not be lost)
