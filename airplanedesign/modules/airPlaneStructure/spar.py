@@ -116,11 +116,27 @@ class WingSparBody:
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return
-        outer = Part.makeLoft([spar.Proxy.sectionWire(spar, r) for r in ribs], True, True)
+        outer_wires = [spar.Proxy.sectionWire(spar, r) for r in ribs]
         if spar.Kind == "tube" and float(spar.Wall) > 0:
-            inner = Part.makeLoft([spar.Proxy.sectionWire(spar, r, -float(spar.Wall)) for r in ribs], True, True)
-            outer = outer.cut(inner)
-        obj.Shape = outer
+            # a hollow tube without a boolean (cutting two lofts is slow): the outer and
+            # the inner lateral surfaces, closed by an annulus at each end, sewn into a solid
+            inner_wires = [spar.Proxy.sectionWire(spar, r, -float(spar.Wall)) for r in ribs]
+            faces = list(Part.makeLoft(outer_wires, False, True).Faces)
+            for face in Part.makeLoft(inner_wires, False, True).Faces:
+                face.reverse()  # the inner surface looks into the hole
+                faces.append(face)
+            for k in (0, -1):
+                ring = Part.Face(Part.Face(outer_wires[k]).cut(Part.Face(inner_wires[k])).Faces[0])
+                faces.append(ring)
+            shell = Part.Shell(faces)
+            shell.sewShape()
+            solid = Part.Solid(shell)
+            solid.fix(1e-6, 1e-6, 1e-6)
+            if solid.Volume < 0:
+                solid.reverse()
+            obj.Shape = solid
+            return
+        obj.Shape = Part.makeLoft(outer_wires, True, True)
 
     def __getstate__(self):
         return None

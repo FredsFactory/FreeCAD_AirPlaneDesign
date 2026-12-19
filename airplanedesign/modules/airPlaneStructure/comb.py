@@ -71,20 +71,41 @@ class WingComb:
         pts = [FreeCAD.Vector(cx - w, 0, lo - c), FreeCAD.Vector(cx + w, 0, lo - c), FreeCAD.Vector(cx + w, 0, hi + c), FreeCAD.Vector(cx - w, 0, hi + c)]
         return [Part.Face(Part.makePolygon(pts + [pts[0]]))]
 
-    def stripWire(self, obj, rib):
-        cx, z0, z1 = self._frame(obj, rib)
+    def _corners(self, obj, rib, z0, z1):
+        """The four corners (global) of the strip's section between the heights ``z0`` and ``z1``."""
+        cx, _b, _t = self._frame(obj, rib)
         w = float(obj.Width) / 2.0
-        pts = [rib.Placement.multVec(FreeCAD.Vector(x, 0, z)) for x, z in ((cx - w, z0), (cx + w, z0), (cx + w, z1), (cx - w, z1))]
-        return Part.makePolygon(pts + [pts[0]])
+        return [rib.Placement.multVec(FreeCAD.Vector(x, 0, z)) for x, z in ((cx - w, z0), (cx + w, z0), (cx + w, z1), (cx - w, z1))]
 
-    def slot(self, obj, rib):
-        """The slot of one rib, as a solid in global coordinates."""
-        cx, z0, z1 = self._frame(obj, rib)
-        depth, sw, w = float(obj.SlotDepth), float(obj.SlotWidth), float(obj.Width)
-        zs = z0 if obj.Side == "bottom" else z1 - depth
-        box = Part.makeBox(w + 2.0, sw, depth + 1e-3 + 0.0, FreeCAD.Vector(cx - w / 2.0 - 1.0, -sw / 2.0, zs - (1e-3 if obj.Side == "bottom" else 0.0)))
-        box.Placement = rib.Placement.multiply(box.Placement)
-        return box
+    def pieces(self, obj, ribs):
+        """The comb as plain solids, without any boolean (cutting a slot out of a loft is
+        slow): between two ribs the full strip, from one slot to the next; at each rib the
+        unslotted plate that fills the slot's width, so the strip is slotted there."""
+        half = float(obj.SlotWidth) / 2.0
+        depth = float(obj.SlotDepth)
+        out = []
+
+        def wire(points):
+            return Part.makePolygon(points + [points[0]])
+
+        def shifted(points, rib, amount):
+            n = rib.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+            return [p + n * amount for p in points]
+
+        for k, rib in enumerate(ribs):
+            _cx, z0, z1 = self._frame(obj, rib)
+            full = self._corners(obj, rib, z0, z1)
+            lo, hi = (z0 + depth, z1) if obj.Side == "bottom" else (z0, z1 - depth)
+            plate = self._corners(obj, rib, lo, hi)
+            start = -half if k > 0 else 0.0                      # the strip starts at the first rib
+            end = half if k < len(ribs) - 1 else 0.0              # and ends at the last one
+            if end > start:
+                out.append(Part.makeLoft([wire(shifted(plate, rib, start)), wire(shifted(plate, rib, end))], True, True))
+            if k < len(ribs) - 1:
+                nxt = ribs[k + 1]
+                _cx2, a0, a1 = self._frame(obj, nxt)
+                out.append(Part.makeLoft([wire(shifted(full, rib, half)), wire(shifted(self._corners(obj, nxt, a0, a1), nxt, -half))], True, True))
+        return out
 
     def __getstate__(self):
         return None
@@ -113,10 +134,7 @@ class WingCombBody:
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return
-        strip = Part.makeLoft([comb.Proxy.stripWire(comb, r) for r in ribs], True, True)
-        for rib in ribs:
-            strip = strip.cut(comb.Proxy.slot(comb, rib))
-        obj.Shape = strip
+        obj.Shape = Part.makeCompound(comb.Proxy.pieces(comb, ribs))
 
     def __getstate__(self):
         return None
