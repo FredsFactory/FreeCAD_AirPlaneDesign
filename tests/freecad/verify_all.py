@@ -845,34 +845,14 @@ check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec
       {"readout": ell_readout, "items": ell_items, "spec": spec_ok, "finer": finer, "te shape": shape_te, "as table": as_table,
        "panels": n_ell_panels, "worst chord error": worst, "edges": arcs, "coherent": coherent, "invalid": inv_e2})
 
-# 25. rib panel and rib creation dialog: the quick fixes (phase 13.0)
+# 25. task panels and the rib creation dialog: the quick fixes (phase 13.0)
 with quiet():
-    import io as _io, contextlib as _cl
-    from PySide import QtWidgets as _Qw2, QtCore as _Qc2
-    from airplanedesign.modules.airPlaneRib.ribObject import WingRib as _WR
-    from airplanedesign.modules.airPlaneRib.ribViewProvider import ViewProviderWingRib as _VR
-    from airplanedesign.modules.airPlaneRib.ribTaskPanel import RibTaskPanel as _RTP
+    from PySide import QtWidgets as _Qw2
     from airplanedesign.modules.airPlaneRib.airPlaneDesignProfilUI import SelectObjectUI as _SOU
     from airplanedesign.modules.airPlaneWing.wingTaskPanel import WingTaskPanel as _WTP
     from airplanedesign.modules.airPlanePlane.planeTaskPanel import PlaneTaskPanel as _PTP
     from airplanedesign.modules.airPlaneNacelle.nacelleTaskPanel import NacelleTaskPanel as _NTP
-    buttons = {c.__name__: c.getStandardButtons(None) for c in (_RTP, _SOU, _WTP, _PTP, _NTP)}
-    d = FreeCAD.newDocument("ribcheck")
-    ribs_ = {}
-    for label, args in (("dat", (os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0)), ("naca", ("2412", True, 40))):
-        r = d.addObject("Part::FeaturePython", "rib" + label)
-        _WR(r, args[0], args[1], args[2], 100.0, 0, 0, 0, 1, 0, 0, 0, 2.0, True, False, label == "dat"); _VR(r.ViewObject); ribs_[label] = r
-    d.recompute()
-    out = _io.StringIO()
-    with _cl.redirect_stdout(out):
-        pd, pn = _RTP(ribs_["dat"].ViewObject), _RTP(ribs_["naca"].ViewObject)
-        pd.form.chord.setValue(120.0); pd.accept(); d.recompute()
-    no_debug = "bug" not in out.getvalue() and "onChanged" not in out.getvalue()
-    rows = (pd.form.profilTable.rowCount() == len(ribs_["dat"].Coordinates), pn.form.profilTable.rowCount() == len(ribs_["naca"].Coordinates))
-    split_shown = pd.form.splitSpline.isChecked() == ribs_["dat"].splitSpline and pn.form.splitSpline.isChecked() == ribs_["naca"].splitSpline
-    dead_hidden = pd.form.kingOfLines_2.isHidden()
-    browse = pd.form.postProcessorSetOutputFile.receivers(_Qc2.SIGNAL("clicked()")) > 0
-    FreeCAD.closeDocument(d.Name)
+    buttons = {c.__name__: c.getStandardButtons(None) for c in (_SOU, _WTP, _PTP, _NTP)}
     ui = _SOU(); ui.setupUi()
     v = {}
     v["empty"] = ui.validate()
@@ -889,10 +869,67 @@ with quiet():
     ui.filePath = None; ui._tryAccept(); refused = len(shown) == 1 and ui.form.result() == 0
     _Qw2.QMessageBox.warning = _orig
     ui.form.close()
-check("rib panel / creation dialog fixes: every task panel returns its buttons (PySide6), the table has one row per point, the spline widgets show the rib, no debug output, browse connected; the creation dialog refuses empty / folder / bad NACA / 0000 / too few points and says why, accepts a valid choice",
-      all(isinstance(b, int) and b > 0 for b in buttons.values()) and rows == (True, True) and split_shown and dead_hidden and browse and no_debug
+check("task panels return their buttons (PySide6); the creation dialog refuses empty / folder / bad NACA / 0000 / too few points and says why, accepts a valid choice",
+      all(isinstance(b, int) and b > 0 for b in buttons.values())
       and v["empty"] and v["folder"] and v["abc"] and v["0000"] and v["2400"] and v["23000"] and v["2 points"]
       and v["2412 ok"] is None and v["dat ok"] is None and refused,
-      {"buttons": buttons, "rows": rows, "split shown": split_shown, "dead box hidden": dead_hidden, "browse": browse, "no debug": no_debug, "validate": v, "refused": refused})
+      {"buttons": buttons, "validate": v, "refused": refused})
+
+# 26. the rib editor (phase 13.1): read, validate, apply to a rib / its panel / the wing, one undo step
+with quiet():
+    import io as _io2, contextlib as _cl2
+    from PySide import QtWidgets as _Qw3
+    import airplanedesign.modules.airPlaneRib.ribEditor as _RE
+    import airplanedesign.modules.airPlaneRib.ribProfile as _RP
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB2
+    from airplanedesign.modules.airPlaneRib.ribObject import WingRib as _WR2
+    from airplanedesign.modules.airPlaneRib.ribViewProvider import ViewProviderWingRib as _VR2
+    d = FreeCAD.newDocument("ribeditor")
+    # a loose .dat rib and a wing with a NACA profile
+    loose = d.addObject("Part::FeaturePython", "loose")
+    _WR2(loose, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 100.0, 0, 0, 0, 1, 0, 0, 0, 2.0, True, False, False); _VR2(loose.ViewObject)
+    wing = _WB2.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412", name="EW")
+    d.recompute()
+    panels = list(wing.WingPanels); mid = panels[0].Ribs[1]
+    ed = _RE.RibEditor(loose)
+    first = (ed.nacaRadio.isChecked(), ed.datRadio.isChecked(), ed.thicknessSpin.value(), ed.error(), "Thickness 12.0" in ed.readout.text(), len(ed.profileList) >= 5, ed.chordSpin.isEnabled())
+    # 1. switch the loose .dat rib to NACA 4412 / 30 points / finite TE, centred thickness
+    ed.nacaRadio.setChecked(True); ed.nacaEdit.setText("4412"); ed.pointsSpin.setValue(30); ed.finiteBox.setChecked(True); ed.sideCombo.setCurrentText("centered"); ed.thicknessSpin.setValue(4.0); ed.chordSpin.setValue(140.0)
+    live_readout = ed.readout.text()
+    ok1 = ed.applyNow(); d.recompute()
+    r1 = (loose.NacaProfil, int(loose.NacaNbrPoint), loose.finite_TE, loose.ThicknessSide, round(float(loose.Thickness), 2), round(float(loose.Chord), 1), len(loose.Coordinates), loose.State == ["Up-to-date"] or "Invalid" not in loose.State,
+          round(loose.Shape.BoundBox.YMin, 2), round(loose.Shape.BoundBox.YMax, 2))
+    # 2. a wrong file is refused with a message and the rib is left valid
+    seen = []
+    _o = _Qw3.QMessageBox.warning; _Qw3.QMessageBox.warning = staticmethod(lambda *a, **k: seen.append(a[-1]))
+    ed.datRadio.setChecked(True); ed.datEdit.setText("/nonexistent/x.dat")
+    bad = ed.applyNow(); still_valid = "Invalid" not in loose.State and loose.NacaProfil == "4412"
+    _Qw3.QMessageBox.warning = _o
+    # 3. the editor of a panel-generated rib: chord locked, default scope = panel; apply NACA 4412 to its panel
+    ed2 = _RE.RibEditor(mid)
+    banner = "belongs to" in ed2.banner.text() and not ed2.chordSpin.isEnabled() and ed2.scope() == "panel" and ed2.scopeButtons["wing"].isEnabled()
+    ed2.nacaEdit.setText("4412"); ed2.applyNow(); d.recompute()
+    p0 = [r.NacaProfil for r in panels[0].Ribs]; p1 = [r.NacaProfil for r in panels[1].Ribs]
+    panel_scope = all(x == "4412" for x in p0) and p1[0] == "4412" and p1[1:] == ["2412", "2412"]     # the shared tip rib is in both panels
+    # 4. the whole wing
+    ed2.scopeButtons["wing"].setChecked(True); ed2.nacaEdit.setText("23012"); ed2.applyNow(); d.recompute()
+    wing_scope = all(r.NacaProfil == "23012" for p in panels for r in p.Ribs) and wing.RootRib.NacaProfil == "23012"
+    chords_kept = [round(float(r.Chord), 1) for r in panels[0].Ribs] == [250.0, 233.3, 216.7, 200.0]
+    # 5. one undo step takes the whole wing back to the panel-scope state
+    d.undo(); d.recompute()
+    undone = [r.NacaProfil for r in panels[0].Ribs] == ["4412"] * 4 and panels[1].Ribs[1].NacaProfil == "2412"
+    ed2.applyNow(); d.recompute()
+    # 6. a rib created later by the panel copies the new profile (rebuild with one more intermediate rib)
+    panels[0].IntermediateRibs = 3; d.recompute()
+    new_ribs = all(r.NacaProfil == "23012" for r in panels[0].Ribs)
+    inv_re = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+    ed.close(); ed2.close()
+check("rib editor: opens on the rib's profile with a live read-out; a .dat rib becomes NACA (points, finite TE, centred thickness, chord applied); a wrong file is refused and the rib stays valid; a panel rib shows the banner and locks the chord; apply to the panel and to the whole wing (shared junction rib in both panels, chords untouched); a rib created later copies the profile",
+      first == (False, True, 2.0, None, True, True, True)
+      and ok1 and r1[:5] == ("4412", 30, True, "centered", 4.0) and r1[5] == 140.0 and r1[6] > 0 and r1[7] and r1[8] < 0 < r1[9]
+      and not bad and len(seen) == 1 and still_valid and banner and panel_scope and wing_scope and chords_kept and undone and new_ribs and not inv_re,
+      {"first": first, "applied": r1, "wrong file refused": (not bad, len(seen), still_valid), "banner/locked": banner, "panel scope": (p0, p1), "wing scope": wing_scope,
+       "chords kept": chords_kept, "one undo step": undone, "new ribs copy the profile": new_ribs, "invalid": inv_re})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

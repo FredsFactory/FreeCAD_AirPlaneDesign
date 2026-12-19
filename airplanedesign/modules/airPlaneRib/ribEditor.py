@@ -1,0 +1,292 @@
+"""The rib editor: edit the profile of a rib (NACA code or .dat file), see it, and
+apply it to this rib, to its panel or to the whole wing."""
+
+__title__ = "FreeCAD airPlaneRib - rib editor"
+__author__ = "F. Nivoix"
+__url__ = "https://fredsfactory.fr"
+
+import os
+
+import FreeCAD
+from PySide import QtCore, QtGui, QtWidgets
+
+from airplanedesign.core import profile as core
+from airplanedesign.paths import PROFILE_DIR
+
+from . import ribProfile as RP
+
+
+def bundledProfiles():
+    """``[(label, path), ...]`` of the .dat files shipped with the workbench."""
+    found = []
+    for folder, _dirs, files in os.walk(PROFILE_DIR):
+        for name in files:
+            if name.lower().endswith(".dat"):
+                found.append((os.path.splitext(name)[0], os.path.join(folder, name)))
+    return sorted(found, key=lambda t: t[0].lower())
+
+
+class RibEditor(QtWidgets.QDialog):
+    """Edit the profile of ``rib``. *OK* / *Apply* apply the settings to the ribs
+    chosen under *Apply to*; *Cancel* closes without touching anything."""
+
+    def __init__(self, rib, parent=None):
+        super().__init__(parent)
+        self.rib = rib
+        self.setWindowTitle("Rib editor - %s" % rib.Label)
+        self.resize(640, 700)
+        outer = QtWidgets.QVBoxLayout(self)
+
+        self.banner = QtWidgets.QLabel("")
+        self.banner.setWordWrap(True)
+        outer.addWidget(self.banner)
+
+        # ---- profile source
+        box = QtWidgets.QGroupBox("Profile")
+        grid = QtWidgets.QGridLayout(box)
+        self.nacaRadio = QtWidgets.QRadioButton("NACA")
+        self.datRadio = QtWidgets.QRadioButton("File (.dat)")
+        grid.addWidget(self.nacaRadio, 0, 0)
+        grid.addWidget(self.datRadio, 1, 0)
+        self.nacaEdit = QtWidgets.QLineEdit()
+        self.nacaEdit.setPlaceholderText("2412 or 23012")
+        self.pointsSpin = QtWidgets.QSpinBox()
+        self.pointsSpin.setRange(5, 400)
+        self.pointsSpin.setSuffix(" points / surface")
+        self.finiteBox = QtWidgets.QCheckBox("Finite trailing edge")
+        naca_row = QtWidgets.QHBoxLayout()
+        for w in (self.nacaEdit, self.pointsSpin, self.finiteBox):
+            naca_row.addWidget(w)
+        grid.addLayout(naca_row, 0, 1)
+        self.datEdit = QtWidgets.QLineEdit()
+        self.browseButton = QtWidgets.QPushButton("...")
+        self.browseButton.setFixedWidth(32)
+        dat_row = QtWidgets.QHBoxLayout()
+        dat_row.addWidget(self.datEdit, 1)
+        dat_row.addWidget(self.browseButton)
+        grid.addLayout(dat_row, 1, 1)
+        self.searchEdit = QtWidgets.QLineEdit()
+        self.searchEdit.setPlaceholderText("Search the profiles shipped with the workbench")
+        self.profileList = QtWidgets.QListWidget()
+        self.profileList.setMaximumHeight(110)
+        grid.addWidget(self.searchEdit, 2, 0, 1, 2)
+        grid.addWidget(self.profileList, 3, 0, 1, 2)
+        outer.addWidget(box)
+
+        # ---- rib settings
+        form = QtWidgets.QFormLayout()
+        self.chordSpin = QtWidgets.QDoubleSpinBox()
+        self.chordSpin.setRange(0.1, 100000)
+        self.chordSpin.setDecimals(2)
+        self.chordSpin.setSuffix(" mm")
+        self.thicknessSpin = QtWidgets.QDoubleSpinBox()
+        self.thicknessSpin.setRange(0, 1000)
+        self.thicknessSpin.setDecimals(2)
+        self.thicknessSpin.setSuffix(" mm")
+        self.sideCombo = QtWidgets.QComboBox()
+        for side in core.SIDES:
+            self.sideCombo.addItem(side)
+        self.splineBox = QtWidgets.QCheckBox("Draw the outline as B-splines")
+        self.splitBox = QtWidgets.QCheckBox("One spline per side (upper / lower)")
+        form.addRow("Chord", self.chordSpin)
+        form.addRow("Thickness", self.thicknessSpin)
+        form.addRow("Thickness side", self.sideCombo)
+        form.addRow(self.splineBox)
+        form.addRow(self.splitBox)
+        outer.addLayout(form)
+
+        # ---- preview and read-out
+        self.scene = QtWidgets.QGraphicsScene(self)
+        self.view = QtWidgets.QGraphicsView(self.scene)
+        self.view.setMinimumHeight(190)
+        self.view.setRenderHint(QtGui.QPainter.Antialiasing)
+        outer.addWidget(self.view, 1)
+        self.readout = QtWidgets.QLabel("")
+        self.readout.setWordWrap(True)
+        outer.addWidget(self.readout)
+
+        # ---- scope
+        scope_box = QtWidgets.QGroupBox("Apply to")
+        scope_row = QtWidgets.QHBoxLayout(scope_box)
+        self.scopeButtons = {}
+        for key, label in (("rib", "This rib"), ("panel", "All the ribs of its panel"), ("wing", "The whole wing")):
+            b = QtWidgets.QRadioButton(label)
+            self.scopeButtons[key] = b
+            scope_row.addWidget(b)
+        outer.addWidget(scope_box)
+
+        # ---- buttons
+        self.buttonBox = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
+        )
+        self.xfoilButton = self.buttonBox.addButton("XFoil...", QtWidgets.QDialogButtonBox.ActionRole)
+        outer.addWidget(self.buttonBox)
+
+        self._profiles = bundledProfiles()
+        self._fillList("")
+        self._load()
+        self._wire()
+        self.refresh()
+
+    # ---------------------------------------------------------------- state
+    def _load(self):
+        spec = RP.specOfRib(self.rib)
+        (self.nacaRadio if spec["source"] == "naca" else self.datRadio).setChecked(True)
+        self.nacaEdit.setText(spec["naca"] if spec["source"] == "naca" else "")
+        self.pointsSpin.setValue(spec["points"])
+        self.finiteBox.setChecked(spec["finite_te"])
+        self.datEdit.setText(spec["dat"])
+        self.chordSpin.setValue(spec["chord"])
+        self.thicknessSpin.setValue(spec["thickness"])
+        self.sideCombo.setCurrentText(spec["thickness_side"])
+        self.splineBox.setChecked(spec["use_spline"])
+        self.splitBox.setChecked(spec["split_spline"])
+        panels = RP.panelsOf(self.rib)
+        if panels:
+            names = ", ".join(p.Label for p in panels)
+            self.banner.setText(
+                "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
+                "Its profile is the profile of the panel: apply it to the panel or to the whole wing." % names
+            )
+            self.chordSpin.setEnabled(False)
+            self.chordSpin.setToolTip("Set by the wing")
+            self.scopeButtons["panel"].setChecked(True)
+        else:
+            self.banner.setText("")
+            self.scopeButtons["rib"].setChecked(True)
+            for key in ("panel", "wing"):
+                self.scopeButtons[key].setEnabled(False)
+
+    def _fillList(self, text):
+        self.profileList.clear()
+        for label, path in self._profiles:
+            if text.lower() in label.lower():
+                item = QtWidgets.QListWidgetItem(label)
+                item.setData(QtCore.Qt.UserRole, path)
+                self.profileList.addItem(item)
+
+    def _wire(self):
+        for w in (self.nacaEdit, self.datEdit):
+            w.textChanged.connect(lambda _t: self.refresh())
+        for w in (self.pointsSpin, self.chordSpin, self.thicknessSpin):
+            w.valueChanged.connect(lambda _v: self.refresh())
+        for w in (self.nacaRadio, self.datRadio, self.finiteBox, self.splineBox, self.splitBox):
+            w.toggled.connect(lambda _c: self.refresh())
+        self.searchEdit.textChanged.connect(self._fillList)
+        self.profileList.itemClicked.connect(self._pick)
+        self.browseButton.clicked.connect(self.browse)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
+        self.xfoilButton.clicked.connect(self._xfoil)
+
+    def _pick(self, item):
+        self.datRadio.setChecked(True)
+        self.datEdit.setText(item.data(QtCore.Qt.UserRole))
+
+    def browse(self):
+        start = self.datEdit.text() if os.path.isfile(self.datEdit.text()) else os.path.join(PROFILE_DIR, "naca")
+        name, _f = QtWidgets.QFileDialog.getOpenFileName(self, "Profile", start, "Profiles (*.dat)")
+        if name:
+            self.datRadio.setChecked(True)
+            self.datEdit.setText(name)
+
+    def scope(self):
+        return next(k for k, b in self.scopeButtons.items() if b.isChecked())
+
+    def spec(self):
+        """The settings in the dialog, as a ``core.profile`` spec (+ ``chord``)."""
+        return {
+            "source": "naca" if self.nacaRadio.isChecked() else "dat",
+            "naca": self.nacaEdit.text().strip(),
+            "points": self.pointsSpin.value(),
+            "finite_te": self.finiteBox.isChecked(),
+            "dat": self.datEdit.text().strip(),
+            "use_spline": self.splineBox.isChecked(),
+            "split_spline": self.splitBox.isChecked(),
+            "thickness": self.thicknessSpin.value(),
+            "thickness_side": self.sideCombo.currentText(),
+            "chord": self.chordSpin.value(),
+        }
+
+    def error(self):
+        return core.validate(self.spec())
+
+    # ---------------------------------------------------------------- preview
+    def refresh(self):
+        if not hasattr(self, "readout"):
+            return
+        self.scene.clear()
+        spec = self.spec()
+        self.nacaEdit.setEnabled(self.nacaRadio.isChecked())
+        self.pointsSpin.setEnabled(self.nacaRadio.isChecked())
+        self.finiteBox.setEnabled(self.nacaRadio.isChecked())
+        self.datEdit.setEnabled(self.datRadio.isChecked())
+        problem = core.validate(spec)
+        if problem:
+            self.readout.setText("<span style='color:#c0392b'>%s</span>" % problem)
+            return
+        pts = core.points(spec)
+        info = core.stats(pts)
+        self._draw(pts, info)
+        self.readout.setText(
+            "Thickness %.1f %% at %.0f %% of the chord · camber %.1f %% at %.0f %% · %d points · %.1f mm thick at this chord"
+            % (100 * info["thickness"], 100 * info["x_thickness"], 100 * info["camber"], 100 * info["x_camber"], info["n"], info["thickness"] * spec["chord"])
+        )
+
+    def _draw(self, pts, info):
+        width = 560.0
+        text = self.palette().color(QtGui.QPalette.WindowText)
+        outline = QtGui.QPen(text)
+        outline.setWidthF(1.8)
+        thin = QtGui.QPen(text)
+        thin.setStyle(QtCore.Qt.DashLine)
+        thin.setWidthF(0.7)
+
+        def pt(x, z):
+            return QtCore.QPointF(x * width, -z * width)
+
+        self.scene.addPolygon(QtGui.QPolygonF([pt(x, z) for x, z in pts]), outline)
+        self.scene.addLine(QtCore.QLineF(pt(0, 0), pt(1, 0)), thin)  # the chord
+        i = min(range(len(pts)), key=lambda k: pts[k][0])
+        upper, lower = sorted(pts[: i + 1]), sorted(pts[i:])
+        ux, uz = [p[0] for p in upper], [p[1] for p in upper]
+        lx, lz = [p[0] for p in lower], [p[1] for p in lower]
+        mean = []
+        for k in range(41):
+            x = k / 40.0
+            mean.append(pt(x, (core._interp(ux, uz, x) + core._interp(lx, lz, x)) / 2))
+        self.scene.addPolygon(QtGui.QPolygonF(mean), thin)  # the camber line
+        x = info["x_thickness"]
+        self.scene.addLine(QtCore.QLineF(pt(x, core._interp(ux, uz, x)), pt(x, core._interp(lx, lz, x))), outline)  # the maximum thickness
+        self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-12, -12, 12, 12))
+        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.scene.items():
+            self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+    # ---------------------------------------------------------------- actions
+    def applyNow(self):
+        """Apply the settings; a wrong setting is refused with a message, nothing changes."""
+        problem = self.error()
+        if problem:
+            QtWidgets.QMessageBox.warning(self, "Rib editor", problem)
+            return False
+        try:
+            changed = RP.apply(self.rib, self.spec(), self.scope())
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, "Rib editor", str(exc))
+            return False
+        FreeCAD.Console.PrintMessage("Rib editor: profile applied to %d rib(s)\n" % len(changed))
+        return True
+
+    def _ok(self):
+        if self.applyNow():
+            self.accept()
+
+    def _xfoil(self):
+        from .ribXfoil import xfoilSimulation
+
+        xfoilSimulation(self.rib)

@@ -36,7 +36,7 @@ except ImportError:
 from PySide import QtCore
 from PySide import QtGui
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path
-from .ribTaskPanel import RibTaskPanel
+from .ribEditor import RibEditor
 
 
 class ViewProviderWingRib:
@@ -76,6 +76,11 @@ class ViewProviderWingRib:
         return None
 
     def setEdit(self, vobj, mode):
-        taskd = RibTaskPanel(vobj)
-        FreeCADGui.Control.showDialog(taskd)
+        """Double click: the rib editor (a dialog; it applies and closes by itself)."""
+        editor = RibEditor(vobj.Object, FreeCADGui.getMainWindow())
+        editor.exec_()
+        FreeCADGui.ActiveDocument.resetEdit()
+        return True
+
+    def unsetEdit(self, vobj, mode):
         return True

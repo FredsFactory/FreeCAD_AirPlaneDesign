@@ -138,6 +138,16 @@ class WingRib:
             QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Thickness"),
         ).Thickness = _thickness
         obj.addProperty(
+            "App::PropertyEnumeration",
+            "ThicknessSide",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY, "Side of the rib plane the thickness is extruded to"
+            ),
+        )
+        obj.ThicknessSide = ["+Y", "centered", "-Y"]
+        obj.ThicknessSide = "+Y"
+        obj.addProperty(
             "App::PropertyLength",
             "wingkey",
             "Rib",
@@ -173,6 +183,10 @@ class WingRib:
     def onDocumentRestored(self, fp):
         """Re-attach the proxy and add properties missing from old documents."""
         fp.Proxy = self
+        if "ThicknessSide" not in fp.PropertiesList:
+            fp.addProperty("App::PropertyEnumeration", "ThicknessSide", "Rib", "Side of the rib plane the thickness is extruded to")
+            fp.ThicknessSide = ["+Y", "centered", "-Y"]
+            fp.ThicknessSide = "+Y"
         for ptype, name, group, default in self._OPTIONAL_PROPERTIES:
             if name not in fp.PropertiesList:
                 fp.addProperty(ptype, name, group, "")
@@ -247,7 +261,13 @@ class WingRib:
             ),
         )  # , FreeCAD.Vector(0,0,0))
         if fp.Thickness != 0:
-            fp.Shape = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
+            slab = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
+            side = getattr(fp, "ThicknessSide", "+Y")
+            if side == "centered":
+                slab.translate(FreeCAD.Vector(0, -0.5 * float(fp.Thickness), 0))
+            elif side == "-Y":
+                slab.translate(FreeCAD.Vector(0, -float(fp.Thickness), 0))
+            fp.Shape = slab
         else:
             # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))
             fp.Shape = face

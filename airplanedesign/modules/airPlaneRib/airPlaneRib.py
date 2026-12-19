@@ -19,7 +19,7 @@
 #
 ################################################
 
-"""Facade: the rib code lives in ribObject / ribTaskPanel / ribViewProvider /
+"""Facade: the rib code lives in ribObject / ribEditor / ribViewProvider /
 ribCommand. Documents saved before the split store *this* module path
 (``airplanedesign.modules.airPlaneRib.airPlaneRib``) for their classes, so
 every public name is re-exported here."""
@@ -35,6 +35,6 @@ from .ribObject import (  # noqa: F401
     WingRib,
     translate,
 )
-from .ribTaskPanel import RibTaskPanel  # noqa: F401
+from .ribEditor import RibEditor  # noqa: F401
 from .ribViewProvider import ViewProviderWingRib  # noqa: F401
 from .ribCommand import CommandWingRib  # noqa: F401  (registers the command)

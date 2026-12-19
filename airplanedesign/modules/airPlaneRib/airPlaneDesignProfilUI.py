@@ -82,28 +82,24 @@ class SelectObjectUI:
         """The NACA code typed (stripped), or ``""``."""
         return self.form.NACANumber.text().strip()
 
+    def spec(self):
+        """The choice made, as a ``core.profile`` spec."""
+        return {
+            "source": "naca" if self.naca() else "dat",
+            "naca": self.naca(),
+            "points": self.form.nacaNbrPoint.value(),
+            "finite_te": self.form.finite_TE.isChecked(),
+            "dat": self.filePath or "",
+            "thickness": self.form.thickness.value(),
+        }
+
     def validate(self):
         """Why the dialog cannot create a rib yet (text), or None when it can."""
-        import re
+        from airplanedesign.core import profile as core
 
-        code = self.naca()
         if self.form.chord.value() <= 0:
             return "the chord must be positive"
-        if code:
-            if not re.fullmatch(r"\d{4}|\d{5}", code):
-                return "NACA %s is not a 4 or 5 digit code" % code
-            if (code[2:] if len(code) == 4 else code[3:]) in ("00", "0"):
-                return "NACA %s has no thickness (the last two digits are 00)" % code
-            if self.form.nacaNbrPoint.value() < 5:
-                return "the number of points of a NACA profile must be at least 5"
-            try:
-                generateNacaCoords(code, self.form.nacaNbrPoint.value(), self.form.finite_TE.isChecked(), True, 1, 0, 0, 0, 0, 0, 0)
-            except Exception as exc:
-                return "NACA %s cannot be generated (%s)" % (code, exc)
-            return None
-        if not self.filePath or not os.path.isfile(self.filePath):
-            return "choose a profile file in the list, or type a NACA code"
-        return None
+        return core.validate(self.spec())
 
     def _tryAccept(self):
         """OK: close the dialog only when a rib can be built, else say why."""
