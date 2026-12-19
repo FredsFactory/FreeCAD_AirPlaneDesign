@@ -61,13 +61,17 @@ class ViewProviderPanel:
         self.onChanged(vobj, "Base")
 
     def claimChildren(self):
-        return (
-            [self.Object.Base]
-            + [self.Object.Path]
-            + [self.Object.LeadingEdge]
-            + [self.Object.TrailingEdge]
-            + self.Object.Ribs
-        )  # +[self.Object.TipRib] + [self.Object.RootRib]
+        """Objects shown under the panel in the tree view."""
+        obj = self.Object
+        if hasattr(obj, "RootRib") or hasattr(obj, "TipRib"):
+            # Legacy WingPanel (documents saved by old releases, e.g.
+            # Plane-example): the panel is lofted between a root and a tip rib.
+            return [r for r in (obj.TipRib, obj.RootRib) if r]
+        children = [
+            getattr(obj, name, None)
+            for name in ("Base", "Path", "LeadingEdge", "TrailingEdge")
+        ]
+        return [c for c in children if c] + list(getattr(obj, "Ribs", None) or [])
 
     def onDelete(self, feature, subelements):
         return True

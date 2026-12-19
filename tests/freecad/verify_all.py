@@ -49,6 +49,27 @@ with quiet():
 for n, inv, nop in ex:
     check("example " + n, not inv and not nop, {"invalid": inv, "no_proxy": nop} if inv or nop else "")
 
+# 1b. tree view hierarchy: a rib referenced by a wing panel must be claimed by it
+tree_problems = []
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/*.FCStd")) + [BASE + "/tests/data/pre-rename.FCStd"]:
+        d = FreeCAD.openDocument(f)
+        for rib in d.Objects:
+            if type(getattr(rib, "Proxy", None)).__name__ != "WingRib":
+                continue
+            for parent in rib.InList:
+                if type(getattr(parent, "Proxy", None)).__name__ not in ("WingPanel", "WingSPanel"):
+                    continue
+                vp = getattr(getattr(parent, "ViewObject", None), "Proxy", None)
+                try:
+                    claimed = [c.Name for c in (vp.claimChildren() or [])]
+                except Exception as e:
+                    claimed = []
+                if rib.Name not in claimed:
+                    tree_problems.append((os.path.basename(f), parent.Name, rib.Name))
+        FreeCAD.closeDocument(d.Name)
+check("tree view: ribs are claimed by their wing panel", not tree_problems, tree_problems[:4])
+
 # 2. pre-rename document
 exp = json.load(open(BASE + "/tests/data/pre-rename.expected.json"))
 with quiet():
