@@ -61,6 +61,7 @@ from airplanedesign.paths import PROFILE_DIR
 
 _wingRibProfilDir = PROFILE_DIR
 class WingPanel:
+    _warned = set()  # (curve, crossings) already reported
     def __init__(
         self,
         obj,
@@ -219,6 +220,7 @@ class WingPanel:
             "App::PropertyQuantity", "Items", "Design", "Nr. of array items"
         ).Items = items
         self._addIntermediateRibs(obj, items)
+        self._addMinTipChord(obj)
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -663,6 +665,33 @@ class WingPanel:
             ),
         ).IntermediateRibs = (max(0, int(round(float(items))) - 2), 0, 200, 1)
 
+    @staticmethod
+    def _addMinTipChord(obj):
+        """``MinTipChord``: floor of the rib chords, so a tip that closes to a
+        point (an elliptic edge ends with a chord of 0) keeps a usable rib."""
+        obj.addProperty(
+            "App::PropertyLength",
+            "MinTipChord",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Smallest chord of a rib of this panel (0 = automatic: 1 % of the "
+                "root chord of the wing, at least 1 mm)",
+            ),
+        ).MinTipChord = 0
+
+    def _minChord(self, obj, chords):
+        """Chord floor in mm: ``MinTipChord``, or 1 % of the root chord of the
+        wing (at least 1 mm) when it is 0. Taken from the wing and not from this
+        panel so that two panels sharing a junction rib agree on it."""
+        value = float(obj.MinTipChord) if "MinTipChord" in obj.PropertiesList else 0.0
+        if value > 0:
+            return value
+        wing = self._wingOf(obj)
+        root = getattr(getattr(wing, "RootRib", None), "Chord", None)
+        reference = float(root) if root is not None else (max(chords) if chords else 0.0)
+        return max(1.0, 0.01 * reference)
+
     def _syncRibCount(self, obj, prop):
         """Keep ``IntermediateRibs`` and ``Items`` consistent; True if ``prop``
         was one of them (the rebuild is then done by the ``Items`` change)."""
@@ -686,6 +715,8 @@ class WingPanel:
 
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
+        if "MinTipChord" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addMinTipChord(obj)
         if "IntermediateRibs" not in obj.PropertiesList and "Items" in obj.PropertiesList:
             self._addIntermediateRibs(obj, obj.Items)
         if "Segment" not in obj.PropertiesList:
@@ -766,6 +797,9 @@ class WingPanel:
                 )
                 if target:
                     plan.append(target)
+        if segment >= 0 and plan:
+            floor = self._minChord(obj, [t[0] for t in plan])
+            plan = [(max(t[0], floor),) + tuple(t[1:]) for t in plan]
         return plan
 
     @staticmethod
@@ -968,9 +1002,30 @@ class WingPanel:
                     % (obj.Label, hull.Label)
                 )
                 points = [self._extendedPoint(hull.Shape, point, direction)]
+            self._warnMultipleCrossings(obj, hull, points)
             for crossing in points:
                 box.add(crossing)
         return box
+
+    @staticmethod
+    def _warnMultipleCrossings(obj, hull, points):
+        """A leading / trailing edge must cross each rib plane once (it is a
+        function of the span); several distinct crossings mean it doubles back
+        and the chord is then ambiguous."""
+        distinct = []
+        for q in points:
+            if all((q - other).Length > 1e-3 for other in distinct):
+                distinct.append(q)
+        if len(distinct) > 1:
+            key = (hull.Name, len(distinct))
+            warned = WingPanel._warned
+            if key not in warned:
+                warned.add(key)
+                FreeCAD.Console.PrintWarning(
+                    "%s: %s crosses a rib plane %d times (it doubles back along the "
+                    "span): the chord of that rib is ambiguous\n"
+                    % (obj.Label, hull.Label, len(distinct))
+                )
 
     @staticmethod
     def _leadingEdgeAt(obj, span, near):

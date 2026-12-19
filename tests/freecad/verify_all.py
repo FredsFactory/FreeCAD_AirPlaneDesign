@@ -596,4 +596,23 @@ check("ribs per section: whole wing / one panel / refused above the limit; cutti
       and cut0 == [0, 0, 1, 4] and shared and not inv_ and not tch_,
       {"whole wing": wing_all, "one panel": one, "refused": refused, "cut 3": cut3, "ribs after cut": ribs3, "cut 0": cut0, "shared": shared, "invalid": inv_, "touched": tch_})
 
+# 19. elliptic trailing edge: chords follow the analytic ellipse, the tip keeps a minimum chord
+with quiet():
+    import math as _m
+    d = FreeCAD.newDocument("ellipse")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing"); pn = wg.WingPanels[0]
+    wg.TrailingEdgeSketch.Geometry = [Part.ArcOfEllipse(Part.Ellipse(V(0, 500, 0), V(200, 0, 0), V(0, 0, 0)), 0.0, _m.pi / 2)]
+    pn.IntermediateRibs = 4; d.recompute()
+    got = [(round(float(r.Placement.Base.y)), round(float(r.Chord), 1)) for r in pn.Ribs]
+    expected = [(y, round(200 * _m.sqrt(max(0.0, 1 - (y / 500.0) ** 2)), 1)) for y in (0, 100, 200, 300, 400)]
+    tip_default = round(float(pn.Ribs[-1].Chord), 2)
+    pn.MinTipChord = 10; d.recompute(); tip_set = round(float(pn.Ribs[-1].Chord), 2)
+    loft_ok = pn.Shape.isValid() and len(pn.Shape.Faces) == 2
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("elliptic trailing edge: rib chords = c0*sqrt(1-(y/b)^2) (0.1 mm), the tip chord is floored (auto 1 % of the root chord = 2 mm, or MinTipChord)",
+      got[:-1] == expected and got[-1] == (500, 2.0) and tip_default == 2.0 and tip_set == 10.0 and loft_ok and not inv_ and not tch_,
+      {"ribs": got, "expected": expected, "tip auto": tip_default, "tip MinTipChord=10": tip_set, "loft": loft_ok, "invalid": inv_, "touched": tch_})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
