@@ -110,3 +110,37 @@ def distribute(x, distribution, reverse=False):
         d = 1 - d
 
     return d
+
+
+def orientedSegments(shape, near_point=None):
+    """Edges of a connected polyline, in order and all pointing the same way.
+
+    The chain starts at the end nearest to ``near_point`` (the wing root; when
+    None, at the end of the first sketch geometry), and every returned edge
+    starts where the previous one ends, so that distances along an edge and
+    "segment i" mean the same thing whatever the orientation of the geometries
+    inside the sketch.
+    """
+    edges = Part.__sortEdges__(shape.Edges)
+    if not edges:
+        return []
+    start = edges[0].valueAt(edges[0].FirstParameter)
+    end = edges[-1].valueAt(edges[-1].LastParameter)
+    if near_point is not None and (end - near_point).Length < (start - near_point).Length:
+        edges = edges[::-1]
+        cursor = end
+    else:
+        cursor = start
+    oriented = []
+    for edge in edges:
+        first = edge.valueAt(edge.FirstParameter)
+        last = edge.valueAt(edge.LastParameter)
+        if (first - cursor).Length <= (last - cursor).Length:
+            oriented.append(edge)
+            cursor = last
+        else:
+            flipped = edge.copy()
+            flipped.reverse()
+            oriented.append(flipped)
+            cursor = first
+    return oriented

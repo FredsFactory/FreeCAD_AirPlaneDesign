@@ -330,4 +330,42 @@ check("chained panel: RootRibShared off gives an identical rib of its own, the c
 check("chained panel: the own root rib is editable independently of the previous tip", independent)
 check("chained panel: own root rib survives save/reload; sharing again removes it", reload_ok and back_ok, {"reload": reload_ok, "back to shared": back_ok})
 
+# 10. phase 9, step 1: a panel can read segment i of wing-level leading edge / trailing edge / path sketches
+with quiet():
+    from airplanedesign.modules.airPlaneWing.wpanelObject import WingPanel as _WingPanel
+    import airplanedesign.modules.airPlaneRib.airPlaneRib as _R
+    d = FreeCAD.newDocument("segments")
+    def sk(name, segs):
+        o = d.addObject("Sketcher::SketchObject", name)
+        for a, b in segs: o.addGeometry(Part.LineSegment(V(*a), V(*b)), False)
+        return o
+    # the second leading-edge segment is drawn backwards on purpose
+    le = sk("LE", [((0, 0, 0), (20, 500, 0)), ((60, 1000, 0), (20, 500, 0))])
+    te = sk("TE", [((200, 0, 0), (120, 500, 0)), ((120, 500, 0), (140, 1000, 0))])
+    pa = sk("PA", [((0, 0, 0), (0, 500, 0)), ((0, 500, 0), (0, 1000, 0))])
+    d.recompute()
+    seg_panels = []
+    for i in (0, 1):
+        b = d.addObject("Part::FeaturePython", "B%d" % i)
+        _R.WingRib(b, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(b.ViewObject)
+        pn = d.addObject("Part::FeaturePython", "P%d" % i)
+        _WingPanel(pn, b, pa, None, le, te, 200, 100, 100, 0, 0, items=2); pn.Segment = i
+        seg_panels.append(pn)
+    d.recompute()
+    def rows(): return [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in seg_panels]
+    seg_rows = rows()
+    le.Geometry = [Part.LineSegment(V(0, 0, 0), V(50, 500, 0)), Part.LineSegment(V(50, 500, 0), V(60, 1000, 0))]
+    te.Geometry = [Part.LineSegment(V(200, 0, 0), V(150, 500, 0)), Part.LineSegment(V(150, 500, 0), V(140, 1000, 0))]
+    d.recompute()
+    moved_rows = rows()
+    seg_touched = [o.Name for o in d.Objects if "Touched" in o.State]; seg_invalid = [o.Name for o in d.Objects if "Invalid" in o.State]
+    seg_panels[1].Segment = 5; d.recompute()
+    missing_msg = seg_panels[1].getStatusString()
+    FreeCAD.closeDocument(d.Name)
+check("panels read segment i of single leading edge / trailing edge / path sketches (any drawing direction)",
+      seg_rows == [[(200.0, (0.0, 0.0, 0.0)), (100.0, (20.0, 500.0, 0.0))], [(100.0, (20.0, 500.0, 0.0)), (80.0, (60.0, 1000.0, 0.0))]], seg_rows)
+check("moving the junction point in the sketches moves both adjacent panels together",
+      moved_rows[0][-1] == moved_rows[1][0] == (100.0, (50.0, 500.0, 0.0)) and not seg_touched and not seg_invalid, {"rows": moved_rows, "touched": seg_touched, "invalid": seg_invalid})
+check("a missing segment is reported clearly", "segment 5" in missing_msg and "missing" in missing_msg, missing_msg)
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

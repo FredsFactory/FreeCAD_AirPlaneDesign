@@ -47,7 +47,7 @@ import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .panelCommon import CurvedShapes, epsilon, translate
-from .panelGeometry import scaleByBoundbox2
+from .panelGeometry import orientedSegments, scaleByBoundbox2
 
 #################################################
 #
@@ -241,6 +241,16 @@ class WingPanel:
         ).DistributionReverse = _distributionReverse
         obj.Distribution = ["linear", "parabolic", "x³", "sinusoidal", "elliptic"]
         obj.Distribution = _distribution
+        obj.addProperty(
+            "App::PropertyInteger",
+            "Segment",
+            "WingPanel",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Segment of the leading-edge, trailing-edge and path sketches that "
+                "this panel uses (-1: those sketches hold this panel only)",
+            ),
+        ).Segment = -1
         self.extract = extract
         self.doScaleXYZ = []
         self.doScaleXYZsum = [False, False, False]
@@ -278,6 +288,13 @@ class WingPanel:
         for p in proplist:
             if not hasattr(obj, p):
                 return
+
+        if prop == "Segment":
+            if getattr(self, "_segmentBuilt", None) != int(obj.Segment):
+                if len(obj.Ribs) > 0:
+                    self.deleteAllRib(obj)
+                self.execute(obj, False)
+            return
 
         if prop in proplist:
             # Any change of the panel geometry (hull curves, axis, offsets,
@@ -505,6 +522,26 @@ class WingPanel:
             )
         return plen
 
+    @staticmethod
+    def _wingRootPoint(obj):
+        """Root of the wing this panel belongs to (to orient the polylines)."""
+        for wing in obj.InList:
+            root = getattr(wing, "RootRib", None)
+            if root is not None and obj in (getattr(wing, "WingPanels", None) or []):
+                return root.Placement.Base
+        return None
+
+    @staticmethod
+    def _segment(sketch, index, root, what):
+        """Edge number ``index`` of the polyline held by ``sketch``."""
+        edges = orientedSegments(sketch.Shape, root)
+        if index >= len(edges):
+            raise RuntimeError(
+                "%s has %d segment(s): segment %d of the %s is missing"
+                % (sketch.Label, len(edges), index, what)
+            )
+        return edges[index]
+
     def _ribNormal(self, obj):
         """Normal of the rib plane: the one stored in ``Axis`` when the panel
         was set up (the Base rib itself may be moved and rotated later)."""
@@ -518,8 +555,16 @@ class WingPanel:
 
         Returns one ``(chord, position, direction, rotaxis, angle)`` per rib.
         """
-        edges = Part.__sortEdges__(obj.Path.Shape.Edges)
-        leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
+        segment = int(getattr(obj, "Segment", -1))
+        if segment >= 0:
+            # the sketches hold the whole wing: this panel is segment ``segment``
+            root = self._wingRootPoint(obj)
+            edges = [self._segment(obj.Path, segment, root, "path")]
+            leadingedge = self._segment(obj.LeadingEdge, segment, root, "leading edge")
+        else:
+            edges = Part.__sortEdges__(obj.Path.Shape.Edges)
+            leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
+        self._segmentBuilt = segment
         normal = self._ribNormal(obj)
 
         plan = []
