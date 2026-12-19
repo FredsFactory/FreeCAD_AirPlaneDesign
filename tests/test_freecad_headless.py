@@ -67,3 +67,16 @@ def test_inserting_a_panel_by_cutting_one_in_two():
     assert "ALL OK" in result.stdout, "\n".join(
         line for line in result.stdout.splitlines() if line.startswith("FAIL")
     )
+
+
+@needs_freecad
+def test_a_deleted_or_mis_cut_wing_sketch_is_found_and_rebuilt():
+    """tests/freecad/headless_wing_repair.py: deleting the path, the leading edge or
+    the trailing edge does not crash FreeCAD and ``wingRepair`` rebuilds it from the
+    ribs; a path cut in another number of segments than the wing has panels too."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_wing_repair.py")
+    result = subprocess.run([FREECADCMD, script], capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(
+        line for line in result.stdout.splitlines() if line.startswith("FAIL")
+    )

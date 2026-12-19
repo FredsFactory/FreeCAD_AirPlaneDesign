@@ -61,6 +61,10 @@ MENU_MODULES = [
         "airplanedesign.modules.airPlaneWing.planform",
         "airPlaneDesignEllipticWing",
     ),
+    (
+        "airplanedesign.modules.airPlaneWing.wingRepair",
+        "airPlaneDesignRebuildSketches",
+    ),
 ]
 
 # modules that survive a reload (this registry must not be lost)

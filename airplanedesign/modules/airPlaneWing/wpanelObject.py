@@ -274,6 +274,22 @@ class WingPanel:
             + str(prop)
             + "\n"
         )
+        if (
+            prop in ("Path", "LeadingEdge", "TrailingEdge") and self._missingSketch(obj)
+        ) or (
+            # fewer curves than the two: a sketch is being deleted (prepareDelete
+            # empties the list on purpose and relies on the rebuild below to take
+            # the ribs out)
+            prop == "Hullcurves"
+            and int(getattr(obj, "Segment", -1)) >= 0
+            and len(obj.Hullcurves) < 2
+            and not getattr(self, "_unlinking", False)
+        ):
+            # A sketch of the wing is being deleted (FreeCAD is breaking the link):
+            # rebuilding the ribs now would remove objects in the middle of a removal
+            # and crash FreeCAD. Nothing to do until the sketches are rebuilt
+            # (menu "Rebuild wing path and edges").
+            return
         if self._syncRibCount(obj, prop) and prop == "IntermediateRibs":
             return  # Items was changed: its own onChanged rebuilds the ribs
         if prop == "RootRibShared" and hasattr(obj, "PreviousPanel"):
@@ -467,6 +483,20 @@ class WingPanel:
         )
 
     @staticmethod
+    def _missingSketch(obj):
+        """True if the panel has its path / leading edge / trailing edge properties
+        but one of them points at nothing (the sketch was deleted). False while the
+        properties are still being created."""
+        names = ("Path", "LeadingEdge", "TrailingEdge")
+        if not all(n in obj.PropertiesList for n in names):
+            return False
+        if any(getattr(obj, n) is None for n in names):
+            return True
+        # FreeCAD empties the list link before the single ones while it deletes a sketch
+        hulls = getattr(obj, "Hullcurves", None)
+        return int(getattr(obj, "Segment", -1)) >= 0 and hulls is not None and len(hulls) < 2
+
+    @staticmethod
     def prepareDelete(obj):
         """Unlink what would make FreeCAD crash when this panel is removed.
 
@@ -478,7 +508,14 @@ class WingPanel:
         ``onDelete``.
         """
         if "Hullcurves" in obj.PropertiesList:
-            obj.Hullcurves = []
+            proxy = getattr(obj, "Proxy", None)
+            if proxy is not None:
+                proxy._unlinking = True
+            try:
+                obj.Hullcurves = []
+            finally:
+                if proxy is not None:
+                    proxy._unlinking = False
 
     @staticmethod
     def _wingOf(obj):
@@ -826,7 +863,8 @@ class WingPanel:
             self._warnedCounts = counts
             FreeCAD.Console.PrintWarning(
                 "%s: the path, leading edge and trailing edge sketches do not have "
-                "the same number of segments (%s): one segment per panel is expected\n"
+                "the same number of segments (%s): one segment per panel is expected "
+                "(menu \"Rebuild wing path and edges\" fixes it)\n"
                 % (obj.Label, ", ".join("%s %d" % kv for kv in counts.items()))
             )
 
@@ -1099,6 +1137,13 @@ class WingPanel:
             FreeCAD.Console.PrintWarning(
                 "%s: legacy WingPanel format (no 'Ribs' property); "
                 "keeping the stored shape, not recomputed.\n" % prop.Name
+            )
+            return
+        if int(getattr(prop, "Segment", -1)) >= 0 and self._missingSketch(prop):
+            # a sketch of the wing was deleted: keep the shape, say how to fix it
+            FreeCAD.Console.PrintError(
+                "%s: the path or an edge sketch of the wing is missing: use the menu "
+                "\"Rebuild wing path and edges\" (Air Plane Design)\n" % prop.Label
             )
             return
         print("wingPanel : Execute function")

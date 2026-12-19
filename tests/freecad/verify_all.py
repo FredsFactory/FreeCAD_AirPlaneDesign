@@ -711,4 +711,34 @@ check("planform command: elliptic wing = analytic chords and nose line (0.1 mm),
        "area / (pi c0 b / 4)": round(area / area_ref, 4), "straight": straight_geo, "straight ribs": straight_rows, "te only": te_only, "te chords": te_chords,
        "elliptic wing chords": new_rows, "invalid": (inv_p, inv_e), "touched": tch_p})
 
+# 22. the path (and the edges) are cut in coherence with the panels; the rebuild command
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingRepair as _WR
+    d = FreeCAD.newDocument("coherent")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    steps = {}
+    steps["new wing"] = _WR.checkWing(wg)
+    _PC2.appendSegmentPanel(wg); d.recompute(); steps["append"] = _WR.checkWing(wg)
+    _S2.splitPanel(wg.WingPanels[0]); steps["insert"] = _WR.checkWing(wg)
+    import airplanedesign.modules.airPlaneWing.planform as _PF2
+    _PF2.applyPlanform(wg, "elliptic", 2); steps["planform"] = _WR.checkWing(wg)
+    segs = [len(s.Geometry) for s in (wg.PathSketch, wg.LeadingEdgeSketch, wg.TrailingEdgeSketch)]
+    n_panels = len(wg.WingPanels)
+    before_r = [[round(float(r.Chord), 1) for r in q.Ribs] for q in wg.WingPanels]
+    wg.PathSketch.deleteAllGeometry()
+    wg.PathSketch.addGeometry(Part.LineSegment(V(0, 0, 0), V(1000, 0, 0)), False); wg.PathSketch.recompute()
+    broken = [p for p, _m in _WR.checkWing(wg)]
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _WR.CommandRebuildSketches().Activated(); d.recompute()
+    fixed = _WR.checkWing(wg)
+    segs_after = [len(s.Geometry) for s in (wg.PathSketch, wg.LeadingEdgeSketch, wg.TrailingEdgeSketch)]
+    ribs_same = [[round(float(r.Chord), 1) for r in q.Ribs] for q in wg.WingPanels] == before_r
+    inv_w = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_w = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("path and edges hold one segment per panel after create / append / insert / planform; a path cut wrongly is reported and rebuilt by the command, ribs unchanged",
+      all(v == [] for v in steps.values()) and segs == [n_panels] * 3 and broken == ["PathSketch"]
+      and fixed == [] and segs_after == [n_panels] * 3 and ribs_same and not inv_w and not tch_w,
+      {"checks": steps, "segments": segs, "panels": n_panels, "broken": broken, "after repair": fixed, "segments after": segs_after, "ribs same": ribs_same, "invalid": inv_w, "touched": tch_w})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
