@@ -40,12 +40,14 @@ except ImportError:
 from PySide import QtGui, QtCore
 import math
 import os
+import Sketcher
 import WorkingPlane
 import CompoundTools.Explode
 
 import CompoundTools
 
 from .panelCommon import CurvedShapes, _require_curvedshapes, smWB_icons_path
+from .panelGeometry import orientedSegments
 from .wpanelObject import WingPanel
 from .wpanelViewProvider import ViewProviderPanel
 from .edgeFeature import LEADING, PATH, TRAILING, makeWingSketch
@@ -61,12 +63,16 @@ def buildSegmentPanel(wing, segment=0, items=None):
     """Create the panel that reads ``segment`` of the wing's leading-edge,
     trailing-edge and path sketches (``wing.LeadingEdgeSketch`` ...).
 
-    Segment 0 starts from the wing's root rib. The sketches are shared by all
-    the panels of the wing: nothing is copied, editing a sketch moves the ribs
-    of every panel that reads it. Returns the new panel.
+    Segment 0 starts from the wing's root rib; a later segment starts from the
+    tip rib of the previous panel, shared (see ``RootRibShared``). The sketches
+    are shared by all the panels of the wing: nothing is copied, editing a
+    sketch moves the ribs of every panel that reads it. Returns the new panel.
     """
     doc = wing.Document
-    root = wing.RootRib if segment == 0 else wing.WingPanels[-1].Ribs[-1]
+    previous = wing.WingPanels[-1] if segment and wing.WingPanels else None
+    root = wing.RootRib if previous is None else previous.Ribs[-1]
+    if items is None:
+        items = 5 if previous is None else int(previous.Items)
     panel = doc.addObject("Part::FeaturePython", "WingPanel%d" % segment)
     WingPanel(
         panel,
@@ -80,10 +86,16 @@ def buildSegmentPanel(wing, segment=0, items=None):
         100,
         0,
         0,
-        items=5 if items is None else items,
+        items=items,
         segment=segment,
     )
     ViewProviderPanel(panel.ViewObject)
+    if previous is not None:
+        # chained: root rib = tip rib of the previous panel (RootRibShared
+        # switches to a rib of its own); same rib plane normal, so that the
+        # first rib is exactly the shared tip rib and not a copy of it
+        panel.Proxy.addChainProperties(panel, previous)
+        panel.Axis = previous.Axis
     wing.WingPanels = list(wing.WingPanels) + [panel]
     doc.recompute()
     if panel.Ribs:
@@ -114,7 +126,75 @@ def _tipEnd(shape, tip_point):
     return start, FreeCAD.Vector(tangent).normalize(), first.Length
 
 
-def _lineSketch(name, start, end, like):
+def _nextSection(previous):
+    """Where the section that follows ``previous`` goes: for the path, the
+    leading edge and the trailing edge, the ``(start, end)`` points (global) of
+    its line. It starts at the tip of ``previous`` and continues the same way:
+    same span and direction, same taper (tip chord / root chord, at most 1)."""
+    tip_rib = previous.Ribs[-1]
+    tip_point = tip_rib.Placement.Base
+    path_end, path_dir, path_length = _tipEnd(previous.Path.Shape, tip_point)
+    le_end, le_dir, _ = _tipEnd(previous.LeadingEdge.Shape, tip_point)
+    te_end, _, _ = _tipEnd(previous.TrailingEdge.Shape, tip_point)
+
+    # the leading edge advances as much along the path as the path itself
+    advance = max(le_dir.dot(path_dir), 0.2)
+    new_le_end = le_end + le_dir * (path_length / advance)
+    root_chord = float(previous.Ribs[0].Chord)
+    taper = 1.0
+    if root_chord > 1e-6 and float(tip_rib.Chord) < root_chord:
+        taper = max(float(tip_rib.Chord) / root_chord, 0.3)
+    new_te_end = new_le_end + (te_end - le_end) * taper
+    return {
+        "path": (path_end, path_end + path_dir * path_length),
+        "leading": (le_end, new_le_end),
+        "trailing": (te_end, new_te_end),
+    }
+
+
+def _chainEnd(sketch, point):
+    """``(geometry index, 1 or 2)`` of the sketch point nearest to ``point``
+    (1 = start, 2 = end of that geometry), the end of the polyline to extend."""
+    best = None
+    for index, geo in enumerate(sketch.Geometry):
+        for position, local in ((1, geo.StartPoint), (2, geo.EndPoint)):
+            gap = (sketch.Placement.multVec(local) - point).Length
+            if best is None or gap < best[0]:
+                best = (gap, index, position)
+    return best[1], best[2]
+
+
+def _appendSegment(sketch, start, end):
+    """Append the line ``start`` -> ``end`` to ``sketch`` and join it to the end
+    of the polyline with a coincident constraint: the two segments share that
+    point, moving it moves both."""
+    last, position = _chainEnd(sketch, start)
+    inverse = sketch.Placement.inverse()
+    first, second = inverse.multVec(start), inverse.multVec(end)
+    first.z = second.z = 0  # a sketch is flat: whatever leaves its plane is dropped
+    new = sketch.addGeometry(Part.LineSegment(first, second), False)
+    sketch.addConstraint(Sketcher.Constraint("Coincident", last, position, new, 1))
+    sketch.recompute()
+
+
+def appendSegmentPanel(wing, items=None):
+    """Add a panel after the last one of ``wing`` by adding a segment to its
+    three sketches (path, leading edge, trailing edge).
+
+    The new segment of each sketch is joined to the previous one, so moving the
+    junction point moves both sections. The new panel reads that segment and
+    shares the tip rib of the previous panel as its root rib. Returns the panel.
+    """
+    previous = wing.WingPanels[-1]
+    segment = len(orientedSegments(wing.PathSketch.Shape, wing.RootRib.Placement.Base))
+    section = _nextSection(previous)
+    _appendSegment(wing.PathSketch, *section["path"])
+    _appendSegment(wing.LeadingEdgeSketch, *section["leading"])
+    _appendSegment(wing.TrailingEdgeSketch, *section["trailing"])
+    return buildSegmentPanel(wing, segment, items)
+
+
+def _lineSketch(name, start, end, like=None):
     """A sketch holding one line from ``start`` to ``end`` (global points),
     placed like the sketch ``like``."""
     sketch = FreeCAD.ActiveDocument.addObject("Sketcher::SketchObject", name)
@@ -143,24 +223,12 @@ def appendWingPanel(wing, items=None):
     tip_rib = previous.Ribs[-1]
     tip_point = tip_rib.Placement.Base
 
-    path_end, path_dir, path_length = _tipEnd(previous.Path.Shape, tip_point)
-    le_end, le_dir, _ = _tipEnd(previous.LeadingEdge.Shape, tip_point)
-    te_end, _, _ = _tipEnd(previous.TrailingEdge.Shape, tip_point)
-
-    # same span along the path; the leading edge advances as much along it
-    advance = max(le_dir.dot(path_dir), 0.2)
-    new_le_end = le_end + le_dir * (path_length / advance)
-    # same taper as the last panel (tip chord / root chord), never more than 1
-    root_chord = float(previous.Ribs[0].Chord)
-    taper = 1.0
-    if root_chord > 1e-6 and float(tip_rib.Chord) < root_chord:
-        taper = max(float(tip_rib.Chord) / root_chord, 0.3)
-    new_te_end = new_le_end + (te_end - le_end) * taper
+    section = _nextSection(previous)
 
     index = len(wing.WingPanels)
-    path = _lineSketch("path%d" % index, path_end, path_end + path_dir * path_length, previous.Path)
-    le = _lineSketch("leadInEdges%d" % index, le_end, new_le_end, previous.LeadingEdge)
-    te = _lineSketch("trailingEdge%d" % index, te_end, new_te_end, previous.TrailingEdge)
+    path = _lineSketch("path%d" % index, *section["path"], like=previous.Path)
+    le = _lineSketch("leadInEdges%d" % index, *section["leading"], like=previous.LeadingEdge)
+    te = _lineSketch("trailingEdge%d" % index, *section["trailing"], like=previous.TrailingEdge)
 
     panel = doc.addObject("Part::FeaturePython", "WingPanel" + str(index))
     WingPanel(
@@ -355,7 +423,10 @@ class CommandWPanel:
             if last is not None and len(getattr(last, "Ribs", None) or []) >= 2:
                 # the wing already has a panel: chain a new one to its tip rib
                 if _require_curvedshapes():
-                    appendWingPanel(wing)
+                    if _hasSketches(wing) and int(getattr(last, "Segment", -1)) >= 0:
+                        appendSegmentPanel(wing)  # one more segment in the 3 sketches
+                    else:
+                        appendWingPanel(wing)  # wing made before: per-panel sketches
                 return
             root = getattr(wing, "RootRib", None)
             edges = list(wing.WingEdges)

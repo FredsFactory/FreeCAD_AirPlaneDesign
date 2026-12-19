@@ -274,7 +274,8 @@ with quiet():
         return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
     three = rows()
     le0 = d.getObject("WingLeadingEdge"); gd.setEdit(le0.Name)
-    le0.Geometry = [Part.LineSegment(V(0, 0, 0), V(60, 500, 0))]; gd.resetEdit()
+    geo = list(le0.Geometry); geo[0] = Part.LineSegment(geo[0].StartPoint, V(60, 500, 0))
+    le0.Geometry = geo; gd.resetEdit()          # the junction of segment 1 follows (coincident)
     moved = rows()
     wing.WingPanels[0].Items = 3; d.recompute()
     rebuilt = rows()
@@ -369,5 +370,40 @@ check("panels read segment i of single leading edge / trailing edge / path sketc
 check("moving the junction point in the sketches moves both adjacent panels together",
       moved_rows[0][-1] == moved_rows[1][0] == (100.0, (50.0, 500.0, 0.0)) and not seg_touched and not seg_invalid, {"rows": moved_rows, "touched": seg_touched, "invalid": seg_invalid})
 check("a missing segment is reported clearly", "segment 5" in missing_msg and "missing" in missing_msg, missing_msg)
+
+# 11. phase 9, step 3: adding a panel adds a joined segment to the three sketches
+with quiet():
+    d = FreeCAD.newDocument("addsegments")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing"); gd = FreeCADGui.getDocument(d.Name)
+    for _ in range(2):
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    sketches = (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch)
+    counts = [len(sk.Geometry) for sk in sketches]
+    joins = [sorted((c.First, c.FirstPos, c.Second, c.SecondPos) for c in sk.Constraints if c.Type == "Coincident") for sk in sketches]
+    only_three = len([o for o in d.Objects if o.TypeId == "Sketcher::SketchObject"]) == 3
+    segments = [int(p.Segment) for p in wing.WingPanels]
+    ribs_before = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    le = wing.LeadingEdgeSketch
+    gd.setEdit(le.Name)
+    geo = list(le.Geometry); geo[0] = Part.LineSegment(geo[0].StartPoint, V(70, 500, 0)); le.Geometry = geo
+    gd.resetEdit(); d.recompute()
+    g = le.Geometry
+    joined_after = (g[0].EndPoint - g[1].StartPoint).Length < 1e-6 and (g[1].EndPoint - g[2].StartPoint).Length < 1e-6
+    ribs_after = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]; tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    f = os.path.join(tempfile.mkdtemp(), "segments.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); w2 = d2.getObject("Wing")
+    reload_ribs = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in w2.WingPanels]
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("adding panels adds joined segments to the three sketches (no per-panel sketches)",
+      counts == [3, 3, 3] and all(j == [(0, 2, 1, 1), (1, 2, 2, 1)] for j in joins) and only_three and segments == [0, 1, 2],
+      {"segments per sketch": counts, "joins": joins[1], "3 sketch objects only": only_three, "Segment": segments})
+check("editing one segment of the leading edge: the joined segment follows and both panels use the same junction rib",
+      joined_after and ribs_after[0][-1] == ribs_after[1][0] == (50.0, (70.0, 500.0, 0.0)) and ribs_after[1][-1] == ribs_after[2][0] and not inv and not tch,
+      {"before": ribs_before, "after": ribs_after, "invalid": inv, "touched": tch})
+check("single-sketch wing with 3 panels is identical after save and reload", reload_ribs == ribs_after and not inv2, {"invalid": inv2})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
