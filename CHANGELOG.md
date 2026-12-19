@@ -12,6 +12,7 @@
 - **The old wing creation code**: the toolbar command *Create a wing (old release)* (the `WPanel` group), `swpanelCommand.py` (an old "add a panel" command that only the panel button reached as a fallback), and the pre-single-sketch ways of building panels (`appendWingPanel`, `buildWingPanels`, one sketch per curve and per panel). The panel button on a wing made that way now asks to use *Convert a wing to single sketches*. The `WPanel` and `WingSPanel` classes stay so that old documents (e.g. `Wing-example.FCStd`) still open. / Ancien code de création supprimé ; les anciens documents s'ouvrent toujours.
 
 ### Fixed / Corrigé
+- **Cutting a panel in two (*Insert a panel*) now keeps the wing structure:** the ribs of the new half were created before the wing knew the new panel, so spars, key and combs did not cut them (`structure.syncWing`, called at the end of `splitPanel`). `splitPanel` also works without the interface (scripts, tests). / Couper un panneau garde la structure.
 - **Wing key fit:** rod and sleeve holes now follow the key's axis through the full thickness of an inclined rib instead of extruding a circular cut in the rib's own direction.
 - **Spar span edits:** changing the start or end span now updates the cutouts of existing ribs and rebuilds the spar through the ribs in range. On managed wings, repositioned ribs also update their structure links.
 - **Multiple spars and combs:** the structure list now tracks each element's actual body, even when FreeCAD adds a numeric suffix. Removing an element also removes its corresponding body.

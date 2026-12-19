@@ -359,6 +359,30 @@ try:
           and moving in ST.bodyOf(wing, spar).Ribs,
           (moving.Placement.Base.y, [r.Placement.Base.y for r in ST.bodyOf(wing, spar).Ribs]))
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ the structure follows panel operations
+    from airplanedesign.modules.airPlaneWing import panelSplit as PS
+    doc = new_doc("ops")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    doc.recompute()
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    pair = ST.addCombsAroundSpar(wing, spar, height=3.0)
+    doc.recompute()
+    count_before = len(SP.ribsOfWing(wing))
+    PS.splitPanel(wing.WingPanels[0], 0.5)
+    doc.recompute()
+    ribs_after = SP.ribsOfWing(wing)
+    body = ST.bodyOf(wing, spar)
+    cut = [r.Name for r in ribs_after if spar not in r.Cutouts and spar.Proxy.covers(spar, r.Placement.Base.y)]
+    linked = sorted(r.Name for r in ribs_after if r not in body.Ribs and spar.Proxy.covers(spar, r.Placement.Base.y))
+    check("after a panel is split the new ribs (junction included) are cut by the spar and the combs and joins the bodies", not cut and not linked and all(c in r.Cutouts for r in ribs_after for c in pair), (count_before, len(ribs_after), cut, linked))
+    wing.WingPanels[1].IntermediateRibs = 3
+    doc.recompute()
+    ribs3 = SP.ribsOfWing(wing)
+    missing = [r.Name for r in ribs3 if spar.Proxy.covers(spar, r.Placement.Base.y) and (spar not in r.Cutouts or r not in ST.bodyOf(wing, spar).Ribs)]
+    stale = [r.Name for r in ST.bodyOf(wing, spar).Ribs if r not in ribs3]
+    check("more intermediate ribs in a panel: all ribs are cut and linked, no stale rib stays in a body", not missing and not stale and invalid(doc) == [], (missing, stale, invalid(doc)))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)

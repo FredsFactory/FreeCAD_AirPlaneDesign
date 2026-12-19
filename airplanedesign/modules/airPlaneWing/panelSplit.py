@@ -204,7 +204,8 @@ def splitPanel(panel, fraction=0.5):
             new, root, wing.PathSketch, None, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch,
             200, 100, 100, 0, 0, items=new_inner + 2, segment=segment,
         )  # builds its ribs: the root one is `root`, the tip one is the new junction rib
-        ViewProviderPanel(new.ViewObject)
+        if new.ViewObject is not None:  # no view without the interface (scripts, tests)
+            ViewProviderPanel(new.ViewObject)
         new.Proxy._suspended = True
         new.Axis = panel.Axis
         if previous is not None:
@@ -243,6 +244,10 @@ def splitPanel(panel, fraction=0.5):
     doc.recompute()
     if new.Ribs:
         new.Ribs[-1].Label = "WingTipRib%03d" % segment
+    if getattr(wing, "StructureElements", None):
+        from airplanedesign.modules.airPlaneStructure.structure import syncWing
+
+        syncWing(wing)  # the new ribs join the spars, key and combs that cover them
     return new
 
 

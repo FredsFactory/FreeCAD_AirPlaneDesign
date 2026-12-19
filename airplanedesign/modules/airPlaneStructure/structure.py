@@ -104,6 +104,21 @@ def syncRib(wing, rib):
             body.Ribs = [*body.Ribs, rib] if covered else [r for r in body.Ribs if r != rib]
 
 
+def syncWing(wing):
+    """Synchronise every rib of the wing with the structure (after an operation that
+    creates ribs before the wing knows their panel, such as cutting a panel in two),
+    then recompute. Elements and bodies drop ribs that no longer exist by themselves."""
+    if not getattr(wing, "StructureElements", None):
+        return
+    for rib in spar.ribsOfWing(wing):
+        syncRib(wing, rib)
+    for definition in elements(wing):
+        body = bodyOf(wing, definition)
+        if body is not None:
+            body.Ribs = [r for r in body.Ribs if r in spar.ribsOfWing(wing)]
+    wing.Document.recompute()
+
+
 def addCombsAroundSpar(wing, spar, **kw):
     """Add the two combs (under and over) of a square spar; returns them."""
     bottom, top = comb.makeCombsAroundSpar(wing, spar, **kw)
