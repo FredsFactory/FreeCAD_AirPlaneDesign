@@ -127,6 +127,18 @@ Wing
 - Rib count: a loft between few sections approximates an ellipse poorly (hence phase 10 first).
 - The engine needs each edge segment to cross a rib plane **once** (a function of the span); an arc that doubles back would pick the nearest crossing silently.
 
+**The elliptic function.** A wing is elliptic in plan when its chord follows a half ellipse along the span. With `b` the semi-span (Y), `c₀` the root chord and `y` the distance from the root:
+
+- chord: `c(y) = c₀ · √(1 − (y/b)²)` — `c₀` at the root, **0 at the tip**, with a vertical tangent at the tip and a horizontal one at the root;
+- an edge is therefore a quarter of an ellipse whose centre is on the root axis: semi-axes `c₀` along the chord (X) and `b` along the span (Y). In the Sketcher it is an *arc of ellipse* from the root point (c₀, 0) to the tip point (0, b), centre (0, 0) — this is what the sketch of the picture below contains;
+- *classic elliptic wing* (Spitfire, Schrenk): the leading and trailing edges are both such arcs around a straight quarter-chord line, `x_LE(y) = x_qc − c(y)/4` and `x_TE(y) = x_qc + 3·c(y)/4`; *one elliptic edge* (the picture: straight leading edge, elliptic trailing edge) gives the same chord law with a swept planform;
+- half-wing planform area: `S = π·c₀·b / 4` (a trapezoid with the same root and tip would give `c₀·b/2`); this is the reference used by the tests;
+- a loft between few ribs approximates the curve by straight chunks, so more ribs are wanted near the tip where the chord drops fastest: `Distribution` = `elliptic` with `DistributionReverse` on gathers the ribs at the tip (phase 10), and the chord of the last rib is floored by `MinTipChord` (11.1) because the exact value 0 is not a rib.
+
+![Elliptic trailing edge: straight leading edge, trailing edge drawn as a quarter ellipse, generated ribs as black lines](images/elliptic-trailing-edge.png)
+
+*A wing panel with a straight leading edge and an elliptic trailing edge (`ArcOfEllipse` in `WingTrailingEdge`): the generated ribs follow the curve, the tip closes to a thin chord.*
+
 **Proposal.**
 1. **Engine robustness (11.1):** a warning when an edge crosses a rib plane more than once; a **tip policy** — new panel property `MinTipChord` (default 1 % of the root chord, ≥ 1 mm) applied to the chord of the last rib so the tip never degenerates; analytic tests (below) become regression tests.
 2. **Structure commands that accept curves (11.2):** *insert a panel* through the Sketcher `split` for any geometry type (arcs of ellipse included), keeping the coincident join; *convert* copies any geometry instead of lines only; *add a panel* extends an elliptic edge by a line along its end tangent (as now) but never from a zero chord (uses `MinTipChord`).
@@ -264,6 +276,18 @@ Wing
 - Les commandes de structure supposent des segments droits : *insérer un panneau* (`panelSplit` : `LineSegment` seulement), *convertir une aile* (lignes seulement), *ajouter un panneau* (`_nextSection` prolonge par des droites depuis la tangente de fin : avec une corde de bout nulle, le tronçon suivant s'effondre).
 - Nombre de nervures : une loft entre peu de sections approche mal une ellipse (d'où la phase 10 d'abord).
 - Le moteur exige que chaque segment de bord coupe un plan de nervure **une seule fois** (fonction de l'envergure) ; un arc qui revient en arrière prendrait silencieusement le croisement le plus proche.
+
+**La fonction elliptique.** Une aile est elliptique en plan quand sa corde suit une demi-ellipse le long de l'envergure. Avec `b` la demi-envergure (Y), `c₀` la corde d'emplanture et `y` la distance à l'emplanture :
+
+- corde : `c(y) = c₀ · √(1 − (y/b)²)` — `c₀` à l'emplanture, **0 au bout**, avec une tangente verticale au bout et horizontale à l'emplanture ;
+- un bord est donc un quart d'ellipse dont le centre est sur l'axe de l'emplanture : demi-axes `c₀` selon la corde (X) et `b` selon l'envergure (Y). Dans le Sketcher, c'est un *arc d'ellipse* du point d'emplanture (c₀, 0) au point de bout (0, b), de centre (0, 0) — c'est ce que contient le sketch de l'image ci-dessous ;
+- *aile elliptique classique* (Spitfire, Schrenk) : le bord d'attaque et le bord de fuite sont deux arcs de ce type autour d'une ligne de quart de corde droite, `x_BA(y) = x_qc − c(y)/4` et `x_BF(y) = x_qc + 3·c(y)/4` ; *un seul bord elliptique* (l'image : bord d'attaque droit, bord de fuite elliptique) donne la même loi de corde avec une forme en plan en flèche ;
+- surface de la demi-aile : `S = π·c₀·b / 4` (un trapèze de mêmes corde d'emplanture et de bout donnerait `c₀·b/2`) ; c'est la référence des tests ;
+- une loft entre peu de nervures approche la courbe par morceaux droits : il faut plus de nervures près du bout, où la corde chute le plus vite. `Distribution` = `elliptic` avec `DistributionReverse` activé les regroupe vers le bout (phase 10), et la corde de la dernière nervure est bornée par `MinTipChord` (11.1) parce que la valeur exacte 0 n'est pas une nervure.
+
+![Bord de fuite elliptique : bord d'attaque droit, bord de fuite dessiné en quart d'ellipse, nervures générées en traits noirs](images/elliptic-trailing-edge.png)
+
+*Un panneau d'aile avec un bord d'attaque droit et un bord de fuite elliptique (`ArcOfEllipse` dans `WingTrailingEdge`) : les nervures générées suivent la courbe, le bout se referme sur une corde très fine.*
 
 **Proposition.**
 1. **Robustesse du moteur (11.1) :** avertissement si un bord coupe un plan de nervure plusieurs fois ; **politique de bout** — nouvelle propriété de panneau `MinTipChord` (défaut 1 % de la corde d'emplanture, ≥ 1 mm) appliquée à la corde de la dernière nervure pour que le bout ne dégénère jamais ; les tests analytiques (ci-dessous) deviennent des tests de non-régression.
