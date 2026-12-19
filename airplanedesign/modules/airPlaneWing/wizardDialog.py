@@ -57,6 +57,15 @@ EXAMPLE_ROWS = [
 ]
 NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1}
 DEFAULT_PROFILE = "NACA 2412"
+ELLIPTIC_SHAPES = (
+    ("elliptic", "Elliptic (leading and trailing edges, quarter-chord line straight)"),
+    ("elliptic_te", "Elliptic trailing edge (leading edge straight)"),
+    ("elliptic_le", "Elliptic leading edge (trailing edge straight)"),
+)
+ELLIPTIC_SPLITS = (
+    ("equal", "Equal spans"),
+    ("tip", "Finer towards the tip"),
+)
 
 
 def _fmt(value):
@@ -91,14 +100,23 @@ class WizardDialog(QtWidgets.QDialog):
         head.addWidget(self.browseButton)
         outer.addLayout(head)
 
+        self.tabs = QtWidgets.QTabWidget()
+        table_page = QtWidgets.QWidget()
+        table_layout = QtWidgets.QVBoxLayout(table_page)
+        table_layout.setContentsMargins(4, 4, 4, 4)
+        self.tabs.addTab(table_page, "Wing")
+        self.tabs.addTab(self._ellipticPage(), "Elliptical wing")
+        self.tabs.currentChanged.connect(lambda _i: self.refresh())
+        outer.addWidget(self.tabs)
+
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels([label for _key, label in COLUMNS])
         for column, (key, _label) in enumerate(COLUMNS):
             self.table.horizontalHeaderItem(column).setToolTip(TOOLTIPS[key])
         self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
-        self.table.setMinimumHeight(170)
+        self.table.setMinimumHeight(150)
         self.table.itemChanged.connect(self._itemChanged)
-        outer.addWidget(self.table)
+        table_layout.addWidget(self.table)
 
         buttons = QtWidgets.QHBoxLayout()
         self.addButton = QtWidgets.QPushButton("+")
@@ -112,7 +130,7 @@ class WizardDialog(QtWidgets.QDialog):
         for b in (self.addButton, self.removeButton, self.exampleButton):
             buttons.addWidget(b)
         buttons.addStretch(1)
-        outer.addLayout(buttons)
+        table_layout.addLayout(buttons)
 
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
@@ -130,6 +148,94 @@ class WizardDialog(QtWidgets.QDialog):
         outer.addWidget(self.buttonBox)
 
         self.setRows(EXAMPLE_ROWS)
+
+    # ------------------------------------------------------------------ elliptical tab
+    def _ellipticPage(self):
+        page = QtWidgets.QWidget()
+        form = QtWidgets.QFormLayout(page)
+
+        def spin(minimum, maximum, value, decimals=1, step=10.0, suffix=""):
+            box = QtWidgets.QDoubleSpinBox()
+            box.setRange(minimum, maximum)
+            box.setDecimals(decimals)
+            box.setSingleStep(step)
+            box.setValue(value)
+            if suffix:
+                box.setSuffix(suffix)
+            box.valueChanged.connect(lambda _v: self.refresh())
+            return box
+
+        self.shapeCombo = QtWidgets.QComboBox()
+        for key, label in ELLIPTIC_SHAPES:
+            self.shapeCombo.addItem(label, key)
+        self.shapeCombo.currentIndexChanged.connect(lambda _i: self.refresh())
+        self.c0Spin = spin(1, 100000, 250.0, suffix=" mm")
+        self.bSpin = spin(1, 1000000, 1000.0, suffix=" mm")
+        self.panelsSpin = QtWidgets.QSpinBox()
+        self.panelsSpin.setRange(1, 24)
+        self.panelsSpin.setValue(4)
+        self.panelsSpin.valueChanged.connect(lambda _v: self.refresh())
+        self.splitCombo = QtWidgets.QComboBox()
+        for key, label in ELLIPTIC_SPLITS:
+            self.splitCombo.addItem(label, key)
+        self.splitCombo.currentIndexChanged.connect(lambda _i: self.refresh())
+        self.ellRibsSpin = QtWidgets.QSpinBox()
+        self.ellRibsSpin.setRange(0, WB.MAX_RIBS)
+        self.ellRibsSpin.setValue(4)
+        self.ellRibsSpin.valueChanged.connect(lambda _v: self.refresh())
+        self.ellDihedralSpin = spin(-1000000, 1000000, 0.0, suffix=" mm")
+        self.ellTwistSpin = spin(-WB.MAX_TWIST, WB.MAX_TWIST, 0.0, decimals=2, step=0.5, suffix=" °")
+        self.ellCavitySpin = spin(0, 1000, 0.0, decimals=2, step=0.5, suffix=" mm")
+        self.ellCavitySpin.setSpecialValueText("solid")
+        form.addRow("Shape", self.shapeCombo)
+        form.addRow("Root chord c₀", self.c0Spin)
+        form.addRow("Semi-span b", self.bSpin)
+        form.addRow("Panels", self.panelsSpin)
+        form.addRow("Panel split", self.splitCombo)
+        form.addRow("Ribs between the root and tip rib of each panel", self.ellRibsSpin)
+        form.addRow("Dihedral (height of the tip)", self.ellDihedralSpin)
+        form.addRow("Twist at the tip", self.ellTwistSpin)
+        form.addRow("Cavity wall", self.ellCavitySpin)
+        formula = QtWidgets.QLabel(
+            "Chord c(y) = c₀·√(1 − (y/b)²): c₀ at the root, closing to a point at the tip (kept at 1 % of c₀, 1 mm at least). "
+            "An ideal ellipse has a half-wing area of π·c₀·b/4."
+        )
+        formula.setWordWrap(True)
+        formula.setMinimumHeight(52)
+        form.addRow(formula)
+        self.useButton = QtWidgets.QPushButton("Use as a table (straight panels)")
+        self.useButton.setToolTip("Copy the stations of this wing into the Wing tab, to edit them there; the edges are then straight between the stations")
+        self.useButton.clicked.connect(self.useAsTable)
+        form.addRow(self.useButton)
+        return page
+
+    def isElliptic(self):
+        return self.tabs.currentIndex() == 1
+
+    def ellipticRows(self):
+        """Rows of the elliptical tab (``WizardError`` if its numbers are wrong)."""
+        cavity = self.ellCavitySpin.value()
+        return WB.ellipticRows(
+            self.c0Spin.value(),
+            self.bSpin.value(),
+            self.panelsSpin.value(),
+            shape=self.shapeCombo.currentData(),
+            split=self.splitCombo.currentData(),
+            ribs=self.ellRibsSpin.value(),
+            dihedral=self.ellDihedralSpin.value(),
+            twist=self.ellTwistSpin.value(),
+            cavity=cavity if cavity > 0 else None,
+        )
+
+    def useAsTable(self):
+        """Put the stations of the elliptical wing in the table and show it."""
+        try:
+            rows = self.ellipticRows()
+        except WB.WizardError as exc:
+            QtWidgets.QMessageBox.warning(self, "Wing wizard", str(exc))
+            return
+        self.setRows([{k: v for k, v in r.items() if k != "root_chord" or i == 0} for i, r in enumerate(rows)])
+        self.tabs.setCurrentIndex(0)
 
     # ------------------------------------------------------------------ table
     def setRows(self, rows):
@@ -228,9 +334,12 @@ class WizardDialog(QtWidgets.QDialog):
 
     # ------------------------------------------------------------------ preview
     def error(self):
-        """The first problem of the table (text), or None."""
+        """The first problem of the current tab (text), or None."""
         try:
-            WB.normalizeRows(self.rows())
+            if self.isElliptic():
+                WB.normalizeRows(self.ellipticRows())
+            else:
+                WB.normalizeRows(self.rows())
         except WB.WizardError as exc:
             return str(exc)
         if not self.profileEdit.text().strip():
@@ -238,25 +347,37 @@ class WizardDialog(QtWidgets.QDialog):
         return None
 
     def refresh(self):
-        """Redraw the planform and the read-out from the table."""
+        """Redraw the planform and the read-out from the current tab."""
+        if not hasattr(self, "scene") or not hasattr(self, "table"):
+            return  # still being built
         self.scene.clear()
         problem = self.error()
         if problem:
             self.readout.setText("<span style='color:#c0392b'>%s</span>" % problem)
             return
-        rows = WB.normalizeRows(self.rows())
+        elliptic = self.isElliptic()
+        rows = WB.normalizeRows(self.ellipticRows() if elliptic else self.rows())
         stations = WB.stationsFromRows(rows)
-        self._draw(rows, stations)
+        outline = None
+        if elliptic:
+            outline = WB.ellipticOutline(self.c0Spin.value(), self.bSpin.value(), self.shapeCombo.currentData())
+        self._draw(rows, stations, outline)
         area = WB.planformArea(rows)
         half_span = stations[-1][0]
         aspect = (2 * half_span) ** 2 / (2 * area)
-        self.readout.setText(
+        text = (
             "Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)"
             % (half_span, stations[0][3], stations[-1][3], area / 1e4, aspect, len(rows), 1 + sum(r["ribs"] + 1 for r in rows))
         )
+        if elliptic:
+            ideal = math.pi * self.c0Spin.value() * self.bSpin.value() / 4.0
+            text += " · ideal ellipse %.1f dm² (the panels reach %.1f %%)" % (ideal / 1e4, 100.0 * area / ideal)
+        self.readout.setText(text)
 
-    def _draw(self, rows, stations):
-        """Top view of the half wing: root on the left, span to the right, nose up."""
+    def _draw(self, rows, stations, outline=None):
+        """Top view of the half wing: root on the left, span to the right, nose up.
+        ``outline``: ``(chord, nose)`` functions of the span, drawn as smooth edges
+        (elliptic wing) instead of the straight lines between the stations."""
         width, height = 760.0, 200.0
         xs = [x for _y, _z, x, _c in stations] + [x + c for _y, _z, x, c in stations]
         extent_x = max(max(xs) - min(min(xs), 0.0), 1.0)
@@ -265,29 +386,38 @@ class WizardDialog(QtWidgets.QDialog):
         text = self.palette().color(QtGui.QPalette.WindowText)
         fill = QtGui.QColor(text)
         fill.setAlpha(40)
-        outline = QtGui.QPen(text)
-        outline.setWidthF(1.6)
+        edge = QtGui.QPen(text)
+        edge.setWidthF(1.6)
         thin = QtGui.QPen(text)
         thin.setWidthF(0.6)
 
         def point(y, x):
             return QtCore.QPointF(y * scale, (x - x0) * scale)
 
-        top = [point(y, x) for y, _z, x, _c in stations]
-        bottom = [point(y, x + c) for y, _z, x, c in stations]
-        polygon = QtGui.QPolygonF(top + bottom[::-1])
-        self.scene.addPolygon(polygon, outline, QtGui.QBrush(fill))
+        if outline is None:
+            top = [point(y, x) for y, _z, x, _c in stations]
+            bottom = [point(y, x + c) for y, _z, x, c in stations]
+        else:
+            chord, nose = outline
+            span = stations[-1][0]
+            ys = [span * k / 80.0 for k in range(81)]
+            top = [point(y, nose(y)) for y in ys]
+            bottom = [point(y, nose(y) + chord(y)) for y in ys]
+        self.scene.addPolygon(QtGui.QPolygonF(top + bottom[::-1]), edge, QtGui.QBrush(fill))
         # ribs: the stations and the intermediate ribs of each panel
         for index, row in enumerate(rows):
             a, b = stations[index], stations[index + 1]
             for k in range(row["ribs"] + 1):
                 t = k / float(row["ribs"] + 1)
                 y = a[0] + (b[0] - a[0]) * t
-                x = a[2] + (b[2] - a[2]) * t
-                c = a[3] + (b[3] - a[3]) * t
-                self.scene.addLine(QtCore.QLineF(point(y, x), point(y, x + c)), thin if k else outline)
+                if outline is None:
+                    x = a[2] + (b[2] - a[2]) * t
+                    c = a[3] + (b[3] - a[3]) * t
+                else:
+                    x, c = outline[1](y), outline[0](y)
+                self.scene.addLine(QtCore.QLineF(point(y, x), point(y, x + c)), thin if k else edge)
         tip = stations[-1]
-        self.scene.addLine(QtCore.QLineF(point(tip[0], tip[2]), point(tip[0], tip[2] + tip[3])), outline)
+        self.scene.addLine(QtCore.QLineF(point(tip[0], tip[2]), point(tip[0], tip[2] + tip[3])), edge)
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 
@@ -299,12 +429,14 @@ class WizardDialog(QtWidgets.QDialog):
     # ------------------------------------------------------------------ result
     def spec(self):
         """What ``wizardBuild.buildWing`` needs: ``rows``, ``profile``, ``name``,
-        ``planform`` (None here: the table is the wing)."""
+        ``planform``: None for the table (the wing is the polyline through its
+        stations), the shape for the elliptical tab (the edges are redrawn as arcs)."""
+        elliptic = self.isElliptic()
         return {
-            "rows": self.rows(),
+            "rows": self.ellipticRows() if elliptic else self.rows(),
             "profile": self.profileEdit.text().strip() or None,
             "name": self.nameEdit.text().strip() or None,
-            "planform": None,
+            "planform": self.shapeCombo.currentData() if elliptic else None,
         }
 
     def accept(self):

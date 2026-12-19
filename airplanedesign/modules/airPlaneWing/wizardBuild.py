@@ -126,26 +126,16 @@ def stationsFromRows(rows):
     return stations
 
 
-def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal", ribs=4, dihedral=0.0, twist=0.0):
-    """Rows (the scaffold of an elliptic wing): ``panels`` panels whose stations lie
-    on the ellipse ``c(y) = c0*sqrt(1-(y/b)^2)``. ``split``: ``equal`` spans, or
-    ``tip`` (spans shrinking towards the tip, where the chord drops fastest:
-    ``y_k = b*sin(k*pi/(2N))``). ``shape``: ``elliptic`` (both edges, quarter-chord
-    line straight), ``elliptic_te`` or ``elliptic_le`` (one edge, the other one
-    straight). The tip chord of the last row is the chord floor (``MinTipChord``
-    of the panel) rather than 0."""
+def ellipticOutline(root_chord, semi_span, shape="elliptic"):
+    """``(chord, nose)``: functions of the span ``y`` (0 at the root) giving the chord
+    ``c0*sqrt(1-(y/b)^2)`` (floored at 1 % of the root chord, 1 mm at least, where the
+    ellipse closes) and the X of the nose relative to the root nose, for ``shape``:
+    ``elliptic`` (leading and trailing edges around a straight quarter-chord line),
+    ``elliptic_te`` (leading edge straight) or ``elliptic_le`` (trailing edge straight)."""
     if shape not in SHAPES:
         raise WizardError("unknown elliptic shape %r" % (shape,))
-    if panels < 1:
-        raise WizardError("an elliptic wing needs at least one panel")
     if root_chord <= 0 or semi_span <= 0:
         raise WizardError("the root chord and the semi-span must be positive")
-    if split not in ("equal", "tip"):
-        raise WizardError("unknown panel split %r" % (split,))
-    if split == "equal":
-        ys = [semi_span * k / panels for k in range(panels + 1)]
-    else:
-        ys = [semi_span * math.sin(k * math.pi / (2 * panels)) for k in range(panels + 1)]
     floor = max(1.0, 0.01 * root_chord)
 
     def chord(y):
@@ -159,6 +149,25 @@ def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal",
             return 0.0
         return root_chord - c  # elliptic_le: trailing edge straight
 
+    return chord, nose
+
+
+def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal", ribs=4, dihedral=0.0, twist=0.0, cavity=None):
+    """Rows (the scaffold of an elliptic wing): ``panels`` panels whose stations lie
+    on the ellipse ``c(y) = c0*sqrt(1-(y/b)^2)``. ``split``: ``equal`` spans, or
+    ``tip`` (spans shrinking towards the tip, where the chord drops fastest:
+    ``y_k = b*sin(k*pi/(2N))``). ``shape``: see ``ellipticOutline``. The tip chord
+    of the last row is the chord floor (``MinTipChord`` of the panel) rather than 0.
+    ``cavity``: wall thickness given to every panel (None = solid)."""
+    chord, nose = ellipticOutline(root_chord, semi_span, shape)
+    if panels < 1:
+        raise WizardError("an elliptic wing needs at least one panel")
+    if split not in ("equal", "tip"):
+        raise WizardError("unknown panel split %r" % (split,))
+    if split == "equal":
+        ys = [semi_span * k / panels for k in range(panels + 1)]
+    else:
+        ys = [semi_span * math.sin(k * math.pi / (2 * panels)) for k in range(panels + 1)]
     rows = []
     for k in range(1, panels + 1):
         span = ys[k] - ys[k - 1]
@@ -171,7 +180,7 @@ def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal",
                 "dihedral": dihedral * span / semi_span,
                 "twist": twist * ys[k] / semi_span,
                 "ribs": ribs,
-                "cavity": None,
+                "cavity": cavity,
             }
         )
     return rows

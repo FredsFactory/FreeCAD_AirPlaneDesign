@@ -1,6 +1,6 @@
 # Wing wizard — clean-up and redesign (phase 12) — plan to validate
 
-*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Steps 12.1, 12.2 and 12.3 done; 12.4–12.5 to do. English first, version française plus bas.*
+*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Steps 12.1 to 12.4 done; 12.5 to do. English first, version française plus bas.*
 
 ## 1. What exists today (inventory, checked in the code)
 
@@ -53,6 +53,8 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 **Tab "Elliptical wing":** shape — *Elliptic (classic)*, *Elliptic trailing edge*, *Elliptic leading edge* (the three modes of `planform.applyPlanform`); root chord `c₀`, semi-span `b`, number of panels, panel split (*equal* or *finer towards the tip*, because the chord drops fastest there), intermediate ribs per panel (proposal 4; `Distribution` stays linear per panel, the panel split does the work), dihedral height, profile, cavity wall. It writes the same table (so what will be built is visible and editable) and the preview shows the ellipse with the stations. Read-out: the formula `c(y) = c₀·√(1−(y/b)²)`, `S = π·c₀·b/4` of the ideal ellipse and the area of the lofted planform.
 
+![The Elliptical wing tab of the wizard: five panels, finer towards the tip](images/wizard-elliptical-tab.png)
+
 ### 3.3 Code layout
 
 * `wizardBuild.py` — **no UI**: `planformFromRows(rows)` (rows → stations: y, z, nose x, chord, twist), `buildWing(doc, spec, attach_to=None)` (skeleton with N segments, panels, intermediate ribs, twist, cavities, then `applyPlanform` for an elliptic spec). Tested headless like the other engine modules.
@@ -88,7 +90,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 # Assistant de création d'aile — nettoyage et refonte (phase 12) — plan à valider
 
-*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étapes 12.1, 12.2 et 12.3 faites ; 12.4–12.5 à faire.*
+*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étapes 12.1 à 12.4 faites ; 12.5 à faire.*
 
 ## 1. L'existant (inventaire vérifié dans le code)
 
@@ -140,6 +142,8 @@ Deux onglets dans une fenêtre, un bouton **Créer**, un **aperçu** en direct (
 Retirées : les trois colonnes de rotation (rien dans le nouveau moteur ne les lit) et les colonnes X, Z root/tip (déduites). Les boutons `+`, `-`, « remplir avec un exemple » restent ; on ajoute « copier / coller la table » (point de la feuille de route).
 
 **Onglet « Elliptical wing » :** forme — *Elliptique (classique)*, *Bord de fuite elliptique*, *Bord d'attaque elliptique* (les trois modes de `planform.applyPlanform`) ; corde d'emplanture `c₀`, demi-envergure `b`, nombre de panneaux, découpage (*égal* ou *plus fin vers le bout*, car la corde chute le plus vite là), nervures intermédiaires par panneau (proposition 4 ; `Distribution` reste linéaire par panneau, c'est le découpage qui travaille), hauteur de dièdre, profil, paroi de cavité. Il remplit la même table (on voit et on peut éditer ce qui sera construit) et l'aperçu montre l'ellipse avec les stations. Lecture : la formule `c(y) = c₀·√(1−(y/b)²)`, `S = π·c₀·b/4` de l'ellipse idéale et la surface de la forme en plan loftée.
+
+![Onglet Elliptical wing de l'assistant : cinq panneaux, plus fins vers le bout](images/wizard-elliptical-tab.png)
 
 ### 3.3 Organisation du code
 

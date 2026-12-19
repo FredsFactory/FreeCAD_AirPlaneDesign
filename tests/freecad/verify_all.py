@@ -803,4 +803,46 @@ check("wizard dialog: example opens valid with chained root chords; edits follow
       {"start": start, "readout": readout0, "scene items": items0, "chained": chained, "first root editable": first_free, "rows add/remove": (added, removed),
        "error": err_text, "comma": comma, "ribs error": err_ribs, "stayed open": stayed_open, "spec": spec_ok, "cancel": nothing, "plane": hung, "invalid": inv_dlg})
 
+# 24. the wizard dialog, elliptical tab
+with quiet():
+    import math as _m2
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D3
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z3
+    import airplanedesign.modules.airPlaneWing.planform as _PF3
+    dlg = _D3.WizardDialog()
+    dlg.tabs.setCurrentIndex(1)
+    dlg.panelsSpin.setValue(5); dlg.splitCombo.setCurrentIndex(1); dlg.ellRibsSpin.setValue(2); dlg.c0Spin.setValue(250.0); dlg.bSpin.setValue(1000.0)
+    ell_readout = dlg.readout.text(); ell_items = len(dlg.scene.items()); ell_err = dlg.error()
+    ell_spec = dlg.spec()
+    spec_ok = ell_spec["planform"] == "elliptic" and len(ell_spec["rows"]) == 5 and abs(sum(r["span"] for r in ell_spec["rows"]) - 1000.0) < 1e-6
+    spans = [r["span"] for r in ell_spec["rows"]]
+    finer = spans == sorted(spans, reverse=True)
+    dlg.shapeCombo.setCurrentIndex(1); te_spec = dlg.spec()
+    shape_te = te_spec["planform"] == "elliptic_te" and all(abs(r["sweep"]) < 1e-9 for r in te_spec["rows"])      # leading edge straight
+    dlg.shapeCombo.setCurrentIndex(0)
+    dlg.useAsTable()
+    as_table = dlg.tabs.currentIndex() == 0 and dlg.table.rowCount() == 5 and dlg.table.item(1, 1).text() == dlg.table.item(0, 2).text() and dlg.error() is None
+    dlg.close()
+    # the command with the elliptical tab: arcs, analytic chords
+    d = FreeCAD.newDocument("wizell")
+    FreeCADGui.Selection.clearSelection()
+    def _ell_exec(self):
+        self.tabs.setCurrentIndex(1); self.panelsSpin.setValue(3); self.ellRibsSpin.setValue(2); self.c0Spin.setValue(200.0); self.bSpin.setValue(900.0)
+        return 1
+    _D3.WizardDialog.exec_ = _ell_exec
+    _Z3.CommandWingWizard().Activated()
+    ew = next(o for o in d.Objects if hasattr(o, "WingPanels"))
+    worst = max(abs(float(r.Chord) - max(_PF3.chord_at(200.0, 900.0, r.Placement.Base.y), 2.0)) for p in ew.WingPanels for r in p.Ribs)
+    arcs = [type(g).__name__ for g in ew.TrailingEdgeSketch.Geometry]
+    import airplanedesign.modules.airPlaneWing.wingRepair as _WR3
+    coherent = _WR3.checkWing(ew) == []
+    inv_e2 = [o.Name for o in d.Objects if "Invalid" in o.State]
+    n_ell_panels = len(ew.WingPanels)
+    FreeCAD.closeDocument(d.Name)
+check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec with the planform, panels finer towards the tip, leading edge straight for the trailing-edge shape, use as a table, and the command builds an elliptic wing (analytic chords, arcs, coherent)",
+      ell_err is None and "ideal ellipse" in ell_readout and ell_items > 10 and spec_ok and finer and shape_te and as_table
+      and n_ell_panels == 3 and worst < 0.11 and arcs == ["ArcOfEllipse"] * 3 and coherent and not inv_e2,
+      {"readout": ell_readout, "items": ell_items, "spec": spec_ok, "finer": finer, "te shape": shape_te, "as table": as_table,
+       "panels": n_ell_panels, "worst chord error": worst, "edges": arcs, "coherent": coherent, "invalid": inv_e2})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
