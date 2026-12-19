@@ -48,6 +48,7 @@ import CompoundTools
 from .panelCommon import CurvedShapes, _require_curvedshapes, smWB_icons_path
 from .wpanelObject import WingPanel
 from .wpanelViewProvider import ViewProviderPanel
+from .edgeFeature import LEADING, PATH, TRAILING, makeWingEdge
 
 
 def _with(objects, obj):
@@ -61,12 +62,11 @@ def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
 
     ``_path`` is the line the ribs are distributed along; ``_envelope`` holds
     two sets of connected edges, the leading edge and the trailing edge (one
-    segment per panel). For each panel, a path sketch, a leading-edge sketch
-    and a trailing-edge sketch are made and a ``WingPanel`` is created from
+    segment per panel). For each panel, a path curve, a leading-edge curve
+    and a trailing-edge curve (linked to the sketches) are made and a ``WingPanel`` is created from
     them. ``items`` is the number of ribs per panel (default: the panel's own
     default). Returns the list of the new panels.
     """
-    previous_workbench = FreeCADGui.activeWorkbench().name()
     b = list(base.WingPanels)
     created = []
     base.WingEdges = _with(base.WingEdges, _path)
@@ -159,56 +159,11 @@ def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
             "     BoundBox trailingEdges   : " + str(bbox2) + "\n"
         )
 
-        FreeCADGui.activateWorkbench("DraftWorkbench")
-        plane = WorkingPlane.plane()
-        FreeCAD.DraftWorkingPlane = plane
-
-        # workplane = WorkingPlane.plane()
-        workplane = FreeCAD.DraftWorkingPlane
-        v1 = FreeCAD.Vector(
-            0, 1, 0
-        ).normalize()  # paths[i].tangentAt(param).normalize()
-        v2 = FreeCAD.Vector(0, 0, 1).normalize()
-        # workplane.alignToPointAndAxis(v1, v2, 0)
-
-        # FreeCAD.DraftWorkingPlane.alignToPointAndAxis(v1, v2, 0)
-        # FreeCADGui.Snapper.toggleGrid()
-
-        FreeCAD.Console.PrintMessage("     V1   : " + str(v1) + "\n")
-        FreeCAD.Console.PrintMessage("     V2   : " + str(v2) + "\n")
-
-        # workplane.alignToPointAndAxis( v1, v2, 0)
-        # FreeCADGui.Snapper.toggleGrid()
-        FreeCADGui.activeDocument().activeView().setCameraOrientation(
-            _path.Placement.Rotation
-        )
-
-        # paths[i].
-
-        FreeCAD.Console.PrintMessage(
-            "     pathline   : " + str(paths[i]) + "\n"
-        )
-        # pathline=Part.Line(paths[i].Geometry)
-
-        myObj0 = Draft.makeSketch(paths[i], autoconstraints=True)
-        # myObj1=Part.Line(paths[i].Content)
-        myObj0.Label = "path" + str(i)
-
-        vec = _envelope.Placement.Rotation
-        FreeCADGui.activeDocument().activeView().setCameraOrientation(
-            vec
-        )  # (0,0,0,1))
-        myObj1 = Draft.makeSketch(
-            leadInEdges[i],
-            name="leadInEdges" + str(i),
-            autoconstraints=True,
-        )
-        # myObj1=Part.Line()
-        myObj1.Label = "leadInEdges" + str(i)
-
-        FreeCADGui.activeDocument().activeView().setCameraOrientation(vec)
-        myObj2 = Draft.makeSketch(trailingEdges[i], autoconstraints=True)
-        myObj2.Label = "trailingEdge" + str(i)
+        # Curves of this panel: linked to the sketches, so editing the path or
+        # the envelope moves and resizes the ribs.
+        myObj0 = makeWingEdge("path" + str(i), _path, PATH, i)
+        myObj1 = makeWingEdge("leadInEdges" + str(i), _envelope, LEADING, i)
+        myObj2 = makeWingEdge("trailingEdge" + str(i), _envelope, TRAILING, i)
 
         obj = FreeCAD.ActiveDocument.addObject(
             "Part::FeaturePython", "WingPanel" + str(i)
@@ -237,7 +192,6 @@ def buildWingPanels(base, _rootRib, _path, _envelope, items=None):
         created.append(obj)
         FreeCAD.ActiveDocument.recompute()
     base.WingPanels = b
-    FreeCADGui.activateWorkbench(previous_workbench)  # Draft was needed above
     return created
 
 

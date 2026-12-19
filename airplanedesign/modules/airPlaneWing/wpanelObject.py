@@ -390,8 +390,8 @@ class WingPanel:
     def makeRibs(self, obj, update):
         """Create the panel ribs (or keep the existing ones) and the panel shape."""
         if update:
-            FreeCAD.Console.PrintMessage("MakeRibs: reuse existing ribs\n")
-            ribs = list(obj.Ribs)
+            # the ribs follow the leading edge, trailing edge and path curves
+            ribs = self._updateRibs(obj)
         else:
             FreeCAD.Console.PrintMessage(
                 "MakeRibs: create %d ribs, %d hull curves\n"
@@ -425,27 +425,82 @@ class WingPanel:
             )
         return plen
 
-    def _createRibs(self, obj):
-        """Create one rib per item along the path; returns the list of ribs."""
+    def _ribNormal(self, obj):
+        """Normal of the rib plane: the one stored in ``Axis`` when the panel
+        was set up (the Base rib itself may be moved and rotated later)."""
+        normal = FreeCAD.Vector(obj.Axis)
+        if normal.Length < 1e-9:
+            normal = CurvedShapes.getNormal(obj.Base)
+        return normal
+
+    def _ribPlan(self, obj):
+        """Where every rib goes, from the current path / leading / trailing edge.
+
+        Returns one ``(chord, position, direction, rotaxis, angle)`` per rib.
+        """
         edges = Part.__sortEdges__(obj.Path.Shape.Edges)
         leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
-        normal = CurvedShapes.getNormal(obj.Base)  # rib normal
+        normal = self._ribNormal(obj)
 
-        ribs = []
-        reusable_base = obj.Base  # may serve as the first rib, once
+        plan = []
         for n in range(0, int(obj.Items)):
             plen_le = min(
                 self._ribPathLength(obj, n, leadingedge.Length), leadingedge.Length
             )
             for edge in edges:
                 plen = min(self._ribPathLength(obj, n, edge.Length), edge.Length)
-                rib = self._createRibOnEdge(
-                    obj, edge, leadingedge, plen, plen_le, normal, reusable_base
-                )
-                if rib:
-                    if rib is reusable_base:
-                        reusable_base = None
-                    ribs.append(rib)
+                target = self._ribTarget(obj, edge, leadingedge, plen, plen_le, normal)
+                if target:
+                    plan.append(target)
+        return plan
+
+    def _createRibs(self, obj):
+        """Create one rib per planned position; returns the list of ribs."""
+        ribs = []
+        reusable_base = obj.Base  # may serve as the first rib, once
+        for chord, position, direction, rotaxis, angle in self._ribPlan(obj):
+            if reusable_base is not None and self._sameRib(
+                reusable_base, chord, position, rotaxis, angle
+            ):
+                # the first rib would duplicate the Base rib exactly (root rib
+                # of a new wing): use the Base itself instead of a copy on it
+                ribs.append(reusable_base)
+                reusable_base = None
+                continue
+            rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
+            # The panel shape is lofted from the ribs' shapes right after
+            # this: a rib created during a recompute has no shape yet.
+            rib.recompute()
+            ribs.append(rib)
+        return ribs
+
+    def _updateRibs(self, obj):
+        """Move and resize the existing ribs to follow the curves.
+
+        Called on every recompute of the panel, i.e. when the leading edge,
+        the trailing edge, the path or a panel property changed. A rib is only
+        written when its value changes (writing the same value would touch it
+        and the document would never settle).
+        """
+        ribs = list(obj.Ribs)
+        plan = self._ribPlan(obj)
+        if len(plan) != len(ribs):
+            FreeCAD.Console.PrintWarning(
+                "%s: %d ribs for %d positions, not repositioned (change Items "
+                "or the curves to rebuild them)\n" % (obj.Label, len(ribs), len(plan))
+            )
+            return ribs
+        for rib, (chord, position, _direction, rotaxis, angle) in zip(ribs, plan):
+            placement = FreeCAD.Placement(position, FreeCAD.Rotation(rotaxis, angle))
+            changed = False
+            if abs(float(rib.Chord) - chord) > 1e-6:
+                rib.Chord = chord
+                changed = True
+            if not rib.Placement.isSame(placement, 1e-6):
+                rib.Placement = placement
+                changed = True
+            if changed:
+                rib.recompute()  # the loft below reads the new shape
         return ribs
 
     @staticmethod
@@ -460,11 +515,10 @@ class WingPanel:
             and rib.Placement.Rotation.isSame(placement.Rotation, 1e-6)
         )
 
-    def _createRibOnEdge(
-        self, obj, edge, leadingedge, plen, plen_le, normal, reusable_base=None
-    ):
-        """Build the rib at distance ``plen`` of ``edge`` (and ``plen_le`` of the
-        leading edge); None if no hull bbox."""
+    def _ribTarget(self, obj, edge, leadingedge, plen, plen_le, normal):
+        """Chord, position and orientation of the rib at distance ``plen`` of
+        ``edge`` (and ``plen_le`` of the leading edge); None if the hull curves
+        do not cross there."""
         param = edge.getParameterByLength(plen)
         direction = edge.tangentAt(param)  # path direction
         posvec_path = edge.valueAt(param)
@@ -492,22 +546,7 @@ class WingPanel:
         x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
             obj.Base.Shape, bbox, self.doScaleXYZsum
         )
-        base = obj.Base
-        if reusable_base is not None and self._sameRib(
-            base, scalex, posvecrib, rotaxis, angle
-        ):
-            # the first rib would duplicate the Base rib exactly (root rib of a
-            # new wing): use the Base itself instead of stacking a copy on it
-            FreeCAD.Console.PrintLog("      Rib %s is the root rib\n" % base.Label)
-            return base
-        rib = self.createRib(obj, scalex, posvecrib, direction, rotaxis, angle)
-        # The panel shape is lofted from the ribs' shapes right after this: a
-        # rib created during a recompute has no shape until the next one.
-        rib.recompute()
-        FreeCAD.Console.PrintMessage(
-            "      Rib %s chord %.3f at %s\n" % (rib.Label, scalex, posvecrib)
-        )
-        return rib
+        return scalex, posvecrib, direction, rotaxis, angle
 
     def execute(self, prop, update=True):
         if CurvedShapes is None:

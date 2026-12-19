@@ -171,7 +171,7 @@ with quiet():
     panels = [p.Name for p in wing.WingPanels]
     panel = wing.WingPanels[0] if panels else None
     chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
-    labels = sorted(o.Label for o in d.Objects if o.Name.startswith("Sketch") or o.Name.startswith("leadIn"))
+    labels = sorted(o.Label for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingEdge")
     tip_label = panel.Ribs[-1].Label if panel else None
     right_after = {
         "tip rib shape": bool(panel) and not panel.Ribs[-1].Shape.isNull(),
@@ -199,5 +199,36 @@ check("new wing: usable right after creation (tip rib has a shape, panel lofted,
       right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
 check("panel button on the wing adds a second panel, no duplicate links", len(panels2) == 2 and not inv2 and not dup, {"panels": panels2, "invalid": inv2})
+
+# 6. ribs follow the leading / trailing edge lines (also after save and reload)
+with quiet():
+    import Part, tempfile
+    V = FreeCAD.Vector
+    def ribs_of(doc):
+        p = doc.getObject("WingPanel0")
+        return [(round(float(r.Chord), 2), tuple(round(c, 2) for c in r.Placement.Base)) for r in p.Ribs]
+    d = FreeCAD.newDocument("follow")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    created = ribs_of(d)
+    d.getObject("WingEnvelope").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 600, 0)), Part.LineSegment(V(250, 0, 0), V(180, 600, 0))]
+    d.recompute()
+    moved = ribs_of(d)
+    stable = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    inv_a = [o.Name for o in d.Objects if "Invalid" in o.State]
+    f = os.path.join(tempfile.mkdtemp(), "follow.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute()
+    reloaded = ribs_of(d2)
+    d2.getObject("WingEnvelope").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 400, 0)), Part.LineSegment(V(200, 0, 0), V(130, 400, 0))]
+    d2.recompute()
+    moved_again = ribs_of(d2)
+    inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("ribs follow the envelope lines (root and tip move and resize)",
+      created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (20.0, 500.0, 0.0))]
+      and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 600.0, 0.0))] and not stable and not inv_a,
+      {"created": created, "moved": moved, "touched": stable, "invalid": inv_a})
+check("ribs still follow after save and reload",
+      reloaded == moved and moved_again == [(200.0, (0.0, 0.0, 0.0)), (100.0, (30.0, 400.0, 0.0))] and not inv_b,
+      {"reloaded": reloaded, "moved_again": moved_again, "invalid": inv_b})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
