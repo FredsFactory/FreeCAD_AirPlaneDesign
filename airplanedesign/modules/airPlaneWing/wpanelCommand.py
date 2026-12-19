@@ -68,10 +68,23 @@ class CommandWPanel:
         return not FreeCAD.ActiveDocument is None
 
     def Activated(self):
+        selection = FreeCADGui.Selection.getSelectionEx()
+        if len(selection) != 4:
+            if len(selection) == 1 and hasattr(selection[0].Object, "WingPanels"):
+                # a single Wing: add a default panel (root rib + tip rib +
+                # lofted panel), no hull curves needed
+                from .swpanelCommand import CommandWPanel as DefaultPanelCommand
+
+                DefaultPanelCommand().Activated()
+                return
+            FreeCAD.Console.PrintError(
+                "Wing panel: select a Wing to add a default panel, or select "
+                "4 objects in this order: Wing, root rib, path, envelope.\n"
+            )
+            return
         if not _require_curvedshapes():
             return
         b = []
-        selection = FreeCADGui.Selection.getSelectionEx()
         if selection:
             if len(selection) == 4:
                 base = FreeCAD.ActiveDocument.getObject((selection[0].ObjectName))
@@ -247,12 +260,6 @@ class CommandWPanel:
                     ViewProviderPanel(obj.ViewObject)
                     b.append(obj)
                     FreeCAD.ActiveDocument.recompute()
-            else:
-                FreeCAD.Console.PrintError(
-                    "Wing panel: select exactly 4 objects in this order: "
-                    "Wing, root rib, path, envelope.\n"
-                )
-                return
 
         if selection:  # selection==None :
             try:

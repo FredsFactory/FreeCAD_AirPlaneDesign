@@ -8,6 +8,7 @@
 - Changing a wing panel's geometry (hull curves, axis, offsets, number of items, twist…) now **rebuilds its ribs**; manual edits made on generated ribs are not kept. / Modifier la géométrie d'un panneau recrée ses nervures.
 
 ### Fixed / Corrigé
+- The toolbar button "Create/Add a wing panel" did nothing useful with a single Wing selected (it tried to build a panel without ribs or hull curves and failed). It now adds a default panel (root rib, tip rib, lofted panel) to the selected Wing; with 4 objects selected (Wing, root rib, path, envelope) it works as before. Wing wizard / default panel no longer leave the tip rib "touched after recompute". / Le bouton « panneau d'aile » ajoute un panneau par défaut à l'aile sélectionnée.
 - Wing panel ribs are now placed at the same *fraction* of the path and of the leading edge. Before, one absolute distance was applied to both curves, so when their lengths differ (dihedral, sweep) ribs missed the leading/trailing edges by up to 7 mm, the tip rib could stop short of the end of the path (13 mm of dihedral lost on one panel) and the last ribs of a short path were stacked on top of each other. Ribs already stored in a document keep their old position until the panel is rebuilt. / Les nervures sont placées à la même fraction du chemin et du bord d'attaque.
 - NACA 5-digit airfoils: wrong sign of the aft camber slope and discontinuous camber line (formula switched at `p` instead of `m`).
 - Invalid NACA numbers and point counts raise a clear error instead of `ZeroDivisionError`.

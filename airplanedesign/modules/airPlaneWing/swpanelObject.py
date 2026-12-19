@@ -148,7 +148,11 @@ class WingSPanel:
                 # obj.TipRib.Placement.Rotation.Axis.z=0
                 # obj.TipRib.Placement.Rotation.Angle=obj.Dihedral
 
-                obj.TipRib.Placement.Base.y = obj.PanelLength
+                # Assign only when it changes: writing the same value still
+                # touches the rib and leaves it "touched after recompute".
+                length = float(obj.PanelLength)
+                if abs(obj.TipRib.Placement.Base.y - length) > 1e-9:
+                    obj.TipRib.Placement.Base.y = length
                 # obj.TipRib.Placement.Base.z= obj.PanelLength*math.tan(obj.Dihedral)
 
                 ribsWires = []

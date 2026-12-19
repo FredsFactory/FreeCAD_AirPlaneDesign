@@ -128,4 +128,34 @@ with quiet():
 check("ribs: distinct and spanning the whole path", not geo_problems, geo_problems[:3])
 same = sum(snap.get(k) == v for k, v in ref.items())
 check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
+# 4. creation commands with a Wing selected (what the toolbar buttons do)
+def _wing_doc():
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as W
+    d = FreeCAD.newDocument("cmdcheck")
+    w = d.addObject("Part::FeaturePython", "Wing"); W.Wing(w, []); W.ViewProviderWing(w.ViewObject)
+    import FreeCADGui
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(w)
+    return d, w
+
+with quiet():
+    import airplanedesign.modules.airPlaneWing.airPlaneWPanel as _P
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z
+    import airplanedesign.modules.airPlaneWing.airPlaneWingUI as _U
+
+    class _AutoEditor(_U.WingEditorPanel):
+        def setupUi(self):
+            super().setupUi(); self.form.filSheet.click(); self.form.exec_ = lambda: 1
+
+    _Z.WingEditorPanel = _AutoEditor
+    cmd_res = {}
+    for label, run in (("panel button, one wing", lambda: _P.CommandWPanel().Activated()),
+                       ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated())):
+        d, w = _wing_doc()
+        run(); d.recompute()
+        cmd_res[label] = (len(w.WingPanels), [o.Name for o in d.Objects if "Invalid" in o.State],
+                          [o.Name for o in d.Objects if o.Name.startswith("Rib") and "Touched" in o.State])
+        FreeCAD.closeDocument(d.Name)
+for label, (n, inv, touched) in cmd_res.items():
+    check("command: " + label, n >= 1 and not inv and not touched, {"panels": n, "invalid": inv, "ribs touched": touched})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
