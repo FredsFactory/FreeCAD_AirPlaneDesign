@@ -540,4 +540,28 @@ check("intermediate ribs: IntermediateRibs and Items follow each other, the dist
       and out["parabolic reversed"] == [0.0, 180.0, 320.0, 420.0, 480.0, 500.0]
       and out["linear again"] == [0.0, 100.0, 200.0, 300.0, 400.0, 500.0] and not inv_, out)
 
+# 17. changing the number of intermediate ribs keeps the existing rib objects (and the chain)
+with quiet():
+    d = FreeCAD.newDocument("interkeep")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1 = wg.WingPanels
+    p0.IntermediateRibs = 2; d.recompute()
+    first = [r.Name for r in p0.Ribs]; tip0 = p0.Ribs[-1].Name; p1_root = p1.Ribs[0].Name; p1_names = [r.Name for r in p1.Ribs]
+    p0.IntermediateRibs = 4; d.recompute()
+    more = [r.Name for r in p0.Ribs]
+    p0.IntermediateRibs = 1; d.recompute()
+    less = [r.Name for r in p0.Ribs]
+    labels = [r.Label for r in p0.Ribs[1:-1]]
+    chain = (p0.Ribs[-1].Name == tip0 == p1.Ribs[0].Name == p1_root) and [r.Name for r in p1.Ribs] == p1_names
+    ys_ = [round(float(r.Placement.Base.y), 1) for r in p0.Ribs]
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("intermediate ribs: changing their number keeps the existing rib objects, the shared tip rib and the next panel untouched, readable labels",
+      set(first[1:-1]) <= set(more) and set(less[1:-1]) <= set(first[1:-1]) and chain and labels == ["WingPanel0 rib 1"]
+      and ys_ == [0.0, 250.0, 500.0] and not inv_ and not tch_,
+      {"first": first, "more": more, "less": less, "chain": chain, "labels": labels, "y": ys_, "invalid": inv_, "touched": tch_})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

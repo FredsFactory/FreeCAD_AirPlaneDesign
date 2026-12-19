@@ -290,6 +290,7 @@ class WingPanel:
             "LeadingEdge",
             "TrailingEdge",
             "DistributionReverse",
+            "Distribution",
         ]  # ,"Ribs"
 
         for p in proplist:
@@ -310,7 +311,10 @@ class WingPanel:
             # the generated ribs are therefore not kept.
             print("Delete and recreate all Ribs")
             if len(obj.Ribs) > 0:
-                self.deleteAllRib(obj)
+                self.deleteAllRib(
+                    obj,
+                    reuse_intermediate=prop in ("Items", "Distribution", "DistributionReverse"),
+                )
             self.execute(obj, False)
 
     def createRib(self, obj, chord, posvec, direction, rotaxis, angle):
@@ -539,20 +543,35 @@ class WingPanel:
                 sketch.recompute()
                 return
 
-    def deleteAllRib(self, obj):
-        # print("Delete a rib")
+    def deleteAllRib(self, obj, reuse_intermediate=False):
+        """Delete the ribs of the panel (those shared with another panel are kept).
+
+        ``reuse_intermediate``: the ribs strictly between the root and the tip
+        rib are kept as well and offered back to ``_createRibs`` (used when only
+        their number or spacing changes, so they stay the same objects)."""
         doc = obj.Document
         kept = []
-        for rib in list(obj.Ribs):
+        spare = []
+        tip = None
+        ribs = list(obj.Ribs)
+        for index, rib in enumerate(ribs):
             if rib is obj.Base:  # the root rib may be the Base itself
                 continue
             if self._sharedWithOtherPanel(obj, rib):
                 kept.append(rib)  # tip rib shared with the next / root with the previous
                 continue
+            if reuse_intermediate and index > 0:
+                if index == len(ribs) - 1:
+                    tip = rib  # the tip rib, when it is not shared
+                else:
+                    spare.append(rib)  # intermediate ribs
+                continue
             doc.removeObject(rib.Name)
         obj.Ribs = []
         # offered back to _createRibs, which reuses them where they still fit
         self._keptRibs = kept
+        self._spareRibs = spare
+        self._spareTip = tip
 
     @staticmethod
     def _ownedElsewhere(obj, rib):
@@ -784,7 +803,11 @@ class WingPanel:
         # rib of a new wing, or tip rib of the previous panel) and the shared
         # tip rib kept when the ribs were deleted
         reusable = [obj.Base] + list(getattr(self, "_keptRibs", []))
+        spare = list(getattr(self, "_spareRibs", []))  # intermediate ribs of the last build
+        tip_spare = getattr(self, "_spareTip", None)
+        self._spareTip = None
         self._keptRibs = []
+        self._spareRibs = []
         plan = self._ribPlan(obj)
         wing = self._wingOf(obj)
         order = list(wing.WingPanels) if wing is not None else []
@@ -827,11 +850,27 @@ class WingPanel:
                 ribs.append(chain_tip)
                 reusable.remove(chain_tip)
                 continue
+            if index == len(plan) - 1 and tip_spare is not None:
+                self._placeRib(tip_spare, chord, position, rotaxis, angle)
+                ribs.append(tip_spare)  # the tip rib of the previous build
+                tip_spare = None
+                continue
+            if spare and 0 < index < len(plan) - 1:
+                rib = spare.pop(0)  # an intermediate rib of the previous build
+                self._placeRib(rib, chord, position, rotaxis, angle)
+                ribs.append(rib)
+                continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
             # this: a rib created during a recompute has no shape yet.
             rib.recompute()
             ribs.append(rib)
+        for extra in spare + ([tip_spare] if tip_spare is not None else []):  # no longer needed
+            obj.Document.removeObject(extra.Name)
+        for number, rib in enumerate(ribs[1:-1], 1):
+            label = "%s rib %d" % (obj.Label, number)
+            if rib.Label != label and not self._sharedWithOtherPanel(obj, rib):
+                rib.Label = label
         return ribs
 
     def _updateRibs(self, obj):
