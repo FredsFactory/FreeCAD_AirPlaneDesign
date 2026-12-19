@@ -59,7 +59,7 @@ class CommandWingRib:
         editor.setupUi()
         r = editor.form.exec_()
         if r:
-            if editor.form.NACANumber.text() == "":
+            if editor.naca() == "":
                 b = editor.filePath
                 a = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "wrib")
                 WingRib(
@@ -85,7 +85,7 @@ class CommandWingRib:
                 a = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "wrib")
                 WingRib(
                     a,
-                    b.text(),
+                    editor.naca(),
                     True,
                     int(editor.form.nacaNbrPoint.value()),
                     editor.form.chord.value(),

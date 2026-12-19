@@ -193,10 +193,7 @@ class WingRib:
         if (str(prop) == "RibProfil") and (
             fp.PropertiesList.__contains__("Coordinates")
         ):
-            print("Rib onChanged:")
             fp.Coordinates = []
-        if str(prop) == "wingkey":
-            print("Clef d'aile")
 
     def execute(self, fp):
         #   Do something when doing a recomputation, this method is mandatory
@@ -251,7 +248,6 @@ class WingRib:
         )  # , FreeCAD.Vector(0,0,0))
         if fp.Thickness != 0:
             fp.Shape = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
-            print("f")
         else:
             # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))
             fp.Shape = face

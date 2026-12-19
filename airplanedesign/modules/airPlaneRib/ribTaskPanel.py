@@ -49,6 +49,18 @@ class RibTaskPanel:
         self.form = FreeCADGui.PySideUic.loadUi(path_to_ui)
         self.update(vobj)
         self.form.xfoilSimulation.clicked.connect(self.xfoilSimulation)
+        self.form.kingOfLines_2.hide()  # a leftover checkbox that never did anything
+        self.form.postProcessorSetOutputFile.clicked.connect(self.browseProfile)
+
+    def browseProfile(self):
+        """Choose the .dat file of the rib."""
+        from PySide import QtWidgets
+        from airplanedesign.paths import PROFILE_DIR
+
+        start = self.form.fileName.text() if os.path.isfile(self.form.fileName.text()) else PROFILE_DIR
+        name, _filter = QtWidgets.QFileDialog.getOpenFileName(self.form, "Profile", start, "Profiles (*.dat)")
+        if name:
+            self.form.fileName.setText(name)
 
     def isAllowedAlterSelection(self):
         return True
@@ -57,19 +69,24 @@ class RibTaskPanel:
         return True
 
     def getStandardButtons(self):
-        return int(QtGui.QDialogButtonBox.Ok)
+        from airplanedesign.qtcompat import standard_buttons
 
-    def updateGraphicsViewRib(self):
-        # coords=_coords
-        fp = self.obj.Object
-        coords = fp.Coordinates
+        return standard_buttons("Ok")
 
+    def fillCoordinates(self):
+        """Fill the coordinates table (once) from the rib."""
+        coords = self.obj.Object.Coordinates
+        self.form.profilTable.setRowCount(0)
         for row_number, row_data in enumerate(coords):
             self.form.profilTable.insertRow(row_number)
             for col_number, data in enumerate(row_data):
                 self.form.profilTable.setItem(
                     row_number, col_number, QtGui.QTableWidgetItem(str(data))
                 )
+
+    def updateGraphicsViewRib(self):
+        fp = self.obj.Object
+        coords = fp.Coordinates
 
         scale = self.form.chord.value() * 2
         scene = QtGui.QGraphicsScene()
@@ -108,6 +125,7 @@ class RibTaskPanel:
         self.form.thickness.setValue(vobj.Object.Thickness)
         self.form.chord.setValue(vobj.Object.Chord)
         self.form.kingOfLines.setChecked(vobj.Object.useSpline)
+        self.form.splitSpline.setChecked(vobj.Object.splitSpline)
 
         self.form.fileName.setText(vobj.Object.RibProfil)
 
@@ -115,26 +133,17 @@ class RibTaskPanel:
         self.form.nacaNbrPoint.setValue(vobj.Object.NacaNbrPoint)
         self.form.finite_TE.setChecked(vobj.Object.finite_TE)
 
-        for row_number, row_data in enumerate(vobj.Object.Coordinates):
-            self.form.profilTable.insertRow(row_number)
-            for col_number, data in enumerate(row_data):
-                self.form.profilTable.setItem(
-                    row_number, col_number, QtGui.QTableWidgetItem(str(data))
-                )
+        self.fillCoordinates()
         self.updateGraphicsViewRib()
 
     def accept(self):
         """Update properties of Rib"""
-        print("Update properties of Rib")
         fp = self.obj.Object
         fp.Thickness = self.form.thickness.value()
         fp.Chord = self.form.chord.value()
         fp.useSpline = self.form.kingOfLines.isChecked()
 
-        print("-bug-------------------------------")
         fp.RibProfil = self.form.fileName.text()
-        print(self.form.fileName.text())
-        print("-bug-------------------------------")
 
         FreeCAD.ActiveDocument.recompute()
         FreeCADGui.ActiveDocument.resetEdit()

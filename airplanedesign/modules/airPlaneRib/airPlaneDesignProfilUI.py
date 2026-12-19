@@ -54,6 +54,7 @@ class SelectObjectUI:
         loader.registerCustomWidget(zoomableGraphic)
         self.form = loader.load(path_to_ui)
         # self.form.setWindowFlag(QtCore.Qt.WindowMaximizeButtonHint) # compatibility with Freecad V0.18
+        self.filePath = None  # the .dat file clicked in the list (None until one is)
         profil_dir = PROFILE_DIR
         self.model = QtGui.QFileSystemModel()
         self.model.setRootPath(profil_dir)
@@ -67,13 +68,50 @@ class SelectObjectUI:
         tree.setRootIndex(self.model.index(profil_dir))
 
     def on_treeView_clicked(self, index):
-        self.filePath = self.model.filePath(index)
-        if os.path.isfile(self.filePath):
+        path = self.model.filePath(index)
+        if os.path.isfile(path):
+            self.filePath = path
             self.updateRibDAT()
-        else:
+        else:  # a folder: nothing to build a rib from
+            self.filePath = None
             self.form.profilTable.setRowCount(0)
             self.form.ribView.setScene(QtGui.QGraphicsScene())
         return
+
+    def naca(self):
+        """The NACA code typed (stripped), or ``""``."""
+        return self.form.NACANumber.text().strip()
+
+    def validate(self):
+        """Why the dialog cannot create a rib yet (text), or None when it can."""
+        import re
+
+        code = self.naca()
+        if self.form.chord.value() <= 0:
+            return "the chord must be positive"
+        if code:
+            if not re.fullmatch(r"\d{4}|\d{5}", code):
+                return "NACA %s is not a 4 or 5 digit code" % code
+            if (code[2:] if len(code) == 4 else code[3:]) in ("00", "0"):
+                return "NACA %s has no thickness (the last two digits are 00)" % code
+            if self.form.nacaNbrPoint.value() < 5:
+                return "the number of points of a NACA profile must be at least 5"
+            try:
+                generateNacaCoords(code, self.form.nacaNbrPoint.value(), self.form.finite_TE.isChecked(), True, 1, 0, 0, 0, 0, 0, 0)
+            except Exception as exc:
+                return "NACA %s cannot be generated (%s)" % (code, exc)
+            return None
+        if not self.filePath or not os.path.isfile(self.filePath):
+            return "choose a profile file in the list, or type a NACA code"
+        return None
+
+    def _tryAccept(self):
+        """OK: close the dialog only when a rib can be built, else say why."""
+        problem = self.validate()
+        if problem:
+            QtGui.QMessageBox.warning(self.form, "Rib", problem)
+            return
+        self.form.accept()
 
     def accept(self):
         return
@@ -84,10 +122,17 @@ class SelectObjectUI:
         return
 
     def getStandardButtons(self):
-        return int(QtGui.QDialogButtonBox.Ok)
+        from airplanedesign.qtcompat import standard_buttons
+
+        return standard_buttons("Ok")
 
     def setupUi(self):
         # Connect Signals and Slots
+        try:  # the .ui connects OK to accept(): go through the validation instead
+            self.form.buttonBox.accepted.disconnect()
+        except (RuntimeError, TypeError):
+            pass
+        self.form.buttonBox.accepted.connect(self._tryAccept)
         self.form.NACANumber.editingFinished.connect(self.updateRibNACA)
         self.form.NACANumber.editingFinished.connect(
             self.form.listProfil.clearSelection
@@ -129,7 +174,7 @@ class SelectObjectUI:
         return
 
     def updateRibNACA(self):
-        number = self.form.NACANumber.text()
+        number = self.naca()
         self.form.profilTable.setRowCount(0)
         try:
             coords = generateNacaCoords(

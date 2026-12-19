@@ -845,4 +845,54 @@ check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec
       {"readout": ell_readout, "items": ell_items, "spec": spec_ok, "finer": finer, "te shape": shape_te, "as table": as_table,
        "panels": n_ell_panels, "worst chord error": worst, "edges": arcs, "coherent": coherent, "invalid": inv_e2})
 
+# 25. rib panel and rib creation dialog: the quick fixes (phase 13.0)
+with quiet():
+    import io as _io, contextlib as _cl
+    from PySide import QtWidgets as _Qw2, QtCore as _Qc2
+    from airplanedesign.modules.airPlaneRib.ribObject import WingRib as _WR
+    from airplanedesign.modules.airPlaneRib.ribViewProvider import ViewProviderWingRib as _VR
+    from airplanedesign.modules.airPlaneRib.ribTaskPanel import RibTaskPanel as _RTP
+    from airplanedesign.modules.airPlaneRib.airPlaneDesignProfilUI import SelectObjectUI as _SOU
+    from airplanedesign.modules.airPlaneWing.wingTaskPanel import WingTaskPanel as _WTP
+    from airplanedesign.modules.airPlanePlane.planeTaskPanel import PlaneTaskPanel as _PTP
+    from airplanedesign.modules.airPlaneNacelle.nacelleTaskPanel import NacelleTaskPanel as _NTP
+    buttons = {c.__name__: c.getStandardButtons(None) for c in (_RTP, _SOU, _WTP, _PTP, _NTP)}
+    d = FreeCAD.newDocument("ribcheck")
+    ribs_ = {}
+    for label, args in (("dat", (os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0)), ("naca", ("2412", True, 40))):
+        r = d.addObject("Part::FeaturePython", "rib" + label)
+        _WR(r, args[0], args[1], args[2], 100.0, 0, 0, 0, 1, 0, 0, 0, 2.0, True, False, label == "dat"); _VR(r.ViewObject); ribs_[label] = r
+    d.recompute()
+    out = _io.StringIO()
+    with _cl.redirect_stdout(out):
+        pd, pn = _RTP(ribs_["dat"].ViewObject), _RTP(ribs_["naca"].ViewObject)
+        pd.form.chord.setValue(120.0); pd.accept(); d.recompute()
+    no_debug = "bug" not in out.getvalue() and "onChanged" not in out.getvalue()
+    rows = (pd.form.profilTable.rowCount() == len(ribs_["dat"].Coordinates), pn.form.profilTable.rowCount() == len(ribs_["naca"].Coordinates))
+    split_shown = pd.form.splitSpline.isChecked() == ribs_["dat"].splitSpline and pn.form.splitSpline.isChecked() == ribs_["naca"].splitSpline
+    dead_hidden = pd.form.kingOfLines_2.isHidden()
+    browse = pd.form.postProcessorSetOutputFile.receivers(_Qc2.SIGNAL("clicked()")) > 0
+    FreeCAD.closeDocument(d.Name)
+    ui = _SOU(); ui.setupUi()
+    v = {}
+    v["empty"] = ui.validate()
+    ui.on_treeView_clicked(ui.model.index(os.path.join(PROFILE_DIR, "naca"))); v["folder"] = ui.validate() if ui.filePath is None else "path set"
+    for code in ("abc", "0000", "2400", "23000"):
+        ui.form.NACANumber.setText(code); v[code] = ui.validate()
+    ui.form.NACANumber.setText("2412"); ui.form.nacaNbrPoint.setValue(2); v["2 points"] = ui.validate()
+    ui.form.nacaNbrPoint.setValue(50); v["2412 ok"] = ui.validate()
+    ui.form.NACANumber.setText("")
+    ui.on_treeView_clicked(ui.model.index(os.path.join(PROFILE_DIR, "naca", "naca2412.dat"))); v["dat ok"] = ui.validate()
+    shown = []
+    _orig = _Qw2.QMessageBox.warning
+    _Qw2.QMessageBox.warning = staticmethod(lambda *a, **k: shown.append(a[-1]))
+    ui.filePath = None; ui._tryAccept(); refused = len(shown) == 1 and ui.form.result() == 0
+    _Qw2.QMessageBox.warning = _orig
+    ui.form.close()
+check("rib panel / creation dialog fixes: every task panel returns its buttons (PySide6), the table has one row per point, the spline widgets show the rib, no debug output, browse connected; the creation dialog refuses empty / folder / bad NACA / 0000 / too few points and says why, accepts a valid choice",
+      all(isinstance(b, int) and b > 0 for b in buttons.values()) and rows == (True, True) and split_shown and dead_hidden and browse and no_debug
+      and v["empty"] and v["folder"] and v["abc"] and v["0000"] and v["2400"] and v["23000"] and v["2 points"]
+      and v["2412 ok"] is None and v["dat ok"] is None and refused,
+      {"buttons": buttons, "rows": rows, "split shown": split_shown, "dead box hidden": dead_hidden, "browse": browse, "no debug": no_debug, "validate": v, "refused": refused})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

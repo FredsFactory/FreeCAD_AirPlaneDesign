@@ -41,7 +41,9 @@ class PlaneTaskPanel:
         return True
 
     def getStandardButtons(self):
-        return int(QtGui.QDialogButtonBox.Ok)
+        from airplanedesign.qtcompat import standard_buttons
+
+        return standard_buttons("Ok")
 
     def update(self, vobj):
         "fills the dialog with plane properties"
