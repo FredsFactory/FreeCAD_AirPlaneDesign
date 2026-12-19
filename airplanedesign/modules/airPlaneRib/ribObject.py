@@ -138,6 +138,15 @@ class WingRib:
             QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Thickness"),
         ).Thickness = _thickness
         obj.addProperty(
+            "App::PropertyLinkList",
+            "Cutouts",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY,
+                "Structure elements (spar, wing key, comb...) that cut this rib",
+            ),
+        )
+        obj.addProperty(
             "App::PropertyEnumeration",
             "ThicknessSide",
             "Rib",
@@ -183,6 +192,8 @@ class WingRib:
     def onDocumentRestored(self, fp):
         """Re-attach the proxy and add properties missing from old documents."""
         fp.Proxy = self
+        if "Cutouts" not in fp.PropertiesList:
+            fp.addProperty("App::PropertyLinkList", "Cutouts", "Rib", "Structure elements that cut this rib")
         if "ThicknessSide" not in fp.PropertiesList:
             fp.addProperty("App::PropertyEnumeration", "ThicknessSide", "Rib", "Side of the rib plane the thickness is extruded to")
             fp.ThicknessSide = ["+Y", "centered", "-Y"]
@@ -208,6 +219,25 @@ class WingRib:
             fp.PropertiesList.__contains__("Coordinates")
         ):
             fp.Coordinates = []
+
+    @staticmethod
+    def _cut(fp, face):
+        """``face`` minus the section, in the plane of this rib, of every structure
+        element that cuts it (each element returns its section as planar faces, in
+        the rib's own frame, from the rib's chord: an element never
+        reads a rib's shape, so the two do not depend on each other in a cycle)."""
+        for element in list(getattr(fp, "Cutouts", None) or []):
+            proxy = getattr(element, "Proxy", None)
+            if proxy is None or not hasattr(proxy, "ribSection"):
+                continue
+            try:
+                sections = proxy.ribSection(element, fp)
+            except Exception as exc:  # a broken element must not break the rib
+                FreeCAD.Console.PrintWarning("%s: cut-out of %s ignored (%s)\n" % (fp.Label, element.Label, exc))
+                continue
+            for section in sections or []:
+                face = face.cut(section)
+        return face
 
     def execute(self, fp):
         #   Do something when doing a recomputation, this method is mandatory
@@ -260,6 +290,7 @@ class WingRib:
                 math.degrees(fp.Placement.Rotation.Angle),
             ),
         )  # , FreeCAD.Vector(0,0,0))
+        face = self._cut(fp, face)
         if fp.Thickness != 0:
             slab = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
             side = getattr(fp, "ThicknessSide", "+Y")

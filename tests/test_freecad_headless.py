@@ -93,3 +93,15 @@ def test_the_wizard_builder_builds_trapezoidal_and_elliptic_wings():
     assert "ALL OK" in result.stdout, "\n".join(
         line for line in result.stdout.splitlines() if line.startswith("FAIL")
     )
+
+
+@needs_freecad
+def test_structure_elements_cut_the_ribs():
+    """tests/freecad/headless_structure.py (phase 13.2): ``WingRib.Cutouts`` and the
+    section protocol, on a loose rib, a wing, a dihedral wing, save / reload."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_structure.py")
+    result = subprocess.run([FREECADCMD, script], capture_output=True, text=True, timeout=600)
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(
+        line for line in result.stdout.splitlines() if line.startswith("FAIL")
+    )
