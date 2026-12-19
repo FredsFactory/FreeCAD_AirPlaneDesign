@@ -180,6 +180,9 @@ with quiet():
         "panel faces": len(panel.Shape.Faces) if panel else 0,
         "touched": [o.Name for o in d.Objects if o.Name in ("WingRootRib", "Rib", "WingPanel0") and "Touched" in o.State],
     }
+    root_box = wing.RootRib.Shape.BoundBox
+    path_x = [round(v.Point[0], 3) for v in wing.PathSketch.Shape.Vertexes]
+    path_on_chord = bool(path_x) and all(root_box.XMin - 1e-6 <= x <= root_box.XMax + 1e-6 for x in path_x) and abs((path_x[0] - root_box.XMin) / root_box.XLength - 0.25) < 1e-3
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     wb_after = FreeCADGui.activeWorkbench().name()
     sel = [x.ObjectName for x in FreeCADGui.Selection.getSelectionEx()]
@@ -201,6 +204,7 @@ check("new wing: first panel = segment 0 of those sketches, with root rib and ti
       {"panels": panels, "chords": chords, "sketches": labels, "panel reads segment 0 of them": reads, "invalid": inv})
 check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
       right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
+check("new wing: the path lies on the root chord (quarter chord)", path_on_chord, {"path x": path_x, "root chord x": [round(root_box.XMin, 3), round(root_box.XMax, 3)]})
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
 check("second panel is chained: its root rib is the tip rib of the first (3 ribs, not 4)",
       len(panels2) == 2 and ribs2 == ["WingRootRib", "Rib", "Rib001"] and chained and not inv2 and not dup,
