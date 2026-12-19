@@ -1,5 +1,6 @@
 """Combs (peignes): a strip along the span with one slot per rib; the ribs sit in
-the slots, which locks them at their stations. The strip and the ribs interlock:
+the slots, which locks them at their stations. Usually there are two, one under and
+one over a square spar, enclosing it (``makeCombsAroundSpar``). The strip and the ribs interlock:
 the slots of the comb open on one side (``Side``) over ``SlotDepth`` of its height,
 and each rib is notched over the rest, where the strip passes.
 
@@ -25,6 +26,8 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "YStart", "Comb", "Span position where the comb starts (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Comb", "Span position where the comb ends (mm)").YEnd = y_end
         obj.addProperty("App::PropertyFloat", "ChordPosition", "Comb", "Centre of the strip, % of the local chord").ChordPosition = chord
+        obj.addProperty("App::PropertyFloat", "ChordPositionEnd", "Comb", "Centre of the strip at the end of the span range, % of the local chord (-1 = same as the start)").ChordPositionEnd = -1.0
+        obj.addProperty("App::PropertyDistance", "ZOffset", "Comb", "Height of the strip centre above the mean line of the profile (mm)").ZOffset = 0.0
         obj.addProperty("App::PropertyLength", "Width", "Comb", "Size of the strip along the chord (mm)").Width = width
         obj.addProperty("App::PropertyLength", "Height", "Comb", "Size of the strip across the profile (mm)").Height = height
         obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm): the rib thickness plus play").SlotWidth = slot_width
@@ -40,11 +43,20 @@ class WingComb:
     def covers(self, obj, y, tolerance=1e-6):
         return float(obj.YStart) - tolerance <= y <= float(obj.YEnd) + tolerance
 
+    def chordAt(self, obj, y):
+        """Chord position (%) of the strip at span ``y``."""
+        end = obj.ChordPositionEnd
+        if end < 0:
+            return obj.ChordPosition
+        span = float(obj.YEnd) - float(obj.YStart)
+        t = 0.0 if span == 0 else min(1.0, max(0.0, (y - float(obj.YStart)) / span))
+        return obj.ChordPosition + (end - obj.ChordPosition) * t
+
     def _frame(self, obj, rib):
         """``(x_centre, z_bottom, z_top)`` of the strip in the rib's own frame."""
         chord = float(rib.Chord)
-        fraction = obj.ChordPosition / 100.0
-        zc = _mean_line_z(rib.Coordinates, fraction) * chord if len(rib.Coordinates) else 0.0
+        fraction = self.chordAt(obj, rib.Placement.Base.y) / 100.0
+        zc = (_mean_line_z(rib.Coordinates, fraction) * chord if len(rib.Coordinates) else 0.0) + float(obj.ZOffset)
         h = float(obj.Height)
         return fraction * chord, zc - h / 2.0, zc + h / 2.0
 
@@ -134,3 +146,20 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=6.0, height=4.0, s
     body = doc.addObject("Part::FeaturePython", name + "Body")
     WingCombBody(body, comb, covered)
     return comb
+
+
+def makeCombsAroundSpar(wing, spar, height=3.0, slot_depth=None, slot_width=2.2, clearance=0.0, name="WingComb"):
+    """Two combs enclosing the square spar ``spar``: one under it, one over it, as wide
+    as the spar and following its chord position along the span. Their slots open
+    toward the spar, so each rib keeps a continuous ring around the spar hole and is
+    only notched on the outer half of the combs. Returns ``(bottom, top)``."""
+    slot_depth = height / 2.0 if slot_depth is None else slot_depth
+    half = (float(spar.Height) + height) / 2.0
+    bottom = makeComb(wing, float(spar.YStart), float(spar.YEnd), spar.StartChord, float(spar.Width), height,
+                      slot_width, slot_depth, "top", clearance, name + "Bottom")
+    top = makeComb(wing, float(spar.YStart), float(spar.YEnd), spar.StartChord, float(spar.Width), height,
+                   slot_width, slot_depth, "bottom", clearance, name + "Top")
+    for comb, offset in ((bottom, -half), (top, half)):
+        comb.ZOffset = offset
+        comb.ChordPositionEnd = spar.EndChord
+    return bottom, top

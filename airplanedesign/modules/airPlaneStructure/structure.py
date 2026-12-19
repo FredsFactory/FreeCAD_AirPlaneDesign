@@ -86,3 +86,11 @@ def attachRib(wing, rib):
             body = bodyOf(wing, definition)
             if body is not None and rib not in body.Ribs:
                 body.Ribs = list(body.Ribs) + [rib]
+
+
+def addCombsAroundSpar(wing, spar, **kw):
+    """Add the two combs (under and over) of a square spar; returns them."""
+    bottom, top = comb.makeCombsAroundSpar(wing, spar, **kw)
+    for definition in (bottom, top):
+        _register(wing, definition, wing.Document.getObject(definition.Name + "Body"))
+    return bottom, top

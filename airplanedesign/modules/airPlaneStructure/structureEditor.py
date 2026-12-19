@@ -38,7 +38,7 @@ class StructureEditor(QtWidgets.QDialog):
         outer.addWidget(self.list)
         row = QtWidgets.QHBoxLayout()
         self.buttons = {}
-        for key, label in (("strip", "Add a strip spar"), ("tube", "Add a tube spar"), ("key", "Add the wing key"), ("comb", "Add a comb")):
+        for key, label in (("strip", "Add a strip spar"), ("tube", "Add a tube spar"), ("key", "Add the wing key"), ("comb", "Add a comb"), ("combs", "Add combs around the selected spar")):
             b = QtWidgets.QPushButton(label)
             self.buttons[key] = b
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
@@ -59,7 +59,6 @@ class StructureEditor(QtWidgets.QDialog):
         close.rejected.connect(self.reject)
         close.accepted.connect(self.accept)
         outer.addWidget(close)
-        self.list.currentRowChanged.connect(lambda _r: self.refresh())
         self.refresh()
 
     def _defaults(self):
@@ -77,6 +76,14 @@ class StructureEditor(QtWidgets.QDialog):
                 ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)
             elif key == "key":
                 ST.addKey(self.wing, chord_position=30.0, diameter=0.04 * chord, length=0.3 * span, sleeve_length=0.1 * span, sleeve_diameter=0.05 * chord)
+            elif key == "combs":
+                item = self.list.currentItem()
+                spar = self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+                if spar is None or type(spar.Proxy).__name__ != "WingSpar" or spar.Kind != "strip":
+                    self.wing.Document.abortTransaction()
+                    QtWidgets.QMessageBox.warning(self, "Structure", "Select a strip spar in the list first: the two combs (under and over) enclose it.")
+                    return
+                ST.addCombsAroundSpar(self.wing, spar, height=0.012 * chord)
             else:
                 ST.addComb(self.wing, chord=2.0, width=0.03 * chord, height=0.02 * chord, slot_width=2.2, slot_depth=0.01 * chord)
             self.wing.Document.recompute()
@@ -99,13 +106,17 @@ class StructureEditor(QtWidgets.QDialog):
 
     def refresh(self):
         current = self.list.currentRow()
-        self.list.clear()
-        for element in ST.elements(self.wing):
-            item = QtWidgets.QListWidgetItem(describe(element))
-            item.setData(QtCore.Qt.UserRole, element.Name)
-            self.list.addItem(item)
-        if 0 <= current < self.list.count():
-            self.list.setCurrentRow(current)
+        self.list.blockSignals(True)  # rebuilding the list must not trigger anything
+        try:
+            self.list.clear()
+            for element in ST.elements(self.wing):
+                item = QtWidgets.QListWidgetItem(describe(element))
+                item.setData(QtCore.Qt.UserRole, element.Name)
+                self.list.addItem(item)
+            if 0 <= current < self.list.count():
+                self.list.setCurrentRow(current)
+        finally:
+            self.list.blockSignals(False)
         self._draw()
 
     def _draw(self):

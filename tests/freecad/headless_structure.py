@@ -265,6 +265,25 @@ try:
     check("after save / reload the wing still lists its structure and the ribs are still cut", sorted(type(o.Proxy).__name__ for o in w6.StructureElements) == ["WingComb", "WingCombBody", "WingKey"]
           and any(r.Cutouts for r in SP.ribsOfWing(w6)) and invalid(doc6) == [], invalid(doc6))
     FreeCAD.closeDocument(doc6.Name)
+    # ------------------------------------------------------------ two combs around a square spar
+    doc = new_doc("pair")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    before = {r.Name: r.Shape.Area for r in ribs}
+    spar = ST.addSpar(wing, "strip", start_chord=35.0, end_chord=30.0, width=6.0, height=4.0)
+    bottom, top = ST.addCombsAroundSpar(wing, spar, height=3.0, slot_width=2.2)
+    doc.recompute()
+    removed = {r.Name: round(before[r.Name] - r.Shape.Area, 3) for r in ribs}
+    check("a spar and its two combs notch each rib by 24 + 9 + 9 mm2 (the spar, and the outer half of the comb under it and of the comb over it)", all(abs(v - 42.0) < 0.01 for v in removed.values()), removed)
+    sb, bb, tb = doc.getObject("WingSparBody").Shape, doc.getObject("WingCombBottomBody").Shape, doc.getObject("WingCombTopBody").Shape
+    overlap = max(sb.common(bb).Volume, sb.common(tb).Volume, bb.common(tb).Volume)
+    check("the three solids are valid and do not overlap: the combs enclose the spar", sb.isValid() and bb.isValid() and tb.isValid() and overlap < 1e-3, overlap)
+    zb = [(round(c.ZOffset.Value, 2), c.Side) for c in (bottom, top)]
+    follows = all(abs(c.Proxy.chordAt(c, y) - spar.Proxy.chordPosition(spar, y)) < 1e-6 for c in (bottom, top) for y in (0.0, 200.0, 400.0))
+    check("the combs sit under and over the spar (offsets -3.5 / +3.5, slots toward the spar) and follow its chord position along the span", zb == [(-3.5, "top"), (3.5, "bottom")] and follows, (zb, follows))
+    check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
