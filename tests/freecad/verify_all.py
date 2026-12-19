@@ -471,4 +471,25 @@ check("after conversion the panel button adds a segment (3 panels, 3 segments pe
 check("a wing that cannot be converted is refused with a reason and left untouched",
       refuse["Wing001"][1] is True and "contiguous" in refuse["Wing001"][0] and refuse["Wing"][1] is True and "not a curved panel" in refuse["Wing"][0], refuse)
 
+# 14. phase 9, step 5: insert a panel by cutting one in two (same logic as headless_panel_split.py)
+with quiet():
+    import airplanedesign.modules.airPlaneWing.panelSplit as _PS
+    d = FreeCAD.newDocument("splitcheck")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    split_before = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    _PS.splitPanel(wing.WingPanels[0])
+    split_after = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    split_segments = [int(p.Segment) for p in wing.WingPanels]
+    split_counts = [len(sk.Geometry) for sk in (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch)]
+    split_ribs = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    split_inv = [o.Name for o in d.Objects if "Invalid" in o.State]; split_tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("insert a panel: cutting the first panel of two gives 3 panels, one new rib halfway, outer ribs unchanged",
+      split_after == [[split_before[0][0], (150.0, (10.0, 250.0, 0.0))], [(150.0, (10.0, 250.0, 0.0)), split_before[0][1]], split_before[1]]
+      and split_segments == [0, 1, 2] and split_counts == [3, 3, 3] and len(split_ribs) == 4 and not split_inv and not split_tch,
+      {"before": split_before, "after": split_after, "segments": split_segments, "sketch segments": split_counts, "ribs": split_ribs, "invalid": split_inv, "touched": split_tch})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

@@ -724,12 +724,21 @@ class WingPanel:
         reusable = [obj.Base] + list(getattr(self, "_keptRibs", []))
         self._keptRibs = []
         plan = self._ribPlan(obj)
+        wing = self._wingOf(obj)
+        order = list(wing.WingPanels) if wing is not None else []
+
+        def starts_after(other):
+            """``other`` comes after this panel in the wing (or order unknown)."""
+            return not order or (
+                other in order and obj in order and order.index(other) > order.index(obj)
+            )
+
         chain_tip = next(
             (
                 r
                 for r in reusable[1:]
                 if any(
-                    other is not obj and getattr(other, "Base", None) is r
+                    other is not obj and getattr(other, "Base", None) is r and starts_after(other)
                     for other in r.InList
                 )
             ),
@@ -898,8 +907,8 @@ class WingPanel:
         return scalex, posvecrib, direction, rotaxis, angle
 
     def execute(self, prop, update=True):
-        if getattr(self, "_deleting", False):
-            return  # the panel is being removed
+        if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
+            return  # the panel is being removed / the wing is being restructured
         if CurvedShapes is None:
             FreeCAD.Console.PrintError(
                 "AirPlaneDesign: 'CurvedShapes' addon missing, "

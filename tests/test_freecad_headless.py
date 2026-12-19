@@ -53,3 +53,17 @@ def test_removing_wing_panels_from_the_tip_takes_their_segment_out():
     assert "ALL OK" in result.stdout, "\n".join(
         line for line in result.stdout.splitlines() if line.startswith("FAIL")
     )
+
+
+@needs_freecad
+def test_inserting_a_panel_by_cutting_one_in_two():
+    """tests/freecad/headless_panel_split.py: cut the middle / first / last panel,
+    a panel with its own root rib, then remove a tip panel; refusal near an end."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_panel_split.py")
+    result = subprocess.run(
+        [FREECADCMD, script], capture_output=True, text=True, timeout=300
+    )
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(
+        line for line in result.stdout.splitlines() if line.startswith("FAIL")
+    )
