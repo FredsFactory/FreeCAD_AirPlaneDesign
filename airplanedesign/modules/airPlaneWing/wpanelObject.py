@@ -376,7 +376,8 @@ class WingPanel:
         # print("Delete a rib")
         doc = obj.Document
         for rib in list(obj.Ribs):
-            doc.removeObject(rib.Name)
+            if rib is not obj.Base:  # the root rib may be the Base itself
+                doc.removeObject(rib.Name)
         obj.Ribs = []
 
     def wingpshape(self, obj):
@@ -431,6 +432,7 @@ class WingPanel:
         normal = CurvedShapes.getNormal(obj.Base)  # rib normal
 
         ribs = []
+        reusable_base = obj.Base  # may serve as the first rib, once
         for n in range(0, int(obj.Items)):
             plen_le = min(
                 self._ribPathLength(obj, n, leadingedge.Length), leadingedge.Length
@@ -438,13 +440,29 @@ class WingPanel:
             for edge in edges:
                 plen = min(self._ribPathLength(obj, n, edge.Length), edge.Length)
                 rib = self._createRibOnEdge(
-                    obj, edge, leadingedge, plen, plen_le, normal
+                    obj, edge, leadingedge, plen, plen_le, normal, reusable_base
                 )
                 if rib:
+                    if rib is reusable_base:
+                        reusable_base = None
                     ribs.append(rib)
         return ribs
 
-    def _createRibOnEdge(self, obj, edge, leadingedge, plen, plen_le, normal):
+    @staticmethod
+    def _sameRib(rib, chord, position, rotaxis, angle, tol=1e-3):
+        """True if ``rib`` already has this chord, position and orientation."""
+        placement = FreeCAD.Placement(
+            position, FreeCAD.Rotation(rotaxis, angle)
+        )
+        return (
+            abs(float(rib.Chord) - chord) <= tol
+            and rib.Placement.Base.distanceToPoint(position) <= tol
+            and rib.Placement.Rotation.isSame(placement.Rotation, 1e-6)
+        )
+
+    def _createRibOnEdge(
+        self, obj, edge, leadingedge, plen, plen_le, normal, reusable_base=None
+    ):
         """Build the rib at distance ``plen`` of ``edge`` (and ``plen_le`` of the
         leading edge); None if no hull bbox."""
         param = edge.getParameterByLength(plen)
@@ -474,6 +492,14 @@ class WingPanel:
         x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
             obj.Base.Shape, bbox, self.doScaleXYZsum
         )
+        base = obj.Base
+        if reusable_base is not None and self._sameRib(
+            base, scalex, posvecrib, rotaxis, angle
+        ):
+            # the first rib would duplicate the Base rib exactly (root rib of a
+            # new wing): use the Base itself instead of stacking a copy on it
+            FreeCAD.Console.PrintLog("      Rib %s is the root rib\n" % base.Label)
+            return base
         rib = self.createRib(obj, scalex, posvecrib, direction, rotaxis, angle)
         FreeCAD.Console.PrintMessage(
             "      Rib %s chord %.3f at %s\n" % (rib.Label, scalex, posvecrib)

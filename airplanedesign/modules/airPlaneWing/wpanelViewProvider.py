@@ -71,7 +71,8 @@ class ViewProviderPanel:
             getattr(obj, name, None)
             for name in ("Base", "Path", "LeadingEdge", "TrailingEdge")
         ]
-        return [c for c in children if c] + list(getattr(obj, "Ribs", None) or [])
+        children = [c for c in children if c] + list(getattr(obj, "Ribs", None) or [])
+        return [c for i, c in enumerate(children) if c not in children[:i]]
 
     def onDelete(self, feature, subelements):
         return True

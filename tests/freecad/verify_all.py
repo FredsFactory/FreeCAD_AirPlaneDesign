@@ -172,6 +172,7 @@ with quiet():
     panel = wing.WingPanels[0] if panels else None
     chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
     labels = sorted(o.Label for o in d.Objects if o.Name.startswith("Sketch") or o.Name.startswith("leadIn"))
+    tip_label = panel.Ribs[-1].Label if panel else None
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     wb_after = FreeCADGui.activeWorkbench().name()
     sel = [x.ObjectName for x in FreeCADGui.Selection.getSelectionEx()]
@@ -183,6 +184,9 @@ with quiet():
     dup = [e.Name for e in wing.WingEdges] != ["WingPath", "WingEnvelope"]
     FreeCAD.closeDocument(d.Name)
 check("new wing: skeleton objects (root rib, path, envelope) linked", skel_ok, names_all)
+rib_objs = [n for n in names_all if n in ("WingRootRib", "Rib", "Rib001", "WingTipRib")]
+check("new wing: exactly two ribs, root (emplanture) and tip (saumon)",
+      rib_objs == ["WingRootRib", "Rib"] and tip_label == "WingTipRib", {"rib objects": rib_objs, "tip label": tip_label})
 check("new wing: first panel with root rib and tip rib, leading/trailing edge + path sketches",
       len(panels) == 1 and chords == [200.0, 100.0] and labels == ["leadInEdges0", "path0", "trailingEdge0"] and not inv,
       {"panels": panels, "chords": chords, "labels": labels, "invalid": inv})

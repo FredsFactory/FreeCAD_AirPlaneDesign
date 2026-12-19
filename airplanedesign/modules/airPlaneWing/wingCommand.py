@@ -144,7 +144,9 @@ class CommandWing:
         # First panel, built from the skeleton: root rib + tip rib, with the
         # leading edge, trailing edge and path sketches it is made from.
         if CurvedShapes is not None:
-            buildWingPanels(obj, root_rib, path, envelope, items=DEFAULT_ITEMS)
+            panels = buildWingPanels(obj, root_rib, path, envelope, items=DEFAULT_ITEMS)
+            if panels and len(panels[0].Ribs) >= 2:
+                panels[0].Ribs[-1].Label = "WingTipRib"  # root rib: WingRootRib
         else:
             FreeCAD.Console.PrintWarning(
                 "Wing: the 'CurvedShapes' addon is missing, the first panel was "
