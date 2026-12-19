@@ -118,6 +118,7 @@ V0.4 :
 
 Planned next (see docs/IMPROVEMENT_PLAN.md §6–§7, wizard plan in docs/WIZARD_PLAN.md):
 - [ ] Wing wizard rebuilt on the current engine, with an elliptical wing tab (plan to validate)
+- [ ] Rib / profile editor and wing structure: spars, combs, wing key (plan to validate: docs/STRUCTURE_PLAN.md)
 - [ ] Number of intermediate ribs per wing section, with a working rib distribution
 - [x] Elliptical leading and trailing edges: menu *Planform shape...* and *New elliptic wing* (workbench menu, after a restart) — chord `c(y) = c0·sqrt(1-(y/b)^2)`, see the figure in docs/IMPROVEMENT_PLAN.md §7
 
