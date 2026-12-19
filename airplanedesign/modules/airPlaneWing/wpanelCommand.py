@@ -82,7 +82,8 @@ def buildSegmentPanel(wing, segment=0, items=None):
         items=items,
         segment=segment,
     )
-    ViewProviderPanel(panel.ViewObject)
+    if panel.ViewObject is not None:
+        ViewProviderPanel(panel.ViewObject)
     if previous is not None:
         # chained: root rib = tip rib of the previous panel (RootRibShared
         # switches to a rib of its own); same rib plane normal, so that the

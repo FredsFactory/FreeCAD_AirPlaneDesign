@@ -397,7 +397,8 @@ class WingPanel:
             )
             # obj.addProperty("App::PropertyString","NacaProfil","NacaProfil",QtCore.QT_TRANSLATE_NOOP("App::Property","Naca Profil")).NacaProfil=""
 
-        ViewProviderWingRib(_rib.ViewObject)
+        if _rib.ViewObject is not None:
+            ViewProviderWingRib(_rib.ViewObject)
         return _rib
 
     def updateRib(self, obj, chord, posvec, direction, rotaxis, angle, item):
@@ -626,7 +627,7 @@ class WingPanel:
         for i in obj.Ribs:
             a.append(i.Shape)
 
-        obj.Shape = CurvedShapes.makeSurfaceSolid(a, False)
+        obj.Shape = CurvedShapes.makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 
     def makeRibs(self, obj, update):
         """Create the panel ribs (or keep the existing ones) and the panel shape."""
@@ -833,11 +834,45 @@ class WingPanel:
                     obj, edge, leadingedge, plen, plen_le, normal, direction
                 )
                 if target:
+                    if segment >= 0:
+                        target = self._twisted(obj, target, self._ribFraction(obj, n) if items > 1 else 0.0)
                     plan.append(target)
         if segment >= 0 and plan:
             floor = self._minChord(obj, [t[0] for t in plan])
             plan = [(max(t[0], floor),) + tuple(t[1:]) for t in plan]
         return plan
+
+    def _rootTwist(self, obj):
+        """Twist (degrees) at the root rib of the panel: the tip twist of the
+        previous panel (0 for the first one), so that a shared junction rib has
+        one twist for both panels."""
+        previous = getattr(obj, "PreviousPanel", None) if "PreviousPanel" in obj.PropertiesList else None
+        if previous is None:
+            wing = self._wingOf(obj)
+            panels = list(wing.WingPanels) if wing is not None else []
+            if obj in panels and panels.index(obj) > 0:
+                previous = panels[panels.index(obj) - 1]
+        if previous is None or "TipTwist" not in previous.PropertiesList:
+            return 0.0
+        return float(previous.TipTwist)
+
+    def _twisted(self, obj, target, fraction):
+        """``target`` (chord, position, direction, rotaxis, angle) with the twist of
+        its station: from the root twist to ``TipTwist`` along the panel, an
+        absolute angle in degrees, positive = nose up, about the rib's own span
+        axis (the rib origin is the nose). Nothing changes while both are 0."""
+        if "TipTwist" not in obj.PropertiesList:
+            return target
+        tip = float(obj.TipTwist)
+        root = self._rootTwist(obj)
+        if abs(tip) < 1e-9 and abs(root) < 1e-9:
+            return target
+        twist = root + (tip - root) * fraction
+        chord, position, direction, rotaxis, angle = target
+        rotation = FreeCAD.Rotation(rotaxis, angle).multiply(
+            FreeCAD.Rotation(FreeCAD.Vector(0, 1, 0), twist)
+        )
+        return chord, position, direction, FreeCAD.Vector(rotation.Axis), math.degrees(rotation.Angle)
 
     @staticmethod
     def _bisector(before, after, forward):

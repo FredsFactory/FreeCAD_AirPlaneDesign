@@ -80,3 +80,16 @@ def test_a_deleted_or_mis_cut_wing_sketch_is_found_and_rebuilt():
     assert "ALL OK" in result.stdout, "\n".join(
         line for line in result.stdout.splitlines() if line.startswith("FAIL")
     )
+
+
+@needs_freecad
+def test_the_wizard_builder_builds_trapezoidal_and_elliptic_wings():
+    """tests/freecad/headless_wizard_build.py: rows -> wing (stations, twist,
+    intermediate ribs, cavity, save / reload), wrong rows refused without creating
+    anything, elliptic wings against the analytic chords and area."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_wizard_build.py")
+    result = subprocess.run([FREECADCMD, script], capture_output=True, text=True, timeout=600)
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(
+        line for line in result.stdout.splitlines() if line.startswith("FAIL")
+    )
