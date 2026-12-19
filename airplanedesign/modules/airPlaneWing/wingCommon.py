@@ -50,7 +50,6 @@ from PySide import QtGui
 from airplanedesign.paths import PROFILE_DIR, ui_path
 
 # from airPlaneRib import WingRib, ViewProviderWingRib
-# from .airPlaneWingUI import WingEditorPanel
 # from FreeCAD import Vector
 # import Part, Draft
 # from importlib import reload

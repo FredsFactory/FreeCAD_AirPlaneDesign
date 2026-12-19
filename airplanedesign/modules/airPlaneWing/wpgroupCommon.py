@@ -47,7 +47,6 @@ if root_path not in sys.path:
     sys.path.insert(0, root_path)
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
-from .airPlaneWingUI import WingEditorPanel
 
 #################################################
 #  This module provides tools to build a

@@ -28,7 +28,6 @@ COMMAND_MODULES = [
         "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
         "airPlaneDesignWingWizard",
     ),
-    ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
     (
         "airplanedesign.modules.airPlaneNacelle.airPlaneNacelle",
         "airPlaneDesignNacelle",
@@ -48,6 +47,22 @@ MENU_MODULES = [
     (
         "airplanedesign.modules.airPlaneWing.panelSplit",
         "airPlaneDesignSplitPanel",
+    ),
+    (
+        "airplanedesign.modules.airPlaneWing.panelRibs",
+        "airPlaneDesignRibsPerSection",
+    ),
+    (
+        "airplanedesign.modules.airPlaneWing.planform",
+        "airPlaneDesignPlanform",
+    ),
+    (
+        "airplanedesign.modules.airPlaneWing.planform",
+        "airPlaneDesignEllipticWing",
+    ),
+    (
+        "airplanedesign.modules.airPlaneWing.wingRepair",
+        "airPlaneDesignRebuildSketches",
     ),
 ]
 

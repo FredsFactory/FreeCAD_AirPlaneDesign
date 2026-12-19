@@ -116,6 +116,13 @@ V0.4 :
 - [ ] Add ability to translate workbench
 - [ ] Tutorials
 
+Planned next (see docs/IMPROVEMENT_PLAN.md §6–§7, wizard plan in docs/WIZARD_PLAN.md):
+- [ ] Wing wizard rebuilt on the current engine, with an elliptical wing tab (plan to validate)
+- [ ] Number of intermediate ribs per wing section, with a working rib distribution
+- [x] Elliptical leading and trailing edges: menu *Planform shape...* and *New elliptic wing* (workbench menu, after a restart) — chord `c(y) = c0·sqrt(1-(y/b)^2)`, see the figure in docs/IMPROVEMENT_PLAN.md §7
+
+![Elliptic trailing edge](docs/images/elliptic-trailing-edge.png)
+
 V0.5 : Some ideas....
 - [ ] Generate Rib from Wing
 - [ ] Xfoil integration

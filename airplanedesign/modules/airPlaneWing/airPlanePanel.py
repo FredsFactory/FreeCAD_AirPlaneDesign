@@ -19,13 +19,14 @@
 #
 """Facade: code lives in wpgroup{Common,Object,TaskPanel,ViewProvider,Command}.
 Saved documents store this module path for the Proxy and the view provider,
-so every public name is re-exported here."""
+so every public name is re-exported here. The command that created this object
+(\"Create a wing (old release)\") was removed: the class stays so that documents made with
+it still open (examples/Wing-example.FCStd)."""
 
 __title__ = "FreeCAD Airplane Design"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .wpgroupCommon import freecad_imports, sys, os, root_path, WingRib, ViewProviderWingRib, WingEditorPanel, PROFILE_DIR, _wingRibProfilDir  # noqa: F401
+from .wpgroupCommon import freecad_imports, sys, os, root_path, WingRib, ViewProviderWingRib, PROFILE_DIR, _wingRibProfilDir  # noqa: F401
 from .wpgroupObject import WPanel  # noqa: F401
 from .wpgroupViewProvider import ViewProviderPanel  # noqa: F401
-from .wpgroupCommand import CommandWPanel  # noqa: F401

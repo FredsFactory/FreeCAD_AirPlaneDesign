@@ -129,10 +129,13 @@ check("ribs: distinct and spanning the whole path", not geo_problems, geo_proble
 same = sum(snap.get(k) == v for k, v in ref.items())
 check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
 # 4. creation commands with a Wing selected (what the toolbar buttons do)
-def _wing_doc():
+def _wing_doc(skeleton=False):
     import airplanedesign.modules.airPlaneWing.airPlaneWing as W
     d = FreeCAD.newDocument("cmdcheck")
     w = d.addObject("Part::FeaturePython", "Wing"); W.Wing(w, []); W.ViewProviderWing(w.ViewObject)
+    if skeleton:   # root rib + the three single sketches, no panel yet (what the Wing command leaves before its first panel)
+        import airplanedesign.modules.airPlaneWing.wingCommand as _WCmd
+        _WCmd.createWingSkeleton(d, w)
     import FreeCADGui
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(w)
     return d, w
@@ -140,19 +143,18 @@ def _wing_doc():
 with quiet():
     import airplanedesign.modules.airPlaneWing.airPlaneWPanel as _P
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z
-    import airplanedesign.modules.airPlaneWing.airPlaneWingUI as _U
-
-    class _AutoEditor(_U.WingEditorPanel):
-        def setupUi(self):
-            super().setupUi(); self.form.filSheet.click(); self.form.exec_ = lambda: 1
-
-    _Z.WingEditorPanel = _AutoEditor
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D
+    _D.WizardDialog.exec_ = lambda self: 1      # accept the example the dialog opens with (3 panels)
     cmd_res = {}
-    for label, run in (("panel button, one wing", lambda: _P.CommandWPanel().Activated()),
-                       ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated())):
-        d, w = _wing_doc()
+    for label, run, skeleton in (("panel button, one wing", lambda: _P.CommandWPanel().Activated(), True),
+                                 ("wing wizard, one wing", lambda: _Z.CommandWingWizard().Activated(), False)):
+        d, w = _wing_doc(skeleton)
+        import FreeCADGui as _G
+        if not skeleton:
+            _G.Selection.clearSelection()            # the wizard builds a new wing: nothing selected
         run(); d.recompute()
-        cmd_res[label] = (len(w.WingPanels), [o.Name for o in d.Objects if "Invalid" in o.State],
+        target = w if skeleton else next((o for o in d.Objects if hasattr(o, "WingPanels") and o is not w and o.WingPanels), None)
+        cmd_res[label] = (len(target.WingPanels) if target is not None else 0, [o.Name for o in d.Objects if "Invalid" in o.State],
                           [o.Name for o in d.Objects if o.Name.startswith("Rib") and "Touched" in o.State])
         FreeCAD.closeDocument(d.Name)
 for label, (n, inv, touched) in cmd_res.items():
@@ -445,14 +447,21 @@ with quiet():
     rr = d.addObject("Part::FeaturePython", "Root")
     _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
     lw.RootRib = rr
-    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
-    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(0, 0, 0), V(20, 500, 0)), False); le_.addGeometry(Part.LineSegment(V(200, 0, 0), V(120, 500, 0)), False)
+    sys.path.insert(0, BASE + "/tests/freecad")
+    import legacy_wing as _LW
+    lp = d.addObject("Sketcher::SketchObject", "P")
+    lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False); lp.addGeometry(Part.LineSegment(V(0, 500, 0), V(0, 1000, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E")
+    for a, b in (((0, 0), (20, 500)), ((20, 500), (40, 1000)), ((200, 0), (120, 500)), ((120, 500), (90, 1000))):
+        le_.addGeometry(Part.LineSegment(V(a[0], a[1], 0), V(b[0], b[1], 0)), False)
     d.recompute()
-    _PC.buildWingPanels(lw, rr, lp, le_, items=2); d.recompute()
-    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
-    _PC.CommandWPanel().Activated(); d.recompute()                 # second panel, per-panel sketches
+    _LW.build_legacy_panels(lw, rr, lp, le_, items=2); d.recompute()   # two panels, one sketch per curve and panel
     def lrows(): return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in lw.WingPanels]
     legacy_rows = lrows(); legacy_segments = [int(p.Segment) for p in lw.WingPanels]
+    n_obj = len(d.Objects)
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated()                                 # the panel button asks to convert, creates nothing
+    button_refused = len(d.Objects) == n_obj and len(lw.WingPanels) == 2
     _CV.convertWingToSketches(lw)
     converted_rows = lrows(); new_segments = [int(p.Segment) for p in lw.WingPanels]
     joined = [(c.First, c.FirstPos, c.Second, c.SecondPos) for c in lw.LeadingEdgeSketch.Constraints]
@@ -472,6 +481,7 @@ with quiet():
         except _CV.ConversionError as e:
             refuse[wname] = (str(e), len(dd.Objects) == n_before)
         FreeCAD.closeDocument(dd.Name)
+check("the panel button refuses a wing made before the single-sketch release (asks to convert it)", button_refused)
 check("convert a wing: same ribs and values, panels read segments 0 and 1 of three sketches joined by a coincident constraint",
       converted_rows == legacy_rows and legacy_segments == [-1, -1] and new_segments == [0, 1] and counts == [2, 2, 2] and joined == [(0, 2, 1, 1)] and not inv_c and not tch_c,
       {"before": legacy_rows, "after": converted_rows, "segments": new_segments, "counts": counts, "joins": joined, "invalid": inv_c, "touched": tch_c})
@@ -518,5 +528,321 @@ with quiet():
 check("the wing sits on its path: every rib origin is on the line after a segment is dragged up and shorter (tip at the path end, chord read at that span)",
       max(off) < 1e-3 and tip_row == (54.8, (0.0, 951.7, 163.3)) and not on_inv and not on_tch,
       {"distance of the rib origins to the path": off, "tip": tip_row, "invalid": on_inv, "touched": on_tch})
+
+# 16. intermediate ribs per panel: IntermediateRibs <-> Items, working distribution
+with quiet():
+    d = FreeCAD.newDocument("interribs")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    pn = d.getObject("Wing").WingPanels[0]
+    def ys_(): return [round(float(r.Placement.Base.y), 1) for r in pn.Ribs]
+    out = {"new": (int(pn.IntermediateRibs), float(pn.Items), ys_())}
+    pn.IntermediateRibs = 3; d.recompute(); out["3"] = (float(pn.Items), ys_())
+    pn.Items = 4; d.recompute(); out["items4"] = (int(pn.IntermediateRibs), ys_())
+    pn.IntermediateRibs = 4; pn.Distribution = "parabolic"; d.recompute(); out["parabolic"] = ys_()
+    pn.DistributionReverse = True; d.recompute(); out["parabolic reversed"] = ys_()
+    pn.Distribution = "linear"; pn.DistributionReverse = False; d.recompute(); out["linear again"] = ys_()
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("intermediate ribs: IntermediateRibs and Items follow each other, the distribution spaces the ribs (linear unchanged)",
+      out["new"] == (0, 2.0, [0.0, 500.0]) and out["3"] == (5.0, [0.0, 125.0, 250.0, 375.0, 500.0])
+      and out["items4"] == (2, [0.0, 166.7, 333.3, 500.0])
+      and out["parabolic"] == [0.0, 20.0, 80.0, 180.0, 320.0, 500.0]
+      and out["parabolic reversed"] == [0.0, 180.0, 320.0, 420.0, 480.0, 500.0]
+      and out["linear again"] == [0.0, 100.0, 200.0, 300.0, 400.0, 500.0] and not inv_, out)
+
+# 17. changing the number of intermediate ribs keeps the existing rib objects (and the chain)
+with quiet():
+    d = FreeCAD.newDocument("interkeep")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1 = wg.WingPanels
+    p0.IntermediateRibs = 2; d.recompute()
+    first = [r.Name for r in p0.Ribs]; tip0 = p0.Ribs[-1].Name; p1_root = p1.Ribs[0].Name; p1_names = [r.Name for r in p1.Ribs]
+    p0.IntermediateRibs = 4; d.recompute()
+    more = [r.Name for r in p0.Ribs]
+    p0.IntermediateRibs = 1; d.recompute()
+    less = [r.Name for r in p0.Ribs]
+    labels = [r.Label for r in p0.Ribs[1:-1]]
+    chain = (p0.Ribs[-1].Name == tip0 == p1.Ribs[0].Name == p1_root) and [r.Name for r in p1.Ribs] == p1_names
+    ys_ = [round(float(r.Placement.Base.y), 1) for r in p0.Ribs]
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("intermediate ribs: changing their number keeps the existing rib objects, the shared tip rib and the next panel untouched, readable labels",
+      set(first[1:-1]) <= set(more) and set(less[1:-1]) <= set(first[1:-1]) and chain and labels == ["WingPanel0 rib 1"]
+      and ys_ == [0.0, 250.0, 500.0] and not inv_ and not tch_,
+      {"first": first, "more": more, "less": less, "chain": chain, "labels": labels, "y": ys_, "invalid": inv_, "touched": tch_})
+
+# 18. ribs per section: the command function, the cut rule, the default
+with quiet():
+    import airplanedesign.modules.airPlaneWing.panelRibs as _RS
+    import airplanedesign.modules.airPlaneWing.panelSplit as _S
+    d = FreeCAD.newDocument("sections")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1 = wg.WingPanels
+    _RS.setRibsPerSection(_RS.panelsOf([wg]), 2)                 # the whole wing
+    wing_all = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    _RS.setRibsPerSection(_RS.panelsOf([p1]), 4)                 # one panel
+    one = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    try:
+        _RS.setRibsPerSection([p0], 999); refused = False
+    except _RS.RibsError:
+        refused = True
+    _RS.setRibsPerSection([p0], 3)
+    new = _S.splitPanel(p0)                                       # 3 intermediate: junction + 1 + 1
+    cut3 = [int(p.IntermediateRibs) for p in wg.WingPanels]; ribs3 = [len(p.Ribs) for p in wg.WingPanels]
+    _RS.setRibsPerSection([new], 0)
+    new2 = _S.splitPanel(new)                                     # 0 intermediate stays 0 / 0
+    cut0 = [int(p.IntermediateRibs) for p in wg.WingPanels]
+    shared = all(wg.WingPanels[i].Ribs[-1] is wg.WingPanels[i + 1].Ribs[0] for i in range(len(wg.WingPanels) - 1))
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("ribs per section: whole wing / one panel / refused above the limit; cutting a panel shares its intermediate ribs (3 -> 1+junction+1, 0 -> 0+0), junctions shared",
+      wing_all == [2, 2] and one == [2, 4] and refused and cut3 == [1, 1, 4] and ribs3 == [3, 3, 6]
+      and cut0 == [0, 0, 1, 4] and shared and not inv_ and not tch_,
+      {"whole wing": wing_all, "one panel": one, "refused": refused, "cut 3": cut3, "ribs after cut": ribs3, "cut 0": cut0, "shared": shared, "invalid": inv_, "touched": tch_})
+
+# 19. elliptic trailing edge: chords follow the analytic ellipse, the tip keeps a minimum chord
+with quiet():
+    import math as _m
+    d = FreeCAD.newDocument("ellipse")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing"); pn = wg.WingPanels[0]
+    wg.TrailingEdgeSketch.Geometry = [Part.ArcOfEllipse(Part.Ellipse(V(0, 500, 0), V(200, 0, 0), V(0, 0, 0)), 0.0, _m.pi / 2)]
+    pn.IntermediateRibs = 4; d.recompute()
+    got = [(round(float(r.Placement.Base.y)), round(float(r.Chord), 1)) for r in pn.Ribs]
+    expected = [(y, round(200 * _m.sqrt(max(0.0, 1 - (y / 500.0) ** 2)), 1)) for y in (0, 100, 200, 300, 400)]
+    tip_default = round(float(pn.Ribs[-1].Chord), 2)
+    pn.MinTipChord = 10; d.recompute(); tip_set = round(float(pn.Ribs[-1].Chord), 2)
+    loft_ok = pn.Shape.isValid() and len(pn.Shape.Faces) == 2
+    inv_ = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_ = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("elliptic trailing edge: rib chords = c0*sqrt(1-(y/b)^2) (0.1 mm), the tip chord is floored (auto 1 % of the root chord = 2 mm, or MinTipChord)",
+      got[:-1] == expected and got[-1] == (500, 2.0) and tip_default == 2.0 and tip_set == 10.0 and loft_ok and not inv_ and not tch_,
+      {"ribs": got, "expected": expected, "tip auto": tip_default, "tip MinTipChord=10": tip_set, "loft": loft_ok, "invalid": inv_, "touched": tch_})
+
+# 20. elliptic edge through the structure commands: insert (cut), append, convert
+with quiet():
+    import math as _m
+    import airplanedesign.modules.airPlaneWing.panelSplit as _S2
+    import airplanedesign.modules.airPlaneWing.wpanelCommand as _PC2
+    import airplanedesign.modules.airPlaneWing.wingConvert as _CV2
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _AW2
+    ell = lambda: Part.ArcOfEllipse(Part.Ellipse(V(0, 500, 0), V(200, 0, 0), V(0, 0, 0)), 0.0, _m.pi / 2)
+    d = FreeCAD.newDocument("ellstruct")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing"); pn = wg.WingPanels[0]
+    wg.TrailingEdgeSketch.Geometry = [ell()]; d.recompute()
+    _S2.splitPanel(pn)                                             # cut the elliptic panel in two
+    te = wg.TrailingEdgeSketch
+    cut_rows = [[(round(float(r.Chord), 1), round(r.Placement.Base.y, 1)) for r in q.Ribs] for q in wg.WingPanels]
+    cut_geo = [type(g).__name__ for g in te.Geometry]
+    cut_points = [tuple(round(c, 1) for c in e.valueAt(e.FirstParameter)) for e in te.Shape.Edges]
+    halves_equal = abs(sum(e.Length for e in te.Shape.Edges) - 575.3) < 0.5   # the two arcs make up the whole arc
+    _PC2.appendSegmentPanel(wg); d.recompute()                      # one more panel after the tip
+    appended = len(wg.WingPanels); app_joins = len(te.Constraints)
+    inv_a = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_a = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+    # convert a one-sketch-per-panel wing whose trailing edge is an elliptic arc
+    d = FreeCAD.newDocument("ellconv")
+    lw = d.addObject("Part::FeaturePython", "Wing"); _AW2.Wing(lw, []); _AW2.ViewProviderWing(lw.ViewObject)
+    rr = d.addObject("Part::FeaturePython", "Root")
+    _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
+    lw.RootRib = rr
+    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(-10, 0, 0), V(-10, 500, 0)), False); le_.addGeometry(ell(), False)
+    d.recompute()
+    import legacy_wing as _LW2
+    _LW2.build_legacy_panels(lw, rr, lp, le_, items=3); d.recompute()
+    rows_ = lambda: [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in q.Ribs] for q in lw.WingPanels]
+    before_conv = rows_()
+    try:
+        _CV2.convertWingToSketches(lw); conv_err = None
+    except Exception as exc:
+        conv_err = str(exc)
+    after_conv = rows_()
+    conv_geo = [type(g).__name__ for g in lw.TrailingEdgeSketch.Geometry] if conv_err is None else None
+    inv_c2 = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("elliptic edge: insert cuts the arc in two arcs at the path station (chord = analytic, junction joined), append continues after the tip, convert keeps the arc and the ribs",
+      cut_rows == [[(200.0, 0.0), (173.2, 250.0)], [(173.2, 250.0), (2.0, 500.0)]] and cut_geo == ["ArcOfEllipse", "ArcOfEllipse"]
+      and cut_points[1] == (173.2, 250.0, 0.0) and halves_equal and appended == 3 and app_joins == 2 and not inv_a and not tch_a
+      and conv_err is None and conv_geo == ["ArcOfEllipse"] and after_conv == before_conv and not inv_c2,
+      {"cut ribs": cut_rows, "cut geometry": cut_geo, "junction": cut_points, "two arcs = the whole arc": halves_equal, "panels after append": appended,
+       "TE joins": app_joins, "invalid": inv_a, "touched": tch_a, "convert error": conv_err, "converted geometry": conv_geo,
+       "ribs before/after convert": (before_conv, after_conv), "invalid convert": inv_c2})
+
+# 21. planform command: elliptic / elliptic edge / straight, and the elliptic-wing command
+with quiet():
+    import math as _m
+    import airplanedesign.modules.airPlaneWing.planform as _PF
+    d = FreeCAD.newDocument("planform")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    _P2 = _PC2
+    _P2.appendSegmentPanel(wg); d.recompute()                       # two panels: 0..500..1000
+    def prow(): return [[(round(r.Placement.Base.y), round(float(r.Chord), 1), round(r.Placement.Base.x, 1)) for r in q.Ribs] for q in wg.WingPanels]
+    _PF.applyPlanform(wg, "elliptic", 3)
+    ell_rows = prow()
+    ell_ok = all(abs(c - max(_PF.chord_at(200.0, 1000.0, y), 2.0)) < 0.11 and abs(x - (50.0 - _PF.chord_at(200.0, 1000.0, y) / 4)) < 0.11 or (y == 1000)
+                 for q in ell_rows for (y, c, x) in q)
+    geo = ([type(g).__name__ for g in wg.LeadingEdgeSketch.Geometry], [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry])
+    joins = (len(wg.LeadingEdgeSketch.Constraints), len(wg.TrailingEdgeSketch.Constraints))
+    ribs_per = [len(q.Ribs) for q in wg.WingPanels]
+    one_junction = wg.WingPanels[0].Ribs[-1] is wg.WingPanels[1].Ribs[0]
+    area = 0.0                                                       # planform area by trapezoids over the ribs, vs pi*c0*b/4
+    for q in wg.WingPanels:
+        for r0, r1 in zip(q.Ribs[:-1], q.Ribs[1:]):
+            area += (float(r0.Chord) + float(r1.Chord)) / 2 * (r1.Placement.Base.y - r0.Placement.Base.y)
+    area_ref = _m.pi * 200.0 * 1000.0 / 4
+    _PF.applyPlanform(wg, "straight")
+    straight_geo = [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry]
+    straight_rows = prow()
+    _PF.applyPlanform(wg, "elliptic_te", 1)
+    te_only = ([type(g).__name__ for g in wg.LeadingEdgeSketch.Geometry], [type(g).__name__ for g in wg.TrailingEdgeSketch.Geometry])
+    te_chords = [[c for (_y, c, _x) in q] for q in prow()]
+    inv_p = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_p = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+    d = FreeCAD.newDocument("ellwing")
+    FreeCADGui.Selection.clearSelection(); _PF.CommandEllipticWing().Activated()
+    ew = d.getObject("Wing")
+    new_rows = [[round(float(r.Chord), 1) for r in q.Ribs] for q in ew.WingPanels]
+    inv_e = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("planform command: elliptic wing = analytic chords and nose line (0.1 mm), area within 2 % of pi*c0*b/4, arcs joined, one junction rib; straight / elliptic trailing edge only; the elliptic-wing command",
+      ell_ok and geo == (["ArcOfEllipse"] * 2, ["ArcOfEllipse"] * 2) and joins == (1, 1) and ribs_per == [5, 5] and one_junction
+      and abs(area / area_ref - 1) < 0.02 and straight_geo == ["LineSegment"] * 2
+      and te_only == (["LineSegment"] * 2, ["ArcOfEllipse"] * 2) and not inv_p and not tch_p
+      and new_rows == [[200.0, 196.0, 183.3, 160.0, 120.0, 2.0]] and not inv_e,
+      {"elliptic ribs": ell_rows, "geometry": geo, "joins": joins, "ribs per panel": ribs_per, "junction shared": one_junction,
+       "area / (pi c0 b / 4)": round(area / area_ref, 4), "straight": straight_geo, "straight ribs": straight_rows, "te only": te_only, "te chords": te_chords,
+       "elliptic wing chords": new_rows, "invalid": (inv_p, inv_e), "touched": tch_p})
+
+# 22. the path (and the edges) are cut in coherence with the panels; the rebuild command
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingRepair as _WR
+    d = FreeCAD.newDocument("coherent")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing")
+    steps = {}
+    steps["new wing"] = _WR.checkWing(wg)
+    _PC2.appendSegmentPanel(wg); d.recompute(); steps["append"] = _WR.checkWing(wg)
+    _S2.splitPanel(wg.WingPanels[0]); steps["insert"] = _WR.checkWing(wg)
+    import airplanedesign.modules.airPlaneWing.planform as _PF2
+    _PF2.applyPlanform(wg, "elliptic", 2); steps["planform"] = _WR.checkWing(wg)
+    segs = [len(s.Geometry) for s in (wg.PathSketch, wg.LeadingEdgeSketch, wg.TrailingEdgeSketch)]
+    n_panels = len(wg.WingPanels)
+    before_r = [[round(float(r.Chord), 1) for r in q.Ribs] for q in wg.WingPanels]
+    wg.PathSketch.deleteAllGeometry()
+    wg.PathSketch.addGeometry(Part.LineSegment(V(0, 0, 0), V(1000, 0, 0)), False); wg.PathSketch.recompute()
+    broken = [p for p, _m in _WR.checkWing(wg)]
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
+    _WR.CommandRebuildSketches().Activated(); d.recompute()
+    fixed = _WR.checkWing(wg)
+    segs_after = [len(s.Geometry) for s in (wg.PathSketch, wg.LeadingEdgeSketch, wg.TrailingEdgeSketch)]
+    ribs_same = [[round(float(r.Chord), 1) for r in q.Ribs] for q in wg.WingPanels] == before_r
+    inv_w = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_w = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("path and edges hold one segment per panel after create / append / insert / planform; a path cut wrongly is reported and rebuilt by the command, ribs unchanged",
+      all(v == [] for v in steps.values()) and segs == [n_panels] * 3 and broken == ["PathSketch"]
+      and fixed == [] and segs_after == [n_panels] * 3 and ribs_same and not inv_w and not tch_w,
+      {"checks": steps, "segments": segs, "panels": n_panels, "broken": broken, "after repair": fixed, "segments after": segs_after, "ribs same": ribs_same, "invalid": inv_w, "touched": tch_w})
+
+# 23. the wizard dialog: table, chained root chords, validation, preview, cancel
+with quiet():
+    from PySide import QtCore as _Qc, QtWidgets as _Qw
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D2
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z2
+    dlg = _D2.WizardDialog()
+    ex = dlg.rows()
+    start = (len(ex), ex[0]["root_chord"], ex[1]["root_chord"], dlg.error())
+    readout0 = dlg.readout.text()
+    items0 = len(dlg.scene.items())
+    dlg.table.item(0, 2).setText("180")                               # tip chord of panel 1 ...
+    chained = dlg.table.item(1, 1).text() == "180" and not (dlg.table.item(1, 1).flags() & _Qc.Qt.ItemIsEditable)   # ... is the root chord of panel 2
+    first_free = bool(dlg.table.item(0, 1).flags() & _Qc.Qt.ItemIsEditable)
+    dlg.addRow(); added = dlg.table.rowCount()
+    dlg.table.setCurrentCell(added - 1, 0); dlg.removeRow(); removed = dlg.table.rowCount()
+    dlg.table.item(1, 0).setText("abc"); err_text = dlg.error(); dlg.table.item(1, 0).setText("300")
+    dlg.table.item(0, 3).setText("12,5"); comma = dlg.rows()[0]["sweep"] == "12.5"
+    dlg.table.item(2, 6).setText("1.5"); err_ribs = dlg.error(); dlg.table.item(2, 6).setText("0")
+    shown_error = "panel 3" in (err_ribs or "")
+    box_calls = []
+    _orig_warning = _Qw.QMessageBox.warning
+    _Qw.QMessageBox.warning = staticmethod(lambda *a, **k: box_calls.append(a[-1]))
+    dlg.table.item(1, 0).setText("-5"); dlg.accept(); stayed_open = dlg.result() == 0 and len(box_calls) == 1; dlg.table.item(1, 0).setText("300")
+    _Qw.QMessageBox.warning = _orig_warning
+    dlg.fillExample()
+    spec = dlg.spec()
+    spec_ok = len(spec["rows"]) == 3 and spec["profile"] == "NACA 2412" and spec["name"] == "Wing" and spec["planform"] is None
+    # cancel: the command creates nothing
+    d = FreeCAD.newDocument("wizcancel")
+    FreeCADGui.Selection.clearSelection()
+    n_before = len(d.Objects)
+    _D2.WizardDialog.exec_ = lambda self: 0
+    _Z2.CommandWingWizard().Activated()
+    nothing = len(d.Objects) == n_before
+    # a plane selected: the new wing hangs on it
+    import airplanedesign.modules.airPlanePlane.airPlanePlane as _Pl
+    _D2.WizardDialog.exec_ = lambda self: 1
+    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane); 
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(plane)
+    _Z2.CommandWingWizard().Activated()
+    hung = len(plane.Wings) == 1 and len(plane.Wings[0].WingPanels) == 3
+    inv_dlg = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+    dlg.close()
+check("wizard dialog: example opens valid with chained root chords; edits follow; wrong cells reported (panel named) and refused on Create; decimal comma; add/remove; cancel creates nothing; a plane gets the wing",
+      start == (3, "250", "200", None) and "Half span 900 mm" in readout0 and "3 panel(s), 7 rib(s)" in readout0 and items0 == 8
+      and chained and first_free and added == 4 and removed == 3 and err_text and "panel 2" in err_text and comma and shown_error
+      and stayed_open and spec_ok and nothing and hung and not inv_dlg,
+      {"start": start, "readout": readout0, "scene items": items0, "chained": chained, "first root editable": first_free, "rows add/remove": (added, removed),
+       "error": err_text, "comma": comma, "ribs error": err_ribs, "stayed open": stayed_open, "spec": spec_ok, "cancel": nothing, "plane": hung, "invalid": inv_dlg})
+
+# 24. the wizard dialog, elliptical tab
+with quiet():
+    import math as _m2
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _D3
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z3
+    import airplanedesign.modules.airPlaneWing.planform as _PF3
+    dlg = _D3.WizardDialog()
+    dlg.tabs.setCurrentIndex(1)
+    dlg.panelsSpin.setValue(5); dlg.splitCombo.setCurrentIndex(1); dlg.ellRibsSpin.setValue(2); dlg.c0Spin.setValue(250.0); dlg.bSpin.setValue(1000.0)
+    ell_readout = dlg.readout.text(); ell_items = len(dlg.scene.items()); ell_err = dlg.error()
+    ell_spec = dlg.spec()
+    spec_ok = ell_spec["planform"] == "elliptic" and len(ell_spec["rows"]) == 5 and abs(sum(r["span"] for r in ell_spec["rows"]) - 1000.0) < 1e-6
+    spans = [r["span"] for r in ell_spec["rows"]]
+    finer = spans == sorted(spans, reverse=True)
+    dlg.shapeCombo.setCurrentIndex(1); te_spec = dlg.spec()
+    shape_te = te_spec["planform"] == "elliptic_te" and all(abs(r["sweep"]) < 1e-9 for r in te_spec["rows"])      # leading edge straight
+    dlg.shapeCombo.setCurrentIndex(0)
+    dlg.useAsTable()
+    as_table = dlg.tabs.currentIndex() == 0 and dlg.table.rowCount() == 5 and dlg.table.item(1, 1).text() == dlg.table.item(0, 2).text() and dlg.error() is None
+    dlg.close()
+    # the command with the elliptical tab: arcs, analytic chords
+    d = FreeCAD.newDocument("wizell")
+    FreeCADGui.Selection.clearSelection()
+    def _ell_exec(self):
+        self.tabs.setCurrentIndex(1); self.panelsSpin.setValue(3); self.ellRibsSpin.setValue(2); self.c0Spin.setValue(200.0); self.bSpin.setValue(900.0)
+        return 1
+    _D3.WizardDialog.exec_ = _ell_exec
+    _Z3.CommandWingWizard().Activated()
+    ew = next(o for o in d.Objects if hasattr(o, "WingPanels"))
+    worst = max(abs(float(r.Chord) - max(_PF3.chord_at(200.0, 900.0, r.Placement.Base.y), 2.0)) for p in ew.WingPanels for r in p.Ribs)
+    arcs = [type(g).__name__ for g in ew.TrailingEdgeSketch.Geometry]
+    import airplanedesign.modules.airPlaneWing.wingRepair as _WR3
+    coherent = _WR3.checkWing(ew) == []
+    inv_e2 = [o.Name for o in d.Objects if "Invalid" in o.State]
+    n_ell_panels = len(ew.WingPanels)
+    FreeCAD.closeDocument(d.Name)
+check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec with the planform, panels finer towards the tip, leading edge straight for the trailing-edge shape, use as a table, and the command builds an elliptic wing (analytic chords, arcs, coherent)",
+      ell_err is None and "ideal ellipse" in ell_readout and ell_items > 10 and spec_ok and finer and shape_te and as_table
+      and n_ell_panels == 3 and worst < 0.11 and arcs == ["ArcOfEllipse"] * 3 and coherent and not inv_e2,
+      {"readout": ell_readout, "items": ell_items, "spec": spec_ok, "finer": finer, "te shape": shape_te, "as table": as_table,
+       "panels": n_ell_panels, "worst chord error": worst, "edges": arcs, "coherent": coherent, "invalid": inv_e2})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

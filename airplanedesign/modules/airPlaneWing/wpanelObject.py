@@ -47,7 +47,7 @@ import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .panelCommon import CurvedShapes, epsilon, translate
-from .panelGeometry import orientedSegments, scaleByBoundbox2
+from .panelGeometry import distribute, orientedSegments, scaleByBoundbox2
 
 #################################################
 #
@@ -61,6 +61,7 @@ from airplanedesign.paths import PROFILE_DIR
 
 _wingRibProfilDir = PROFILE_DIR
 class WingPanel:
+    _warned = set()  # (curve, crossings) already reported
     def __init__(
         self,
         obj,
@@ -218,6 +219,8 @@ class WingPanel:
         obj.addProperty(
             "App::PropertyQuantity", "Items", "Design", "Nr. of array items"
         ).Items = items
+        self._addIntermediateRibs(obj, items)
+        self._addMinTipChord(obj)
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -271,6 +274,24 @@ class WingPanel:
             + str(prop)
             + "\n"
         )
+        if (
+            prop in ("Path", "LeadingEdge", "TrailingEdge") and self._missingSketch(obj)
+        ) or (
+            # fewer curves than the two: a sketch is being deleted (prepareDelete
+            # empties the list on purpose and relies on the rebuild below to take
+            # the ribs out)
+            prop == "Hullcurves"
+            and int(getattr(obj, "Segment", -1)) >= 0
+            and len(obj.Hullcurves) < 2
+            and not getattr(self, "_unlinking", False)
+        ):
+            # A sketch of the wing is being deleted (FreeCAD is breaking the link):
+            # rebuilding the ribs now would remove objects in the middle of a removal
+            # and crash FreeCAD. Nothing to do until the sketches are rebuilt
+            # (menu "Rebuild wing path and edges").
+            return
+        if self._syncRibCount(obj, prop) and prop == "IntermediateRibs":
+            return  # Items was changed: its own onChanged rebuilds the ribs
         if prop == "RootRibShared" and hasattr(obj, "PreviousPanel"):
             self._applyRootSharing(obj)
             return
@@ -287,6 +308,7 @@ class WingPanel:
             "LeadingEdge",
             "TrailingEdge",
             "DistributionReverse",
+            "Distribution",
         ]  # ,"Ribs"
 
         for p in proplist:
@@ -307,7 +329,10 @@ class WingPanel:
             # the generated ribs are therefore not kept.
             print("Delete and recreate all Ribs")
             if len(obj.Ribs) > 0:
-                self.deleteAllRib(obj)
+                self.deleteAllRib(
+                    obj,
+                    reuse_intermediate=prop in ("Items", "Distribution", "DistributionReverse"),
+                )
             self.execute(obj, False)
 
     def createRib(self, obj, chord, posvec, direction, rotaxis, angle):
@@ -372,7 +397,8 @@ class WingPanel:
             )
             # obj.addProperty("App::PropertyString","NacaProfil","NacaProfil",QtCore.QT_TRANSLATE_NOOP("App::Property","Naca Profil")).NacaProfil=""
 
-        ViewProviderWingRib(_rib.ViewObject)
+        if _rib.ViewObject is not None:
+            ViewProviderWingRib(_rib.ViewObject)
         return _rib
 
     def updateRib(self, obj, chord, posvec, direction, rotaxis, angle, item):
@@ -458,6 +484,20 @@ class WingPanel:
         )
 
     @staticmethod
+    def _missingSketch(obj):
+        """True if the panel has its path / leading edge / trailing edge properties
+        but one of them points at nothing (the sketch was deleted). False while the
+        properties are still being created."""
+        names = ("Path", "LeadingEdge", "TrailingEdge")
+        if not all(n in obj.PropertiesList for n in names):
+            return False
+        if any(getattr(obj, n) is None for n in names):
+            return True
+        # FreeCAD empties the list link before the single ones while it deletes a sketch
+        hulls = getattr(obj, "Hullcurves", None)
+        return int(getattr(obj, "Segment", -1)) >= 0 and hulls is not None and len(hulls) < 2
+
+    @staticmethod
     def prepareDelete(obj):
         """Unlink what would make FreeCAD crash when this panel is removed.
 
@@ -469,7 +509,14 @@ class WingPanel:
         ``onDelete``.
         """
         if "Hullcurves" in obj.PropertiesList:
-            obj.Hullcurves = []
+            proxy = getattr(obj, "Proxy", None)
+            if proxy is not None:
+                proxy._unlinking = True
+            try:
+                obj.Hullcurves = []
+            finally:
+                if proxy is not None:
+                    proxy._unlinking = False
 
     @staticmethod
     def _wingOf(obj):
@@ -536,20 +583,35 @@ class WingPanel:
                 sketch.recompute()
                 return
 
-    def deleteAllRib(self, obj):
-        # print("Delete a rib")
+    def deleteAllRib(self, obj, reuse_intermediate=False):
+        """Delete the ribs of the panel (those shared with another panel are kept).
+
+        ``reuse_intermediate``: the ribs strictly between the root and the tip
+        rib are kept as well and offered back to ``_createRibs`` (used when only
+        their number or spacing changes, so they stay the same objects)."""
         doc = obj.Document
         kept = []
-        for rib in list(obj.Ribs):
+        spare = []
+        tip = None
+        ribs = list(obj.Ribs)
+        for index, rib in enumerate(ribs):
             if rib is obj.Base:  # the root rib may be the Base itself
                 continue
             if self._sharedWithOtherPanel(obj, rib):
                 kept.append(rib)  # tip rib shared with the next / root with the previous
                 continue
+            if reuse_intermediate and index > 0:
+                if index == len(ribs) - 1:
+                    tip = rib  # the tip rib, when it is not shared
+                else:
+                    spare.append(rib)  # intermediate ribs
+                continue
             doc.removeObject(rib.Name)
         obj.Ribs = []
         # offered back to _createRibs, which reuses them where they still fit
         self._keptRibs = kept
+        self._spareRibs = spare
+        self._spareTip = tip
 
     @staticmethod
     def _ownedElsewhere(obj, rib):
@@ -565,7 +627,7 @@ class WingPanel:
         for i in obj.Ribs:
             a.append(i.Shape)
 
-        obj.Shape = CurvedShapes.makeSurfaceSolid(a, False)
+        obj.Shape = CurvedShapes.makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 
     def makeRibs(self, obj, update):
         """Create the panel ribs (or keep the existing ones) and the panel shape."""
@@ -600,13 +662,101 @@ class WingPanel:
         if obj.Items > 1:
             plen += (
                 (length - obj.OffsetStart - obj.OffsetEnd)
-                * index
-                / (float(obj.Items) - 1)
+                * WingPanel._ribFraction(obj, index)
             )
         return plen
 
+    @staticmethod
+    def _ribFraction(obj, index):
+        """Fraction (0 at the root rib, 1 at the tip rib) of rib ``index``.
+
+        ``linear`` is the plain even spacing. The other distributions are
+        normalised so that they always run from 0 to 1 whatever the direction
+        of the underlying function; ``DistributionReverse`` mirrors them
+        (the ribs gather at the other end).
+        """
+        x = index / (float(obj.Items) - 1)
+        mode = str(getattr(obj, "Distribution", "linear"))
+        if mode == "linear":
+            return x
+
+        def norm(t):
+            d0, d1 = distribute(0.0, mode), distribute(1.0, mode)
+            return (distribute(t, mode) - d0) / (d1 - d0)
+
+        if getattr(obj, "DistributionReverse", False):
+            return 1.0 - norm(1.0 - x)
+        return norm(x)
+
+    @staticmethod
+    def _addIntermediateRibs(obj, items):
+        """``IntermediateRibs``: ribs between the root rib and the tip rib of the
+        panel. ``Items`` (all the ribs, root and tip included) follows it."""
+        obj.addProperty(
+            "App::PropertyIntegerConstraint",
+            "IntermediateRibs",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Number of ribs between the root rib and the tip rib of this panel "
+                "(Items = this + 2)",
+            ),
+        ).IntermediateRibs = (max(0, int(round(float(items))) - 2), 0, 200, 1)
+
+    @staticmethod
+    def _addMinTipChord(obj):
+        """``MinTipChord``: floor of the rib chords, so a tip that closes to a
+        point (an elliptic edge ends with a chord of 0) keeps a usable rib."""
+        obj.addProperty(
+            "App::PropertyLength",
+            "MinTipChord",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Smallest chord of a rib of this panel (0 = automatic: 1 % of the "
+                "root chord of the wing, at least 1 mm)",
+            ),
+        ).MinTipChord = 0
+
+    def _minChord(self, obj, chords):
+        """Chord floor in mm: ``MinTipChord``, or 1 % of the root chord of the
+        wing (at least 1 mm) when it is 0. Taken from the wing and not from this
+        panel so that two panels sharing a junction rib agree on it."""
+        value = float(obj.MinTipChord) if "MinTipChord" in obj.PropertiesList else 0.0
+        if value > 0:
+            return value
+        wing = self._wingOf(obj)
+        root = getattr(getattr(wing, "RootRib", None), "Chord", None)
+        reference = float(root) if root is not None else (max(chords) if chords else 0.0)
+        return max(1.0, 0.01 * reference)
+
+    def _syncRibCount(self, obj, prop):
+        """Keep ``IntermediateRibs`` and ``Items`` consistent; True if ``prop``
+        was one of them (the rebuild is then done by the ``Items`` change)."""
+        if prop not in ("IntermediateRibs", "Items") or "IntermediateRibs" not in obj.PropertiesList:
+            return False
+        if getattr(self, "_syncing", False):
+            return True
+        self._syncing = True
+        try:
+            if prop == "IntermediateRibs":
+                wanted = int(obj.IntermediateRibs) + 2
+                if int(round(float(obj.Items))) != wanted:
+                    obj.Items = wanted  # this triggers the rebuild
+            else:
+                wanted = max(0, int(round(float(obj.Items))) - 2)
+                if int(obj.IntermediateRibs) != wanted:
+                    obj.IntermediateRibs = wanted
+        finally:
+            self._syncing = False
+        return prop == "IntermediateRibs"
+
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
+        if "MinTipChord" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addMinTipChord(obj)
+        if "IntermediateRibs" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addIntermediateRibs(obj, obj.Items)
         if "Segment" not in obj.PropertiesList:
             obj.addProperty(
                 "App::PropertyInteger",
@@ -684,8 +834,45 @@ class WingPanel:
                     obj, edge, leadingedge, plen, plen_le, normal, direction
                 )
                 if target:
+                    if segment >= 0:
+                        target = self._twisted(obj, target, self._ribFraction(obj, n) if items > 1 else 0.0)
                     plan.append(target)
+        if segment >= 0 and plan:
+            floor = self._minChord(obj, [t[0] for t in plan])
+            plan = [(max(t[0], floor),) + tuple(t[1:]) for t in plan]
         return plan
+
+    def _rootTwist(self, obj):
+        """Twist (degrees) at the root rib of the panel: the tip twist of the
+        previous panel (0 for the first one), so that a shared junction rib has
+        one twist for both panels."""
+        previous = getattr(obj, "PreviousPanel", None) if "PreviousPanel" in obj.PropertiesList else None
+        if previous is None:
+            wing = self._wingOf(obj)
+            panels = list(wing.WingPanels) if wing is not None else []
+            if obj in panels and panels.index(obj) > 0:
+                previous = panels[panels.index(obj) - 1]
+        if previous is None or "TipTwist" not in previous.PropertiesList:
+            return 0.0
+        return float(previous.TipTwist)
+
+    def _twisted(self, obj, target, fraction):
+        """``target`` (chord, position, direction, rotaxis, angle) with the twist of
+        its station: from the root twist to ``TipTwist`` along the panel, an
+        absolute angle in degrees, positive = nose up, about the rib's own span
+        axis (the rib origin is the nose). Nothing changes while both are 0."""
+        if "TipTwist" not in obj.PropertiesList:
+            return target
+        tip = float(obj.TipTwist)
+        root = self._rootTwist(obj)
+        if abs(tip) < 1e-9 and abs(root) < 1e-9:
+            return target
+        twist = root + (tip - root) * fraction
+        chord, position, direction, rotaxis, angle = target
+        rotation = FreeCAD.Rotation(rotaxis, angle).multiply(
+            FreeCAD.Rotation(FreeCAD.Vector(0, 1, 0), twist)
+        )
+        return chord, position, direction, FreeCAD.Vector(rotation.Axis), math.degrees(rotation.Angle)
 
     @staticmethod
     def _bisector(before, after, forward):
@@ -711,7 +898,8 @@ class WingPanel:
             self._warnedCounts = counts
             FreeCAD.Console.PrintWarning(
                 "%s: the path, leading edge and trailing edge sketches do not have "
-                "the same number of segments (%s): one segment per panel is expected\n"
+                "the same number of segments (%s): one segment per panel is expected "
+                "(menu \"Rebuild wing path and edges\" fixes it)\n"
                 % (obj.Label, ", ".join("%s %d" % kv for kv in counts.items()))
             )
 
@@ -722,7 +910,11 @@ class WingPanel:
         # rib of a new wing, or tip rib of the previous panel) and the shared
         # tip rib kept when the ribs were deleted
         reusable = [obj.Base] + list(getattr(self, "_keptRibs", []))
+        spare = list(getattr(self, "_spareRibs", []))  # intermediate ribs of the last build
+        tip_spare = getattr(self, "_spareTip", None)
+        self._spareTip = None
         self._keptRibs = []
+        self._spareRibs = []
         plan = self._ribPlan(obj)
         wing = self._wingOf(obj)
         order = list(wing.WingPanels) if wing is not None else []
@@ -765,11 +957,27 @@ class WingPanel:
                 ribs.append(chain_tip)
                 reusable.remove(chain_tip)
                 continue
+            if index == len(plan) - 1 and tip_spare is not None:
+                self._placeRib(tip_spare, chord, position, rotaxis, angle)
+                ribs.append(tip_spare)  # the tip rib of the previous build
+                tip_spare = None
+                continue
+            if spare and 0 < index < len(plan) - 1:
+                rib = spare.pop(0)  # an intermediate rib of the previous build
+                self._placeRib(rib, chord, position, rotaxis, angle)
+                ribs.append(rib)
+                continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
             # this: a rib created during a recompute has no shape yet.
             rib.recompute()
             ribs.append(rib)
+        for extra in spare + ([tip_spare] if tip_spare is not None else []):  # no longer needed
+            obj.Document.removeObject(extra.Name)
+        for number, rib in enumerate(ribs[1:-1], 1):
+            label = "%s rib %d" % (obj.Label, number)
+            if rib.Label != label and not self._sharedWithOtherPanel(obj, rib):
+                rib.Label = label
         return ribs
 
     def _updateRibs(self, obj):
@@ -867,9 +1075,30 @@ class WingPanel:
                     % (obj.Label, hull.Label)
                 )
                 points = [self._extendedPoint(hull.Shape, point, direction)]
+            self._warnMultipleCrossings(obj, hull, points)
             for crossing in points:
                 box.add(crossing)
         return box
+
+    @staticmethod
+    def _warnMultipleCrossings(obj, hull, points):
+        """A leading / trailing edge must cross each rib plane once (it is a
+        function of the span); several distinct crossings mean it doubles back
+        and the chord is then ambiguous."""
+        distinct = []
+        for q in points:
+            if all((q - other).Length > 1e-3 for other in distinct):
+                distinct.append(q)
+        if len(distinct) > 1:
+            key = (hull.Name, len(distinct))
+            warned = WingPanel._warned
+            if key not in warned:
+                warned.add(key)
+                FreeCAD.Console.PrintWarning(
+                    "%s: %s crosses a rib plane %d times (it doubles back along the "
+                    "span): the chord of that rib is ambiguous\n"
+                    % (obj.Label, hull.Label, len(distinct))
+                )
 
     @staticmethod
     def _leadingEdgeAt(obj, span, near):
@@ -943,6 +1172,13 @@ class WingPanel:
             FreeCAD.Console.PrintWarning(
                 "%s: legacy WingPanel format (no 'Ribs' property); "
                 "keeping the stored shape, not recomputed.\n" % prop.Name
+            )
+            return
+        if int(getattr(prop, "Segment", -1)) >= 0 and self._missingSketch(prop):
+            # a sketch of the wing was deleted: keep the shape, say how to fix it
+            FreeCAD.Console.PrintError(
+                "%s: the path or an edge sketch of the wing is missing: use the menu "
+                "\"Rebuild wing path and edges\" (Air Plane Design)\n" % prop.Label
             )
             return
         print("wingPanel : Execute function")
