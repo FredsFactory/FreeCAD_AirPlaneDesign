@@ -21,9 +21,75 @@ __title__ = "FreeCAD Airplane Design - wingCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .wingCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
+from .wingCommon import (  # noqa: F401
+    FreeCAD,
+    FreeCADGui,
+    PROFILE_DIR,
+    Part,
+    QtCore,
+    os,
+    smWB_icons_path,
+)
+from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .wingViewProvider import ViewProviderWing
 from .wingObject import Wing
+
+# Default wing skeleton (mm): span along Y, root chord 200, tip chord 100
+ROOT_CHORD = 200.0
+SEMI_SPAN = 500.0
+LEADING_EDGE_SWEEP = 20.0
+TIP_CHORD = 100.0
+
+
+def createWingSkeleton(doc, wing):
+    """Create the objects a wing panel is built from and link them to ``wing``.
+
+    * a root rib (NACA 2412, chord ``ROOT_CHORD``) at the origin,
+    * a path sketch: the line the ribs are distributed along (Y axis),
+    * an envelope sketch: the leading edge and the trailing edge.
+
+    They are what the "wing panel" command expects next to the wing (Wing, root
+    rib, path, envelope). Edit the sketches to shape the wing: one segment per
+    side and per panel (several connected segments give several panels).
+    Returns ``(root_rib, path, envelope)``.
+    """
+    V = FreeCAD.Vector
+
+    root_rib = doc.addObject("Part::FeaturePython", "WingRootRib")
+    WingRib(
+        root_rib,
+        os.path.join(PROFILE_DIR, "naca", "naca2412.dat"),
+        False,
+        0,
+        ROOT_CHORD,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+    ViewProviderWingRib(root_rib.ViewObject)
+
+    path = doc.addObject("Sketcher::SketchObject", "WingPath")
+    path.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, SEMI_SPAN, 0)), False)
+
+    envelope = doc.addObject("Sketcher::SketchObject", "WingEnvelope")
+    envelope.addGeometry(  # leading edge
+        Part.LineSegment(V(0, 0, 0), V(LEADING_EDGE_SWEEP, SEMI_SPAN, 0)), False
+    )
+    envelope.addGeometry(  # trailing edge
+        Part.LineSegment(
+            V(ROOT_CHORD, 0, 0),
+            V(LEADING_EDGE_SWEEP + TIP_CHORD, SEMI_SPAN, 0),
+        ),
+        False,
+    )
+
+    wing.RootRib = root_rib
+    wing.WingEdges = [path, envelope]
+    doc.recompute()
+    return root_rib, path, envelope
 
 
 class CommandWing:
@@ -53,6 +119,7 @@ class CommandWing:
         # obj=FreeCAD.ActiveDocument.addObject("App::DocumentObjectGroupPython","Wing")
         Wing(obj, _wPanels)
         ViewProviderWing(obj.ViewObject)
+        root_rib, path, envelope = createWingSkeleton(FreeCAD.ActiveDocument, obj)
 
         b = []
         if selection:  # selection==None :
@@ -71,7 +138,11 @@ class CommandWing:
                 b.append(obj)
                 base.Group = b
 
-        # FreeCAD.ActiveDocument.recompute()
+        # Preselect Wing, root rib, path, envelope (in this order): the "wing
+        # panel" button can be used right away.
+        FreeCADGui.Selection.clearSelection()
+        for o in (obj, root_rib, path, envelope):
+            FreeCADGui.Selection.addSelection(o)
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()
         FreeCAD.Gui.SendMsgToActiveView("ViewFit")
 

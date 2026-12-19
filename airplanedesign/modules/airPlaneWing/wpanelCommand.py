@@ -45,9 +45,15 @@ import CompoundTools.Explode
 
 import CompoundTools
 
-from .panelCommon import _require_curvedshapes, smWB_icons_path
+from .panelCommon import CurvedShapes, _require_curvedshapes, smWB_icons_path
 from .wpanelObject import WingPanel
 from .wpanelViewProvider import ViewProviderPanel
+
+
+def _with(objects, obj):
+    """``objects`` plus ``obj`` unless already there (a link list has no duplicates)."""
+    objects = list(objects)
+    return objects if obj in objects else objects + [obj]
 
 
 class CommandWPanel:
@@ -69,35 +75,45 @@ class CommandWPanel:
 
     def Activated(self):
         selection = FreeCADGui.Selection.getSelectionEx()
-        if len(selection) != 4:
-            if len(selection) == 1 and hasattr(selection[0].Object, "WingPanels"):
-                # a single Wing: add a default panel (root rib + tip rib +
+        names = [sel.ObjectName for sel in selection]
+        if len(selection) == 1 and hasattr(selection[0].Object, "WingPanels"):
+            wing = selection[0].Object
+            root = getattr(wing, "RootRib", None)
+            edges = list(wing.WingEdges)
+            if root is not None and len(edges) >= 2 and CurvedShapes is not None:
+                # the wing skeleton made when the wing was created: root rib,
+                # path sketch, envelope sketch
+                names = [wing.Name, root.Name, edges[0].Name, edges[1].Name]
+            else:
+                # no skeleton: add a default panel (root rib + tip rib +
                 # lofted panel), no hull curves needed
                 from .swpanelCommand import CommandWPanel as DefaultPanelCommand
 
                 DefaultPanelCommand().Activated()
                 return
+        if len(names) != 4:
             FreeCAD.Console.PrintError(
-                "Wing panel: select a Wing to add a default panel, or select "
-                "4 objects in this order: Wing, root rib, path, envelope.\n"
+                "Wing panel: select a Wing (its root rib, path and envelope are "
+                "used), or select 4 objects in this order: Wing, root rib, "
+                "path, envelope.\n"
             )
             return
         if not _require_curvedshapes():
             return
         b = []
-        if selection:
-            if len(selection) == 4:
-                base = FreeCAD.ActiveDocument.getObject((selection[0].ObjectName))
+        if names:
+            if len(names) == 4:
+                base = FreeCAD.ActiveDocument.getObject((names[0]))
                 b = base.WingPanels
-                _rootRib = FreeCAD.ActiveDocument.getObject((selection[1].ObjectName))
-                _path = FreeCAD.ActiveDocument.getObject((selection[2].ObjectName))
-                base.WingEdges = list(base.WingEdges) + [_path]
-                _envelope = FreeCAD.ActiveDocument.getObject((selection[3].ObjectName))
-                base.WingEdges = list(base.WingEdges) + [_envelope]
+                _rootRib = FreeCAD.ActiveDocument.getObject((names[1]))
+                _path = FreeCAD.ActiveDocument.getObject((names[2]))
+                base.WingEdges = _with(base.WingEdges, _path)
+                _envelope = FreeCAD.ActiveDocument.getObject((names[3]))
+                base.WingEdges = _with(base.WingEdges, _envelope)
                 _leadingedge = FreeCAD.ActiveDocument.getObject(
-                    (selection[3].ObjectName)
+                    (names[3])
                 )  # A netoyer en doublon
-                wingsketch = FreeCAD.ActiveDocument.getObject((selection[3].ObjectName))
+                wingsketch = FreeCAD.ActiveDocument.getObject((names[3]))
                 # Separate leadInEdge & trailingEdge
                 edges = Part.sortEdges(
                     wingsketch.Shape.Edges

@@ -158,4 +158,26 @@ with quiet():
 for label, (n, inv, touched) in cmd_res.items():
     check("command: " + label, n >= 1 and not inv and not touched, {"panels": n, "invalid": inv, "ribs touched": touched})
 
+# 5. wing creation: skeleton (root rib, path, envelope), preselection, panel from it
+with quiet():
+    import FreeCADGui
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _W
+    d = FreeCAD.newDocument("skeleton")
+    _W.CommandWing().Activated(); d.recompute()
+    wing = d.getObject("Wing")
+    sel = [sel.ObjectName for sel in FreeCADGui.Selection.getSelectionEx()]
+    skel_ok = (sel == ["Wing", "WingRootRib", "WingPath", "WingEnvelope"]
+               and wing.RootRib.Name == "WingRootRib"
+               and [e.Name for e in wing.WingEdges] == ["WingPath", "WingEnvelope"])
+    tree_before = [c.Name for c in wing.ViewObject.Proxy.claimChildren()]
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)   # one Wing is enough
+    _P.CommandWPanel().Activated(); d.recompute()
+    panels = [p.Name for p in wing.WingPanels]
+    ribs = len(wing.WingPanels[0].Ribs) if panels else 0
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    no_dup = [e.Name for e in wing.WingEdges] == ["WingPath", "WingEnvelope"]
+    FreeCAD.closeDocument(d.Name)
+check("new wing: skeleton + preselection", skel_ok and sorted(tree_before) == ["WingEnvelope", "WingPath", "WingRootRib"], {"selection": sel, "tree": tree_before})
+check("new wing: panel built from the skeleton", len(panels) == 1 and ribs == 5 and not inv and no_dup, {"panels": panels, "ribs": ribs, "invalid": inv, "edges unique": no_dup})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

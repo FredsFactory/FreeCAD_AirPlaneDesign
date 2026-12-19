@@ -38,7 +38,14 @@ class ViewProviderWing:
         self.onChanged(vobj, "Base")
 
     def claimChildren(self):
-        return self.Object.WingPanels
+        """Panels, the path/envelope sketches, and the root rib until a panel
+        takes it over (a wing panel claims its own root rib)."""
+        obj = self.Object
+        children = list(obj.WingPanels) + list(obj.WingEdges)
+        root = getattr(obj, "RootRib", None)
+        if root is not None and not obj.WingPanels:
+            children.append(root)
+        return children
 
     def onDelete(self, feature, subelements):
         return True

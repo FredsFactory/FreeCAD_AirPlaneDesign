@@ -26,5 +26,6 @@
 - `package.xml` declares `CurvedShapes` and `numpy`.
 
 ### Added / Ajouté
+- Creating a wing now also creates its skeleton: a root rib (NACA 2412, chord 200), a path sketch (`WingPath`, 500 mm along Y) and an envelope sketch (`WingEnvelope`: leading and trailing edge), linked to the wing (new `RootRib` property, `WingEdges`) and shown under it in the tree. The four objects (Wing, root rib, path, envelope) are preselected in the order the panel command expects, so the wing panel button works right away; with just the Wing selected it uses its skeleton. Edit the two sketches to shape the wing (several connected segments = several panels). / Création d'une aile : nervure racine, chemin et enveloppe prépositionnés et présélectionnés.
 - `tests/` (pytest, 31 tests, run without FreeCAD) and a GitHub Actions workflow; `tests/freecad/verify_all.py` to run inside FreeCAD (examples, reference document, rib baseline, save/reload).
 - `docs/IMPROVEMENT_PLAN.md` and `docs/PHASE7_PLAN.md` (English/Français).

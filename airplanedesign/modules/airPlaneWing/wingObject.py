@@ -81,6 +81,23 @@ class Wing:
             "Wing",
             QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
         ).Structure = False
+        self._addRootRib(obj)
+
+    def onDocumentRestored(self, obj):
+        """Add properties introduced after the first release to old documents."""
+        if "RootRib" not in obj.PropertiesList:
+            self._addRootRib(obj)
+
+    @staticmethod
+    def _addRootRib(obj):
+        obj.addProperty(
+            "App::PropertyLink",
+            "RootRib",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Root rib the wing panels start from"
+            ),
+        )
 
     def getWingLength(self, obj):
         wlength = Units.Quantity(0.0, 1)  # create a quantity Length 0.0 mm
