@@ -74,3 +74,19 @@ def test_naca5_aft_camber_slope_is_negative():
     aft = [(u, l) for u, l in zip(upper, lower) if 0.4 < u.x < 0.95]
     assert aft
     assert all(u.x > l.x for u, l in aft)
+
+
+def test_naca4_camber_line_switches_at_the_max_camber_position():
+    """The 4 digit camber line is two parabolas that meet at x = p (tenths of
+    the chord); this was once switched at the camber value by mistake, which
+    bent every cambered profile by up to 1 % of the chord."""
+    upper, lower = _split(naca.naca4("4412", 200, False, True))
+    camber = [(u.x, (u.z + l.z) / 2) for u, l in zip(upper, lower)]
+    zmax = max(z for _, z in camber)
+    xmax = [x for x, z in camber if z == zmax][0]
+    assert zmax == pytest.approx(0.04, abs=2e-3)
+    assert xmax == pytest.approx(0.4, abs=0.01)  # p = 4 -> 0.4 of the chord
+    # the analytic camber of the front parabola, away from the surface offset
+    for x, z in camber:
+        if 0.15 < x < 0.3:
+            assert z == pytest.approx(0.04 / 0.4**2 * x * (2 * 0.4 - x), abs=2.5e-3)

@@ -24,7 +24,8 @@ from airplanedesign.paths import PROFILE_DIR, ui_path
 from .airPlaneAirFoilNaca import generateNacaCoords
 from .airPlaneAirFoil import readpointsonfile
 
-FreeCADGui.addLanguagePath(":/translations")
+if FreeCAD.GuiUp:
+    FreeCADGui.addLanguagePath(":/translations")
 
 
 # Qt translation handling

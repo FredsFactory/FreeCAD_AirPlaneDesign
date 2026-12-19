@@ -33,6 +33,10 @@ COMMAND_MODULES = [
         "airplanedesign.modules.airPlaneNacelle.airPlaneNacelle",
         "airPlaneDesignNacelle",
     ),
+    (
+        "airplanedesign.modules.airPlaneCavity.airPlaneCavityGui",
+        "airPlaneDesignCavity",
+    ),
 ]
 
 # commands that are in the menu only (not in the toolbar)
