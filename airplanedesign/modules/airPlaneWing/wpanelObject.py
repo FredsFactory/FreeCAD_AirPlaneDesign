@@ -263,8 +263,8 @@ class WingPanel:
         """Do something when a property has changed"""
         if obj.Document is None or obj.Document.Restoring:
             return  # properties are being loaded one by one: do not recompute
-        if getattr(self, "_deleting", False):
-            return  # the panel is being removed: no rebuild
+        if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
+            return  # the panel is being removed / converted: no rebuild
         FreeCAD.Console.PrintMessage(
             "******* onChanged routine *********************\n"
             + " Change property: "
@@ -604,6 +604,17 @@ class WingPanel:
                 / (float(obj.Items) - 1)
             )
         return plen
+
+    def onDocumentRestored(self, obj):
+        """Add properties introduced after the first release to old documents."""
+        if "Segment" not in obj.PropertiesList:
+            obj.addProperty(
+                "App::PropertyInteger",
+                "Segment",
+                "WingPanel",
+                "Segment of the leading-edge, trailing-edge and path sketches that "
+                "this panel uses (-1: those sketches hold this panel only)",
+            ).Segment = -1
 
     @staticmethod
     def _wingRootPoint(obj):

@@ -35,6 +35,14 @@ COMMAND_MODULES = [
     ),
 ]
 
+# commands that are in the menu only (not in the toolbar)
+MENU_MODULES = [
+    (
+        "airplanedesign.modules.airPlaneWing.wingConvert",
+        "airPlaneDesignConvertWing",
+    ),
+]
+
 # modules that survive a reload (this registry must not be lost)
 _KEEP = {"airplanedesign", "airplanedesign.live"}
 # names under which saved documents / old code import the package
@@ -101,7 +109,7 @@ def reload():
     """Reload the code of all command modules; returns ``(loaded, failed)``."""
     purged = purge_modules()
     loaded, failed = [], {}
-    for module_name, command in COMMAND_MODULES:
+    for module_name, command in COMMAND_MODULES + MENU_MODULES:
         try:
             importlib.import_module(module_name)
             loaded.append(command)

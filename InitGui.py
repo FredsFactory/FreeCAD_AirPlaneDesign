@@ -151,7 +151,11 @@ class AirPlaneDesignWorkbench(Workbench):
         # (CurvedShapes absent, binaire xfoil manquant...) ne doit pas empêcher
         # les autres commandes de se charger.
         # (module, commande) — l'ordre définit celui de la barre d'outils.
-        from airplanedesign.live import COMMAND_MODULES, register_reload_command
+        from airplanedesign.live import (
+            COMMAND_MODULES,
+            MENU_MODULES,
+            register_reload_command,
+        )
 
         modules = COMMAND_MODULES
 
@@ -160,6 +164,18 @@ class AirPlaneDesignWorkbench(Workbench):
             try:
                 importlib.import_module(module_name)
                 self.comList.append(command)
+            except Exception as e:
+                FreeCAD.Console.PrintError(
+                    f"AirPlaneDesign: cannot load {module_name} "
+                    f"(command {command} disabled): {e}\n"
+                )
+
+        # commands that only live in the menu
+        menu_only = []
+        for module_name, command in MENU_MODULES:
+            try:
+                importlib.import_module(module_name)
+                menu_only.append(command)
             except Exception as e:
                 FreeCAD.Console.PrintError(
                     f"AirPlaneDesign: cannot load {module_name} "
@@ -175,7 +191,7 @@ class AirPlaneDesignWorkbench(Workbench):
         register_reload_command()
         self.appendMenu(
             [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")],
-            self.comList + ["airPlaneDesignReloadCode"],
+            self.comList + menu_only + ["airPlaneDesignReloadCode"],
         )
 
         # Outils de développement : uniquement avec AIRPLANEDESIGN_DEV=1

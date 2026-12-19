@@ -427,4 +427,48 @@ check("path bend: root 0, junction rib at half the bend (13.3), tip at the full 
       angles == [[0.0, 13.3], [13.3, 26.6]] and one_rib and names_before == names_after and not inv,
       {"angles": angles, "shared": one_rib, "ribs": (names_before, names_after), "invalid": inv})
 
+# 13. phase 9, step 4: convert an existing wing (one sketch per curve and panel) to single sketches
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingConvert as _CV
+    import airplanedesign.modules.airPlaneWing.wpanelCommand as _PC
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _AW
+    d = FreeCAD.newDocument("legacywing")
+    lw = d.addObject("Part::FeaturePython", "Wing"); _AW.Wing(lw, []); _AW.ViewProviderWing(lw.ViewObject)
+    rr = d.addObject("Part::FeaturePython", "Root")
+    _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
+    lw.RootRib = rr
+    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(0, 0, 0), V(20, 500, 0)), False); le_.addGeometry(Part.LineSegment(V(200, 0, 0), V(120, 500, 0)), False)
+    d.recompute()
+    _PC.buildWingPanels(lw, rr, lp, le_, items=2); d.recompute()
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated(); d.recompute()                 # second panel, per-panel sketches
+    def lrows(): return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in lw.WingPanels]
+    legacy_rows = lrows(); legacy_segments = [int(p.Segment) for p in lw.WingPanels]
+    _CV.convertWingToSketches(lw)
+    converted_rows = lrows(); new_segments = [int(p.Segment) for p in lw.WingPanels]
+    joined = [(c.First, c.FirstPos, c.Second, c.SecondPos) for c in lw.LeadingEdgeSketch.Constraints]
+    counts = [len(sk.Geometry) for sk in (lw.PathSketch, lw.LeadingEdgeSketch, lw.TrailingEdgeSketch)]
+    inv_c = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_c = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated(); d.recompute()                 # now appends a segment
+    third = (len(lw.WingPanels), [len(sk.Geometry) for sk in (lw.PathSketch, lw.LeadingEdgeSketch, lw.TrailingEdgeSketch)])
+    FreeCAD.closeDocument(d.Name)
+    # refusals leave the document untouched
+    refuse = {}
+    for fname, wname in (("HawkerTempest2-complete.FCStd", "Wing001"), ("Plane-example.FCStd", "Wing")):
+        dd = FreeCAD.openDocument(os.path.join(BASE, "examples", fname)); ww = dd.getObject(wname)
+        n_before = len(dd.Objects)
+        try:
+            _CV.convertWingToSketches(ww); refuse[wname] = "converted?"
+        except _CV.ConversionError as e:
+            refuse[wname] = (str(e), len(dd.Objects) == n_before)
+        FreeCAD.closeDocument(dd.Name)
+check("convert a wing: same ribs and values, panels read segments 0 and 1 of three sketches joined by a coincident constraint",
+      converted_rows == legacy_rows and legacy_segments == [-1, -1] and new_segments == [0, 1] and counts == [2, 2, 2] and joined == [(0, 2, 1, 1)] and not inv_c and not tch_c,
+      {"before": legacy_rows, "after": converted_rows, "segments": new_segments, "counts": counts, "joins": joined, "invalid": inv_c, "touched": tch_c})
+check("after conversion the panel button adds a segment (3 panels, 3 segments per sketch)", third == (3, [3, 3, 3]), third)
+check("a wing that cannot be converted is refused with a reason and left untouched",
+      refuse["Wing001"][1] is True and "contiguous" in refuse["Wing001"][0] and refuse["Wing"][1] is True and "not a curved panel" in refuse["Wing"][0], refuse)
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
