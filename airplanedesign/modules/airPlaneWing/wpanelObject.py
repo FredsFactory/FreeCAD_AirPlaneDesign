@@ -263,6 +263,8 @@ class WingPanel:
         """Do something when a property has changed"""
         if obj.Document is None or obj.Document.Restoring:
             return  # properties are being loaded one by one: do not recompute
+        if getattr(self, "_deleting", False):
+            return  # the panel is being removed: no rebuild
         FreeCAD.Console.PrintMessage(
             "******* onChanged routine *********************\n"
             + " Change property: "
@@ -469,6 +471,71 @@ class WingPanel:
         if "Hullcurves" in obj.PropertiesList:
             obj.Hullcurves = []
 
+    @staticmethod
+    def _wingOf(obj):
+        """The wing that lists ``obj`` among its panels, or None."""
+        return next(
+            (
+                w
+                for w in obj.InList
+                if obj in (getattr(w, "WingPanels", None) or [])
+            ),
+            None,
+        )
+
+    def prepareRemoval(self, obj):
+        """Get ``obj`` ready to be removed from the document; False = refuse.
+
+        Called by the view provider's ``onDelete``. A panel that reads a segment
+        of the wing's sketches can only be removed from the tip: its segment is
+        removed from the leading edge, trailing edge and path sketches (unless
+        it is the only one) and the ribs only it uses are deleted; the tip rib of
+        the previous panel stays. Always unlinks what would crash FreeCAD
+        (see ``prepareDelete``).
+        """
+        wing = self._wingOf(obj)
+        segment = int(getattr(obj, "Segment", -1))
+        if wing is not None and segment >= 0 and obj is not wing.WingPanels[-1]:
+            FreeCAD.Console.PrintError(
+                "%s: delete the panels from the wing tip: %s comes after it\n"
+                % (obj.Label, wing.WingPanels[-1].Label)
+            )
+            return False
+        self._deleting = True  # no rebuild while the links are taken apart
+        if segment >= 0 and wing is not None:
+            own = [r for r in obj.Ribs if not self._sharedWithOtherPanel(obj, r)]
+            previous = next((p for p in wing.WingPanels if p is not obj), None)
+            for sketch in (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch):
+                self._removeSegment(sketch, segment, wing)
+            obj.Ribs = []
+            if getattr(obj, "OwnRootRib", None) is not None:
+                obj.OwnRootRib = None
+            if own and own[0] is obj.Base and previous is not None and previous.Ribs:
+                obj.Base = previous.Ribs[-1]  # do not keep a link to a rib we delete
+            doc = obj.Document
+            for rib in own:
+                if rib is not obj.Base:
+                    doc.removeObject(rib.Name)
+        self.prepareDelete(obj)
+        return True
+
+    @staticmethod
+    def _removeSegment(sketch, index, wing):
+        """Remove segment ``index`` of the polyline ``sketch``, except the last one left."""
+        root = wing.RootRib.Placement.Base if getattr(wing, "RootRib", None) else None
+        edges = orientedSegments(sketch.Shape, root)
+        if len(edges) <= 1 or index >= len(edges):
+            return
+        edge = edges[index]
+        middle = edge.valueAt((edge.FirstParameter + edge.LastParameter) / 2)
+        for geo_index, geo in enumerate(sketch.Geometry):
+            shape = geo.toShape()
+            shape.Placement = sketch.Placement.multiply(shape.Placement)
+            if shape.distToShape(Part.Vertex(middle))[0] < 1e-6:
+                sketch.delGeometry(geo_index)
+                sketch.recompute()
+                return
+
     def deleteAllRib(self, obj):
         # print("Delete a rib")
         doc = obj.Document
@@ -572,28 +639,70 @@ class WingPanel:
         Returns one ``(chord, position, direction, rotaxis, angle)`` per rib.
         """
         segment = int(getattr(obj, "Segment", -1))
+        path_segments = []
         if segment >= 0:
             # the sketches hold the whole wing: this panel is segment ``segment``
             root = self._wingRootPoint(obj)
+            path_segments = orientedSegments(obj.Path.Shape, root)
             edges = [self._segment(obj.Path, segment, root, "path")]
             leadingedge = self._segment(obj.LeadingEdge, segment, root, "leading edge")
+            self._checkSegmentCounts(obj, root, len(path_segments))
         else:
             edges = Part.__sortEdges__(obj.Path.Shape.Edges)
             leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
         self._segmentBuilt = segment
         normal = self._ribNormal(obj)
 
+        items = int(obj.Items)
         plan = []
-        for n in range(0, int(obj.Items)):
+        for n in range(0, items):
             plen_le = min(
                 self._ribPathLength(obj, n, leadingedge.Length), leadingedge.Length
             )
             for edge in edges:
                 plen = min(self._ribPathLength(obj, n, edge.Length), edge.Length)
-                target = self._ribTarget(obj, edge, leadingedge, plen, plen_le, normal)
+                direction = None
+                if path_segments and items > 1:
+                    # a junction rib belongs to two panels: both must give it the
+                    # same orientation, the bisector of the two path tangents
+                    if n == 0 and segment > 0:
+                        direction = self._bisector(path_segments[segment - 1], edge, False)
+                    elif n == items - 1 and segment < len(path_segments) - 1:
+                        direction = self._bisector(edge, path_segments[segment + 1], True)
+                target = self._ribTarget(
+                    obj, edge, leadingedge, plen, plen_le, normal, direction
+                )
                 if target:
                     plan.append(target)
         return plan
+
+    @staticmethod
+    def _bisector(before, after, forward):
+        """Mean direction of the path at the junction of two consecutive segments
+        (end tangent of ``before`` and start tangent of ``after``), or the plain
+        tangent when they are opposite. ``forward``: the rib is at the end of
+        ``before`` (else at the start of ``after``): only used for the fallback."""
+        t_before = FreeCAD.Vector(before.tangentAt(before.LastParameter)).normalize()
+        t_after = FreeCAD.Vector(after.tangentAt(after.FirstParameter)).normalize()
+        mean = t_before + t_after
+        if mean.Length < 1e-6:
+            return t_before if forward else t_after
+        return mean.normalize()
+
+    def _checkSegmentCounts(self, obj, root, path_count):
+        """Warn once if the three sketches do not have the same number of segments."""
+        counts = {
+            "path": path_count,
+            "leading edge": len(orientedSegments(obj.LeadingEdge.Shape, root)),
+            "trailing edge": len(orientedSegments(obj.TrailingEdge.Shape, root)),
+        }
+        if len(set(counts.values())) > 1 and getattr(self, "_warnedCounts", None) != counts:
+            self._warnedCounts = counts
+            FreeCAD.Console.PrintWarning(
+                "%s: the path, leading edge and trailing edge sketches do not have "
+                "the same number of segments (%s): one segment per panel is expected\n"
+                % (obj.Label, ", ".join("%s %d" % kv for kv in counts.items()))
+            )
 
     def _createRibs(self, obj):
         """Create one rib per planned position; returns the list of ribs."""
@@ -746,12 +855,16 @@ class WingPanel:
                 box.add(self._extendedPoint(hull.Shape, point, direction))
         return box
 
-    def _ribTarget(self, obj, edge, leadingedge, plen, plen_le, normal):
+    def _ribTarget(
+        self, obj, edge, leadingedge, plen, plen_le, normal, direction=None
+    ):
         """Chord, position and orientation of the rib at distance ``plen`` of
         ``edge`` (and ``plen_le`` of the leading edge); None if the hull curves
-        do not cross there."""
+        do not cross there. ``direction``: rib plane normal when it is not the
+        tangent of ``edge`` (junction ribs)."""
         param = edge.getParameterByLength(plen)
-        direction = edge.tangentAt(param)  # path direction
+        if direction is None:
+            direction = edge.tangentAt(param)  # path direction
         posvec_path = edge.valueAt(param)
         posvec_leadingedge = leadingedge.valueAt(
             leadingedge.getParameterByLength(plen_le)
@@ -774,6 +887,8 @@ class WingPanel:
         return scalex, posvecrib, direction, rotaxis, angle
 
     def execute(self, prop, update=True):
+        if getattr(self, "_deleting", False):
+            return  # the panel is being removed
         if CurvedShapes is None:
             FreeCAD.Console.PrintError(
                 "AirPlaneDesign: 'CurvedShapes' addon missing, "

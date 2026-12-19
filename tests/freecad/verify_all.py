@@ -406,4 +406,25 @@ check("editing one segment of the leading edge: the joined segment follows and b
       {"before": ribs_before, "after": ribs_after, "invalid": inv, "touched": tch})
 check("single-sketch wing with 3 panels is identical after save and reload", reload_ribs == ribs_after and not inv2, {"invalid": inv2})
 
+# 12. phase 9, step 4: a bend of the path -> the junction rib follows the bisector, and stays one rib
+with quiet():
+    import math
+    d = FreeCAD.newDocument("kink")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    g = list(wing.PathSketch.Geometry); g[1] = Part.LineSegment(g[1].StartPoint, V(200, 900, 0))
+    wing.PathSketch.Geometry = g; d.recompute()
+    angles = [[round(math.degrees(r.Placement.Rotation.Angle), 1) for r in p.Ribs] for p in wing.WingPanels]
+    one_rib = wing.WingPanels[0].Ribs[-1] is wing.WingPanels[1].Ribs[0]
+    names_before = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    wing.WingPanels[1].Items = 3; d.recompute(); wing.WingPanels[1].Items = 2; d.recompute()
+    names_after = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("path bend: root 0, junction rib at half the bend (13.3), tip at the full bend (26.6); junction stays one shared rib after a rebuild",
+      angles == [[0.0, 13.3], [13.3, 26.6]] and one_rib and names_before == names_after and not inv,
+      {"angles": angles, "shared": one_rib, "ribs": (names_before, names_after), "invalid": inv})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

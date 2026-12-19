@@ -39,3 +39,17 @@ def test_the_crash_without_prepare_delete_is_still_a_freecad_bug():
     the workaround (a FreeCAD fix), the workaround can be dropped."""
     result = _run(SKIP_PREPARE="1")
     assert result.returncode != 0 and "REMOVED OK" not in result.stdout
+
+
+@needs_freecad
+def test_removing_wing_panels_from_the_tip_takes_their_segment_out():
+    """tests/freecad/headless_panel_segments.py: tip panel removal (segment and
+    own ribs go), refusal for a middle panel, only panel, rebuilding after."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_panel_segments.py")
+    result = subprocess.run(
+        [FREECADCMD, script], capture_output=True, text=True, timeout=300
+    )
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(
+        line for line in result.stdout.splitlines() if line.startswith("FAIL")
+    )
