@@ -515,6 +515,59 @@ class WingPanel:
             and rib.Placement.Rotation.isSame(placement.Rotation, 1e-6)
         )
 
+    @staticmethod
+    def _crossesPlane(shape, point, direction, tol=1e-6):
+        """True if ``shape`` has points on both sides of the plane (point, direction)."""
+        sides = [(v.Point - point).dot(direction) for v in shape.Vertexes]
+        return min(sides) <= tol and max(sides) >= -tol
+
+    @staticmethod
+    def _extendedPoint(shape, point, direction):
+        """Where the end of ``shape`` meets the plane (point, direction) when
+        continued along its tangent: the curve stops before the rib station."""
+        best = None  # (distance to the plane, end point, tangent)
+        for edge in shape.Edges:
+            for param in (edge.FirstParameter, edge.LastParameter):
+                end = edge.valueAt(param)
+                gap = (end - point).dot(direction)
+                if best is None or abs(gap) < abs(best[0]):
+                    best = (gap, end, edge.tangentAt(param))
+        gap, end, tangent = best
+        slope = tangent.dot(direction)
+        if abs(slope) < 1e-9:
+            return end
+        # tangentAt points along the parameter: flip it if it goes away from the plane
+        return end - tangent * (gap / slope)
+
+    def _stationBoundBox(self, obj, point, direction):
+        """Bounding box of the hull curves at the rib station.
+
+        Normally the intersections found by CurvedShapes. If a hull curve stops
+        before the station (e.g. the leading edge was lengthened and the
+        trailing edge not yet), CurvedShapes only sees the other curve and the
+        chord collapses to 0: use the continuation of the short curve instead.
+        """
+        if all(self._crossesPlane(h.Shape, point, direction) for h in obj.Hullcurves):
+            return CurvedShapes.boundbox_from_intersect(
+                obj.Hullcurves, point, direction, self.doScaleXYZ, False
+            )
+        box = FreeCAD.BoundBox()
+        for hull in obj.Hullcurves:
+            if self._crossesPlane(hull.Shape, point, direction):
+                crossing = CurvedShapes.boundbox_from_intersect(
+                    [hull], point, direction, self.doScaleXYZ, False
+                )
+                if not crossing:
+                    return None
+                box.add(crossing)
+            else:
+                FreeCAD.Console.PrintWarning(
+                    "%s: %s stops before the rib station, extended along its end\n"
+                    % (obj.Label, hull.Label)
+                )
+                box.add(self._extendedPoint(hull.Shape, point, direction))
+        return box
+
     def _ribTarget(self, obj, edge, leadingedge, plen, plen_le, normal):
         """Chord, position and orientation of the rib at distance ``plen`` of
         ``edge`` (and ``plen_le`` of the leading edge); None if the hull curves
@@ -533,13 +586,7 @@ class WingPanel:
             posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
         )
 
-        bbox = CurvedShapes.boundbox_from_intersect(
-            obj.Hullcurves,
-            posvec_leadingedge,
-            direction,
-            self.doScaleXYZ,
-            False,
-        )
+        bbox = self._stationBoundBox(obj, posvec_leadingedge, direction)
         if not bbox:
             FreeCAD.Console.PrintMessage("      Error : not bbox ------------\n")
             return None

@@ -233,4 +233,26 @@ check("ribs still follow after save and reload",
       reloaded == moved and moved_again == [(200.0, (0.0, 0.0, 0.0)), (100.0, (30.0, 400.0, 0.0))] and not inv_b,
       {"reloaded": reloaded, "moved_again": moved_again, "invalid": inv_b})
 
+# 7. editing only the leading edge sketch (the GUI way: edit mode, then leave it)
+with quiet():
+    d = FreeCAD.newDocument("leonly")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    gd = FreeCADGui.getDocument(d.Name)
+    def tip():
+        r = d.getObject("WingPanel0").Ribs[-1]
+        return round(float(r.Chord), 2), tuple(round(c, 1) for c in r.Placement.Base)
+    def edit_le(end):
+        le = d.getObject("leadInEdges0")
+        gd.setEdit(le.Name); le.Geometry = [Part.LineSegment(V(0, 0, 0), V(*end))]; gd.resetEdit()
+    edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: 120 - 60
+    edit_le((40, 600, 0)); beyond = tip()           # LE longer than the TE: the TE is extended
+    edit_le((15, 400, 0)); shorter = tip()          # LE shorter: TE at y=400 is x=136
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    touched = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("leading edge edited alone: tip chord and position recomputed at once (no manual recompute)",
+      shifted == (60.0, (60.0, 500.0, 0.0)) and beyond == (64.0, (40.0, 600.0, 0.0))
+      and shorter == (121.0, (15.0, 400.0, 0.0)) and not inv and not touched,
+      {"sideways": shifted, "beyond trailing edge": beyond, "shorter": shorter, "invalid": inv, "touched": touched})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
