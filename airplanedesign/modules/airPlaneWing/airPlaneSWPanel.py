@@ -305,7 +305,7 @@ class CommandWPanel:
         # obj=FreeCAD.ActiveDocument.addObject("App::DocumentObjectGroupPython","WingPanel")
 
         obj = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "WingPanel")
-        WingPanel(obj, _rootRib, _tipRib, 200, 100, 100, 0, 0)
+        WingSPanel(obj, _rootRib, _tipRib, 200, 100, 100, 0, 0)
         ViewProviderPanel(obj.ViewObject)
         b = []
         if selection:  # selection==None :

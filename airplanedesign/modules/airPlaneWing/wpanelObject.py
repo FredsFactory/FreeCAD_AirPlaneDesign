@@ -1,0 +1,548 @@
+#################################################
+#
+# Airfoil creation - Aircraft
+#
+# Copyright (c) F. Nivoix - 2019 - V0.1
+#
+# For FreeCAD Versions = or > 0.17 Revision xxxx
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License (LGPL)
+# as published by the Free Software Foundation; either version 2 of
+# the License, or (at your option) any later version.
+# for detail see the LICENCE text file.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Library General Public License for more details.
+#
+__title__ = "FreeCAD Airplane Design - wing panel object"
+__author__ = "F. Nivoix"
+__url__ = "https://fredsfactory.fr"
+
+# Import des modules FreeCAD avec autocomplétion
+try:
+    # Import direct si dans FreeCAD
+    import FreeCADGui, FreeCAD
+    from FreeCAD import Vector
+    import Part, Draft
+
+    # Import du module d'autocomplétion pour une meilleure expérience de développement
+    from freecad_imports import App, Gui, Console
+except ImportError:
+    # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
+    from freecad_imports import App, Gui, Vector, Part, Draft, Console
+
+    FreeCAD = App  # Alias pour compatibilité
+    FreeCADGui = Gui  # Alias pour compatibilité
+
+from PySide import QtGui, QtCore
+import math
+import os
+import WorkingPlane
+import CompoundTools.Explode
+
+import CompoundTools
+
+from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
+from .panelCommon import CurvedShapes, epsilon, translate
+from .panelGeometry import scaleByBoundbox2
+
+#################################################
+#
+#  This module provides tools to build a wing panel
+#
+#################################################
+if open.__module__ in ["__builtin__", "io"]:
+    pythonopen = open
+
+from airplanedesign.paths import PROFILE_DIR
+
+_wingRibProfilDir = PROFILE_DIR
+class WingPanel:
+    def __init__(
+        self,
+        obj,
+        _rootRib,
+        _path,
+        _envelope,
+        _leadingedge,
+        _traillingedge,
+        _rootChord=200,
+        _tipChord=100,
+        _panelLength=100,
+        _tipTwist=0,
+        _dihedral=0,
+        axis=Vector(0.0, 0.0, 0.0),
+        items=5,
+        OffsetStart=0,
+        OffsetEnd=0,
+        _distribution="linear",
+        _distributionReverse=False,
+        extract=False,
+        Twist=0,
+        _ribs=[],
+    ):
+
+        # _rootRib,_tipRib,
+        """Add some custom properties to our box feature"""
+
+        obj.addProperty(
+            "App::PropertyLink",
+            "Base",
+            "WingPanel",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Rib of the panel"),
+        ).Base = _rootRib  #
+        obj.addProperty(
+            "App::PropertyLink",
+            "Envelope",
+            "WPRibs",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Eveloppe of wing"),
+        ).Envelope = _envelope
+        obj.addProperty(
+            "App::PropertyLink",
+            "Path",
+            "WPRibs",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Path of wing"),
+        ).Path = _path
+
+        # generated Ribs
+        obj.addProperty(
+            "App::PropertyLinkList",
+            "Ribs",
+            "WPRibs",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Ribs of the panel"),
+        ).Ribs = _ribs
+
+        # need to convert into function not attributes
+        obj.addProperty(
+            "App::PropertyLength",
+            "TipChord",
+            "WPRibs",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Chord"),
+        ).TipChord = _tipChord
+        obj.addProperty(
+            "App::PropertyLength",
+            "RootChord",
+            "WPRibs",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Root Chord"),
+        ).RootChord = _rootChord
+        obj.addProperty(
+            "App::PropertyLength",
+            "PanelLength",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),
+        ).PanelLength = _panelLength
+
+        # need to convert into function not attributes
+        obj.addProperty(
+            "App::PropertyVector", "Axis", "WingPanel", "Direction axis"
+        ).Axis = axis
+        obj.addProperty(
+            "App::PropertyLinkList", "Hullcurves", "WingEdge", "Bounding curves"
+        ).Hullcurves = [_leadingedge, _traillingedge]
+
+        # leadingEdge : bord d'attaque
+        obj.addProperty(
+            "App::PropertyLinkList",
+            "Edges",
+            "WingEdges",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Select the leading edge of the panal, line or Spline"
+            ),
+        ).Edges = []
+        obj.addProperty(
+            "App::PropertyLink",
+            "LeadingEdge",
+            "WingEdges",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Select the leading edge of the panal, line or Spline"
+            ),
+        ).LeadingEdge = _leadingedge
+        # trailing edge : bord de fuite
+        obj.addProperty(
+            "App::PropertyLink",
+            "TrailingEdge",
+            "WingEdges",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Select the trailing edge of the panel, line or Spline"
+            ),
+        ).TrailingEdge = _traillingedge
+
+        obj.addProperty(
+            "App::PropertyAngle",
+            "TipTwist",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Twist"),
+        ).TipTwist = _tipTwist
+        obj.addProperty(
+            "App::PropertyAngle",
+            "Dihedral",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Dihedral"),
+        ).Dihedral = _dihedral
+        # obj.addProperty("App::PropertyLinkList","Ribs","WingPanel",QtCore.QT_TRANSLATE_NOOP("App::Property","list of ribs")).Ribs=[]
+
+        obj.addProperty(
+            "App::PropertyBool",
+            "Solid",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Solid"),
+        ).Solid = False
+        obj.addProperty(
+            "App::PropertyBool",
+            "Surface",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
+        ).Surface = False
+        obj.addProperty(
+            "App::PropertyBool",
+            "Structure",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
+        ).Structure = False
+
+        obj.addProperty(
+            "App::PropertyQuantity", "Items", "Design", "Nr. of array items"
+        ).Items = items
+        obj.addProperty(
+            "App::PropertyFloat",
+            "OffsetStart",
+            "Design",
+            "Offset of the first part in Axis direction",
+        ).OffsetStart = OffsetStart
+        obj.addProperty(
+            "App::PropertyFloat",
+            "OffsetEnd",
+            "Design",
+            "Offset of the last part from the end in opposite Axis direction",
+        ).OffsetEnd = OffsetEnd
+
+        obj.addProperty(
+            "App::PropertyFloat", "Twist", "Design", "Rotate around Axis in degrees"
+        ).Twist = Twist
+
+        obj.addProperty(
+            "App::PropertyEnumeration",
+            "Distribution",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Algorithm for distance between elements"
+            ),
+        )
+        obj.addProperty(
+            "App::PropertyBool",
+            "DistributionReverse",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property", "Reverses direction of Distribution algorithm"
+            ),
+        ).DistributionReverse = _distributionReverse
+        obj.Distribution = ["linear", "parabolic", "x³", "sinusoidal", "elliptic"]
+        obj.Distribution = _distribution
+        self.extract = extract
+        self.doScaleXYZ = []
+        self.doScaleXYZsum = [False, False, False]
+        obj.Base.Visibility = False
+        obj.Proxy = self
+
+    def onChanged(self, obj, prop):
+        """Do something when a property has changed"""
+        if obj.Document is None or obj.Document.Restoring:
+            return  # properties are being loaded one by one: do not recompute
+        FreeCAD.Console.PrintMessage(
+            "******* onChanged routine *********************\n"
+            + " Change property: "
+            + str(prop)
+            + "\n"
+        )
+        proplist = [
+            "Base",
+            "Hullcurves",
+            "Axis",
+            "Items",
+            "OffsetStart",
+            "OffsetEnd",
+            "Twist",
+            "Surface",
+            "Solid",
+            "LeadingEdge",
+            "TrailingEdge",
+            "DistributionReverse",
+        ]  # ,"Ribs"
+
+        for p in proplist:
+            if not hasattr(obj, p):
+                return
+
+        if prop in proplist:
+            # Any change of the panel geometry (hull curves, axis, offsets,
+            # number of items, twist...) rebuilds the ribs from scratch so
+            # they always match the panel parameters. Manual edits made on
+            # the generated ribs are therefore not kept.
+            print("Delete and recreate all Ribs")
+            if len(obj.Ribs) > 0:
+                self.deleteAllRib(obj)
+            self.execute(obj, False)
+
+    def createRib(self, obj, chord, posvec, direction, rotaxis, angle):
+        # basebbox = obj.RootRib.Shape.BoundBox,basepl = obj.RootRib.Placement, print("Create Rib new release")
+
+        # bbox = CurvedShapes.boundbox_from_intersect(obj.Hullcurves, posvec, direction, self.doScaleXYZ)
+        FreeCAD.Console.PrintMessage("------------ createRib ------------\n")
+        # if not bbox:
+        #      FreeCAD.Console.PrintMessage("------------ not bbox ------------\n")
+        #          return None
+        _rib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "Rib")
+        # calcul du facteur d'échelle de la nervure
+        # x,y,z,scalex,scaley,scalez=scaleByBoundbox2(obj.Base.Shape, bbox, self.doScaleXYZsum )
+        # (obj,_profil,_nacagene,_nacaNbrPoint,_chord,_x,_y,_z,_xrot,_yrot,_zrot,_thickness=0,_useSpline = True,_finite_TE = False,_splitSpline = False)
+        # (self, obj,_profil,_nacagene,_nacaNbrPoint,_chord,_x,_y,_z,_xrot,_yrot,_zrot,_rot=0,_thickness=0,_useSpline = True,_finite_TE = False,_splitSpline = False)
+
+        # FreeCAD.Console.PrintMessage("------------ createRib.posvec:"+str(posvec)+ " ------------\n")
+        # FreeCAD.Console.PrintMessage("------------ createRib.rotaxis:"+str(rotaxis)+ " ------------\n")
+        # FreeCAD.Console.PrintMessage("------------ createRib.angle"+str(angle)+ " ------------\n")
+        # FreeCAD.Console.PrintMessage("------------ createRib.scalex"+str(scalex)+ " ------------\n")
+        # FreeCAD.Console.PrintMessage("------------ createRib.scaley"+str(scaley)+ " ------------\n")
+        # FreeCAD.Console.PrintMessage("------------ createRib.scalez"+str(scalez)+ " ------------\n")
+
+        if obj.Base.NacaProfil == "":
+            WingRib(
+                _rib,
+                obj.Base.RibProfil,
+                "",
+                obj.Base.NacaNbrPoint,
+                chord,
+                posvec.x,
+                posvec.y,
+                posvec.z,
+                rotaxis.x,
+                rotaxis.y,
+                rotaxis.z,  # obj.Base.Placement.Rotation.Axis.x,obj.Base.Placement.Rotation.Axis.y, obj.Base.Placement.Rotation.Axis.z,
+                angle,  # math.degrees(obj.Base.Placement.Rotation.Angle),
+                0,
+                obj.Base.useSpline,
+                obj.Base.finite_TE,
+                obj.Base.splitSpline,
+            )
+
+        else:
+            WingRib(
+                _rib,
+                obj.Base.RibProfil,
+                True,
+                obj.Base.NacaNbrPoint,
+                chord,
+                posvec.x,
+                posvec.y,
+                posvec.z,
+                rotaxis.x,
+                rotaxis.y,
+                rotaxis.z,  # obj.Base.Placement.Rotation.Axis.x,obj.Base.Placement.Rotation.Axis.y, obj.Base.Placement.Rotation.Axis.z,
+                angle,  # math.degrees(obj.Base.Placement.Rotation.Angle),
+                0,
+                obj.Base.useSpline,
+                obj.Base.finite_TE,
+                obj.Base.splitSpline,
+            )
+            # obj.addProperty("App::PropertyString","NacaProfil","NacaProfil",QtCore.QT_TRANSLATE_NOOP("App::Property","Naca Profil")).NacaProfil=""
+
+        ViewProviderWingRib(_rib.ViewObject)
+        return _rib
+
+    def updateRib(self, obj, chord, posvec, direction, rotaxis, angle, item):
+        # (self, obj, posvec,rotaxis, angle,item):
+        # basebbox = obj.RootRib.Shape.BoundBox
+        # basepl = obj.RootRib.Placement
+        # print("makeRib nouvelle version")
+        bbox = CurvedShapes.boundbox_from_intersect(
+            obj.Hullcurves, posvec, obj.Axis, self.doScaleXYZ
+        )
+        if not bbox:
+            return None
+        x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
+            obj.Base.Shape, bbox, self.doScaleXYZsum
+        )
+        obj.Ribs[item].Chord = scalex
+        # WingRib(_rib,"/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",False,0,scalex,0,0,0,0,0,0)
+        # ViewProviderWingRib(_rib.ViewObject)
+        obj.Ribs[item].Placement.Base.x = x
+        obj.Ribs[item].Placement.Base.y = y
+        obj.Ribs[item].Placement.Base.z = z
+        # return obj.Ribs[item]
+
+    def deleteAllRib(self, obj):
+        # print("Delete a rib")
+        doc = obj.Document
+        for rib in list(obj.Ribs):
+            doc.removeObject(rib.Name)
+        obj.Ribs = []
+
+    def wingpshape(self, obj):
+        a = []
+        for i in obj.Ribs:
+            a.append(i.Shape)
+
+        obj.Shape = CurvedShapes.makeSurfaceSolid(a, False)
+
+    def makeRibs(self, obj, update):
+        """Create the panel ribs (or keep the existing ones) and the panel shape."""
+        if update:
+            FreeCAD.Console.PrintMessage("MakeRibs: reuse existing ribs\n")
+            ribs = list(obj.Ribs)
+        else:
+            FreeCAD.Console.PrintMessage(
+                "MakeRibs: create %d ribs, %d hull curves\n"
+                % (int(obj.Items), len(obj.Hullcurves))
+            )
+            ribs = self._createRibs(obj)
+
+        if len(ribs) > 1:
+            FreeCAD.Console.PrintMessage(
+                "     Number of rib created : " + str(len(ribs)) + "\n"
+            )
+            self.wingpshape(obj)
+            if not update:
+                obj.Ribs = ribs
+
+    @staticmethod
+    def _ribPathLength(obj, index, maxlen):
+        """Distance along the path/leading edge of rib number ``index``."""
+        plen = obj.OffsetStart
+        if obj.Items > 1:
+            plen += (
+                (maxlen - obj.OffsetStart - obj.OffsetEnd)
+                * index
+                / (float(obj.Items) - 1)
+            )
+        return plen
+
+    def _createRibs(self, obj):
+        """Create one rib per item along the path; returns the list of ribs."""
+        edges = Part.__sortEdges__(obj.Path.Shape.Edges)
+        leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
+        maxlen = obj.LeadingEdge.Shape.Length
+        normal = CurvedShapes.getNormal(obj.Base)  # rib normal
+
+        ribs = []
+        for n in range(0, int(obj.Items)):
+            plen = self._ribPathLength(obj, n, maxlen)
+            for edge in edges:
+                if plen > edge.Length:
+                    plen = edge.Length
+                rib = self._createRibOnEdge(obj, edge, leadingedge, plen, normal)
+                if rib:
+                    ribs.append(rib)
+        return ribs
+
+    def _createRibOnEdge(self, obj, edge, leadingedge, plen, normal):
+        """Build the rib at distance ``plen`` of ``edge``; None if no hull bbox."""
+        param = edge.getParameterByLength(plen)
+        direction = edge.tangentAt(param)  # path direction
+        posvec_path = edge.valueAt(param)
+        posvec_leadingedge = leadingedge.valueAt(leadingedge.getParameterByLength(plen))
+
+        rotaxis = normal.cross(direction)
+        angle = math.degrees(normal.getAngle(direction))
+        # rib origin: leading edge in X/Y, path in Z
+        posvecrib = FreeCAD.Vector(
+            posvec_leadingedge.x, posvec_leadingedge.y, posvec_path.z
+        )
+
+        bbox = CurvedShapes.boundbox_from_intersect(
+            obj.Hullcurves,
+            posvec_leadingedge,
+            direction,
+            self.doScaleXYZ,
+            False,
+        )
+        if not bbox:
+            FreeCAD.Console.PrintMessage("      Error : not bbox ------------\n")
+            return None
+        x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
+            obj.Base.Shape, bbox, self.doScaleXYZsum
+        )
+        rib = self.createRib(obj, scalex, posvecrib, direction, rotaxis, angle)
+        FreeCAD.Console.PrintMessage(
+            "      Rib %s chord %.3f at %s\n" % (rib.Label, scalex, posvecrib)
+        )
+        return rib
+
+    def execute(self, prop, update=True):
+        if CurvedShapes is None:
+            FreeCAD.Console.PrintError(
+                "AirPlaneDesign: 'CurvedShapes' addon missing, "
+                "cannot recompute the wing panel.\n"
+            )
+            return
+        if not hasattr(prop, "Ribs"):
+            # Object saved by an old release whose WingPanel had another
+            # property set (RootRib/TipRib...). Keep its stored shape.
+            FreeCAD.Console.PrintWarning(
+                "%s: legacy WingPanel format (no 'Ribs' property); "
+                "keeping the stored shape, not recomputed.\n" % prop.Name
+            )
+            return
+        print("wingPanel : Execute function")
+
+        FreeCAD.Console.PrintMessage("  update  : " + str(update) + "\n")
+
+        if not (prop.Ribs):
+            update = False
+        else:
+            update = True
+
+        if prop.Base and prop.Axis == Vector(0.0, 0.0, 0.0):
+            prop.Axis = CurvedShapes.getNormal(prop.Base)
+            return
+
+        self.doScaleXYZ = []
+        self.doScaleXYZsum = [False, False, False]
+        # Pour le bord d'attaque et le bord de fuite calcul de la BoundBox
+        sumbbox = None
+        for h in prop.Hullcurves:
+
+            bbox = h.Shape.BoundBox
+
+            if sumbbox is None:
+                sumbbox = FreeCAD.BoundBox(bbox)
+            else:
+                sumbbox.add(bbox)
+            doScale = [False, False, False]
+
+            # Détermine les axes où il est nécessaire de faire une mise à l'échelle.
+            if bbox.XLength > epsilon:
+                doScale[0] = True
+
+            if bbox.YLength > epsilon:
+                doScale[1] = True
+
+            if bbox.ZLength > epsilon:
+                doScale[2] = True
+
+            self.doScaleXYZ.append(doScale)
+
+        if sumbbox is not None:
+            if sumbbox.XLength > epsilon:
+                self.doScaleXYZsum[0] = True
+
+            if sumbbox.YLength > epsilon:
+                self.doScaleXYZsum[1] = True
+
+            if sumbbox.ZLength > epsilon:
+                self.doScaleXYZsum[2] = True
+
+        if (
+            prop.Items > 0 and len(prop.Hullcurves) > 0
+        ):  # and prop.RootRib and hasattr(prop.RootRib, "Shape")
+            self.makeRibs(prop, update)
+            return
+
+
+# --------------------------END---------------------------------------
+# Code from CurvedShapes workbench adapted for Airplanedesign.
+# __author__ = "Christian Bergmann"
+# __license__ = "LGPL 2.1"
+#
+# -----------------------------------------------------------------
