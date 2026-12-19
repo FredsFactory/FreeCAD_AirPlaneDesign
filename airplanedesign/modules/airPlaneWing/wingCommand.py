@@ -39,8 +39,7 @@ from .wpanelCommand import buildSegmentPanel
 # Default wing skeleton (mm): span along Y, root chord 200, tip chord 100
 ROOT_CHORD = 200.0
 SEMI_SPAN = 500.0
-LEADING_EDGE_SWEEP = 20.0
-PATH_CHORD_FRACTION = 0.25  # the path starts on the root chord, at this fraction of it
+LEADING_EDGE_SWEEP = 0.0  # no sweep by default: the path and the leading edge coincide
 TIP_CHORD = 100.0
 DEFAULT_ITEMS = 2  # ribs of the first panel: the root rib and the tip rib
 
@@ -49,9 +48,9 @@ def createWingSkeleton(doc, wing):
     """Create the objects the wing is built from and link them to ``wing``.
 
     * a root rib (NACA 2412, chord ``ROOT_CHORD``) at the origin,
-    * ``WingPath``: one sketch in the YZ plane, on the root chord at
-      ``PATH_CHORD_FRACTION`` of it, the line the ribs are distributed along
-      (span along Y, dihedral along Z),
+    * ``WingPath``: one sketch in the YZ plane, on the leading edge (which has no
+      sweep by default, so the line and the leading edge coincide), the line the
+      ribs are distributed along (span along Y, dihedral along Z),
     * ``WingLeadingEdge`` and ``WingTrailingEdge``: one sketch each.
 
     The three sketches hold the whole wing, one segment per panel (one segment
@@ -91,12 +90,12 @@ def createWingSkeleton(doc, wing):
     # The path lies in the YZ plane (sketch x -> wing span Y, sketch y -> height Z):
     # span along the first, dihedral along the second. Sweep and chord are
     # drawn in the XY plane by the two edge sketches.
-    path_x = PATH_CHORD_FRACTION * ROOT_CHORD  # on the root chord (quarter chord)
+    # on the leading edge: from its root point along the span
     path = sketch(
         "WingPath",
-        (path_x, 0, 0),
-        (path_x, SEMI_SPAN, 0),
-        FreeCAD.Placement(V(path_x, 0, 0), FreeCAD.Rotation(0.5, 0.5, 0.5, 0.5)),
+        (0, 0, 0),
+        (0, SEMI_SPAN, 0),
+        FreeCAD.Placement(V(0, 0, 0), FreeCAD.Rotation(0.5, 0.5, 0.5, 0.5)),
     )
     leading = sketch(
         "WingLeadingEdge", (0, 0, 0), (LEADING_EDGE_SWEEP, SEMI_SPAN, 0)

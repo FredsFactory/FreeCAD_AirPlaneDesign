@@ -180,9 +180,9 @@ with quiet():
         "panel faces": len(panel.Shape.Faces) if panel else 0,
         "touched": [o.Name for o in d.Objects if o.Name in ("WingRootRib", "Rib", "WingPanel0") and "Touched" in o.State],
     }
-    root_box = wing.RootRib.Shape.BoundBox
-    path_x = [round(v.Point[0], 3) for v in wing.PathSketch.Shape.Vertexes]
-    path_on_chord = bool(path_x) and all(root_box.XMin - 1e-6 <= x <= root_box.XMax + 1e-6 for x in path_x) and abs((path_x[0] - root_box.XMin) / root_box.XLength - 0.25) < 1e-3
+    path_ends = [tuple(round(c, 3) for c in v.Point) for v in wing.PathSketch.Shape.Vertexes]
+    le_ends = [tuple(round(c, 3) for c in v.Point) for v in wing.LeadingEdgeSketch.Shape.Vertexes]
+    path_on_le = bool(path_ends) and sorted(path_ends) == sorted(le_ends)   # same two points: the line is the leading edge
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     wb_after = FreeCADGui.activeWorkbench().name()
     sel = [x.ObjectName for x in FreeCADGui.Selection.getSelectionEx()]
@@ -204,7 +204,7 @@ check("new wing: first panel = segment 0 of those sketches, with root rib and ti
       {"panels": panels, "chords": chords, "sketches": labels, "panel reads segment 0 of them": reads, "invalid": inv})
 check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
       right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
-check("new wing: the path lies on the root chord (quarter chord)", path_on_chord, {"path x": path_x, "root chord x": [round(root_box.XMin, 3), round(root_box.XMax, 3)]})
+check("new wing: the path coincides with the leading edge (same line, root nose to tip nose)", path_on_le, {"path": path_ends, "leading edge": le_ends})
 check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
 check("second panel is chained: its root rib is the tip rib of the first (3 ribs, not 4)",
       len(panels2) == 2 and ribs2 == ["WingRootRib", "Rib", "Rib001"] and chained and not inv2 and not dup,
@@ -236,7 +236,7 @@ with quiet():
     inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
     FreeCAD.closeDocument(d2.Name)
 check("ribs follow the leading / trailing edge sketches (root and tip move and resize)",
-      created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (20.0, 500.0, 0.0))]
+      created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (0.0, 500.0, 0.0))]
       and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 600.0, 0.0))] and not stable and not inv_a,
       {"created": created, "moved": moved, "touched": stable, "invalid": inv_a})
 check("ribs still follow after save and reload",
@@ -254,15 +254,15 @@ with quiet():
     def edit_le(end):
         le = d.getObject("WingLeadingEdge")
         gd.setEdit(le.Name); le.Geometry = [Part.LineSegment(V(0, 0, 0), V(*end))]; gd.resetEdit()
-    edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: 120 - 60
-    edit_le((40, 600, 0)); beyond = tip()           # LE longer than the TE: the TE is extended
-    edit_le((15, 400, 0)); shorter = tip()          # LE shorter: TE at y=400 is x=136
+    edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: TE at 100, LE at 60 -> 40
+    edit_le((40, 600, 0)); beyond = tip()           # LE longer than the TE: the TE is extended (x = 80 at y = 600)
+    edit_le((15, 400, 0)); shorter = tip()          # LE shorter: TE at y=400 is x=120
     inv = [o.Name for o in d.Objects if "Invalid" in o.State]
     touched = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
     FreeCAD.closeDocument(d.Name)
 check("leading edge edited alone: tip chord and position recomputed at once (no manual recompute)",
-      shifted == (60.0, (60.0, 500.0, 0.0)) and beyond == (64.0, (40.0, 600.0, 0.0))
-      and shorter == (121.0, (15.0, 400.0, 0.0)) and not inv and not touched,
+      shifted == (40.0, (60.0, 500.0, 0.0)) and beyond == (40.0, (40.0, 600.0, 0.0))
+      and shorter == (105.0, (15.0, 400.0, 0.0)) and not inv and not touched,
       {"sideways": shifted, "beyond trailing edge": beyond, "shorter": shorter, "invalid": inv, "touched": touched})
 
 # 8. chained panels: shared tip rib moves once, survives a rebuild, survives save/reload
@@ -294,7 +294,7 @@ with quiet():
 check("chained panels: 3 panels share their tip ribs (4 rib objects)",
       [len(x) for x in three] == [2, 2, 2] and three[0][-1] == three[1][0] and three[1][-1] == three[2][0], three)
 check("chained panels: moving a tip moves the shared rib for both panels, nothing touched",
-      moved[0][-1] == moved[1][0] == ("Rib", 60.0, (60.0, 500.0, 0.0)) and not tch and not inv, {"moved": moved, "touched": tch, "invalid": inv})
+      moved[0][-1] == moved[1][0] == ("Rib", 40.0, (60.0, 500.0, 0.0)) and not tch and not inv, {"moved": moved, "touched": tch, "invalid": inv})
 check("chained panels: rebuilding a panel keeps and reuses the shared rib",
       base_ok and rebuilt[0][-1][0] == "Rib" and rebuilt[1][0][0] == "Rib" and len(ribs_all) == 5 and not inv, {"ribs": ribs_all, "rebuilt": rebuilt})
 check("chained panels: identical after save and reload", same_after_reload and not inv2, {"invalid": inv2})
@@ -406,7 +406,7 @@ check("adding panels adds joined segments to the three sketches (no per-panel sk
       counts == [3, 3, 3] and all(j == [(0, 2, 1, 1), (1, 2, 2, 1)] for j in joins) and only_three and segments == [0, 1, 2],
       {"segments per sketch": counts, "joins": joins[1], "3 sketch objects only": only_three, "Segment": segments})
 check("editing one segment of the leading edge: the joined segment follows and both panels use the same junction rib",
-      joined_after and ribs_after[0][-1] == ribs_after[1][0] == (50.0, (70.0, 500.0, 0.0)) and ribs_after[1][-1] == ribs_after[2][0] and not inv and not tch,
+      joined_after and ribs_after[0][-1] == ribs_after[1][0] == (30.0, (70.0, 500.0, 0.0)) and ribs_after[1][-1] == ribs_after[2][0] and not inv and not tch,
       {"before": ribs_before, "after": ribs_after, "invalid": inv, "touched": tch})
 check("single-sketch wing with 3 panels is identical after save and reload", reload_ribs == ribs_after and not inv2, {"invalid": inv2})
 
@@ -493,7 +493,7 @@ with quiet():
     split_inv = [o.Name for o in d.Objects if "Invalid" in o.State]; split_tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
     FreeCAD.closeDocument(d.Name)
 check("insert a panel: cutting the first panel of two gives 3 panels, one new rib halfway, outer ribs unchanged",
-      split_after == [[split_before[0][0], (150.0, (10.0, 250.0, 0.0))], [(150.0, (10.0, 250.0, 0.0)), split_before[0][1]], split_before[1]]
+      split_after == [[split_before[0][0], (150.0, (0.0, 250.0, 0.0))], [(150.0, (0.0, 250.0, 0.0)), split_before[0][1]], split_before[1]]
       and split_segments == [0, 1, 2] and split_counts == [3, 3, 3] and len(split_ribs) == 4 and not split_inv and not split_tch,
       {"before": split_before, "after": split_after, "segments": split_segments, "sketch segments": split_counts, "ribs": split_ribs, "invalid": split_inv, "touched": split_tch})
 

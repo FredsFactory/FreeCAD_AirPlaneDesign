@@ -847,32 +847,28 @@ class WingPanel:
         return end - tangent * (gap / slope)
 
     def _stationBoundBox(self, obj, point, direction):
-        """Bounding box of the hull curves at the rib station.
+        """Bounding box of the points where the hull curves cross the rib plane
+        (through ``point``, normal ``direction``): the chord is its X length.
 
-        Normally the intersections found by CurvedShapes. If a hull curve stops
-        before the station (e.g. the leading edge was lengthened and the
-        trailing edge not yet), CurvedShapes only sees the other curve and the
-        chord collapses to 0: use the continuation of the short curve instead.
+        Computed here and not by CurvedShapes, which leaves out the axes along
+        which a hull curve does not extend: a leading edge without sweep (x
+        constant) then gave a chord of 0. If a hull curve stops before the
+        station (e.g. the leading edge was lengthened and the trailing edge not
+        yet), its end is continued along its tangent instead (with a warning).
         """
-        if all(self._crossesPlane(h.Shape, point, direction) for h in obj.Hullcurves):
-            return CurvedShapes.boundbox_from_intersect(
-                obj.Hullcurves, point, direction, self.doScaleXYZ, False
-            )
+        size = 4 * max(h.Shape.BoundBox.DiagonalLength for h in obj.Hullcurves) + 1000
+        plane = Part.Plane(point, direction).toShape(-size, size, -size, size)
         box = FreeCAD.BoundBox()
         for hull in obj.Hullcurves:
-            if self._crossesPlane(hull.Shape, point, direction):
-                crossing = CurvedShapes.boundbox_from_intersect(
-                    [hull], point, direction, self.doScaleXYZ, False
-                )
-                if not crossing:
-                    return None
-                box.add(crossing)
-            else:
+            points = [v.Point for v in hull.Shape.section(plane).Vertexes]
+            if not points:
                 FreeCAD.Console.PrintWarning(
                     "%s: %s stops before the rib station, extended along its end\n"
                     % (obj.Label, hull.Label)
                 )
-                box.add(self._extendedPoint(hull.Shape, point, direction))
+                points = [self._extendedPoint(hull.Shape, point, direction)]
+            for crossing in points:
+                box.add(crossing)
         return box
 
     def _ribTarget(

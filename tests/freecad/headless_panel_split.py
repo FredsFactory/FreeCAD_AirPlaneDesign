@@ -73,8 +73,8 @@ after = rows(wing)
 check("middle panel cut: 4 panels, Segment 0..3 in order, 4 segments per sketch",
       len(wing.WingPanels) == 4 and [int(p.Segment) for p in wing.WingPanels] == [0, 1, 2, 3] and sketches(wing) == [4, 4, 4],
       ([int(p.Segment) for p in wing.WingPanels], sketches(wing)))
-check("the cut adds one rib (halfway: chord 75 at 30,750) shared by the two halves",
-      len(rib_names(doc)) == 5 and after[1][-1] == (75.0, (30.0, 750.0, 0.0)) and after[2][0] == after[1][-1]
+check("the cut adds one rib (halfway: chord 75 at 0,750) shared by the two halves",
+      len(rib_names(doc)) == 5 and after[1][-1] == (75.0, (0.0, 750.0, 0.0)) and after[2][0] == after[1][-1]
       and wing.WingPanels[1].Ribs[-1] is wing.WingPanels[2].Ribs[0], (after, rib_names(doc)))
 check("the other ribs did not move", after[0] == before_rows[0] and after[3] == before_rows[2] and after[1][0] == before_rows[1][0] and after[2][-1] == before_rows[1][-1], (before_rows, after))
 check("the wing keeps its shape (total loft volume within 5 %: the loft through an extra section is not byte-identical)", abs(volume(wing) - before_volume) / before_volume < 5e-2, (volume(wing), before_volume))
@@ -86,11 +86,11 @@ le = wing.LeadingEdgeSketch
 geo = list(le.Geometry)
 order = [g for g in sorted(geo, key=lambda g: min(g.StartPoint.y, g.EndPoint.y))]
 junction_index = geo.index(order[1])           # segment 1 (root half of the cut panel)
-geo[junction_index] = Part.LineSegment(geo[junction_index].StartPoint, V(30 + 40, 750, 0)) if abs(geo[junction_index].EndPoint.y - 750) < 1e-6 else geo[junction_index]
+geo[junction_index] = Part.LineSegment(geo[junction_index].StartPoint, V(70, 750, 0)) if abs(geo[junction_index].EndPoint.y - 750) < 1e-6 else geo[junction_index]
 le.Geometry = geo
 doc.recompute()
 moved = rows(wing)
-check("moving the new junction moves both panels' ribs together", moved[1][-1] == moved[2][0] and moved[1][-1][1][0] != 30.0 and not invalid(doc), moved)
+check("moving the new junction moves both panels' ribs together", moved[1][-1] == moved[2][0] and moved[1][-1][1][0] != 0.0 and not invalid(doc), moved)
 
 # 2. cut the first panel (root half is new, the old panel continues from the new rib)
 doc, wing = new_wing(2)
