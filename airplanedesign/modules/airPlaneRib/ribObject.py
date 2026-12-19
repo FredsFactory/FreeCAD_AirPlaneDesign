@@ -40,7 +40,8 @@ from .airPlaneAirFoil import process
 from .airPlaneAirFoilNaca import generateNaca
 
 
-FreeCADGui.addLanguagePath(":/translations")
+if FreeCAD.GuiUp:
+    FreeCADGui.addLanguagePath(":/translations")
 
 
 # Qt translation handling

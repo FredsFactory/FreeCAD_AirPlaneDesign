@@ -54,7 +54,7 @@ from .panelGeometry import orientedSegments, scaleByBoundbox2
 #  This module provides tools to build a wing panel
 #
 #################################################
-if open.__module__ in ["__builtin__", "io"]:
+if open.__module__ in ["__builtin__", "io", "_io"]:
     pythonopen = open
 
 from airplanedesign.paths import PROFILE_DIR

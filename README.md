@@ -93,6 +93,13 @@ import airplanedesign.live as live; live.reload()
 
 Toolbar and menu buttons then run the new code (commands are registered through a proxy, see `airplanedesign/live.py`). Documents that are already open keep the object classes they were loaded with: re-open them to get the new object code. A change of a button's text or icon, or of the list of commands, still needs a restart. `tests/freecad/verify_all.py` (run inside FreeCAD) checks the examples, a reference document and the creation commands.
 
+## Cavity void
+
+* Headless cavity void (no UI, usable from `freecadcmd` scripts): `import airplanedesign.modules.airPlaneCavity.airPlaneCavity as airPlaneCavity`, then `void = airPlaneCavity.makeCavityVoid([(coords, chord, placement), ...], wall)` lofts a root->tip schedule of inward-offset section wires (e.g. `coords` from `generateNacaCoords`) into a cavity void solid ready to cut from a wing envelope.
+* Runnable example: `examples/cavity-void-example.py` builds a NACA 0015 wing and cuts its cavity void (`freecadcmd examples/cavity-void-example.py` - artifacts are written to the current directory). `examples/cavity-void-example.FCStd` is a ready-made demo document: it opens with the HollowShell visible - switch on the OuterSkin or CavityVoid in the tree to see them (headless re-runs reproduce the geometry; the saved document's colors and visibility come from a GUI save).
+* Cavity void from the GUI: the "Create cavity void" workbench command opens a task panel (NACA section, planform, wall thickness) when nothing is selected; select an APD wing or wing panel first and the command cavities it from its own rib schedule (wall-thickness prompt only).
+* Wing Wizard: the panel table's last column, "Cavity wall" (mm), leaves a panel solid when empty or N/A; a number makes that panel hollow with that wall thickness.
+
 ## Roadmap
 
 Detailed analysis and phased improvement plan (EN/FR): [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md)

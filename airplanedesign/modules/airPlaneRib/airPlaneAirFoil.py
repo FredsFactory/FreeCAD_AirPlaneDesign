@@ -31,7 +31,8 @@ from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
 
 
-FreeCADGui.addLanguagePath(":/translations")
+if FreeCAD.GuiUp:
+    FreeCADGui.addLanguagePath(":/translations")
 
 
 # Qt translation handling

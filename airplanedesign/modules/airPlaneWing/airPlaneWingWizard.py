@@ -46,17 +46,23 @@ except ImportError:
 from .airPlaneSWPanel import WingSPanel, ViewProviderPanel
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .airPlaneWingUI import WingEditorPanel
+from airplanedesign.modules.airPlaneCavity import airPlaneCavityDoc
 
 #################################################
 #  This module provides a wizard to build a
 #  wing panel
 #################################################
-if open.__module__ in ["__builtin__", "io"]:
+if open.__module__ in ["__builtin__", "io", "_io"]:
     pythonopen = open
 
 from airplanedesign.paths import PROFILE_DIR
 
 _wingRibProfilDir = PROFILE_DIR
+
+# last PanelTable column (appended after "Ribs number"), see
+# resources/airPlaneDesignWingdialog.ui.  Units: mm, implicit - matches the
+# sibling columns, which all omit units.
+CAVITY_WALL_COL = 14
 
 
 class CommandWPanel:
@@ -171,6 +177,42 @@ class CommandWPanel:
             )
             ViewProviderPanel(obj.ViewObject)
             FreeCAD.ActiveDocument.recompute()
+            # Per-panel cavity from the table's last column ("Cavity wall", mm).
+            # Empty / N/A / - = SOLID (default); a number > 0 makes THIS panel
+            # hollow with that wall thickness. HollowShell/CavityVoid/OuterSkin
+            # are static Part::Features: editing the panel afterwards leaves the
+            # cavity stale (delete the three objects and re-run the wizard).
+            # Invalid cell text is a soft skip (console warning, panel left
+            # solid); a valid wall the geometry cannot take is a refused
+            # explicit request and must be visible in the GUI.
+            _cavItem = editor.form.PanelTable.item(i, CAVITY_WALL_COL)
+            try:
+                _wall = airPlaneCavityDoc.parseCavityCell(
+                    _cavItem.text() if _cavItem is not None else ""
+                )
+            except ValueError as _exc:
+                FreeCAD.Console.PrintWarning(
+                    "Wing wizard: cavity skipped for panel row %d (%s): "
+                    "panel left solid\n" % (i + 1, _exc)
+                )
+                _wall = None
+            if _wall is not None:
+                try:
+                    airPlaneCavityDoc.addCavityToPanel(FreeCAD.ActiveDocument, obj, _wall)
+                except Exception as _exc:
+                    FreeCAD.Console.PrintWarning(
+                        "Wing wizard: cavity FAILED for panel row %d (%s): "
+                        "panel left solid\n" % (i + 1, _exc)
+                    )
+                    from PySide import QtGui
+
+                    box = QtGui.QMessageBox()
+                    box.setIcon(QtGui.QMessageBox.Critical)
+                    box.setWindowTitle("Wing wizard: cavity failed")
+                    box.setText("Panel row %d could not be hollowed." % (i + 1))
+                    box.setInformativeText(str(_exc))
+                    box.setStandardButtons(QtGui.QMessageBox.Ok)
+                    box.exec_()
             # obj.ViewObject.hide()
             # add to Wing
             if selection:  # selection==None :

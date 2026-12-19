@@ -150,9 +150,9 @@ def naca4(number, n, finite_TE=False, half_cosine_spacing=False):
         for xx in x
     ]
 
-    # The camber line switches formula at x = m (not at p): both branches meet at m
-    xc1 = [xx for xx in x if xx <= m]
-    xc2 = [xx for xx in x if xx > m]
+    # the camber line switches formula at x = p (position of the maximum camber)
+    xc1 = [xx for xx in x if xx <= p]
+    xc2 = [xx for xx in x if xx > p]
 
     if p == 0:
         xu = x
@@ -237,7 +237,8 @@ def naca5(number, n, finite_TE=False, half_cosine_spacing=False):
     m = interpolate(P, M, [p])[0]
     k1 = interpolate(M, K, [m])[0]
 
-    # The camber line switches formula at x = m (not at p): both branches meet at m
+    # 5 digit camber line: the two branches meet at the break point m of the
+    # standard table (not at p): intentional fix of the original code
     xc1 = [xx for xx in x if xx <= m]
     xc2 = [xx for xx in x if xx > m]
     # xc = xc1 + xc2

@@ -35,7 +35,8 @@ from PySide import QtCore
 from PySide import QtGui
 from airplanedesign.paths import PROFILE_DIR, ui_path
 
-FreeCADGui.addLanguagePath(":/translations")
+if FreeCAD.GuiUp:
+    FreeCADGui.addLanguagePath(":/translations")
 
 
 # Qt translation handling
