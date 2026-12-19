@@ -1,0 +1,168 @@
+"""Spars (longerons): a strip or a tube running along the span at a chosen chord
+position, cutting the ribs it crosses.
+
+Two objects, to keep the dependencies acyclic:
+
+* ``WingSpar`` -- the *definition* (parameters only, no link to any rib). The ribs
+  list it in ``Cutouts`` and ask it for its section in their own frame.
+* ``WingSparBody`` -- the solid. It links the definition and the ribs it runs
+  through (so it is recomputed after them) and lofts the sections between them.
+"""
+
+__title__ = "FreeCAD airPlaneStructure - spar"
+
+import math
+
+import FreeCAD
+import Part
+
+from airplanedesign.core import profile as core
+
+KINDS = ("strip", "tube")
+
+
+def _mean_line_z(coordinates, x):
+    """Height of the mean line of a profile (unit chord, ``Coordinates`` of a rib) at ``x``."""
+    pts = [(v.x, v.z) for v in coordinates]
+    i = min(range(len(pts)), key=lambda k: pts[k][0])
+    upper, lower = sorted(pts[: i + 1]), sorted(pts[i:])
+    ux, uz = [p[0] for p in upper], [p[1] for p in upper]
+    lx, lz = [p[0] for p in lower], [p[1] for p in lower]
+    return (core._interp(ux, uz, x) + core._interp(lx, lz, x)) / 2.0
+
+
+class WingSpar:
+    """Proxy of the ``WingSpar`` definition."""
+
+    def __init__(self, obj, kind="strip", y_start=0.0, y_end=100.0, start_chord=30.0, end_chord=30.0,
+                 width=6.0, height=4.0, wall=0.0, clearance=0.0):
+        obj.Proxy = self
+        obj.addProperty("App::PropertyEnumeration", "Kind", "Spar", "Strip (rectangle) or tube")
+        obj.Kind = list(KINDS)
+        obj.Kind = kind
+        obj.addProperty("App::PropertyLength", "YStart", "Spar", "Span position where the spar starts (mm, along Y)").YStart = y_start
+        obj.addProperty("App::PropertyLength", "YEnd", "Spar", "Span position where the spar ends (mm, along Y)").YEnd = y_end
+        obj.addProperty("App::PropertyFloat", "StartChord", "Spar", "Chord position at the start of the spar (% of the chord)").StartChord = start_chord
+        obj.addProperty("App::PropertyFloat", "EndChord", "Spar", "Chord position at the end of the spar (% of the chord)").EndChord = end_chord
+        obj.addProperty("App::PropertyLength", "Width", "Spar", "Size along the chord (strip) or outer diameter (tube), mm").Width = width
+        obj.addProperty("App::PropertyLength", "Height", "Spar", "Size across the profile (strip), mm").Height = height
+        obj.addProperty("App::PropertyLength", "Wall", "Spar", "Wall of a tube (0 = a solid rod), mm").Wall = wall
+        obj.addProperty("App::PropertyLength", "Clearance", "Spar", "Extra room cut in the ribs around the spar, mm").Clearance = clearance
+
+    def execute(self, obj):
+        pass  # parameters only
+
+    # ---- geometry shared by the cut-outs and the body
+    def chordPosition(self, obj, y):
+        """Chord position (% of the chord) of the spar at span ``y``."""
+        span = float(obj.YEnd) - float(obj.YStart)
+        t = 0.0 if span == 0 else min(1.0, max(0.0, (y - float(obj.YStart)) / span))
+        return obj.StartChord + (obj.EndChord - obj.StartChord) * t
+
+    def covers(self, obj, y, tolerance=1e-6):
+        return float(obj.YStart) - tolerance <= y <= float(obj.YEnd) + tolerance
+
+    def _outline(self, obj, rib, grow=0.0):
+        """Closed outline (list of local points) of the spar in the rib's own frame."""
+        chord = float(rib.Chord)
+        y = rib.Placement.Base.y
+        fraction = self.chordPosition(obj, y) / 100.0
+        zc = _mean_line_z(rib.Coordinates, fraction) * chord if len(rib.Coordinates) else 0.0
+        cx = fraction * chord
+        w = float(obj.Width) + 2 * grow
+        if obj.Kind == "tube":
+            r = w / 2.0
+            return [(cx + r * math.cos(a), zc + r * math.sin(a)) for a in [2 * math.pi * k / 48 for k in range(48)]]
+        h = float(obj.Height) + 2 * grow
+        return [(cx - w / 2, zc - h / 2), (cx + w / 2, zc - h / 2), (cx + w / 2, zc + h / 2), (cx - w / 2, zc + h / 2)]
+
+    def ribSection(self, obj, rib):
+        """The section the rib must subtract (spar + clearance), in the rib's own frame;
+        nothing if the rib is outside the span range."""
+        if not self.covers(obj, rib.Placement.Base.y):
+            return []
+        pts = [FreeCAD.Vector(x, 0, z) for x, z in self._outline(obj, rib, float(obj.Clearance))]
+        return [Part.Face(Part.makePolygon(pts + [pts[0]]))]
+
+    def sectionWire(self, obj, rib, grow=0.0):
+        """The outline of the spar in the rib's plane, in global coordinates (a closed wire)."""
+        pts = [rib.Placement.multVec(FreeCAD.Vector(x, 0, z)) for x, z in self._outline(obj, rib, grow)]
+        return Part.makePolygon(pts + [pts[0]])
+
+    def __getstate__(self):
+        return None
+
+    def __setstate__(self, state):
+        return None
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+class WingSparBody:
+    """Proxy of the ``WingSparBody`` solid: the spar lofted through the ribs."""
+
+    def __init__(self, obj, spar, ribs):
+        obj.Proxy = self
+        obj.addProperty("App::PropertyLink", "Spar", "Spar", "The spar definition").Spar = spar
+        obj.addProperty("App::PropertyLinkList", "Ribs", "Spar", "The ribs the spar runs through").Ribs = ribs
+
+    def execute(self, obj):
+        spar = obj.Spar
+        ribs = sorted([r for r in obj.Ribs if spar.Proxy.covers(spar, r.Placement.Base.y)], key=lambda r: r.Placement.Base.y)
+        if len(ribs) < 2:
+            obj.Shape = Part.Shape()
+            return
+        outer = Part.makeLoft([spar.Proxy.sectionWire(spar, r) for r in ribs], True, True)
+        if spar.Kind == "tube" and float(spar.Wall) > 0:
+            inner = Part.makeLoft([spar.Proxy.sectionWire(spar, r, -float(spar.Wall)) for r in ribs], True, True)
+            outer = outer.cut(inner)
+        obj.Shape = outer
+
+    def __getstate__(self):
+        return None
+
+    def __setstate__(self, state):
+        return None
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+def ribsOfWing(wing):
+    """Every rib of ``wing`` once (junction ribs are shared), root rib included."""
+    found = []
+    root = getattr(wing, "RootRib", None)
+    if root is not None:
+        found.append(root)
+    for panel in wing.WingPanels:
+        for rib in panel.Ribs:
+            if rib not in found:
+                found.append(rib)
+    return found
+
+
+def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end_chord=30.0, width=6.0,
+             height=4.0, wall=0.0, clearance=0.0, name="WingSpar"):
+    """Create a spar on ``wing`` between the spans ``y_start`` and ``y_end`` (the whole
+    wing by default): the definition, its body, and ``Cutouts`` on every rib in range.
+    Returns the definition."""
+    doc = wing.Document
+    ribs = ribsOfWing(wing)
+    ys = [r.Placement.Base.y for r in ribs]
+    y_start = min(ys) if y_start is None else y_start
+    y_end = max(ys) if y_end is None else y_end
+    spar = doc.addObject("Part::FeaturePython", name)
+    WingSpar(spar, kind, y_start, y_end, start_chord, end_chord, width, height, wall, clearance)
+    covered = [r for r in ribs if spar.Proxy.covers(spar, r.Placement.Base.y)]
+    for rib in covered:
+        rib.Cutouts = list(rib.Cutouts) + [spar]
+    body = doc.addObject("Part::FeaturePython", name + "Body")
+    WingSparBody(body, spar, covered)
+    return spar

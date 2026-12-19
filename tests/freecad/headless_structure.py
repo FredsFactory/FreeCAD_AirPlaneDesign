@@ -18,6 +18,7 @@ if not hasattr(FreeCADGui, "addLanguagePath"):
 from airplanedesign.paths import PROFILE_DIR
 import airplanedesign.modules.airPlaneRib.ribObject as RO
 import airplanedesign.modules.airPlaneStructure.cutout as CU
+import airplanedesign.modules.airPlaneStructure.spar as SP
 import airplanedesign.modules.airPlaneWing.wizardBuild as WB
 import airplanedesign.modules.airPlaneWing.wpanelObject as PO
 import airplanedesign.modules.airPlaneWing.wingCommand as WC
@@ -117,6 +118,45 @@ try:
     snap2 = sorted((r.Name, round(r.Shape.Area, 3)) for r in doc2.Objects if hasattr(r, "Cutouts") and r.Cutouts)
     check("after save / reload the ribs are cut the same way and the element still works", snap2 == snapshot and snapshot != [] and invalid(doc2) == [], (snapshot, snap2))
     FreeCAD.closeDocument(doc2.Name)
+    # ------------------------------------------------------------ spars (13.3)
+    doc = new_doc("spar")
+    rows = [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1, "twist": -3}, {"span": 200, "tip_chord": 100, "ribs": 0, "twist": -6}]
+    wing = WB.buildWing(doc, rows, profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    before = {r.Name: r.Shape.Area for r in ribs}
+    spar = SP.makeSpar(wing, "strip", start_chord=30.0, end_chord=25.0, width=6.0, height=4.0)
+    doc.recompute()
+    body = doc.getObject("WingSparBody")
+    removed = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
+    check("a strip spar cuts every rib it crosses by width x height (twisted wing)", all(abs(v - 24.0) < 1e-3 for v in removed.values()) and len(ribs) == 7, removed)
+    centres = [(round(r.Placement.Base.y), round(spar.Proxy.ribSection(spar, r)[0].CenterOfMass.x, 3), round(spar.Proxy.chordPosition(spar, r.Placement.Base.y) / 100.0 * float(r.Chord), 3)) for r in ribs]
+    check("its chord position runs from 30 % to 25 % of the local chord (tapered wing)", all(abs(c[1] - c[2]) < 0.05 for c in centres) and centres[0][1] > 60 and centres[-1][1] < 30, centres)
+    check("the body is one valid solid running the whole span", body.Shape.isValid() and len(body.Shape.Solids) == 1 and abs(body.Shape.BoundBox.YLength - 900.0) < 1.0, (body.Shape.isValid(), body.Shape.BoundBox.YLength))
+    check("its volume is about section x length (24 x 900 mm3, within 4 %)", abs(body.Shape.Volume / (24.0 * 900.0) - 1.0) < 0.04, body.Shape.Volume)
+    check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
+    spar.Width = 8.0; spar.Clearance = 0.5; doc.recompute()
+    removed2 = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
+    check("editing width and clearance re-cuts the ribs ((8+1) x (4+1)) and rebuilds the body", all(abs(v - 45.0) < 1e-3 for v in removed2.values()) and abs(body.Shape.Volume / (32.0 * 900.0) - 1.0) < 0.04, (removed2, body.Shape.Volume))
+    # a tube over part of the span, with a wall
+    tube = SP.makeSpar(wing, "tube", y_start=300.0, y_end=700.0, start_chord=40.0, end_chord=40.0, width=5.0, wall=1.0, name="Tube")
+    doc.recompute()
+    tbody = doc.getObject("TubeBody")
+    inside = [r for r in ribs if 300.0 - 1e-6 <= r.Placement.Base.y <= 700.0 + 1e-6]
+    outside = [r for r in ribs if r not in inside]
+    t_removed = {r.Name: round(before[r.Name] - r.Shape.Area, 3) for r in inside}
+    check("a tube spar over y 300-700 cuts only the ribs in that range (a 5 mm circle, 48-gon)", len(inside) >= 3 and len(outside) >= 2 and all(abs(v - (45.0 + 0.5 * 48 * 2.5 ** 2 * math.sin(2 * math.pi / 48))) < 0.5 for v in t_removed.values()), t_removed)
+    check("the tube body: valid, hollow (wall 1 mm), length of its range", tbody.Shape.isValid() and abs(tbody.Shape.BoundBox.YLength - (max(r.Placement.Base.y for r in inside) - min(r.Placement.Base.y for r in inside))) < 1.0
+          and abs(tbody.Shape.Volume / (0.5 * 48 * math.sin(2 * math.pi / 48) * (2.5 ** 2 - 1.5 ** 2) * tbody.Shape.BoundBox.YLength) - 1.0) < 0.05, tbody.Shape.Volume)
+    snap = sorted((r.Name, round(r.Shape.Area, 3)) for r in ribs)
+    path = os.path.join(tempfile.mkdtemp(), "spar.FCStd")
+    doc.saveAs(path)
+    FreeCAD.closeDocument(doc.Name)
+    doc3 = FreeCAD.openDocument(path); doc3.recompute()
+    w3 = next(o for o in doc3.Objects if hasattr(o, "WingPanels"))
+    snap3 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w3))
+    check("after save / reload the spars still cut the ribs and the bodies are valid", snap3 == snap and doc3.getObject("WingSparBody").Shape.isValid() and invalid(doc3) == [], (snap, snap3))
+    FreeCAD.closeDocument(doc3.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
