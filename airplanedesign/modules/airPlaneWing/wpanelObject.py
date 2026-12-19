@@ -407,12 +407,18 @@ class WingPanel:
                 obj.Ribs = ribs
 
     @staticmethod
-    def _ribPathLength(obj, index, maxlen):
-        """Distance along the path/leading edge of rib number ``index``."""
+    def _ribPathLength(obj, index, length):
+        """Distance along a curve of ``length`` of rib number ``index``.
+
+        Every rib sits at the same *fraction* of each curve (path and leading
+        edge), between OffsetStart and ``length - OffsetEnd``: the curves have
+        different lengths (dihedral, sweep), so one absolute distance cannot
+        be shared by both.
+        """
         plen = obj.OffsetStart
         if obj.Items > 1:
             plen += (
-                (maxlen - obj.OffsetStart - obj.OffsetEnd)
+                (length - obj.OffsetStart - obj.OffsetEnd)
                 * index
                 / (float(obj.Items) - 1)
             )
@@ -422,26 +428,31 @@ class WingPanel:
         """Create one rib per item along the path; returns the list of ribs."""
         edges = Part.__sortEdges__(obj.Path.Shape.Edges)
         leadingedge = Part.__sortEdges__(obj.LeadingEdge.Shape.Edges)[0]
-        maxlen = obj.LeadingEdge.Shape.Length
         normal = CurvedShapes.getNormal(obj.Base)  # rib normal
 
         ribs = []
         for n in range(0, int(obj.Items)):
-            plen = self._ribPathLength(obj, n, maxlen)
+            plen_le = min(
+                self._ribPathLength(obj, n, leadingedge.Length), leadingedge.Length
+            )
             for edge in edges:
-                if plen > edge.Length:
-                    plen = edge.Length
-                rib = self._createRibOnEdge(obj, edge, leadingedge, plen, normal)
+                plen = min(self._ribPathLength(obj, n, edge.Length), edge.Length)
+                rib = self._createRibOnEdge(
+                    obj, edge, leadingedge, plen, plen_le, normal
+                )
                 if rib:
                     ribs.append(rib)
         return ribs
 
-    def _createRibOnEdge(self, obj, edge, leadingedge, plen, normal):
-        """Build the rib at distance ``plen`` of ``edge``; None if no hull bbox."""
+    def _createRibOnEdge(self, obj, edge, leadingedge, plen, plen_le, normal):
+        """Build the rib at distance ``plen`` of ``edge`` (and ``plen_le`` of the
+        leading edge); None if no hull bbox."""
         param = edge.getParameterByLength(plen)
         direction = edge.tangentAt(param)  # path direction
         posvec_path = edge.valueAt(param)
-        posvec_leadingedge = leadingedge.valueAt(leadingedge.getParameterByLength(plen))
+        posvec_leadingedge = leadingedge.valueAt(
+            leadingedge.getParameterByLength(plen_le)
+        )
 
         rotaxis = normal.cross(direction)
         angle = math.degrees(normal.getAngle(direction))

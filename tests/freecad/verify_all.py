@@ -105,6 +105,27 @@ with quiet():
                 "ribs": [[round(float(r.Chord), 4)] + [round(v, 4) for v in r.Placement.Base] + [round(v, 4) for v in r.Placement.Rotation.Axis] + [round(r.Placement.Rotation.Angle, 5)] for r in p.Ribs],
                 "invalid": "Invalid" in p.State}
         FreeCAD.closeDocument(d.Name)
+# rib placement invariants (independent of the baseline): ribs are distinct and
+# the first/last ones sit on the ends of the path
+geo_problems = []
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/HawkerTempest2-complete.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        for n in [o.Name for o in d.Objects if hasattr(o, "Ribs") and hasattr(o, "Hullcurves")]:
+            p = d.getObject(n)
+            p.Proxy.deleteAllRib(p); p.Proxy.execute(p, False); d.recompute()  # test the code, not the stored ribs
+            bases = [tuple(round(c, 3) for c in r.Placement.Base) for r in p.Ribs]
+            if len(set(bases)) != len(bases):
+                geo_problems.append((p.Name, "duplicate ribs"))
+            pts = [v.Point for v in p.Path.Shape.Vertexes]
+            pb = p.Path.Shape.BoundBox
+            ax = max({"x": pb.XLength, "y": pb.YLength, "z": pb.ZLength}.items(), key=lambda kv: kv[1])[0]
+            lo, hi = min(getattr(v, ax) for v in pts), max(getattr(v, ax) for v in pts)
+            vals = [getattr(r.Placement.Base, ax) for r in p.Ribs]
+            if abs(min(vals) - lo) > 1.0 or abs(max(vals) - hi) > 1.0:
+                geo_problems.append((p.Name, "ribs span %.1f..%.1f, path %.1f..%.1f" % (min(vals), max(vals), lo, hi)))
+        FreeCAD.closeDocument(d.Name)
+check("ribs: distinct and spanning the whole path", not geo_problems, geo_problems[:3])
 same = sum(snap.get(k) == v for k, v in ref.items())
 check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

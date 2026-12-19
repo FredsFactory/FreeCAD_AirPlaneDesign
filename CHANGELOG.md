@@ -8,6 +8,7 @@
 - Changing a wing panel's geometry (hull curves, axis, offsets, number of items, twist…) now **rebuilds its ribs**; manual edits made on generated ribs are not kept. / Modifier la géométrie d'un panneau recrée ses nervures.
 
 ### Fixed / Corrigé
+- Wing panel ribs are now placed at the same *fraction* of the path and of the leading edge. Before, one absolute distance was applied to both curves, so when their lengths differ (dihedral, sweep) ribs missed the leading/trailing edges by up to 7 mm, the tip rib could stop short of the end of the path (13 mm of dihedral lost on one panel) and the last ribs of a short path were stacked on top of each other. Ribs already stored in a document keep their old position until the panel is rebuilt. / Les nervures sont placées à la même fraction du chemin et du bord d'attaque.
 - NACA 5-digit airfoils: wrong sign of the aft camber slope and discontinuous camber line (formula switched at `p` instead of `m`).
 - Invalid NACA numbers and point counts raise a clear error instead of `ZeroDivisionError`.
 - `.dat` airfoil parser: negative values (`-0.0001`), exponents (`5.0e-5`), comma separators, non-UTF-8 headers; clear error when fewer than 3 points.
