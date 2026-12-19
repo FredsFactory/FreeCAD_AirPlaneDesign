@@ -1,0 +1,138 @@
+#################################################
+#
+# Airfoil creation - Aircraft
+#
+# Copyright (c) F. Nivoix - 2019 - V0.1
+#
+# For FreeCAD Versions = or > 0.17 Revision xxxx
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License (LGPL)
+# as published by the Free Software Foundation; either version 2 of
+# the License, or (at your option) any later version.
+# for detail see the LICENCE text file.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Library General Public License for more details.
+#
+__title__ = "FreeCAD Airplane Design - wingObject"
+__author__ = "F. Nivoix"
+__url__ = "https://fredsfactory.fr"
+
+from .wingCommon import FreeCAD, Part, QtCore, Units  # noqa: F401
+
+
+class Wing:
+    def __init__(self, obj, _wPanels):
+        # _parent,_NberOfPanel,_panelInput,_rootChord,_tipChord,_panelLength,_tipTwist,_dihedral):
+        """Add some custom properties to our box feature"""
+        obj.Proxy = self
+        obj.addProperty(
+            "App::PropertyLinkList",
+            "WingPanels",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "panel"),
+        ).WingPanels = _wPanels
+        obj.addProperty(
+            "App::PropertyLinkList",
+            "WingEdges",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "WingEdges"),
+        )  # .leadInEdges
+        # obj.addProperty("App::PropertyLink","Path","Wing",QtCore.QT_TRANSLATE_NOOP("App::Property","Path"))
+        # obj.addProperty("App::PropertyLinkList","envelope","Wing",QtCore.QT_TRANSLATE_NOOP("App::Property","panel"))#.leadInEdges
+        # obj.addProperty("App::PropertyLink","trailingEdge","Wing",QtCore.QT_TRANSLATE_NOOP("App::Property","panel"))#.trailingEdge=
+
+        obj.addProperty(
+            "App::PropertyLength",
+            "WingLength",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),
+        )
+        obj.addProperty(
+            "App::PropertyLength",
+            "WingRootChoord",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Wing Tip Choord"),
+        )
+        obj.addProperty(
+            "App::PropertyLength",
+            "WingTipChoord",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Wing Tip Choord"),
+        )
+        obj.addProperty(
+            "App::PropertyBool",
+            "Solid",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Solid"),
+        ).Solid = True  #
+        obj.addProperty(
+            "App::PropertyBool",
+            "Surface",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
+        ).Surface = False
+        obj.addProperty(
+            "App::PropertyBool",
+            "Structure",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
+        ).Structure = False
+
+    def getWingLength(self, obj):
+        wlength = Units.Quantity(0.0, 1)  # create a quantity Length 0.0 mm
+        for panel in obj.WingPanels:
+            wlength = wlength + (panel.PanelLength)
+        obj.WingLength = wlength
+
+    def getRootChoord(self, obj):
+        # return the Root Choord of the Wing
+        print(obj.WingPanels[0].RootRib)
+        obj.WingRootChoord = obj.WingPanels[0].RootRib
+
+    def getTipChoord(self, obj):
+        # return the Tip Choord of the Wing
+        for panel in obj.WingPanels:
+            tipRib = panel.TipRib
+        obj.WingTipChoord = tipRib
+
+    def wingshape(self, obj):
+        FreeCAD.Console.PrintMessage("Wing Panel: " + str(0) + "\n")
+
+        surfaces = []
+        wpanelShape = []
+        a = []
+        for wpanel in obj.WingPanels:
+            FreeCAD.Console.PrintMessage("Wing Panel: " + str(wpanel.Label) + "\n")
+            for rib in wpanel.Ribs:
+                a.append(rib.Shape)
+            loft = Part.makeLoft(a)
+            wpanelShape.append(loft)
+            a = []
+            a.append(rib.Shape)
+            surfaces += loft.Faces
+        obj.Shape = surfaces[0]
+
+    def onChanged(self, obj, prop):
+        """Do something when a property has changed"""
+        FreeCAD.Console.PrintLog("Change property: " + str(prop) + "\n")
+
+    def execute(self, obj):
+        """Do something when doing a recomputation, this method is mandatory"""
+        FreeCAD.Console.PrintLog("Recompute Python Wing feature\n")
+        # panelShape=[]
+        if len(obj.WingPanels) > 1:
+            print("wingpanel execute")
+            # self.wingshape(obj)
+            # for panel in obj.WingPanels :
+            #   panelShape.append(panel.Shape)
+            # if obj.WingPanels:
+            #  obj.Shape=Part.makeCompound(panelShape)
+        else:
+            # obj.Shape=obj.WingPanels[0].Shape
+            print("wing execute multi-panels")
+
+        # self.getWingLength(obj)
