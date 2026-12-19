@@ -47,8 +47,15 @@ _ALIASES = (
     "airPlanePanel",
 )
 
-_registry = {}  # command name -> command object running the latest code
-_proxied = set()  # command names already registered with FreeCAD
+# The registry lives on ``sys``, not in this module: FreeCAD's proxies keep
+# using the namespace of the module copy that registered them, so every copy of
+# this module (e.g. one re-imported by a test script that cleared sys.modules)
+# must see the same registry or reloaded code would never reach the buttons.
+_state = sys.__dict__.setdefault(
+    "_airplanedesign_live", {"registry": {}, "proxied": set()}
+)
+_registry = _state["registry"]  # command name -> command running the latest code
+_proxied = _state["proxied"]  # command names already registered with FreeCAD
 
 
 class _LiveCommand:
@@ -100,6 +107,7 @@ def reload():
             loaded.append(command)
         except Exception as exc:  # keep going: one broken module must not hide the rest
             failed[command] = "%s: %s" % (type(exc).__name__, exc)
+    register_reload_command()  # the menu entry itself follows the new code too
     try:
         import FreeCAD
 

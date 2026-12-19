@@ -47,3 +47,24 @@ def test_purge_keeps_the_registry_and_drops_the_rest():
 def test_command_module_list_matches_the_toolbar():
     names = [c for _m, c in live.COMMAND_MODULES]
     assert names[0] == "airPlaneDesignPlane" and len(names) == len(set(names)) == 7
+
+
+def test_registry_is_shared_by_every_copy_of_the_module():
+    """A copy of the module (re-imported after sys.modules was cleared) must
+    refresh the same registry the already registered proxies read."""
+    import importlib
+
+    live._registry.pop("t_shared", None)
+    live._proxied.add("t_shared")  # pretend FreeCAD already has its proxy
+    live.register("t_shared", _Cmd("first"))
+
+    copy = importlib.reload(live)  # a second execution of the module body
+    assert copy._registry is live._registry
+    copy.register("t_shared", _Cmd("second"))
+    assert live._registry["t_shared"].tag == "second"
+
+
+def test_reload_registers_the_reload_command_itself():
+    live._registry.pop("airPlaneDesignReloadCode", None)
+    live.reload()  # command modules fail to import under the fakes: that is fine
+    assert "airPlaneDesignReloadCode" in live._registry
