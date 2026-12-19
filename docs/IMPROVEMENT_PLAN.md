@@ -56,6 +56,8 @@ FreeCAD workbench for parametric airplane design: Plane, Wing, WingPanel, Rib (N
 | 7 | Rename `App` | Only after 0–6, keep re-export shims for ≥1 release | **High** |
 | 8 | Portability | Per-platform xfoil binaries or `xfoil` subprocess fallback; verify PySide6 on FreeCAD 1.x | Medium |
 | 9 | Wing edges in single sketches | One leading-edge, one trailing-edge and one path sketch per wing; panels read a `Segment` of them (see §5) | Medium–High |
+| 10 | Ribs per section | Number of intermediate ribs per panel (`IntermediateRibs`), a distribution that really works, stable rib objects, a command (see §6) | Medium |
+| 11 | Elliptical edges | Leading and trailing edges as elliptic arcs: tip policy, structure commands that accept curves, planform command / presets (see §7) | Medium–High |
 
 Target layout (phase 5–7): `core/` (pure Python), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
@@ -90,6 +92,54 @@ Wing
 **Steps (each verified in FreeCAD with `tests/freecad/verify_all.py`, then committed).** 1) `Segment` property and reading segment *i* (legacy mode untouched). 2) New wings with the three sketches. 3) Adding a panel appends segments. 4) Bisector at kinks; "convert this wing" command for existing wings.
 
 **Decisions (taken 2026-12-19).** (1) Leading edge and trailing edge in **two separate sketches**. (2) The path in **one sketch** for the whole wing. (3) Existing wings are **converted with a command** (step 4 is therefore in scope, not optional); wings not converted keep working in legacy mode.
+
+## 6. Phase 10 — Intermediate ribs per section (plan, not implemented)
+
+**Request.** On each section (panel), define the number of ribs between its root rib (emplanture) and its tip rib (saumon) and have them generated.
+
+**What exists today (checked in the code).**
+- `Items` (a `PropertyQuantity`) is the *total* number of ribs of a panel, root and tip included: `Items` = 2 means no intermediate rib. Changing it rebuilds the panel's ribs from scratch, so the intermediate ribs are **new objects each time** (names change, manual edits are lost).
+- `Distribution` (`linear`, `parabolic`, `x³`, `sinusoidal`, `elliptic`) and `DistributionReverse` exist as properties but **are not used**: `_ribPathLength` always spaces the ribs linearly. A `distribute()` helper (from CurvedShapes) is already in `panelGeometry.py`.
+- New wings create 2-rib panels; adding a panel copies the previous panel's `Items`.
+
+**Proposal.**
+1. **`IntermediateRibs`** (integer ≥ 0, per panel) becomes the property to edit; `Items` = `IntermediateRibs` + 2 is kept in sync (so CurvedShapes semantics, old code and old documents keep working; `onDocumentRestored` fills `IntermediateRibs` from `Items`).
+2. **A real distribution**: the fraction of rib *i* is `distribute(i/(n−1), Distribution, DistributionReverse)`. `linear` stays the default and gives exactly today's positions (Hawker baseline unchanged); `elliptic` and `parabolic` put more ribs where curved edges need them (see phase 11).
+3. **Stable ribs**: when the number changes, existing intermediate ribs are reused (moved to their new fractions) and only the difference is created or deleted. Shared junction/tip ribs are never touched. Generated ribs get readable labels (`<panel> rib 1…n`).
+4. **Command "Ribs per section…"** (menu): sets the number for the selected panel, or for all panels of the selected wing, with a small input dialog; plus a wing-level default for panels created afterwards (`DEFAULT_INTERMEDIATE_RIBS`, 0 today).
+5. **Interplay**: cutting a panel (insert) shares its intermediate ribs between the two halves (rule to confirm below); deleting the tip panel removes its intermediate ribs (already the case); conversion keeps `Items`.
+6. Intermediate ribs use the airfoil of the panel's base rib, as today. *Optional, later:* blend the airfoil between the root and tip ribs when they differ.
+
+**Steps (each verified in FreeCAD with `tests/freecad/verify_all.py` and, for removals, in `freecadcmd`; then committed).** 10.1 property + sync + restore of old documents. 10.2 working distribution. 10.3 rib reuse and labels. 10.4 command + defaults + interplay with insert / append / delete. 10.5 (optional) airfoil blend.
+
+**Risks.** Every rib is a document object: 100 ribs per panel means long recomputes (add a warning above ~50 and keep the loft cost in mind). Reusing ribs must not break the shared-rib rules of chained panels (covered by the existing chained-panel tests, extended). Changing `Distribution` on legacy panels must not move their stored ribs (default linear = unchanged).
+
+**Decisions to confirm (recommended answer first).** (1) `IntermediateRibs` authoritative, `Items` kept as mirror — yes. (2) Default distribution `linear`; `elliptic` offered. (3) Cutting a panel with *n* intermediate ribs: the junction counts as one of them, the halves get ⌈(n−1)/2⌉ and ⌊(n−1)/2⌋ (0 stays 0). (4) Command + property (not only the property). (5) Include the airfoil blend (step 10.5) or leave it out.
+
+## 7. Phase 11 — Elliptical leading and trailing edges (plan, not implemented)
+
+**Request.** Be able to handle elliptical shapes of the leading edge and of the trailing edge.
+
+**What exists today (checked in FreeCAD 26.3).** The rib engine already follows curved edges: with an elliptic arc (`Part.ArcOfEllipse`) in `WingTrailingEdge` (a quarter ellipse from (200, 0) to (0, 500), i.e. a semi-elliptic chord distribution) and 6 ribs, the chords come out as 200 / 196.0 / 183.3 / 160.0 / 120.0 / 0 mm, exactly the analytic `200·√(1−(y/500)²)`, with no invalid object. Reason: stations are the points of the path, and the edges are only intersected with the rib plane (`Shape.section`), which works for any curve. **What is missing or breaks:**
+- **Tip chord = 0** at the end of an ellipse: the rib degenerates (chord clamped to 1e-7, a face of zero width).
+- **No way to create an elliptic edge** except drawing it by hand in the Sketcher.
+- Structure commands assume straight segments: *insert a panel* (`panelSplit`: `LineSegment` only), *convert a wing* (lines only), *add a panel* (`_nextSection` continues with straight lines from the end tangent: with a zero tip chord the next section collapses).
+- Rib count: a loft between few sections approximates an ellipse poorly (hence phase 10 first).
+- The engine needs each edge segment to cross a rib plane **once** (a function of the span); an arc that doubles back would pick the nearest crossing silently.
+
+**Proposal.**
+1. **Engine robustness (11.1):** a warning when an edge crosses a rib plane more than once; a **tip policy** — new panel property `MinTipChord` (default 1 % of the root chord, ≥ 1 mm) applied to the chord of the last rib so the tip never degenerates; analytic tests (below) become regression tests.
+2. **Structure commands that accept curves (11.2):** *insert a panel* through the Sketcher `split` for any geometry type (arcs of ellipse included), keeping the coincident join; *convert* copies any geometry instead of lines only; *add a panel* extends an elliptic edge by a line along its end tangent (as now) but never from a zero chord (uses `MinTipChord`).
+3. **Planform command (11.3):** "Planform shape…" on a wing or panel: *Straight*, *Elliptic* (classic: leading and trailing edges are arcs of ellipses around a straight quarter-chord line, so chord = c₀·√(1−(y/b)²)), *Elliptic leading edge only*, *Elliptic trailing edge only*, with root chord, semi-span and the segment to apply it to. It writes `ArcOfEllipse` geometry into `WingLeadingEdge` / `WingTrailingEdge` (endpoints and the coincident joins kept) and sets a suggested `Distribution` = elliptic and a rib count. An "elliptic wing" preset in wing creation. Optional tangent (G1) constraint at the junctions instead of the coincident one.
+4. **Example and guide (11.4):** an elliptical wing example document and a short guide (how to draw an elliptic edge by hand, which segments to use, how many ribs).
+
+**Steps.** 11.1 robustness and analytic regression tests. 11.2 structure commands on curves. 11.3 planform command and preset. 11.4 example and documentation.
+
+**Tests (analytic references).** Semi-elliptic planform: chord at each rib vs `c₀·√(1−(y/b)²)` (tolerance 0.1 mm); half-wing planform area vs πc₀b/4 (a few % with 6 ribs, tighter with 12); tip chord = `MinTipChord`; save/reload; cut and append on an elliptic edge; no invalid or touched object.
+
+**Risks.** Sketcher API details for splitting and constraining ellipse arcs (to be checked first, in `freecadcmd`); loft quality near a very small tip chord; the path stays straight, so an elliptic leading edge is *not* on the path line (the path carries span and height only: expected, to be documented).
+
+**Decisions to confirm.** (1) Tip chord floor: 1 % of the root chord (min 1 mm) — OK? (2) Presets: classic elliptic wing (straight quarter-chord line) plus the two single-edge variants — OK? (3) Junctions of elliptic segments: coincident by default, tangent as an option — OK? (4) Apply the planform command per panel or to the whole wing — both?
 
 ---
 
@@ -144,6 +194,8 @@ Workbench FreeCAD de conception paramétrique d'avion : Plane, Wing, WingPanel, 
 | 7 | Renommer `App` | Seulement après 0–6, shims de ré-export pendant ≥1 version | **Élevé** |
 | 8 | Portabilité | Binaires xfoil par plateforme ou repli sous-processus ; vérifier PySide6 sur FreeCAD 1.x | Moyen |
 | 9 | Bords dans des sketches uniques | Un sketch de bord d'attaque, un de bord de fuite et un de chemin par aile ; les panneaux lisent un `Segment` (voir §5) | Moyen–Élevé |
+| 10 | Nervures par tronçon | Nombre de nervures intermédiaires par panneau (`IntermediateRibs`), une répartition qui fonctionne vraiment, objets nervure stables, une commande (voir §6) | Moyen |
+| 11 | Bords elliptiques | Bords d'attaque et de fuite en arcs d'ellipse : politique de bout, commandes de structure acceptant les courbes, commande / préréglages de forme en plan (voir §7) | Moyen–Élevé |
 
 Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
@@ -178,6 +230,54 @@ Wing
 **Étapes (chacune vérifiée dans FreeCAD avec `tests/freecad/verify_all.py`, puis commitée).** 1) Propriété `Segment` et lecture du segment *i* (mode ancien intact). 2) Nouvelles ailes avec les trois sketches. 3) Ajout d'un panneau = ajout de segments. 4) Bissectrice aux coudes ; commande « convertir cette aile » pour les ailes existantes.
 
 **Décisions (prises le 2026-12-19).** (1) Bord d'attaque et bord de fuite dans **deux sketches séparés**. (2) Le chemin dans **un seul sketch** pour toute l'aile. (3) Les ailes existantes sont **converties par une commande** (l'étape 4 est donc dans le périmètre, plus optionnelle) ; une aile non convertie continue de fonctionner en mode ancien.
+
+## 6. Phase 10 — Nervures intermédiaires par tronçon (plan, non implémenté)
+
+**Demande.** Sur chaque tronçon (panneau), définir le nombre de nervures entre son emplanture et son saumon, et les générer.
+
+**Ce qui existe aujourd'hui (vérifié dans le code).**
+- `Items` (une `PropertyQuantity`) est le nombre *total* de nervures d'un panneau, emplanture et saumon compris : `Items` = 2 signifie aucune nervure intermédiaire. Le modifier reconstruit les nervures du panneau de zéro : les intermédiaires sont **de nouveaux objets à chaque fois** (noms changés, modifications manuelles perdues).
+- `Distribution` (`linear`, `parabolic`, `x³`, `sinusoidal`, `elliptic`) et `DistributionReverse` existent comme propriétés mais **ne sont pas utilisées** : `_ribPathLength` espace toujours les nervures linéairement. Une fonction `distribute()` (de CurvedShapes) est déjà dans `panelGeometry.py`.
+- Les ailes neuves créent des panneaux à 2 nervures ; ajouter un panneau copie l'`Items` du précédent.
+
+**Proposition.**
+1. **`IntermediateRibs`** (entier ≥ 0, par panneau) devient la propriété à éditer ; `Items` = `IntermediateRibs` + 2 reste synchronisé (la sémantique CurvedShapes, l'ancien code et les anciens documents continuent de marcher ; `onDocumentRestored` remplit `IntermediateRibs` à partir de `Items`).
+2. **Une vraie répartition** : la fraction de la nervure *i* est `distribute(i/(n−1), Distribution, DistributionReverse)`. `linear` reste le défaut et donne exactement les positions actuelles (baseline Hawker inchangée) ; `elliptic` et `parabolic` mettent plus de nervures là où les bords courbes en ont besoin (voir phase 11).
+3. **Nervures stables** : quand le nombre change, les nervures intermédiaires existantes sont réutilisées (déplacées à leurs nouvelles fractions) et seule la différence est créée ou supprimée. Les nervures de jonction / de bout partagées ne sont jamais touchées. Les nervures générées reçoivent des étiquettes lisibles (`<panneau> nervure 1…n`).
+4. **Commande « Ribs per section… »** (menu) : fixe le nombre pour le panneau sélectionné, ou pour tous les panneaux de l'aile sélectionnée, avec une petite boîte de saisie ; plus une valeur par défaut au niveau de l'aile pour les panneaux créés ensuite (`DEFAULT_INTERMEDIATE_RIBS`, 0 aujourd'hui).
+5. **Interactions** : couper un panneau (insérer) répartit ses nervures intermédiaires entre les deux moitiés (règle à confirmer ci-dessous) ; supprimer le panneau de bout supprime ses nervures intermédiaires (déjà le cas) ; la conversion conserve `Items`.
+6. Les nervures intermédiaires utilisent le profil de la nervure de base du panneau, comme aujourd'hui. *Optionnel, plus tard :* interpoler le profil entre l'emplanture et le saumon quand ils diffèrent.
+
+**Étapes (chacune vérifiée dans FreeCAD avec `tests/freecad/verify_all.py` et, pour les suppressions, dans `freecadcmd` ; puis commitée).** 10.1 propriété + synchronisation + restauration des anciens documents. 10.2 répartition fonctionnelle. 10.3 réutilisation des nervures et étiquettes. 10.4 commande + valeurs par défaut + interactions avec insertion / ajout / suppression. 10.5 (optionnel) interpolation du profil.
+
+**Risques.** Chaque nervure est un objet du document : 100 nervures par panneau, ce sont de longs recalculs (avertir au-delà de ~50 et surveiller le coût de la loft). Réutiliser les nervures ne doit pas casser les règles de nervures partagées des panneaux chaînés (couvertes par les tests existants, étendus). Changer `Distribution` sur d'anciens panneaux ne doit pas déplacer leurs nervures enregistrées (défaut linéaire = inchangé).
+
+**Décisions à confirmer (réponse recommandée en premier).** (1) `IntermediateRibs` fait foi, `Items` reste un miroir — oui. (2) Répartition par défaut `linear` ; `elliptic` proposée. (3) Couper un panneau à *n* nervures intermédiaires : la jonction compte comme l'une d'elles, les moitiés reçoivent ⌈(n−1)/2⌉ et ⌊(n−1)/2⌋ (0 reste 0). (4) Commande + propriété (pas seulement la propriété). (5) Inclure l'interpolation du profil (étape 10.5) ou l'écarter.
+
+## 7. Phase 11 — Bords d'attaque et de fuite elliptiques (plan, non implémenté)
+
+**Demande.** Pouvoir gérer des formes elliptiques du bord d'attaque et du bord de fuite.
+
+**Ce qui existe aujourd'hui (vérifié dans FreeCAD 26.3).** Le moteur de nervures suit déjà les bords courbes : avec un arc d'ellipse (`Part.ArcOfEllipse`) dans `WingTrailingEdge` (un quart d'ellipse de (200, 0) à (0, 500), soit une corde semi-elliptique) et 6 nervures, les cordes sont 200 / 196,0 / 183,3 / 160,0 / 120,0 / 0 mm, exactement la formule `200·√(1−(y/500)²)`, sans objet invalide. Raison : les stations sont les points du chemin et les bords sont seulement coupés par le plan de la nervure (`Shape.section`), ce qui marche pour toute courbe. **Ce qui manque ou casse :**
+- **Corde de bout = 0** à l'extrémité d'une ellipse : la nervure dégénère (corde ramenée à 1e-7, une face de largeur nulle).
+- **Aucun moyen de créer un bord elliptique** autrement qu'en le dessinant à la main dans le Sketcher.
+- Les commandes de structure supposent des segments droits : *insérer un panneau* (`panelSplit` : `LineSegment` seulement), *convertir une aile* (lignes seulement), *ajouter un panneau* (`_nextSection` prolonge par des droites depuis la tangente de fin : avec une corde de bout nulle, le tronçon suivant s'effondre).
+- Nombre de nervures : une loft entre peu de sections approche mal une ellipse (d'où la phase 10 d'abord).
+- Le moteur exige que chaque segment de bord coupe un plan de nervure **une seule fois** (fonction de l'envergure) ; un arc qui revient en arrière prendrait silencieusement le croisement le plus proche.
+
+**Proposition.**
+1. **Robustesse du moteur (11.1) :** avertissement si un bord coupe un plan de nervure plusieurs fois ; **politique de bout** — nouvelle propriété de panneau `MinTipChord` (défaut 1 % de la corde d'emplanture, ≥ 1 mm) appliquée à la corde de la dernière nervure pour que le bout ne dégénère jamais ; les tests analytiques (ci-dessous) deviennent des tests de non-régression.
+2. **Commandes de structure acceptant les courbes (11.2) :** *insérer un panneau* via le `split` du Sketcher pour tout type de géométrie (arcs d'ellipse compris), en gardant la jonction coïncidente ; *convertir* copie toute géométrie et plus seulement des lignes ; *ajouter un panneau* prolonge un bord elliptique par une droite le long de sa tangente de fin (comme aujourd'hui) mais jamais depuis une corde nulle (utilise `MinTipChord`).
+3. **Commande de forme en plan (11.3) :** « Planform shape… » sur une aile ou un panneau : *Droite*, *Elliptique* (classique : les bords d'attaque et de fuite sont des arcs d'ellipse autour d'une ligne de quart de corde droite, donc corde = c₀·√(1−(y/b)²)), *Bord d'attaque elliptique seul*, *Bord de fuite elliptique seul*, avec corde d'emplanture, demi-envergure et le segment concerné. Elle écrit des `ArcOfEllipse` dans `WingLeadingEdge` / `WingTrailingEdge` (extrémités et jonctions coïncidentes conservées) et propose `Distribution` = elliptic et un nombre de nervures. Un préréglage « aile elliptique » à la création d'une aile. Contrainte tangente (G1) optionnelle aux jonctions à la place de la coïncidence.
+4. **Exemple et guide (11.4) :** un document d'exemple d'aile elliptique et un court guide (dessiner un bord elliptique à la main, quels segments utiliser, combien de nervures).
+
+**Étapes.** 11.1 robustesse et tests analytiques de non-régression. 11.2 commandes de structure sur courbes. 11.3 commande de forme en plan et préréglage. 11.4 exemple et documentation.
+
+**Tests (références analytiques).** Forme en plan semi-elliptique : corde de chaque nervure comparée à `c₀·√(1−(y/b)²)` (tolérance 0,1 mm) ; surface de la demi-aile comparée à πc₀b/4 (quelques % avec 6 nervures, plus serré avec 12) ; corde de bout = `MinTipChord` ; enregistrement/rechargement ; coupe et ajout sur un bord elliptique ; aucun objet invalide ou « touché ».
+
+**Risques.** Détails de l'API Sketcher pour couper et contraindre des arcs d'ellipse (à vérifier d'abord, dans `freecadcmd`) ; qualité de la loft près d'une très petite corde de bout ; le chemin reste droit, donc un bord d'attaque elliptique n'est *pas* sur la ligne du chemin (le chemin ne porte que l'envergure et la hauteur : attendu, à documenter).
+
+**Décisions à confirmer.** (1) Plancher de la corde de bout : 1 % de la corde d'emplanture (min 1 mm) — d'accord ? (2) Préréglages : aile elliptique classique (quart de corde droit) plus les deux variantes à un seul bord — d'accord ? (3) Jonctions de segments elliptiques : coïncidentes par défaut, tangentes en option — d'accord ? (4) Commande de forme en plan par panneau ou pour toute l'aile — les deux ?
 
 ---
 
@@ -232,3 +332,4 @@ Wing
 | 2026-12-19 | fix: `WingPath` was not on the wing chord | fixed, verified in FreeCAD 26.3 / corrigé, vérifié | **Report:** the path sketch was not positioned on the chord of the wing. **Cause:** it was created at x = 0, i.e. on the leading edge of the root rib (and ignoring the chord), not within the root chord. **Fix:** the path sketch is placed on the root chord, at `PATH_CHORD_FRACTION` = 0.25 of it (quarter chord, the usual reference axis): its placement carries x = 50 for the default 200 mm chord, its sketch geometry is unchanged ((0,0)→(500,0): span along the sketch x, dihedral along y). The ribs do not depend on the path's x (their x/y come from the leading edge, only the height and the direction from the path), so wing shapes are unchanged. **Check (`verify_all.py`, 43/43):** the path ends are at x = 50, inside the root rib's x range and at 25 % of it; dihedral, cutting, adding and converting still pass; 40 pytest. **Choice to confirm:** quarter chord was my default; change the constant (or move the sketch) for another fraction. **Limit:** the path stays at constant x along the span (a straight line in the YZ plane); a path that follows the quarter-chord line of a swept wing would need a 3D curve. Wings made before keep their path at x = 0. / Le chemin est sur la corde d'emplanture, au quart de corde. |
 | 2026-12-19 | fix: path / leading edge (option A1) | done, verified in FreeCAD 26.3 / fait, vérifié | **Request (after the clarification):** the path line must coincide with the leading edge, centred on it; option A1 chosen: no sweep by default. **Done:** `LEADING_EDGE_SWEEP` = 0 (leading edge (0,0)→(0,500); the taper is carried by the trailing edge (200,0)→(100,500)) and `WingPath` back on the leading edge (x = 0), so the two lines are the same segment from the root nose to the tip nose; the quarter-chord placement of the previous commit is dropped. **Bug uncovered by this default:** adding a second panel gave ribs of chord 0. Cause: `CurvedShapes.boundbox_from_intersect` skips, for each hull curve, the axes along which that curve has no extent (`doScaleXYZ`); a leading edge with constant x contributed no x and the chord (X length of the crossing points) collapsed. **Fix (`wpanelObject._stationBoundBox`):** the crossing points of each hull curve with the rib plane are found with `Shape.section(plane)` (fallback: continue the curve along its end tangent, as before) and the chord is the X length of their bounding box, for every curve. The 12 Hawker example panels give exactly the same ribs and volumes as before (baseline 12/12). **Checks (`verify_all.py`, 43/43):** the new check "path coincides with the leading edge"; 3 panels give chords 200/100/50/25 at x = 0; test expectations updated to the new defaults (e.g. tip x = 0, junction chord 30 when the leading edge is pulled to x = 70 against a trailing edge at 100); 40 pytest (headless split/removal suites updated). **Limit unchanged:** if the leading edge is later swept, the path stays straight (the path carries span and height; x does not drive the ribs). / Aile neuve sans flèche : ligne = bord d'attaque ; correction de la corde nulle. |
 | 2026-12-19 | fix: wing offset from the line (stations on the path) | fixed, verified in FreeCAD 26.3 / corrigé, vérifié | **Report (screenshot + the open document):** still an offset between the line and the wing. **Finding in the user's document:** `WingPath` segment 1 had been dragged to (951.7, 163.3) in sketch coordinates (global (0, 951.7, 163.3)) while the leading and trailing edge sketches still ended at y = 1000: the tip rib was placed at **y = 1000** (taken from the leading edge) and **z = 163.3** (from the path), so it was 48 mm past the end of the line. **Cause:** `_ribTarget` took x/y of the rib origin from the leading edge point at the same *fraction of length* and only z from the path, so any difference between the Y extent of the path and of the planform separated the wing from the line. **Fix (single-sketch wings only, `Segment` ≥ 0; legacy panels unchanged):** the station is the path point `P`; the rib origin is `(x_LE(P.y), P.y, P.z)` where `x_LE` is read on the **whole** leading edge sketch at the span `P.y` (`_leadingEdgeAt`, continued along its end if it stops short; using the whole sketch keeps the shared junction rib identical for both panels even at a bend of the edge); the chord still comes from the crossing points with the rib plane. **Checks (`verify_all.py`, 44/44):** with the user's geometry every rib origin is at distance 0.0000 of the path and the tip is (chord 54.8 @ 0, 951.7, 163.3); existing checks whose edge sketches changed span were rewritten to the new rule (edges keep the path's span; a longer path continues short edges: chord 80 @ (0, 600); a leading edge ending at y = 400 is continued: chord 81.25 @ 18.75); Hawker panels unchanged (12/12 baseline) and the converted Hawker wing keeps identical ribs; 40 pytest. **Behaviour to know:** the *path* now decides how long the wing is; moving only the end of the leading edge no longer lengthens it. Wings already open in a FreeCAD session keep the code they were created with: save, re-open (or re-create) them. / Les nervures sont posées sur les points du chemin. |
+| 2026-12-19 | 10 + 11 (plan) | planned, not implemented / prévu, non implémenté | Two requests turned into phases (§6 and §7 in both languages, rows 10 and 11 of the table). **Phase 10 — intermediate ribs per section:** new `IntermediateRibs` per panel (`Items` = it + 2, kept in sync), a `Distribution` that really drives the spacing (today the property exists but is ignored), stable rib objects when the count changes, a "Ribs per section…" command, split/append/delete rules. **Phase 11 — elliptical leading/trailing edges:** checked in FreeCAD 26.3 that the engine already follows an elliptic arc in the trailing edge sketch (6 ribs: chords 200 / 196.0 / 183.3 / 160.0 / 120.0 / 0 mm = the analytic semi-ellipse, 0 invalid objects); missing: a tip chord floor (`MinTipChord`; the chord is 0 at the ellipse tip), structure commands that accept curves (split / convert / append assume lines), a way to create the shape ("Planform shape…" command and an elliptic-wing preset), multiple-crossing warning, tests against the analytic ellipse. Phase 10 comes first (a loft between few sections approximates an ellipse poorly). Decisions listed at the end of each section are open. / Deux demandes transformées en phases (§6 et §7 dans les deux langues, lignes 10 et 11 du tableau) ; décisions listées en fin de section, ouvertes. |

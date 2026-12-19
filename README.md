@@ -109,6 +109,10 @@ V0.4 :
 - [ ] Add ability to translate workbench
 - [ ] Tutorials
 
+Planned next (see docs/IMPROVEMENT_PLAN.md §6–§7):
+- [ ] Number of intermediate ribs per wing section, with a working rib distribution
+- [ ] Elliptical leading and trailing edges (tip policy, planform command, elliptic-wing preset)
+
 V0.5 : Some ideas....
 - [ ] Generate Rib from Wing
 - [ ] Xfoil integration
