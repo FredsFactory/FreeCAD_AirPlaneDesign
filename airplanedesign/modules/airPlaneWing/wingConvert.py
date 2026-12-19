@@ -32,15 +32,25 @@ class ConversionError(Exception):
     """The wing cannot be converted; the message says why."""
 
 
-def _line(sketch, edge, what):
-    """The straight line geometry of ``sketch`` that is ``edge`` (global points)."""
+CURVES = ("LineSegment", "ArcOfEllipse", "ArcOfCircle")
+
+
+def _curve(sketch, edge, what):
+    """The geometry of ``sketch`` that is ``edge``: a line or an arc of ellipse /
+    circle (the shapes of a wing edge)."""
     geo = sketch.Geometry[_geometry_matching(sketch, edge)]
-    if type(geo).__name__ != "LineSegment":
+    if type(geo).__name__ not in CURVES:
         raise ConversionError(
-            "%s: the %s of this panel is a %s, only straight segments can be converted"
-            % (sketch.Label, what, type(geo).__name__)
+            "%s: the %s of this panel is a %s, only lines and arcs of ellipse or circle "
+            "can be converted" % (sketch.Label, what, type(geo).__name__)
         )
     return geo
+
+
+def _end_pos(sketch, index, point):
+    """1 or 2: the end of geometry ``index`` that is at ``point`` (sketch coordinates)."""
+    best = min((1, 2), key=lambda pos: (sketch.getPoint(index, pos) - point).Length)
+    return best
 
 
 def _single_edge(sketch, what, panel):
@@ -85,7 +95,7 @@ def convertWingToSketches(wing):
         for key, prop in sources.items():
             sketch = getattr(panel, prop)
             edge = _single_edge(sketch, key, panel)
-            geo = _line(sketch, edge, key)
+            geo = _curve(sketch, edge, key)
             first = edge.valueAt(edge.FirstParameter)
             last = edge.valueAt(edge.LastParameter)
             near = cursor.get(key, root)
@@ -95,7 +105,7 @@ def convertWingToSketches(wing):
                     "%s does not start where %s ends (%.3f mm apart): the %s curves are not "
                     "contiguous" % (panel.Label, panels[index - 1].Label, (start - near).Length, key)
                 )
-            lines[key].append((start, end))
+            lines[key].append((start, end, geo, sketch))
             cursor[key] = end
 
     # 2. the three sketches, segments joined by coincident constraints
@@ -105,7 +115,7 @@ def convertWingToSketches(wing):
     # (a dihedral drawn on another plane, for instance, cannot be merged)
     for key, points in lines.items():
         inverse = like[key].Placement.inverse()
-        for index, (start, end) in enumerate(points):
+        for index, (start, end, _geo, _sk) in enumerate(points):
             for point in (start, end):
                 if abs(inverse.multVec(point).z) > JOIN_TOLERANCE:
                     raise ConversionError(
@@ -120,11 +130,22 @@ def convertWingToSketches(wing):
         sketch.Label = names[key]
         sketch.Placement = like[key].Placement
         inverse = sketch.Placement.inverse()
-        for start, end in lines[key]:
-            a, b = inverse.multVec(start), inverse.multVec(end)
-            sketch.addGeometry(Part.LineSegment(a, b), False)
+        for start, end, geo, source in lines[key]:
+            if type(geo).__name__ == "LineSegment":
+                a, b = inverse.multVec(start), inverse.multVec(end)
+                sketch.addGeometry(Part.LineSegment(a, b), False)
+            else:  # an arc keeps its ellipse / circle: move it to the new sketch
+                moved = geo.copy()
+                moved.transform(inverse.multiply(source.Placement).toMatrix())
+                sketch.addGeometry(moved, False)
+        sketch.recompute()
+        # join consecutive segments at their common point (the Sketcher numbers
+        # the ends of some arcs the other way round: find them by position)
         for i in range(len(lines[key]) - 1):
-            sketch.addConstraint(Sketcher.Constraint("Coincident", i, 2, i + 1, 1))
+            tip = inverse.multVec(lines[key][i][1])
+            pos_a = _end_pos(sketch, i, tip)
+            pos_b = _end_pos(sketch, i + 1, inverse.multVec(lines[key][i + 1][0]))
+            sketch.addConstraint(Sketcher.Constraint("Coincident", i, pos_a, i + 1, pos_b))
         sketch.recompute()
         new[key] = sketch
 

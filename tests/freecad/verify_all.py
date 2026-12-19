@@ -566,7 +566,7 @@ check("intermediate ribs: changing their number keeps the existing rib objects, 
 
 # 18. ribs per section: the command function, the cut rule, the default
 with quiet():
-    import airplanedesign.modules.airPlaneWing.panelRibs as _R
+    import airplanedesign.modules.airPlaneWing.panelRibs as _RS
     import airplanedesign.modules.airPlaneWing.panelSplit as _S
     d = FreeCAD.newDocument("sections")
     FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
@@ -574,18 +574,18 @@ with quiet():
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wg)
     _P.CommandWPanel().Activated(); d.recompute()
     p0, p1 = wg.WingPanels
-    _R.setRibsPerSection(_R.panelsOf([wg]), 2)                 # the whole wing
+    _RS.setRibsPerSection(_RS.panelsOf([wg]), 2)                 # the whole wing
     wing_all = [int(p.IntermediateRibs) for p in wg.WingPanels]
-    _R.setRibsPerSection(_R.panelsOf([p1]), 4)                 # one panel
+    _RS.setRibsPerSection(_RS.panelsOf([p1]), 4)                 # one panel
     one = [int(p.IntermediateRibs) for p in wg.WingPanels]
     try:
-        _R.setRibsPerSection([p0], 999); refused = False
-    except _R.RibsError:
+        _RS.setRibsPerSection([p0], 999); refused = False
+    except _RS.RibsError:
         refused = True
-    _R.setRibsPerSection([p0], 3)
+    _RS.setRibsPerSection([p0], 3)
     new = _S.splitPanel(p0)                                       # 3 intermediate: junction + 1 + 1
     cut3 = [int(p.IntermediateRibs) for p in wg.WingPanels]; ribs3 = [len(p.Ribs) for p in wg.WingPanels]
-    _R.setRibsPerSection([new], 0)
+    _RS.setRibsPerSection([new], 0)
     new2 = _S.splitPanel(new)                                     # 0 intermediate stays 0 / 0
     cut0 = [int(p.IntermediateRibs) for p in wg.WingPanels]
     shared = all(wg.WingPanels[i].Ribs[-1] is wg.WingPanels[i + 1].Ribs[0] for i in range(len(wg.WingPanels) - 1))
@@ -614,5 +614,55 @@ with quiet():
 check("elliptic trailing edge: rib chords = c0*sqrt(1-(y/b)^2) (0.1 mm), the tip chord is floored (auto 1 % of the root chord = 2 mm, or MinTipChord)",
       got[:-1] == expected and got[-1] == (500, 2.0) and tip_default == 2.0 and tip_set == 10.0 and loft_ok and not inv_ and not tch_,
       {"ribs": got, "expected": expected, "tip auto": tip_default, "tip MinTipChord=10": tip_set, "loft": loft_ok, "invalid": inv_, "touched": tch_})
+
+# 20. elliptic edge through the structure commands: insert (cut), append, convert
+with quiet():
+    import math as _m
+    import airplanedesign.modules.airPlaneWing.panelSplit as _S2
+    import airplanedesign.modules.airPlaneWing.wpanelCommand as _PC2
+    import airplanedesign.modules.airPlaneWing.wingConvert as _CV2
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _AW2
+    ell = lambda: Part.ArcOfEllipse(Part.Ellipse(V(0, 500, 0), V(200, 0, 0), V(0, 0, 0)), 0.0, _m.pi / 2)
+    d = FreeCAD.newDocument("ellstruct")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wg = d.getObject("Wing"); pn = wg.WingPanels[0]
+    wg.TrailingEdgeSketch.Geometry = [ell()]; d.recompute()
+    _S2.splitPanel(pn)                                             # cut the elliptic panel in two
+    te = wg.TrailingEdgeSketch
+    cut_rows = [[(round(float(r.Chord), 1), round(r.Placement.Base.y, 1)) for r in q.Ribs] for q in wg.WingPanels]
+    cut_geo = [type(g).__name__ for g in te.Geometry]
+    cut_points = [tuple(round(c, 1) for c in e.valueAt(e.FirstParameter)) for e in te.Shape.Edges]
+    halves_equal = abs(sum(e.Length for e in te.Shape.Edges) - 575.3) < 0.5   # the two arcs make up the whole arc
+    _PC2.appendSegmentPanel(wg); d.recompute()                      # one more panel after the tip
+    appended = len(wg.WingPanels); app_joins = len(te.Constraints)
+    inv_a = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_a = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+    # convert a one-sketch-per-panel wing whose trailing edge is an elliptic arc
+    d = FreeCAD.newDocument("ellconv")
+    lw = d.addObject("Part::FeaturePython", "Wing"); _AW2.Wing(lw, []); _AW2.ViewProviderWing(lw.ViewObject)
+    rr = d.addObject("Part::FeaturePython", "Root")
+    _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
+    lw.RootRib = rr
+    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(-10, 0, 0), V(-10, 500, 0)), False); le_.addGeometry(ell(), False)
+    d.recompute()
+    _PC2.buildWingPanels(lw, rr, lp, le_, items=3); d.recompute()
+    rows_ = lambda: [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in q.Ribs] for q in lw.WingPanels]
+    before_conv = rows_()
+    try:
+        _CV2.convertWingToSketches(lw); conv_err = None
+    except Exception as exc:
+        conv_err = str(exc)
+    after_conv = rows_()
+    conv_geo = [type(g).__name__ for g in lw.TrailingEdgeSketch.Geometry] if conv_err is None else None
+    inv_c2 = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("elliptic edge: insert cuts the arc in two arcs at the path station (chord = analytic, junction joined), append continues after the tip, convert keeps the arc and the ribs",
+      cut_rows == [[(200.0, 0.0), (173.2, 250.0)], [(173.2, 250.0), (2.0, 500.0)]] and cut_geo == ["ArcOfEllipse", "ArcOfEllipse"]
+      and cut_points[1] == (173.2, 250.0, 0.0) and halves_equal and appended == 3 and app_joins == 2 and not inv_a and not tch_a
+      and conv_err is None and conv_geo == ["ArcOfEllipse"] and after_conv == before_conv and not inv_c2,
+      {"cut ribs": cut_rows, "cut geometry": cut_geo, "junction": cut_points, "two arcs = the whole arc": halves_equal, "panels after append": appended,
+       "TE joins": app_joins, "invalid": inv_a, "touched": tch_a, "convert error": conv_err, "converted geometry": conv_geo,
+       "ribs before/after convert": (before_conv, after_conv), "invalid convert": inv_c2})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

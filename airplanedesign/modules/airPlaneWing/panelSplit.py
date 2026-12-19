@@ -16,6 +16,8 @@ __title__ = "FreeCAD Airplane Design - split a wing panel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+import math
+
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .edgeFeature import _geometry_matching
 from .panelGeometry import orientedSegments
@@ -32,21 +34,31 @@ class SplitError(Exception):
     """The panel cannot be split; the message says why."""
 
 
-def _splitSegment(sketch, index, fraction, root):
+def _splitSegment(sketch, index, fraction, root, span=None):
     """Cut segment ``index`` of the polyline held by ``sketch`` at ``fraction`` of
     its length. The two halves stay joined by a coincident constraint (the
     Sketcher split would add a tangent one, which would keep the wing edge
-    straight there)."""
+    straight there). ``span``: cut where the edge is at that Y (the span of the
+    path cut, so the three sketches are cut at the same station) instead of at
+    ``fraction`` of its length."""
     edges = orientedSegments(sketch.Shape, root)
     if index >= len(edges):
         raise SplitError("%s has no segment %d" % (sketch.Label, index))
     edge = edges[index]
     geo_index = _geometry_matching(sketch, edge)
-    if type(sketch.Geometry[geo_index]).__name__ != "LineSegment":
-        raise SplitError("%s: segment %d is not a straight line" % (sketch.Label, index))
+    kind = type(sketch.Geometry[geo_index]).__name__
+    cut = _cutPoint(edge, fraction, span)
+    if kind in ("ArcOfEllipse", "ArcOfCircle"):
+        _splitArc(sketch, geo_index, edge, cut)
+        return
+    if kind != "LineSegment":
+        raise SplitError(
+            "%s: segment %d is a %s: only lines and arcs of ellipse or circle can be cut"
+            % (sketch.Label, index, kind)
+        )
     start = edge.valueAt(edge.FirstParameter)
     end = edge.valueAt(edge.LastParameter)
-    local = sketch.Placement.inverse().multVec(start + (end - start) * fraction)
+    local = sketch.Placement.inverse().multVec(cut)
     local.z = 0
     known = len(sketch.Constraints)
     sketch.split(geo_index, local)
@@ -56,6 +68,81 @@ def _splitSegment(sketch, index, fraction, root):
             ends = (c.First, c.FirstPos, c.Second, c.SecondPos)
             sketch.delConstraint(position)
             sketch.addConstraint(Sketcher.Constraint("Coincident", *ends))
+    sketch.recompute()
+
+
+def _pointPos(sketch, geo_index, point, tol=1e-4):
+    """1 or 2: which end of geometry ``geo_index`` is at ``point`` (sketch
+    coordinates). The Sketcher numbers the ends of some arcs the other way round,
+    so the geometry's own StartPoint cannot be trusted for that."""
+    for position in (1, 2):
+        if (sketch.getPoint(geo_index, position) - point).Length < tol:
+            return position
+    return None
+
+
+def _cutPoint(edge, fraction, span=None):
+    """Point (global) where ``edge`` is cut: where it is at the span (Y) ``span``
+    if it crosses it, else at ``fraction`` of its length."""
+    if span is not None:
+        size = 4 * edge.BoundBox.DiagonalLength + 1000
+        plane = Part.Plane(FreeCAD.Vector(0, span, 0), FreeCAD.Vector(0, 1, 0)).toShape(
+            -size, size, -size, size
+        )
+        crossings = [v.Point for v in edge.section(plane).Vertexes]
+        if crossings:
+            reference = edge.valueAt(edge.getParameterByLength(edge.Length * fraction))
+            return min(crossings, key=lambda q: (q - reference).Length)
+    return edge.valueAt(edge.getParameterByLength(edge.Length * fraction))
+
+
+def _splitArc(sketch, geo_index, edge, cut):
+    """Cut an arc of ellipse / circle at the global point ``cut`` of ``edge``. The arc keeps its ellipse: it becomes two arcs of
+    the same ellipse, joined by a coincident constraint, and what was joined to
+    the ends of the arc stays joined to the same points. (The Sketcher ``split``
+    garbles elliptic arcs.) Other constraints on the arc are dropped."""
+    geo = sketch.Geometry[geo_index]
+    shape = geo.toShape()
+    inverse = sketch.Placement.inverse()
+    mid = inverse.multVec(cut)
+    mid.z = 0
+    curve = geo.Ellipse if hasattr(geo, "Ellipse") else geo.Circle
+    u = shape.Curve.parameter(mid)
+    first_u, last_u = geo.FirstParameter, geo.LastParameter
+    while u < first_u - 1e-9:
+        u += 2 * math.pi
+    while u > first_u + 2 * math.pi:
+        u -= 2 * math.pi
+    if not first_u < u < last_u:
+        raise SplitError("%s: cannot find the cutting point on the arc" % sketch.Label)
+    kind = type(geo)
+    # the joins of the arc: (point, other geometry, its end); then free the arc
+    joins = []
+    for k in range(len(sketch.Constraints) - 1, -1, -1):
+        c = sketch.Constraints[k]
+        if c.Type != "Coincident" or geo_index not in (c.First, c.Second):
+            continue
+        if c.First == geo_index:
+            joins.append((sketch.getPoint(c.First, c.FirstPos), c.Second, c.SecondPos))
+        else:
+            joins.append((sketch.getPoint(c.Second, c.SecondPos), c.First, c.FirstPos))
+        sketch.delConstraint(k)
+    first, second = kind(curve, first_u, u), kind(curve, u, last_u)
+    new = sketch.addGeometry(second, False)
+    geometry = list(sketch.Geometry)
+    geometry[geo_index] = first
+    sketch.Geometry = geometry
+    for point, other, other_pos in joins:
+        for half in (geo_index, new):
+            position = _pointPos(sketch, half, point)
+            if position is not None:
+                sketch.addConstraint(Sketcher.Constraint("Coincident", half, position, other, other_pos))
+                break
+    cut_first = _pointPos(sketch, geo_index, mid)
+    cut_second = _pointPos(sketch, new, mid)
+    if cut_first is None or cut_second is None:
+        raise SplitError("%s: the two halves of the arc do not meet" % sketch.Label)
+    sketch.addConstraint(Sketcher.Constraint("Coincident", geo_index, cut_first, new, cut_second))
     sketch.recompute()
 
 
@@ -97,8 +184,11 @@ def splitPanel(panel, fraction=0.5):
     try:
         panel.Items = tip_inner + 2  # suspended: both properties are set by hand
         panel.IntermediateRibs = tip_inner
-        for sketch in (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch):
-            _splitSegment(sketch, segment, fraction, root_point)
+        path_edge = orientedSegments(wing.PathSketch.Shape, root_point)[segment]
+        span = _cutPoint(path_edge, fraction).y  # the station of the new junction rib
+        _splitSegment(wing.PathSketch, segment, fraction, root_point)
+        for sketch in (wing.LeadingEdgeSketch, wing.TrailingEdgeSketch):
+            _splitSegment(sketch, segment, fraction, root_point, span)
         for p in panels:
             if int(p.Segment) >= segment:
                 p.Segment = int(p.Segment) + 1  # renumber: the cut adds a segment

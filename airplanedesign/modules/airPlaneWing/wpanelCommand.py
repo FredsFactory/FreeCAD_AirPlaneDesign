@@ -157,7 +157,10 @@ def _chainEnd(sketch, point):
     (1 = start, 2 = end of that geometry), the end of the polyline to extend."""
     best = None
     for index, geo in enumerate(sketch.Geometry):
-        for position, local in ((1, geo.StartPoint), (2, geo.EndPoint)):
+        # getPoint, not StartPoint/EndPoint: for some arcs (elliptic ones among
+        # them) the Sketcher numbers the two ends the other way round
+        for position in (1, 2):
+            local = sketch.getPoint(index, position)
             gap = (sketch.Placement.multVec(local) - point).Length
             if best is None or gap < best[0]:
                 best = (gap, index, position)
