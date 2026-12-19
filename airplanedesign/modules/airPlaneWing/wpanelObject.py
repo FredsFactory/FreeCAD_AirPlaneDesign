@@ -257,6 +257,9 @@ class WingPanel:
             + str(prop)
             + "\n"
         )
+        if prop == "RootRibShared" and hasattr(obj, "PreviousPanel"):
+            self._applyRootSharing(obj)
+            return
         proplist = [
             "Base",
             "Hullcurves",
@@ -372,6 +375,67 @@ class WingPanel:
         obj.Ribs[item].Placement.Base.z = z
         # return obj.Ribs[item]
 
+    # ---- chained panels: the root rib is the tip rib of the previous panel,
+    # shared, or a rib of its own --------------------------------------------
+
+    def addChainProperties(self, obj, previous_panel):
+        """Make ``obj`` the panel that follows ``previous_panel`` (its root rib
+        is the previous tip rib, shared, until ``RootRibShared`` is cleared)."""
+        obj.addProperty(
+            "App::PropertyLink",
+            "PreviousPanel",
+            "WingPanel",
+            "Panel this one continues: its tip rib is this panel's root rib",
+        ).PreviousPanel = previous_panel
+        obj.addProperty(
+            "App::PropertyLink",
+            "OwnRootRib",
+            "WingPanel",
+            "Root rib of this panel when it is not shared with the previous one",
+        )
+        obj.addProperty(
+            "App::PropertyBool",
+            "RootRibShared",
+            "WingPanel",
+            "Root rib is the tip rib of the previous panel (same rib). Clear it to "
+            "give this panel a root rib of its own, to edit separately",
+        ).RootRibShared = True
+
+    def _applyRootSharing(self, obj):
+        """React to ``RootRibShared`` being switched."""
+        previous = obj.PreviousPanel
+        if previous is None or not previous.Ribs:
+            return
+        tip = previous.Ribs[-1]
+        if obj.RootRibShared:
+            obj.OwnRootRib = None
+            obj.Base = tip  # rebuilds the ribs; the own root rib is removed with them
+        else:
+            rotation = tip.Placement.Rotation
+            own = self.createRib(
+                obj,  # profile and options come from obj.Base: still the shared tip
+                float(tip.Chord),
+                tip.Placement.Base,
+                None,
+                rotation.Axis,
+                math.degrees(rotation.Angle),
+            )
+            own.Label = "WingRootRib%s" % obj.Name.replace("WingPanel", "")
+            own.recompute()
+            obj.OwnRootRib = own
+            obj.Base = own  # rebuilds the ribs; the first one is this rib
+
+    def _sharedWithOtherPanel(self, obj, rib):
+        """True if another panel uses ``rib`` (as its Base or among its ribs)."""
+        return any(
+            other is not obj
+            and (
+                getattr(other, "Base", None) is rib
+                or rib in (getattr(other, "Ribs", None) or [])
+            )
+            for other in rib.InList
+        )
+
     def deleteAllRib(self, obj):
         # print("Delete a rib")
         doc = obj.Document
@@ -379,22 +443,13 @@ class WingPanel:
         for rib in list(obj.Ribs):
             if rib is obj.Base:  # the root rib may be the Base itself
                 continue
-            if self._usedByOtherPanel(obj, rib):
-                kept.append(rib)  # tip rib shared with the next panel
+            if self._sharedWithOtherPanel(obj, rib):
+                kept.append(rib)  # tip rib shared with the next / root with the previous
                 continue
             doc.removeObject(rib.Name)
         obj.Ribs = []
         # offered back to _createRibs, which reuses them where they still fit
         self._keptRibs = kept
-
-    @staticmethod
-    def _usedByOtherPanel(obj, rib):
-        """True if another panel has ``rib`` as its Base (chained panels share
-        the tip rib of one as the root rib of the next)."""
-        return any(
-            other is not obj and getattr(other, "Base", None) is rib
-            for other in rib.InList
-        )
 
     @staticmethod
     def _ownedElsewhere(obj, rib):
@@ -487,7 +542,19 @@ class WingPanel:
         # tip rib kept when the ribs were deleted
         reusable = [obj.Base] + list(getattr(self, "_keptRibs", []))
         self._keptRibs = []
-        for chord, position, direction, rotaxis, angle in self._ribPlan(obj):
+        plan = self._ribPlan(obj)
+        chain_tip = next(
+            (
+                r
+                for r in reusable[1:]
+                if any(
+                    other is not obj and getattr(other, "Base", None) is r
+                    for other in r.InList
+                )
+            ),
+            None,
+        )  # tip rib the next panel starts from
+        for index, (chord, position, direction, rotaxis, angle) in enumerate(plan):
             same = next(
                 (
                     r
@@ -501,6 +568,12 @@ class WingPanel:
                 # the rib would duplicate an existing one exactly: use it
                 ribs.append(same)
                 reusable.remove(same)
+                continue
+            if index == len(plan) - 1 and chain_tip is not None and chain_tip in reusable:
+                # the next panel starts from this tip rib: keep it, move it
+                self._placeRib(chain_tip, chord, position, rotaxis, angle)
+                ribs.append(chain_tip)
+                reusable.remove(chain_tip)
                 continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
@@ -528,17 +601,24 @@ class WingPanel:
         for rib, (chord, position, _direction, rotaxis, angle) in zip(ribs, plan):
             if self._ownedElsewhere(obj, rib):
                 continue  # tip rib of the previous panel: that panel moves it
-            placement = FreeCAD.Placement(position, FreeCAD.Rotation(rotaxis, angle))
-            changed = False
-            if abs(float(rib.Chord) - chord) > 1e-6:
-                rib.Chord = chord
-                changed = True
-            if not rib.Placement.isSame(placement, 1e-6):
-                rib.Placement = placement
-                changed = True
-            if changed:
-                rib.recompute()  # the loft below reads the new shape
+            self._placeRib(rib, chord, position, rotaxis, angle)
         return ribs
+
+    @staticmethod
+    def _placeRib(rib, chord, position, rotaxis, angle):
+        """Give ``rib`` this chord and placement, writing only what changes
+        (writing the same value would touch it and the document would never
+        settle); recomputes it so the loft reads the new shape."""
+        placement = FreeCAD.Placement(position, FreeCAD.Rotation(rotaxis, angle))
+        changed = False
+        if abs(float(rib.Chord) - chord) > 1e-6:
+            rib.Chord = chord
+            changed = True
+        if not rib.Placement.isSame(placement, 1e-6):
+            rib.Placement = placement
+            changed = True
+        if changed:
+            rib.recompute()
 
     @staticmethod
     def _sameRib(rib, chord, position, rotaxis, angle, tol=1e-3):

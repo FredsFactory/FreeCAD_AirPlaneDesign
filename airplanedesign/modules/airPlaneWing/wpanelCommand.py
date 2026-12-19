@@ -135,6 +135,9 @@ def appendWingPanel(wing, items=None):
         items=int(previous.Items) if items is None else items,
     )
     ViewProviderPanel(panel.ViewObject)
+    # chain: root rib = tip rib of the previous panel (shared; the property
+    # RootRibShared switches to a rib of its own)
+    panel.Proxy.addChainProperties(panel, previous)
     # same rib plane normal as the last panel, so that the first rib is
     # exactly the shared tip rib and not a copy of it
     panel.Axis = previous.Axis

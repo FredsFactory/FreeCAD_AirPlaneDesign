@@ -292,4 +292,42 @@ check("chained panels: rebuilding a panel keeps and reuses the shared rib",
       base_ok and rebuilt[0][-1][0] == "Rib" and rebuilt[1][0][0] == "Rib" and len(ribs_all) == 5 and not inv, {"ribs": ribs_all, "rebuilt": rebuilt})
 check("chained panels: identical after save and reload", same_after_reload and not inv2, {"invalid": inv2})
 
+# 9. root rib of a chained panel: shown in the panel, shared with the previous tip or its own
+with quiet():
+    from airplanedesign.paths import PROFILE_DIR
+    d = FreeCAD.newDocument("rootshare")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    for _ in range(2):
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1, p2 = wing.WingPanels
+    shown = p1.Base.Name in [c.Name for c in p1.ViewObject.Proxy.claimChildren()]
+    shared_ok = p1.RootRibShared and p1.Base is p0.Ribs[-1] and p1.OwnRootRib is None
+    tip1 = p1.Ribs[-1]
+    p1.RootRibShared = False; d.recompute()
+    own = p1.Base
+    own_ok = (own is not p0.Ribs[-1] and p1.OwnRootRib is own and p1.Ribs[0] is own
+              and abs(float(own.Chord) - float(p0.Ribs[-1].Chord)) < 1e-6
+              and own.Placement.Base.distanceToPoint(p0.Ribs[-1].Placement.Base) < 1e-6)
+    chain_ok = p1.Ribs[-1] is tip1 and p2.Base is tip1
+    own.RibProfil = os.path.join(PROFILE_DIR, "e205.dat"); d.recompute()
+    independent = os.path.basename(own.RibProfil) == "e205.dat" and os.path.basename(p0.Ribs[-1].RibProfil) == "naca2412.dat"
+    inv_own = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_own = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    n_own = len([o for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"])
+    f = os.path.join(tempfile.mkdtemp(), "rootshare.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); w2 = d2.getObject("Wing")
+    reload_ok = (not w2.WingPanels[1].RootRibShared and w2.WingPanels[1].Base is w2.WingPanels[1].OwnRootRib
+                 and os.path.basename(w2.WingPanels[1].Base.RibProfil) == "e205.dat" and not [o.Name for o in d2.Objects if "Invalid" in o.State])
+    w2.WingPanels[1].RootRibShared = True; d2.recompute()
+    back_ok = (w2.WingPanels[1].Base is w2.WingPanels[0].Ribs[-1] and w2.WingPanels[1].OwnRootRib is None
+               and len([o for o in d2.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]) == n_own - 1
+               and not [o.Name for o in d2.Objects if "Invalid" in o.State])
+    FreeCAD.closeDocument(d2.Name)
+check("chained panel: root rib is shown in the panel and shared with the previous tip by default", shown and shared_ok, {"shown": shown, "shared": shared_ok})
+check("chained panel: RootRibShared off gives an identical rib of its own, the chain keeps its tip",
+      own_ok and chain_ok and not inv_own and not tch_own, {"own rib": own_ok, "chain": chain_ok, "invalid": inv_own, "touched": tch_own})
+check("chained panel: the own root rib is editable independently of the previous tip", independent)
+check("chained panel: own root rib survives save/reload; sharing again removes it", reload_ok and back_ok, {"reload": reload_ok, "back to shared": back_ok})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))
