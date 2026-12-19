@@ -53,6 +53,12 @@ APP_CONTEXT_PROPERTY = "App::Property"
 APP_PROPERTY_BOOL = "App::PropertyBool"
 
 
+def thicknessOffset(rib):
+    """Start of the extrusion along the rib's local Y axis."""
+    side = getattr(rib, "ThicknessSide", "+Y")
+    return {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(rib.Thickness)
+
+
 class WingRib:
 
     def __init__(
@@ -221,23 +227,27 @@ class WingRib:
             fp.Coordinates = []
 
     @staticmethod
-    def _cut(fp, face):
-        """``face`` minus the section, in the plane of this rib, of every structure
-        element that cuts it (each element returns its section as planar faces, in
-        the rib's own frame, from the rib's chord: an element never
-        reads a rib's shape, so the two do not depend on each other in a cycle)."""
+    def _cut(fp, shape, solid=False):
+        """Apply planar sections before extrusion and axial cutters after it."""
         for element in list(getattr(fp, "Cutouts", None) or []):
             proxy = getattr(element, "Proxy", None)
-            if proxy is None or not hasattr(proxy, "ribSection"):
+            cutter = getattr(proxy, "ribCutters", None)
+            if solid:
+                operation = cutter
+            elif fp.Thickness != 0 and cutter is not None:
+                continue
+            else:
+                operation = getattr(proxy, "ribSection", None)
+            if operation is None:
                 continue
             try:
-                sections = proxy.ribSection(element, fp)
+                sections = operation(element, fp)
             except Exception as exc:  # a broken element must not break the rib
                 FreeCAD.Console.PrintWarning("%s: cut-out of %s ignored (%s)\n" % (fp.Label, element.Label, exc))
                 continue
             for section in sections or []:
-                face = face.cut(section)
-        return face
+                shape = shape.cut(section)
+        return shape
 
     def execute(self, fp):
         #   Do something when doing a recomputation, this method is mandatory
@@ -293,15 +303,14 @@ class WingRib:
         face = self._cut(fp, face)
         if fp.Thickness != 0:
             slab = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
-            side = getattr(fp, "ThicknessSide", "+Y")
-            shift = {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(fp.Thickness)
+            shift = thicknessOffset(fp)
             if shift:
                 # move the geometry itself: translate() / transformShape() would change the
                 # placement of the shape, which a Part feature copies into its own Placement
                 move = FreeCAD.Matrix()
                 move.move(FreeCAD.Vector(0, shift, 0))
                 slab = slab.transformGeometry(move)
-            fp.Shape = slab
+            fp.Shape = self._cut(fp, slab, solid=True)
         else:
             # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))
             fp.Shape = face

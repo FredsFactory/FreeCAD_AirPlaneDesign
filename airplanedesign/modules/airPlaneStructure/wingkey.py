@@ -1,17 +1,13 @@
 """The wing key (clé d'aile): the rod that joins the two half-wings, with the sleeve
 it is fixed in. It runs straight along the span (global Y) from the root, cuts a
-round hole in every rib it crosses (sleeve diameter where the sleeve is, rod
+hole along that axis in every rib it crosses (sleeve diameter where the sleeve is, rod
 diameter beyond), and has its own solid. It links no rib: the ribs list it in
 ``Cutouts`` and ask it for their hole, so there is no dependency cycle."""
 
 __title__ = "FreeCAD airPlaneStructure - wing key"
 
-import math
-
 import FreeCAD
 import Part
-
-SEGMENTS = 48
 
 
 class WingKey:
@@ -47,30 +43,33 @@ class WingKey:
     def covers(self, obj, y, tolerance=1e-6):
         return float(obj.YStart) - tolerance <= y <= float(obj.YStart) + float(obj.Length) + tolerance
 
-    def holeRadius(self, obj, y):
-        """Radius of the hole at span ``y``: sleeve where there is one, rod beyond, plus clearance."""
-        in_sleeve = float(obj.SleeveLength) > 0 and y <= float(obj.YStart) + float(obj.SleeveLength) + 1e-6
-        diameter = max(float(obj.SleeveDiameter), float(obj.Diameter)) if in_sleeve else float(obj.Diameter)
-        return diameter / 2.0 + float(obj.Clearance)
+    def ribCutters(self, obj, rib):
+        """The rod and sleeve clearances in the rib's own frame, along the key axis."""
+        diameter = float(obj.Diameter)
+        clearance = float(obj.Clearance)
+        base = FreeCAD.Vector(float(obj.X), float(obj.YStart), float(obj.Z))
+        axis = FreeCAD.Vector(0, 1, 0)
+        sizes = [(diameter, float(obj.Length))]
+        sleeve = float(obj.SleeveDiameter)
+        sleeve_length = float(obj.SleeveLength)
+        if sleeve_length > 0 and sleeve > diameter:
+            sizes.append((sleeve, sleeve_length))
+        inverse = rib.Placement.inverse()
+        cutters = []
+        for width, length in sizes:
+            cutter = Part.makeCylinder(width / 2.0 + clearance, length, base, axis)
+            cutter.Placement = inverse.multiply(cutter.Placement)
+            cutters.append(cutter)
+        return cutters
 
     def ribSection(self, obj, rib):
-        """The round hole in the rib's own frame (where the key axis meets the rib plane)."""
-        y = rib.Placement.Base.y
-        if not self.covers(obj, y):
-            return []
-        placement = rib.Placement
-        origin = placement.Base
-        normal = placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
-        direction = FreeCAD.Vector(0, 1, 0)
-        p0 = FreeCAD.Vector(float(obj.X), 0, float(obj.Z))
-        denominator = direction.dot(normal)
-        if abs(denominator) < 1e-9:
-            return []
-        t = (origin - p0).dot(normal) / denominator
-        local = placement.inverse().multVec(p0 + direction * t)
-        r = self.holeRadius(obj, y)
-        pts = [FreeCAD.Vector(local.x + r * math.cos(2 * math.pi * k / SEGMENTS), 0, local.z + r * math.sin(2 * math.pi * k / SEGMENTS)) for k in range(SEGMENTS)]
-        return [Part.Face(Part.makePolygon(pts + [pts[0]]))]
+        """Exact planar intersection, also used by the structure preview."""
+        plane = Part.Plane(FreeCAD.Vector(), FreeCAD.Vector(0, 1, 0)).toShape()
+        sections = [face for cutter in self.ribCutters(obj, rib)
+                    for face in cutter.common(plane).Faces]
+        if len(sections) == 2:
+            return sections[0].fuse(sections[1]).removeSplitter().Faces
+        return sections
 
     def __getstate__(self):
         return None

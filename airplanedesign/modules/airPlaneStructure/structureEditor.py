@@ -140,7 +140,8 @@ class StructureEditor(QtWidgets.QDialog):
             self.scene.addPolygon(poly, pen)
             for element in ST.elements(self.wing):
                 for face in element.Proxy.ribSection(element, rib):
-                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale) for v in [vx.Point for vx in face.Vertexes]]
+                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale)
+                           for v in face.OuterWire.discretize(Deflection=0.1)]
                     if len(pts) >= 3:
                         self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))

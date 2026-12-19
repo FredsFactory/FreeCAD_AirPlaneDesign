@@ -52,6 +52,28 @@ class WingSpar:
     def execute(self, obj):
         pass  # parameters only
 
+    def onChanged(self, obj, prop):
+        doc = obj.Document
+        if prop not in ("YStart", "YEnd") or doc is None or doc.Restoring or doc.Transacting:
+            return
+        wing = getattr(obj, "OwningWing", None)
+        if wing is None:
+            # Spars saved before OwningWing was added can be found via the wing's link.
+            wing = next((o for o in obj.InList if "StructureElements" in o.PropertiesList), None)
+        if wing is None:
+            return
+        from .structure import bodyOf, setRibCutout
+
+        covered = []
+        for rib in ribsOfWing(wing):
+            inside = self.covers(obj, rib.Placement.Base.y)
+            setRibCutout(rib, obj, inside)
+            if inside:
+                covered.append(rib)
+        body = bodyOf(wing, obj)
+        if body is not None and list(body.Ribs) != covered:
+            body.Ribs = covered
+
     # ---- geometry shared by the cut-outs and the body
     def chordPosition(self, obj, y):
         """Chord position (% of the chord) of the spar at span ``y``."""
@@ -181,4 +203,8 @@ def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end
         rib.Cutouts = list(rib.Cutouts) + [spar]
     body = doc.addObject("Part::FeaturePython", name + "Body")
     WingSparBody(body, spar, covered)
+    # A reverse link to the wing must not create a recompute dependency cycle.
+    spar.addProperty("App::PropertyLinkHidden", "OwningWing", "Spar", "Wing whose ribs the spar may cover")
+    spar.OwningWing = wing
+    spar.setEditorMode("OwningWing", 2)
     return spar

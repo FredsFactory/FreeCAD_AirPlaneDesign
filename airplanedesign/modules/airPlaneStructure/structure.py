@@ -32,8 +32,14 @@ def elements(wing):
 
 
 def bodyOf(wing, definition):
-    return next((o for o in (getattr(wing, "StructureElements", None) or []) if _kind(o) in BODIES
-                 and (getattr(o, "Spar", None) is definition or getattr(o, "Comb", None) is definition)), None)
+    return next(
+        (
+            o for o in definition.InList
+            if o.Document == wing.Document and _kind(o) in BODIES
+            and (getattr(o, "Spar", None) == definition or getattr(o, "Comb", None) == definition)
+        ),
+        None,
+    )
 
 
 def _register(wing, *objects):
@@ -43,7 +49,7 @@ def _register(wing, *objects):
 
 def addSpar(wing, kind="strip", **kw):
     definition = spar.makeSpar(wing, kind, **kw)
-    _register(wing, definition, wing.Document.getObject(definition.Name + "Body"))
+    _register(wing, definition, bodyOf(wing, definition))
     return definition
 
 
@@ -55,7 +61,7 @@ def addKey(wing, **kw):
 
 def addComb(wing, **kw):
     definition = comb.makeComb(wing, **kw)
-    _register(wing, definition, wing.Document.getObject(definition.Name + "Body"))
+    _register(wing, definition, bodyOf(wing, definition))
     return definition
 
 
@@ -76,21 +82,31 @@ def remove(wing, definition):
     doc.recompute()
 
 
-def attachRib(wing, rib):
-    """Make a rib that a panel has just created part of the structure: it is cut by
-    every element that covers its span, and the bodies loft through it."""
+def setRibCutout(rib, definition, covered):
+    cutouts = list(rib.Cutouts)
+    if covered == (definition in cutouts):
+        return
+    if covered:
+        cutouts.append(definition)
+    else:
+        cutouts.remove(definition)
+    rib.Cutouts = cutouts
+
+
+def syncRib(wing, rib):
+    """Keep the cutouts and loft links of a new or repositioned rib in sync."""
     y = rib.Placement.Base.y
     for definition in elements(wing):
-        if definition.Proxy.covers(definition, y) and definition not in rib.Cutouts:
-            rib.Cutouts = list(rib.Cutouts) + [definition]
-            body = bodyOf(wing, definition)
-            if body is not None and rib not in body.Ribs:
-                body.Ribs = list(body.Ribs) + [rib]
+        covered = definition.Proxy.covers(definition, y)
+        setRibCutout(rib, definition, covered)
+        body = bodyOf(wing, definition)
+        if body is not None and covered != (rib in body.Ribs):
+            body.Ribs = [*body.Ribs, rib] if covered else [r for r in body.Ribs if r != rib]
 
 
 def addCombsAroundSpar(wing, spar, **kw):
     """Add the two combs (under and over) of a square spar; returns them."""
     bottom, top = comb.makeCombsAroundSpar(wing, spar, **kw)
     for definition in (bottom, top):
-        _register(wing, definition, wing.Document.getObject(definition.Name + "Body"))
+        _register(wing, definition, bodyOf(wing, definition))
     return bottom, top

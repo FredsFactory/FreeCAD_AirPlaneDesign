@@ -12,6 +12,8 @@ __title__ = "FreeCAD airPlaneStructure - comb"
 import FreeCAD
 import Part
 
+from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
+
 from .spar import _mean_line_z, ribsOfWing
 
 SIDES = ("bottom", "top")
@@ -92,19 +94,37 @@ class WingComb:
             n = rib.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
             return [p + n * amount for p in points]
 
+        bounds = []
+        for k, rib in enumerate(ribs):
+            centre = thicknessOffset(rib) + float(rib.Thickness) / 2.0
+            start, end = centre - half, centre + half
+            if k == 0:
+                start, end = max(0.0, start), max(0.0, end)
+            elif k == len(ribs) - 1:
+                start, end = min(0.0, start), min(0.0, end)
+            bounds.append((start, end))
+
         for k, rib in enumerate(ribs):
             _cx, z0, z1 = self._frame(obj, rib)
             full = self._corners(obj, rib, z0, z1)
             lo, hi = (z0 + depth, z1) if obj.Side == "bottom" else (z0, z1 - depth)
             plate = self._corners(obj, rib, lo, hi)
-            start = -half if k > 0 else 0.0                      # the strip starts at the first rib
-            end = half if k < len(ribs) - 1 else 0.0              # and ends at the last one
+            start, end = bounds[k]
+            if k == 0 and start > 0:
+                out.append(Part.makeLoft([wire(full), wire(shifted(full, rib, start))], True, True))
             if end > start:
                 out.append(Part.makeLoft([wire(shifted(plate, rib, start)), wire(shifted(plate, rib, end))], True, True))
             if k < len(ribs) - 1:
                 nxt = ribs[k + 1]
                 _cx2, a0, a1 = self._frame(obj, nxt)
-                out.append(Part.makeLoft([wire(shifted(full, rib, half)), wire(shifted(self._corners(obj, nxt, a0, a1), nxt, -half))], True, True))
+                next_full = self._corners(obj, nxt, a0, a1)
+                out.append(Part.makeLoft(
+                    [wire(shifted(full, rib, end)),
+                     wire(shifted(next_full, nxt, bounds[k + 1][0]))],
+                    True, True,
+                ))
+            elif end < 0:
+                out.append(Part.makeLoft([wire(shifted(full, rib, end)), wire(full)], True, True))
         return out
 
     def __getstate__(self):

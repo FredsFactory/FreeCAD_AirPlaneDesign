@@ -159,6 +159,30 @@ try:
     w3 = next(o for o in doc3.Objects if hasattr(o, "WingPanels"))
     snap3 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w3))
     check("after save / reload the spars still cut the ribs and the bodies are valid", snap3 == snap and doc3.getObject("WingSparBody").Shape.isValid() and invalid(doc3) == [], (snap, snap3))
+    tube = doc3.getObject("Tube")
+    body = doc3.getObject("TubeBody")
+    ribs = SP.ribsOfWing(w3)
+    newly_covered = next(r for r in ribs if r.Placement.Base.y == 900)
+    previously_covered = next(r for r in ribs if r.Placement.Base.y == 400)
+    old_area = newly_covered.Shape.Area
+    doc3.openTransaction("Edit spar span")
+    tube.YEnd = 900
+    tube.YStart = 500
+    doc3.recompute()
+    doc3.commitTransaction()
+    check("editing span after reload cuts newly covered ribs and releases those outside",
+          tube in newly_covered.Cutouts and tube not in previously_covered.Cutouts
+          and newly_covered.Shape.Area < old_area and body.Shape.isValid()
+          and abs(body.Shape.BoundBox.YMax - 900) < 1,
+          ([r.Placement.Base.y for r in body.Ribs], body.Shape.BoundBox))
+    doc3.undo()
+    doc3.recompute()
+    undo_ok = tube not in newly_covered.Cutouts and tube in previously_covered.Cutouts
+    doc3.redo()
+    doc3.recompute()
+    check("undo and redo restore both the spar span and its rib links",
+          undo_ok and tube in newly_covered.Cutouts and tube not in previously_covered.Cutouts
+          and newly_covered in body.Ribs and previously_covered not in body.Ribs)
     FreeCAD.closeDocument(doc3.Name)
     # ------------------------------------------------------------ wing key (13.4)
     doc = new_doc("key")
@@ -168,10 +192,9 @@ try:
     before = {r.Name: r.Shape.Area for r in ribs}
     key = WK.makeKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0, clearance=0.2)
     doc.recompute()
-    poly = lambda r: 0.5 * WK.SEGMENTS * math.sin(2 * math.pi / WK.SEGMENTS) * r * r
     removed = {round(r.Placement.Base.y): round(before[r.Name] - r.Shape.Area, 2) for r in ribs}
     check("the key cuts a round hole in each rib it crosses: sleeve hole at the root (r 5.2), rod hole beyond (r 4.2); the ribs past its length are untouched",
-          abs(removed[0] - poly(5.2)) < 0.1 and abs(removed[133] - poly(4.2)) < 0.1 and removed[267] == 0 and removed[400] == 0 and removed[550] == 0, removed)
+          abs(removed[0] - math.pi * 5.2 ** 2) < 0.01 and abs(removed[133] - math.pi * 4.2 ** 2) < 0.01 and removed[267] == 0 and removed[400] == 0 and removed[550] == 0, removed)
     bb = key.Shape.BoundBox
     check("its solid is a straight rod along the span (y 0 to 250) with its sleeve, valid, volume = rod + sleeve",
           key.Shape.isValid() and abs(bb.YMin) < 1e-6 and abs(bb.YMax - 250.0) < 1e-6
@@ -182,7 +205,7 @@ try:
           abs(key.Proxy.ribSection(key, [r for r in ribs if round(r.Placement.Base.y) == 133][0])[0].CenterOfMass.x - (75.0 - ribs[1].Placement.Base.x)) < 0.05, ribs[1].Placement.Base.x)
     key.Diameter = 6.0; key.Clearance = 0.0; doc.recompute()
     removed2 = round(before[ribs[1].Name] - ribs[1].Shape.Area, 2)
-    check("editing the diameter re-cuts the ribs and rebuilds the solid", abs(removed2 - poly(3.0)) < 0.1 and abs(key.Shape.Volume / (math.pi * 9 * 250 + math.pi * (25 - 9) * 80) - 1.0) < 0.01, (removed2, key.Shape.Volume))
+    check("editing the diameter re-cuts the ribs and rebuilds the solid", abs(removed2 - math.pi * 3.0 ** 2) < 0.01 and abs(key.Shape.Volume / (math.pi * 9 * 250 + math.pi * (25 - 9) * 80) - 1.0) < 0.01, (removed2, key.Shape.Volume))
     check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
     snap = sorted((r.Name, round(r.Shape.Area, 3)) for r in ribs)
     path = os.path.join(tempfile.mkdtemp(), "key.FCStd")
@@ -192,6 +215,22 @@ try:
     snap4 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w4))
     check("after save / reload the key still cuts the ribs", snap4 == snap and invalid(doc4) == [], (snap, snap4))
     FreeCAD.closeDocument(doc4.Name)
+    doc = new_doc("keyfit")
+    rib = make_rib(doc, chord=200, y=100, angle=25, thickness=2)
+    rib.useSpline = False
+    key = doc.addObject("Part::FeaturePython", "Key")
+    WK.WingKey(key, x=60, z=3, length=200, diameter=10, sleeve_length=0, clearance=0)
+    doc.recompute()
+    plain_volume = rib.Shape.Volume
+    rib.Cutouts = [key]
+    doc.recompute()
+    overlap = rib.Shape.common(key.Shape).Volume
+    expected_hole = math.pi * 5 ** 2 * 2 / math.cos(math.radians(25))
+    check("the axial hole in a tilted thick rib fits the key without enlarging the hole",
+          rib.Shape.isValid() and overlap < 1e-6
+          and abs(plain_volume - rib.Shape.Volume - expected_hole) < 0.01,
+          (overlap, plain_volume - rib.Shape.Volume, expected_hole))
+    FreeCAD.closeDocument(doc.Name)
     # ------------------------------------------------------------ comb (13.5)
     doc = new_doc("comb")
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
@@ -228,6 +267,24 @@ try:
     snap5 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w5))
     check("after save / reload the comb still notches the ribs and its body is valid", snap5 == snap and doc5.getObject("WingCombBody").Shape.isValid() and invalid(doc5) == [], (snap, snap5))
     FreeCAD.closeDocument(doc5.Name)
+    doc = new_doc("combfit")
+    ribs = [make_rib(doc, y=y, thickness=2) for y in (0, 100, 200)]
+    comb = doc.addObject("Part::FeaturePython", "Comb")
+    CB.WingComb(comb, y_end=200, chord=40, slot_width=2.2)
+    body = doc.addObject("Part::FeaturePython", "CombBody")
+    CB.WingCombBody(body, comb, ribs)
+    for rib in ribs:
+        rib.useSpline = False
+        rib.Cutouts = [comb]
+    for side in ("+Y", "centered", "-Y"):
+        for rib in ribs:
+            rib.ThicknessSide = side
+        doc.recompute()
+        overlaps = [sum(solid.common(rib.Shape).Volume for solid in body.Shape.Solids)
+                    for rib in ribs]
+        check("comb slots fit all 2 mm ribs extruded " + side,
+              body.Shape.isValid() and max(overlaps) < 1e-6, overlaps)
+    FreeCAD.closeDocument(doc.Name)
     # ------------------------------------------------------------ the structure of a wing (13.6)
     doc = new_doc("structure")
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
@@ -284,6 +341,23 @@ try:
     follows = all(abs(c.Proxy.chordAt(c, y) - spar.Proxy.chordPosition(spar, y)) < 1e-6 for c in (bottom, top) for y in (0.0, 200.0, 400.0))
     check("the combs sit under and over the spar (offsets -3.5 / +3.5, slots toward the spar) and follow its chord position along the span", zb == [(-3.5, "top"), (3.5, "bottom")] and follows, (zb, follows))
     check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
+    second_spar = ST.addSpar(wing, start_chord=65, end_chord=65)
+    second_bottom, second_top = ST.addCombsAroundSpar(wing, second_spar)
+    for definition, link in ((second_spar, "Spar"), (second_bottom, "Comb"), (second_top, "Comb")):
+        body = next(o for o in doc.Objects if getattr(o, link, None) == definition)
+        name = body.Name
+        check("registers the actual body of " + definition.Name, body in wing.StructureElements)
+        ST.remove(wing, definition)
+        check("removes the corresponding body " + name, doc.getObject(name) is None)
+    spar.YEnd = 150
+    moving = wing.WingPanels[0].Ribs[2]
+    was_outside = spar not in moving.Cutouts
+    wing.WingPanels[0].Distribution = "parabolic"
+    doc.recompute()
+    check("a reused rib moving into the spar's span gains its cutout and body link",
+          was_outside and moving in wing.WingPanels[0].Ribs and spar in moving.Cutouts
+          and moving in ST.bodyOf(wing, spar).Ribs,
+          (moving.Placement.Base.y, [r.Placement.Base.y for r in ST.bodyOf(wing, spar).Ribs]))
     FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
