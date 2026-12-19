@@ -1,0 +1,258 @@
+#################################################
+#
+# Airfoil creation - Aircraft
+#
+# Copyright (c) F. Nivoix - 2019 - V0.3
+#
+# For FreeCAD Versions = or > 0.17 Revision xxxx
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU Lesser General Public License (LGPL)
+# as published by the Free Software Foundation; either version 2 of
+# the License, or (at your option) any later version.
+# for detail see the LICENCE text file.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Library General Public License for more details.
+#
+################################################
+
+__title__ = "FreeCAD airPlaneRib - rib object"
+__author__ = "F. Nivoix"
+__url__ = "https://fredsfactory.fr"
+
+import freecad_imports
+
+# Import des modules FreeCAD avec autocomplétion
+try:
+    import FreeCAD, FreeCADGui, os, math
+    from freecad_imports import App, Gui, Vector, Console
+except ImportError:
+    from freecad_imports import App, Gui, Vector, Console
+    import os, math
+
+from PySide import QtCore
+from PySide import QtGui
+from airplanedesign.paths import resolve_profile_path
+from .airPlaneAirFoil import process
+from .airPlaneAirFoilNaca import generateNaca
+
+
+if FreeCAD.GuiUp:
+    FreeCADGui.addLanguagePath(":/translations")
+
+
+# Qt translation handling
+def translate(context, text, disambig=None):
+    return QtCore.QCoreApplication.translate(context, text, disambig)
+
+
+APP_CONTEXT_PROPERTY = "App::Property"
+APP_PROPERTY_BOOL = "App::PropertyBool"
+
+
+class WingRib:
+
+    def __init__(
+        self,
+        obj,
+        _profil,
+        _nacagene,
+        _nacaNbrPoint,
+        _chord=100,
+        _x=0,
+        _y=0,
+        _z=0,
+        _xrot=0,
+        _yrot=0,
+        _zrot=0,
+        _rot=0,
+        _thickness=0,
+        _useSpline=True,
+        _finite_TE=False,
+        _splitSpline=False,
+    ):
+        """Rib properties"""
+        obj.Proxy = self
+        obj.addProperty(
+            "App::PropertyFile",
+            "RibProfil",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Profil type"),
+        ).RibProfil = _profil
+        if _nacagene == True:
+            obj.addProperty(
+                "App::PropertyString",
+                "NacaProfil",
+                "NacaProfil",
+                QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Naca Profil"),
+            ).NacaProfil = _profil
+        else:
+            obj.addProperty(
+                "App::PropertyString",
+                "NacaProfil",
+                "NacaProfil",
+                QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Naca Profil"),
+            ).NacaProfil = ""
+
+        obj.addProperty(
+            "App::PropertyInteger",
+            "NacaNbrPoint",
+            "NacaProfil",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Naca Number of Points"),
+        ).NacaNbrPoint = _nacaNbrPoint
+        obj.addProperty(
+            APP_PROPERTY_BOOL,
+            "finite_TE",
+            "NacaProfil",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY, "Use a finite thickness at TE"
+            ),
+        ).finite_TE = _finite_TE
+        obj.addProperty(
+            APP_PROPERTY_BOOL,
+            "useSpline",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "use Spline"),
+        ).useSpline = _useSpline
+        obj.addProperty(
+            APP_PROPERTY_BOOL,
+            "splitSpline",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY, "split spline in lower and upper side"
+            ),
+        ).splitSpline = _splitSpline
+        obj.addProperty(
+            "App::PropertyLength",
+            "Chord",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Chord"),
+        ).Chord = _chord
+        obj.addProperty(
+            "App::PropertyLength",
+            "Thickness",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Thickness"),
+        ).Thickness = _thickness
+        obj.addProperty(
+            "App::PropertyLength",
+            "wingkey",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Wing Key"),
+        )
+        obj.addProperty(
+            "App::PropertyVectorList",
+            "Coordinates",
+            "Rib",
+            "Vector list that defines the airfoil's geometry",
+        ).Coordinates = []
+
+        obj.Placement = FreeCAD.Placement(
+            FreeCAD.Vector(_x, _y, _z),
+            FreeCAD.Rotation(FreeCAD.Vector(_xrot, _yrot, _zrot), _rot),
+            FreeCAD.Vector(0, 0, 0),
+        )
+
+        # List Geometry to edit list of points
+
+    # Properties added after the first release, with their defaults. Documents
+    # saved by older versions do not have them.
+    _OPTIONAL_PROPERTIES = (
+        ("App::PropertyInteger", "NacaNbrPoint", "NacaProfil", 0),
+        (APP_PROPERTY_BOOL, "finite_TE", "NacaProfil", False),
+        (APP_PROPERTY_BOOL, "useSpline", "Rib", True),
+        (APP_PROPERTY_BOOL, "splitSpline", "Rib", False),
+        ("App::PropertyLength", "Thickness", "Rib", 0),
+        ("App::PropertyLength", "wingkey", "Rib", 0),
+        ("App::PropertyVectorList", "Coordinates", "Rib", []),
+    )
+
+    def onDocumentRestored(self, fp):
+        """Re-attach the proxy and add properties missing from old documents."""
+        fp.Proxy = self
+        for ptype, name, group, default in self._OPTIONAL_PROPERTIES:
+            if name not in fp.PropertiesList:
+                fp.addProperty(ptype, name, group, "")
+                setattr(fp, name, default)
+        # profile saved with an absolute path from another install
+        fixed = resolve_profile_path(fp.RibProfil)
+        if fixed != fp.RibProfil:
+            FreeCAD.Console.PrintWarning(
+                "%s: profile %s not found, using %s\n"
+                % (fp.Name, fp.RibProfil, fixed)
+            )
+            fp.RibProfil = fixed
+
+    def onChanged(self, fp, prop):
+        """Do something when a property has changed"""
+        if fp.Document is None or fp.Document.Restoring:
+            return
+        if (str(prop) == "RibProfil") and (
+            fp.PropertiesList.__contains__("Coordinates")
+        ):
+            print("Rib onChanged:")
+            fp.Coordinates = []
+        if str(prop) == "wingkey":
+            print("Clef d'aile")
+
+    def execute(self, fp):
+        #   Do something when doing a recomputation, this method is mandatory
+        # print("--------  Rib execute  --------")
+
+        if fp.NacaProfil == "":
+            face, fp.Coordinates = process(
+                fp.RibProfil,
+                fp.Chord,
+                fp.Placement.Base.x,
+                fp.Placement.Base.y,
+                fp.Placement.Base.z,
+                fp.Placement.Rotation.Axis.x,
+                fp.Placement.Rotation.Axis.y,
+                fp.Placement.Rotation.Axis.z,
+                math.degrees(fp.Placement.Rotation.Angle),
+                fp.useSpline,
+                fp.splitSpline,
+                fp.Coordinates,
+            )
+        else:
+            face, fp.Coordinates = generateNaca(
+                fp.NacaProfil,
+                fp.NacaNbrPoint,
+                fp.finite_TE,
+                True,
+                fp.Chord,
+                fp.Placement.Base.x,
+                fp.Placement.Base.y,
+                fp.Placement.Base.z,
+                fp.Placement.Rotation.Axis.x,
+                fp.Placement.Rotation.Axis.y,
+                fp.Placement.Rotation.Axis.z,
+                math.degrees(fp.Placement.Rotation.Angle),
+                fp.useSpline,
+                fp.splitSpline,
+            )
+        # FreeCAD.Console.PrintMessage("After Rib generation\n")
+        # Xfoil
+        fp.Placement = FreeCAD.Placement(
+            FreeCAD.Vector(
+                fp.Placement.Base.x, fp.Placement.Base.y, fp.Placement.Base.z
+            ),
+            FreeCAD.Rotation(
+                FreeCAD.Vector(
+                    fp.Placement.Rotation.Axis.x,
+                    fp.Placement.Rotation.Axis.y,
+                    fp.Placement.Rotation.Axis.z,
+                ),
+                math.degrees(fp.Placement.Rotation.Angle),
+            ),
+        )  # , FreeCAD.Vector(0,0,0))
+        if fp.Thickness != 0:
+            fp.Shape = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
+            print("f")
+        else:
+            # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))
+            fp.Shape = face
+        # fp.Placement=FreeCAD.Placement(FreeCAD.Vector(0,0,0),FreeCAD.Rotation(FreeCAD.Vector(fp.Placement.Rotation.Axis.x,fp.Placement.Rotation.Axis.y,fp.Placement.Rotation.Axis.z),fp.Placement.Rotation.Angle))

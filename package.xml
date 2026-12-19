@@ -2,18 +2,24 @@
 <package format="1">
   <name>AirplaneDesign</name>
   <description>A FreeCAD workbench dedicated to Airplane Design.</description>
-  <version>0.4.1</version>
+  <version>0.5.0</version>
+  <date>2026-12-19</date>
   <maintainer email="@fredsfactory.fr">FredsFactory</maintainer>
   <license file="LICENSE">LGPL-2.1</license>
   <url type="repository" branch="master">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign</url>
   <url type="readme">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign/blob/master/README.md</url>
+
+  <!-- Required by wing panels (airplanedesign/modules/airPlaneWing/airPlaneWPanel.py) -->
+  <depend>CurvedShapes</depend>
+  <!-- Used by the airfoil / XFoil code -->
+  <depend type="python">numpy</depend>
 
   <content>
     <workbench>
       <classname>AirPlaneDesignWorkbench</classname>
       <subdirectory>./</subdirectory>
       <icon>resources/icons/appicon.svg</icon>
-      <freecadmin>0.18.0</freecadmin>
+      <freecadmin>26.0.0</freecadmin>
     </workbench>
   </content>
 

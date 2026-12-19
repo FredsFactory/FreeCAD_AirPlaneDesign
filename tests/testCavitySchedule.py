@@ -43,7 +43,7 @@ except AttributeError:
 # uninstalled checkout: the workbench root is the parent of tests/
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import airPlaneCavityDoc
+import airplanedesign.modules.airPlaneCavity.airPlaneCavityDoc as airPlaneCavityDoc
 
 # captured right after importing the module under test, before any other
 # workbench import can muddy sys.modules

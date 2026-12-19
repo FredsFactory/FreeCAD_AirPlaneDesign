@@ -1,4 +1,12 @@
 venv
+.venv/
 __pycache__/
+*.pyc
+.DS_Store
+
+# Local secrets / environment (never commit)
+.env
+.env.*
+airplanedesign/.env.local
 cavity-void-example.step
 cavity-void-example.*.FCBak

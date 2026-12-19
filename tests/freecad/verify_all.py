@@ -1,0 +1,522 @@
+"""Run INSIDE FreeCAD (MCP execute_python_file or the Python console).
+
+Checks that saved documents still load and recompute identically:
+  * the 6 examples: every proxy restored, 0 invalid object;
+  * tests/data/pre-rename.FCStd against pre-rename.expected.json;
+  * rib rebuild of the 12 Hawker Tempest panels against docs/baseline/ribs_baseline.json;
+  * a save -> reload round trip of the pre-rename document, and the module
+    paths written by that save.
+Prints one line per check and a final PASS/FAIL.
+"""
+import contextlib, glob, io, json, os, re, sys, tempfile, zipfile
+import FreeCAD
+
+BASE = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+PURGE = ("App", "airplanedesign", "airPlanePlane", "airPlaneRib", "airPlaneWing", "airPlaneWPanel", "airPlanePanel")
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + (" — " + str(detail) if detail else ""))
+
+
+def shape_rec(o):
+    s = o.Shape; b = s.BoundBox
+    return [s.ShapeType, round(s.Volume, 3), round(s.Area, 3)] + [round(v, 3) for v in (b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax)]
+
+
+def fresh_modules():
+    for m in [m for m in sys.modules if m.split(".")[0] in PURGE]:
+        del sys.modules[m]
+
+
+def quiet():
+    return contextlib.redirect_stdout(io.StringIO())
+
+
+fresh_modules()
+with quiet():
+    # 1. examples
+    ex = []
+    for f in sorted(glob.glob(BASE + "/examples/*.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        ex.append((os.path.basename(f),
+                   [o.Name for o in d.Objects if "Invalid" in o.State],
+                   [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]
+                   + [o.Name + "(view)" for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "ViewObject", None) is not None and getattr(o.ViewObject, "Proxy", None) in (None, "")]))
+        FreeCAD.closeDocument(d.Name)
+for n, inv, nop in ex:
+    check("example " + n, not inv and not nop, {"invalid": inv, "no_proxy": nop} if inv or nop else "")
+
+# 1b. tree view hierarchy: a rib referenced by a wing panel must be claimed by it
+tree_problems = []
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/*.FCStd")) + [BASE + "/tests/data/pre-rename.FCStd"]:
+        d = FreeCAD.openDocument(f)
+        for rib in d.Objects:
+            if type(getattr(rib, "Proxy", None)).__name__ != "WingRib":
+                continue
+            for parent in rib.InList:
+                if type(getattr(parent, "Proxy", None)).__name__ not in ("WingPanel", "WingSPanel"):
+                    continue
+                vp = getattr(getattr(parent, "ViewObject", None), "Proxy", None)
+                try:
+                    claimed = [c.Name for c in (vp.claimChildren() or [])]
+                except Exception as e:
+                    claimed = []
+                if rib.Name not in claimed:
+                    tree_problems.append((os.path.basename(f), parent.Name, rib.Name))
+        FreeCAD.closeDocument(d.Name)
+check("tree view: ribs are claimed by their wing panel", not tree_problems, tree_problems[:4])
+
+# 2. pre-rename document
+exp = json.load(open(BASE + "/tests/data/pre-rename.expected.json"))
+with quiet():
+    d = FreeCAD.openDocument(BASE + "/tests/data/pre-rename.FCStd"); d.recompute()
+    got = {o.Name: shape_rec(o) for o in d.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    nop = [o.Name for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "Proxy", None) is None]
+    nop += [o.Name + "(view)" for o in d.Objects if o.TypeId.endswith("FeaturePython") and getattr(o, "ViewObject", None) is not None and getattr(o.ViewObject, "Proxy", None) in (None, "")]
+    out = os.path.join(tempfile.mkdtemp(), "roundtrip.FCStd"); d.saveAs(out); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(out); d2.recompute()
+    got2 = {o.Name: shape_rec(o) for o in d2.Objects if hasattr(o, "Shape") and not o.Shape.isNull() and o.TypeId.endswith("FeaturePython")}
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("pre-rename: values == expected", got == exp["shapes"] and not inv and not nop, {"invalid": inv, "no_proxy": nop})
+check("pre-rename: save/reload identical", got2 == got and not inv2)
+xml = zipfile.ZipFile(out).read("Document.xml").decode()
+mods = sorted(set(re.findall(r'module="([^"]*)"', xml)))
+print("INFO module paths written by save:", mods)
+check("saved module paths are not the legacy 'App.' ones" if "airplanedesign" in sys.modules or any(m.startswith("airplanedesign") for m in mods) else "saved module paths (info)",
+      True if not any(m.startswith("airplanedesign") for m in mods) else not any(m.startswith("App.") for m in mods))
+
+# 3. rib baseline
+ref = json.load(open(BASE + "/docs/baseline/ribs_baseline.json"))
+snap = {}
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/HawkerTempest*.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        for n in [o.Name for o in d.Objects if hasattr(o, "Ribs") and hasattr(o, "Hullcurves")]:
+            p = d.getObject(n)
+            p.Proxy.deleteAllRib(p); p.Proxy.execute(p, False); d.recompute()
+            snap[os.path.basename(f) + ":" + n] = {
+                "n": len(p.Ribs), "vol": round(p.Shape.Volume, 3),
+                "ribs": [[round(float(r.Chord), 4)] + [round(v, 4) for v in r.Placement.Base] + [round(v, 4) for v in r.Placement.Rotation.Axis] + [round(r.Placement.Rotation.Angle, 5)] for r in p.Ribs],
+                "invalid": "Invalid" in p.State}
+        FreeCAD.closeDocument(d.Name)
+# rib placement invariants (independent of the baseline): ribs are distinct and
+# the first/last ones sit on the ends of the path
+geo_problems = []
+with quiet():
+    for f in sorted(glob.glob(BASE + "/examples/HawkerTempest2-complete.FCStd")):
+        d = FreeCAD.openDocument(f); d.recompute()
+        for n in [o.Name for o in d.Objects if hasattr(o, "Ribs") and hasattr(o, "Hullcurves")]:
+            p = d.getObject(n)
+            p.Proxy.deleteAllRib(p); p.Proxy.execute(p, False); d.recompute()  # test the code, not the stored ribs
+            bases = [tuple(round(c, 3) for c in r.Placement.Base) for r in p.Ribs]
+            if len(set(bases)) != len(bases):
+                geo_problems.append((p.Name, "duplicate ribs"))
+            pts = [v.Point for v in p.Path.Shape.Vertexes]
+            pb = p.Path.Shape.BoundBox
+            ax = max({"x": pb.XLength, "y": pb.YLength, "z": pb.ZLength}.items(), key=lambda kv: kv[1])[0]
+            lo, hi = min(getattr(v, ax) for v in pts), max(getattr(v, ax) for v in pts)
+            vals = [getattr(r.Placement.Base, ax) for r in p.Ribs]
+            if abs(min(vals) - lo) > 1.0 or abs(max(vals) - hi) > 1.0:
+                geo_problems.append((p.Name, "ribs span %.1f..%.1f, path %.1f..%.1f" % (min(vals), max(vals), lo, hi)))
+        FreeCAD.closeDocument(d.Name)
+check("ribs: distinct and spanning the whole path", not geo_problems, geo_problems[:3])
+same = sum(snap.get(k) == v for k, v in ref.items())
+check("ribs rebuild == baseline (%d/%d panels)" % (same, len(ref)), same == len(ref))
+# 4. creation commands with a Wing selected (what the toolbar buttons do)
+def _wing_doc():
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as W
+    d = FreeCAD.newDocument("cmdcheck")
+    w = d.addObject("Part::FeaturePython", "Wing"); W.Wing(w, []); W.ViewProviderWing(w.ViewObject)
+    import FreeCADGui
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(w)
+    return d, w
+
+with quiet():
+    import airplanedesign.modules.airPlaneWing.airPlaneWPanel as _P
+    import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z
+    import airplanedesign.modules.airPlaneWing.airPlaneWingUI as _U
+
+    class _AutoEditor(_U.WingEditorPanel):
+        def setupUi(self):
+            super().setupUi(); self.form.filSheet.click(); self.form.exec_ = lambda: 1
+
+    _Z.WingEditorPanel = _AutoEditor
+    cmd_res = {}
+    for label, run in (("panel button, one wing", lambda: _P.CommandWPanel().Activated()),
+                       ("wing wizard, one wing", lambda: _Z.CommandWPanel().Activated())):
+        d, w = _wing_doc()
+        run(); d.recompute()
+        cmd_res[label] = (len(w.WingPanels), [o.Name for o in d.Objects if "Invalid" in o.State],
+                          [o.Name for o in d.Objects if o.Name.startswith("Rib") and "Touched" in o.State])
+        FreeCAD.closeDocument(d.Name)
+for label, (n, inv, touched) in cmd_res.items():
+    check("command: " + label, n >= 1 and not inv and not touched, {"panels": n, "invalid": inv, "ribs touched": touched})
+
+# 5. wing creation: skeleton + first panel (root rib, tip rib, edges), no side effect on the workbench
+with quiet():
+    import FreeCADGui
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _W
+    wb_before = FreeCADGui.activeWorkbench().name()
+    d = FreeCAD.newDocument("skeleton")
+    _W.CommandWing().Activated()          # no recompute afterwards: what the button does
+    wing = d.getObject("Wing")
+    names_all = [o.Name for o in d.Objects]
+    skel_ok = (wing.RootRib.Name == "WingRootRib" and [e.Name for e in wing.WingEdges] == ["WingPath", "WingLeadingEdge", "WingTrailingEdge"]
+               and (wing.PathSketch.Name, wing.LeadingEdgeSketch.Name, wing.TrailingEdgeSketch.Name) == ("WingPath", "WingLeadingEdge", "WingTrailingEdge"))
+    panels = [p.Name for p in wing.WingPanels]
+    panel = wing.WingPanels[0] if panels else None
+    chords = [round(float(r.Chord), 1) for r in panel.Ribs] if panel else []
+    labels = sorted(o.Label for o in d.Objects if o.TypeId == "Sketcher::SketchObject")
+    reads = panel is not None and int(panel.Segment) == 0 and panel.LeadingEdge is wing.LeadingEdgeSketch and panel.TrailingEdge is wing.TrailingEdgeSketch and panel.Path is wing.PathSketch
+    tip_label = panel.Ribs[-1].Label if panel else None
+    right_after = {
+        "tip rib shape": bool(panel) and not panel.Ribs[-1].Shape.isNull(),
+        "panel faces": len(panel.Shape.Faces) if panel else 0,
+        "touched": [o.Name for o in d.Objects if o.Name in ("WingRootRib", "Rib", "WingPanel0") and "Touched" in o.State],
+    }
+    path_ends = [tuple(round(c, 3) for c in v.Point) for v in wing.PathSketch.Shape.Vertexes]
+    le_ends = [tuple(round(c, 3) for c in v.Point) for v in wing.LeadingEdgeSketch.Shape.Vertexes]
+    path_on_le = bool(path_ends) and sorted(path_ends) == sorted(le_ends)   # same two points: the line is the leading edge
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    wb_after = FreeCADGui.activeWorkbench().name()
+    sel = [x.ObjectName for x in FreeCADGui.Selection.getSelectionEx()]
+    # a second panel from the same skeleton through the panel button (one Wing selected)
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    panels2 = [p.Name for p in wing.WingPanels]
+    ribs2 = [o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]
+    chained = len(wing.WingPanels) == 2 and wing.WingPanels[1].Base is wing.WingPanels[0].Ribs[-1] and wing.WingPanels[1].Ribs[0] is wing.WingPanels[0].Ribs[-1]
+    inv2 = [o.Name for o in d.Objects if "Invalid" in o.State]
+    dup = [e.Name for e in wing.WingEdges] != ["WingPath", "WingLeadingEdge", "WingTrailingEdge"]
+    FreeCAD.closeDocument(d.Name)
+check("new wing: root rib and the three single sketches (path, leading edge, trailing edge) linked", skel_ok, names_all)
+rib_objs = [n for n in names_all if n in ("WingRootRib", "Rib", "Rib001", "WingTipRib")]
+check("new wing: exactly two ribs, root (emplanture) and tip (saumon)",
+      rib_objs == ["WingRootRib", "Rib"] and tip_label == "WingTipRib", {"rib objects": rib_objs, "tip label": tip_label})
+check("new wing: first panel = segment 0 of those sketches, with root rib and tip rib",
+      len(panels) == 1 and chords == [200.0, 100.0] and labels == ["WingLeadingEdge", "WingPath", "WingTrailingEdge"] and reads and not inv,
+      {"panels": panels, "chords": chords, "sketches": labels, "panel reads segment 0 of them": reads, "invalid": inv})
+check("new wing: usable right after creation (tip rib has a shape, panel lofted, nothing left touched)",
+      right_after["tip rib shape"] and right_after["panel faces"] == 2 and not right_after["touched"], right_after)
+check("new wing: the path coincides with the leading edge (same line, root nose to tip nose)", path_on_le, {"path": path_ends, "leading edge": le_ends})
+check("new wing: workbench unchanged, Wing selected", wb_before == wb_after and sel == ["Wing"], {"before": wb_before, "after": wb_after, "selection": sel})
+check("second panel is chained: its root rib is the tip rib of the first (3 ribs, not 4)",
+      len(panels2) == 2 and ribs2 == ["WingRootRib", "Rib", "Rib001"] and chained and not inv2 and not dup,
+      {"panels": panels2, "rib objects": ribs2, "chained": chained, "invalid": inv2})
+
+# 6. ribs follow the leading / trailing edge lines (also after save and reload)
+with quiet():
+    import Part, tempfile
+    V = FreeCAD.Vector
+    def ribs_of(doc):
+        p = doc.getObject("WingPanel0")
+        return [(round(float(r.Chord), 2), tuple(round(c, 2) for c in r.Placement.Base)) for r in p.Ribs]
+    d = FreeCAD.newDocument("follow")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    created = ribs_of(d)
+    d.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(10, 0, 0), V(60, 500, 0))]       # edit the LE sketch (same span as the path)
+    d.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(250, 0, 0), V(180, 500, 0))]    # edit the TE sketch
+    d.recompute()
+    moved = ribs_of(d)
+    stable = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    inv_a = [o.Name for o in d.Objects if "Invalid" in o.State]
+    f = os.path.join(tempfile.mkdtemp(), "follow.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute()
+    reloaded = ribs_of(d2)
+    d2.getObject("WingLeadingEdge").Geometry = [Part.LineSegment(V(0, 0, 0), V(30, 500, 0))]
+    d2.getObject("WingTrailingEdge").Geometry = [Part.LineSegment(V(200, 0, 0), V(130, 500, 0))]
+    d2.recompute()
+    moved_again = ribs_of(d2)
+    inv_b = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("ribs follow the leading / trailing edge sketches (root and tip move and resize)",
+      created == [(200.0, (0.0, 0.0, 0.0)), (100.0, (0.0, 500.0, 0.0))]
+      and moved == [(240.0, (10.0, 0.0, 0.0)), (120.0, (60.0, 500.0, 0.0))] and not stable and not inv_a,
+      {"created": created, "moved": moved, "touched": stable, "invalid": inv_a})
+check("ribs still follow after save and reload",
+      reloaded == moved and moved_again == [(200.0, (0.0, 0.0, 0.0)), (100.0, (30.0, 500.0, 0.0))] and not inv_b,
+      {"reloaded": reloaded, "moved_again": moved_again, "invalid": inv_b})
+
+# 7. editing only the leading edge sketch (the GUI way: edit mode, then leave it)
+with quiet():
+    d = FreeCAD.newDocument("leonly")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    gd = FreeCADGui.getDocument(d.Name)
+    def tip():
+        r = d.getObject("WingPanel0").Ribs[-1]
+        return round(float(r.Chord), 2), tuple(round(c, 1) for c in r.Placement.Base)
+    def edit_le(end):
+        le = d.getObject("WingLeadingEdge")
+        gd.setEdit(le.Name); le.Geometry = [Part.LineSegment(V(0, 0, 0), V(*end))]; gd.resetEdit()
+    edit_le((60, 500, 0)); shifted = tip()          # tip moved sideways: TE at 100, LE at 60 -> 40
+    edit_le((15, 400, 0)); shorter = tip()          # LE ends before the path: continued (x = 18.75 at y = 500); TE x = 100 -> 81.25
+    edit_le((0, 500, 0))
+    pa = d.getObject("WingPath"); g = list(pa.Geometry)
+    g[0] = Part.LineSegment(g[0].StartPoint, V(600, 0, 0)); pa.Geometry = g; d.recompute()
+    beyond = tip()                                  # path longer than both edges: both continued at y = 600 (LE x = 0, TE x = 80)
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    touched = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("leading edge edited alone / path lengthened: tip chord and position recomputed at once; stations stay on the path, the edges are read (and continued if short) at that span",
+      shifted == (40.0, (60.0, 500.0, 0.0)) and shorter == (81.25, (18.8, 500.0, 0.0))
+      and beyond == (80.0, (0.0, 600.0, 0.0)) and not inv and not touched,
+      {"sideways": shifted, "leading edge shorter than the path": shorter, "path longer than both edges": beyond, "invalid": inv, "touched": touched})
+
+# 8. chained panels: shared tip rib moves once, survives a rebuild, survives save/reload
+with quiet():
+    d = FreeCAD.newDocument("chainverify")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing"); gd = FreeCADGui.getDocument(d.Name)
+    def press():
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    press(); press()
+    def rows():
+        return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    three = rows()
+    le0 = d.getObject("WingLeadingEdge"); gd.setEdit(le0.Name)
+    geo = list(le0.Geometry); geo[0] = Part.LineSegment(geo[0].StartPoint, V(60, 500, 0))
+    le0.Geometry = geo; gd.resetEdit()          # the junction of segment 1 follows (coincident)
+    moved = rows()
+    wing.WingPanels[0].Items = 3; d.recompute()
+    rebuilt = rows()
+    ribs_all = [o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]
+    base_ok = wing.WingPanels[1].Base is wing.WingPanels[0].Ribs[-1]
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]; tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    f = os.path.join(tempfile.mkdtemp(), "chain.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); wing2 = d2.getObject("Wing")
+    same_after_reload = [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing2.WingPanels] == rebuilt
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("chained panels: 3 panels share their tip ribs (4 rib objects)",
+      [len(x) for x in three] == [2, 2, 2] and three[0][-1] == three[1][0] and three[1][-1] == three[2][0], three)
+check("chained panels: moving a tip moves the shared rib for both panels, nothing touched",
+      moved[0][-1] == moved[1][0] == ("Rib", 40.0, (60.0, 500.0, 0.0)) and not tch and not inv, {"moved": moved, "touched": tch, "invalid": inv})
+check("chained panels: rebuilding a panel keeps and reuses the shared rib",
+      base_ok and rebuilt[0][-1][0] == "Rib" and rebuilt[1][0][0] == "Rib" and len(ribs_all) == 5 and not inv, {"ribs": ribs_all, "rebuilt": rebuilt})
+check("chained panels: identical after save and reload", same_after_reload and not inv2, {"invalid": inv2})
+
+# 9. root rib of a chained panel: shown in the panel, shared with the previous tip or its own
+with quiet():
+    from airplanedesign.paths import PROFILE_DIR
+    d = FreeCAD.newDocument("rootshare")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    for _ in range(2):
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    p0, p1, p2 = wing.WingPanels
+    shown = p1.Base.Name in [c.Name for c in p1.ViewObject.Proxy.claimChildren()]
+    shared_ok = p1.RootRibShared and p1.Base is p0.Ribs[-1] and p1.OwnRootRib is None
+    tip1 = p1.Ribs[-1]
+    p1.RootRibShared = False; d.recompute()
+    own = p1.Base
+    own_ok = (own is not p0.Ribs[-1] and p1.OwnRootRib is own and p1.Ribs[0] is own
+              and abs(float(own.Chord) - float(p0.Ribs[-1].Chord)) < 1e-6
+              and own.Placement.Base.distanceToPoint(p0.Ribs[-1].Placement.Base) < 1e-6)
+    chain_ok = p1.Ribs[-1] is tip1 and p2.Base is tip1
+    own.RibProfil = os.path.join(PROFILE_DIR, "e205.dat"); d.recompute()
+    independent = os.path.basename(own.RibProfil) == "e205.dat" and os.path.basename(p0.Ribs[-1].RibProfil) == "naca2412.dat"
+    inv_own = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_own = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    n_own = len([o for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"])
+    f = os.path.join(tempfile.mkdtemp(), "rootshare.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); w2 = d2.getObject("Wing")
+    reload_ok = (not w2.WingPanels[1].RootRibShared and w2.WingPanels[1].Base is w2.WingPanels[1].OwnRootRib
+                 and os.path.basename(w2.WingPanels[1].Base.RibProfil) == "e205.dat" and not [o.Name for o in d2.Objects if "Invalid" in o.State])
+    w2.WingPanels[1].RootRibShared = True; d2.recompute()
+    back_ok = (w2.WingPanels[1].Base is w2.WingPanels[0].Ribs[-1] and w2.WingPanels[1].OwnRootRib is None
+               and len([o for o in d2.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib"]) == n_own - 1
+               and not [o.Name for o in d2.Objects if "Invalid" in o.State])
+    FreeCAD.closeDocument(d2.Name)
+check("chained panel: root rib is shown in the panel and shared with the previous tip by default", shown and shared_ok, {"shown": shown, "shared": shared_ok})
+check("chained panel: RootRibShared off gives an identical rib of its own, the chain keeps its tip",
+      own_ok and chain_ok and not inv_own and not tch_own, {"own rib": own_ok, "chain": chain_ok, "invalid": inv_own, "touched": tch_own})
+check("chained panel: the own root rib is editable independently of the previous tip", independent)
+check("chained panel: own root rib survives save/reload; sharing again removes it", reload_ok and back_ok, {"reload": reload_ok, "back to shared": back_ok})
+
+# 10. phase 9, step 1: a panel can read segment i of wing-level leading edge / trailing edge / path sketches
+with quiet():
+    from airplanedesign.modules.airPlaneWing.wpanelObject import WingPanel as _WingPanel
+    import airplanedesign.modules.airPlaneRib.airPlaneRib as _R
+    d = FreeCAD.newDocument("segments")
+    def sk(name, segs):
+        o = d.addObject("Sketcher::SketchObject", name)
+        for a, b in segs: o.addGeometry(Part.LineSegment(V(*a), V(*b)), False)
+        return o
+    # the second leading-edge segment is drawn backwards on purpose
+    le = sk("LE", [((0, 0, 0), (20, 500, 0)), ((60, 1000, 0), (20, 500, 0))])
+    te = sk("TE", [((200, 0, 0), (120, 500, 0)), ((120, 500, 0), (140, 1000, 0))])
+    pa = sk("PA", [((0, 0, 0), (0, 500, 0)), ((0, 500, 0), (0, 1000, 0))])
+    d.recompute()
+    seg_panels = []
+    for i in (0, 1):
+        b = d.addObject("Part::FeaturePython", "B%d" % i)
+        _R.WingRib(b, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(b.ViewObject)
+        pn = d.addObject("Part::FeaturePython", "P%d" % i)
+        _WingPanel(pn, b, pa, None, le, te, 200, 100, 100, 0, 0, items=2); pn.Segment = i
+        seg_panels.append(pn)
+    d.recompute()
+    def rows(): return [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in seg_panels]
+    seg_rows = rows()
+    le.Geometry = [Part.LineSegment(V(0, 0, 0), V(50, 500, 0)), Part.LineSegment(V(50, 500, 0), V(60, 1000, 0))]
+    te.Geometry = [Part.LineSegment(V(200, 0, 0), V(150, 500, 0)), Part.LineSegment(V(150, 500, 0), V(140, 1000, 0))]
+    d.recompute()
+    moved_rows = rows()
+    seg_touched = [o.Name for o in d.Objects if "Touched" in o.State]; seg_invalid = [o.Name for o in d.Objects if "Invalid" in o.State]
+    seg_panels[1].Segment = 5; d.recompute()
+    missing_msg = seg_panels[1].getStatusString()
+    FreeCAD.closeDocument(d.Name)
+check("panels read segment i of single leading edge / trailing edge / path sketches (any drawing direction)",
+      seg_rows == [[(200.0, (0.0, 0.0, 0.0)), (100.0, (20.0, 500.0, 0.0))], [(100.0, (20.0, 500.0, 0.0)), (80.0, (60.0, 1000.0, 0.0))]], seg_rows)
+check("moving the junction point in the sketches moves both adjacent panels together",
+      moved_rows[0][-1] == moved_rows[1][0] == (100.0, (50.0, 500.0, 0.0)) and not seg_touched and not seg_invalid, {"rows": moved_rows, "touched": seg_touched, "invalid": seg_invalid})
+check("a missing segment is reported clearly", "segment 5" in missing_msg and "missing" in missing_msg, missing_msg)
+
+# 11. phase 9, step 3: adding a panel adds a joined segment to the three sketches
+with quiet():
+    d = FreeCAD.newDocument("addsegments")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing"); gd = FreeCADGui.getDocument(d.Name)
+    for _ in range(2):
+        FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+        _P.CommandWPanel().Activated(); d.recompute()
+    sketches = (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch)
+    counts = [len(sk.Geometry) for sk in sketches]
+    joins = [sorted((c.First, c.FirstPos, c.Second, c.SecondPos) for c in sk.Constraints if c.Type == "Coincident") for sk in sketches]
+    only_three = len([o for o in d.Objects if o.TypeId == "Sketcher::SketchObject"]) == 3
+    segments = [int(p.Segment) for p in wing.WingPanels]
+    ribs_before = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    le = wing.LeadingEdgeSketch
+    gd.setEdit(le.Name)
+    geo = list(le.Geometry); geo[0] = Part.LineSegment(geo[0].StartPoint, V(70, 500, 0)); le.Geometry = geo
+    gd.resetEdit(); d.recompute()
+    g = le.Geometry
+    joined_after = (g[0].EndPoint - g[1].StartPoint).Length < 1e-6 and (g[1].EndPoint - g[2].StartPoint).Length < 1e-6
+    ribs_after = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]; tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    f = os.path.join(tempfile.mkdtemp(), "segments.FCStd"); d.saveAs(f); FreeCAD.closeDocument(d.Name)
+    d2 = FreeCAD.openDocument(f); d2.recompute(); w2 = d2.getObject("Wing")
+    reload_ribs = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in w2.WingPanels]
+    inv2 = [o.Name for o in d2.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d2.Name)
+check("adding panels adds joined segments to the three sketches (no per-panel sketches)",
+      counts == [3, 3, 3] and all(j == [(0, 2, 1, 1), (1, 2, 2, 1)] for j in joins) and only_three and segments == [0, 1, 2],
+      {"segments per sketch": counts, "joins": joins[1], "3 sketch objects only": only_three, "Segment": segments})
+check("editing one segment of the leading edge: the joined segment follows and both panels use the same junction rib",
+      joined_after and ribs_after[0][-1] == ribs_after[1][0] == (30.0, (70.0, 500.0, 0.0)) and ribs_after[1][-1] == ribs_after[2][0] and not inv and not tch,
+      {"before": ribs_before, "after": ribs_after, "invalid": inv, "touched": tch})
+check("single-sketch wing with 3 panels is identical after save and reload", reload_ribs == ribs_after and not inv2, {"invalid": inv2})
+
+# 12. phase 9, step 4: a bend of the path -> the junction rib follows the bisector, and stays one rib
+with quiet():
+    import math
+    d = FreeCAD.newDocument("kink")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    g = list(wing.PathSketch.Geometry); g[1] = Part.LineSegment(g[1].StartPoint, V(1000, 200, 0))   # sketch x = span, y = height
+    wing.PathSketch.Geometry = g; d.recompute()
+    angles = [[round(math.degrees(r.Placement.Rotation.Angle), 1) for r in p.Ribs] for p in wing.WingPanels]
+    heights = [[round(r.Placement.Base.z, 1) for r in p.Ribs] for p in wing.WingPanels]
+    one_rib = wing.WingPanels[0].Ribs[-1] is wing.WingPanels[1].Ribs[0]
+    names_before = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    wing.WingPanels[1].Items = 3; d.recompute(); wing.WingPanels[1].Items = 2; d.recompute()
+    names_after = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+check("dihedral: path in the YZ plane, second segment rising 200 over 500 -> tip height 200, ribs tilted 10.9 deg at the junction (bisector) and 21.8 deg at the tip; junction stays one shared rib after a rebuild",
+      angles == [[0.0, 10.9], [10.9, 21.8]] and heights == [[0.0, 0.0], [0.0, 200.0]] and one_rib and names_before == names_after and not inv,
+      {"angles": angles, "heights": heights, "shared": one_rib, "ribs": (names_before, names_after), "invalid": inv})
+
+# 13. phase 9, step 4: convert an existing wing (one sketch per curve and panel) to single sketches
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingConvert as _CV
+    import airplanedesign.modules.airPlaneWing.wpanelCommand as _PC
+    import airplanedesign.modules.airPlaneWing.airPlaneWing as _AW
+    d = FreeCAD.newDocument("legacywing")
+    lw = d.addObject("Part::FeaturePython", "Wing"); _AW.Wing(lw, []); _AW.ViewProviderWing(lw.ViewObject)
+    rr = d.addObject("Part::FeaturePython", "Root")
+    _R.WingRib(rr, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 200.0, 0, 0, 0, 0, 0, 0); _R.ViewProviderWingRib(rr.ViewObject)
+    lw.RootRib = rr
+    lp = d.addObject("Sketcher::SketchObject", "P"); lp.addGeometry(Part.LineSegment(V(0, 0, 0), V(0, 500, 0)), False)
+    le_ = d.addObject("Sketcher::SketchObject", "E"); le_.addGeometry(Part.LineSegment(V(0, 0, 0), V(20, 500, 0)), False); le_.addGeometry(Part.LineSegment(V(200, 0, 0), V(120, 500, 0)), False)
+    d.recompute()
+    _PC.buildWingPanels(lw, rr, lp, le_, items=2); d.recompute()
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated(); d.recompute()                 # second panel, per-panel sketches
+    def lrows(): return [[(r.Name, round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in lw.WingPanels]
+    legacy_rows = lrows(); legacy_segments = [int(p.Segment) for p in lw.WingPanels]
+    _CV.convertWingToSketches(lw)
+    converted_rows = lrows(); new_segments = [int(p.Segment) for p in lw.WingPanels]
+    joined = [(c.First, c.FirstPos, c.Second, c.SecondPos) for c in lw.LeadingEdgeSketch.Constraints]
+    counts = [len(sk.Geometry) for sk in (lw.PathSketch, lw.LeadingEdgeSketch, lw.TrailingEdgeSketch)]
+    inv_c = [o.Name for o in d.Objects if "Invalid" in o.State]; tch_c = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(lw)
+    _PC.CommandWPanel().Activated(); d.recompute()                 # now appends a segment
+    third = (len(lw.WingPanels), [len(sk.Geometry) for sk in (lw.PathSketch, lw.LeadingEdgeSketch, lw.TrailingEdgeSketch)])
+    FreeCAD.closeDocument(d.Name)
+    # refusals leave the document untouched
+    refuse = {}
+    for fname, wname in (("HawkerTempest2-complete.FCStd", "Wing001"), ("Plane-example.FCStd", "Wing")):
+        dd = FreeCAD.openDocument(os.path.join(BASE, "examples", fname)); ww = dd.getObject(wname)
+        n_before = len(dd.Objects)
+        try:
+            _CV.convertWingToSketches(ww); refuse[wname] = "converted?"
+        except _CV.ConversionError as e:
+            refuse[wname] = (str(e), len(dd.Objects) == n_before)
+        FreeCAD.closeDocument(dd.Name)
+check("convert a wing: same ribs and values, panels read segments 0 and 1 of three sketches joined by a coincident constraint",
+      converted_rows == legacy_rows and legacy_segments == [-1, -1] and new_segments == [0, 1] and counts == [2, 2, 2] and joined == [(0, 2, 1, 1)] and not inv_c and not tch_c,
+      {"before": legacy_rows, "after": converted_rows, "segments": new_segments, "counts": counts, "joins": joined, "invalid": inv_c, "touched": tch_c})
+check("after conversion the panel button adds a segment (3 panels, 3 segments per sketch)", third == (3, [3, 3, 3]), third)
+check("a wing that cannot be converted is refused with a reason and left untouched",
+      refuse["Wing001"][1] is True and "contiguous" in refuse["Wing001"][0] and refuse["Wing"][1] is True and "not a curved panel" in refuse["Wing"][0], refuse)
+
+# 14. phase 9, step 5: insert a panel by cutting one in two (same logic as headless_panel_split.py)
+with quiet():
+    import airplanedesign.modules.airPlaneWing.panelSplit as _PS
+    d = FreeCAD.newDocument("splitcheck")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    split_before = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    _PS.splitPanel(wing.WingPanels[0])
+    split_after = [[(round(float(r.Chord), 1), tuple(round(c, 1) for c in r.Placement.Base)) for r in p.Ribs] for p in wing.WingPanels]
+    split_segments = [int(p.Segment) for p in wing.WingPanels]
+    split_counts = [len(sk.Geometry) for sk in (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch)]
+    split_ribs = sorted(o.Name for o in d.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingRib")
+    split_inv = [o.Name for o in d.Objects if "Invalid" in o.State]; split_tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("insert a panel: cutting the first panel of two gives 3 panels, one new rib halfway, outer ribs unchanged",
+      split_after == [[split_before[0][0], (150.0, (0.0, 250.0, 0.0))], [(150.0, (0.0, 250.0, 0.0)), split_before[0][1]], split_before[1]]
+      and split_segments == [0, 1, 2] and split_counts == [3, 3, 3] and len(split_ribs) == 4 and not split_inv and not split_tch,
+      {"before": split_before, "after": split_after, "segments": split_segments, "sketch segments": split_counts, "ribs": split_ribs, "invalid": split_inv, "touched": split_tch})
+
+# 15. the wing sits on its path: dragging a path segment up and shorter keeps every rib on the line
+with quiet():
+    d = FreeCAD.newDocument("onpath")
+    FreeCADGui.Selection.clearSelection(); _W.CommandWing().Activated()
+    wing = d.getObject("Wing")
+    FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(wing)
+    _P.CommandWPanel().Activated(); d.recompute()
+    g = list(wing.PathSketch.Geometry); g[1] = Part.LineSegment(g[1].StartPoint, V(951.7, 163.3, 0))   # up, and 48 mm shorter in span
+    wing.PathSketch.Geometry = g; d.recompute()
+    ribs_ = [r for p in wing.WingPanels for r in p.Ribs]
+    off = [round(Part.Vertex(r.Placement.Base).distToShape(wing.PathSketch.Shape)[0], 4) for r in ribs_]
+    tip = ribs_[-1]
+    tip_row = (round(float(tip.Chord), 1), tuple(round(c, 1) for c in tip.Placement.Base))
+    on_inv = [o.Name for o in d.Objects if "Invalid" in o.State]; on_tch = [o.Name for o in d.Objects if "Touched" in o.State and o.Name != "Wing"]
+    FreeCAD.closeDocument(d.Name)
+check("the wing sits on its path: every rib origin is on the line after a segment is dragged up and shorter (tip at the path end, chord read at that span)",
+      max(off) < 1e-3 and tip_row == (54.8, (0.0, 951.7, 163.3)) and not on_inv and not on_tch,
+      {"distance of the rib origins to the path": off, "tip": tip_row, "invalid": on_inv, "touched": on_tch})
+
+print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

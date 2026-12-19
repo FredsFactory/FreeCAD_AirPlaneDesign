@@ -1,0 +1,4479 @@
+{
+ "HawkerTempest.FCStd": {
+  "invalid_after_recompute": [
+   "WingPanel0",
+   "WingPanel1",
+   "WingPanel0001",
+   "WingPanel1001",
+   "WingPanel2",
+   "WingPanel3"
+  ],
+  "loaded": {
+   "Rib": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.398,
+     562.374,
+     72.302,
+     28.577
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib001": {
+    "bbox": [
+     218.76,
+     141.89,
+     -7.936,
+     548.936,
+     141.89,
+     27.006
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib002": {
+    "bbox": [
+     224.519,
+     211.478,
+     -7.475,
+     535.499,
+     211.478,
+     25.436
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib003": {
+    "bbox": [
+     230.277,
+     281.066,
+     -7.013,
+     522.061,
+     281.066,
+     23.866
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib004": {
+    "bbox": [
+     235.957,
+     349.706,
+     -6.558,
+     508.806,
+     349.706,
+     22.317
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib005": {
+    "bbox": [
+     236.036,
+     341.662,
+     -5.998,
+     508.623,
+     353.291,
+     20.452
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib006": {
+    "bbox": [
+     241.794,
+     432.103,
+     30.662,
+     493.266,
+     442.831,
+     55.063
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib007": {
+    "bbox": [
+     247.553,
+     522.544,
+     67.322,
+     477.909,
+     532.371,
+     89.674
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib008": {
+    "bbox": [
+     253.312,
+     612.985,
+     103.982,
+     462.551,
+     621.911,
+     124.285
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib009": {
+    "bbox": [
+     259.07,
+     703.426,
+     140.642,
+     447.194,
+     711.452,
+     158.896
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib010": {
+    "bbox": [
+     1007.231,
+     -15.263,
+     -85.716,
+     1200.419,
+     8.129,
+     -85.716
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib011": {
+    "bbox": [
+     1007.231,
+     -15.84,
+     -74.349,
+     1207.72,
+     8.436,
+     -74.349
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib012": {
+    "bbox": [
+     1007.231,
+     -16.416,
+     -62.982,
+     1215.021,
+     8.743,
+     -62.982
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib013": {
+    "bbox": [
+     1007.231,
+     -16.993,
+     -51.615,
+     1222.321,
+     9.051,
+     -51.615
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib014": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib015": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib016": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -22.6,
+     1229.622,
+     9.358,
+     -22.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib017": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -4.951,
+     1229.622,
+     9.358,
+     -4.951
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib018": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     12.698,
+     1229.622,
+     9.358,
+     12.698
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib019": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib020": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib021": {
+    "bbox": [
+     1020.709,
+     -16.416,
+     55.54,
+     1228.499,
+     8.743,
+     55.54
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib022": {
+    "bbox": [
+     1034.188,
+     -15.263,
+     80.734,
+     1227.376,
+     8.129,
+     80.734
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib023": {
+    "bbox": [
+     1047.666,
+     -14.109,
+     105.927,
+     1226.253,
+     7.515,
+     105.927
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib024": {
+    "bbox": [
+     1052.78,
+     -13.671,
+     115.487,
+     1225.826,
+     7.282,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib025": {
+    "bbox": [
+     1061.144,
+     -12.956,
+     115.487,
+     1225.129,
+     6.9,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib026": {
+    "bbox": [
+     1070.691,
+     -11.447,
+     129.805,
+     1215.582,
+     6.097,
+     129.805
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib027": {
+    "bbox": [
+     1080.238,
+     -9.939,
+     144.123,
+     1206.035,
+     5.293,
+     144.123
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib028": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib029": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Sketch": {
+    "bbox": [
+     947.353,
+     0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch005": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch006": {
+    "bbox": [
+     508.623,
+     72.302,
+     0.0,
+     562.374,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch007": {
+    "bbox": [
+     0.0,
+     350.654,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch008": {
+    "bbox": [
+     447.194,
+     350.654,
+     0.0,
+     508.623,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch009": {
+    "bbox": [
+     947.353,
+     0.0,
+     -85.716,
+     947.353,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch010": {
+    "bbox": [
+     1200.419,
+     0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch011": {
+    "bbox": [
+     947.353,
+     0.0,
+     -40.248,
+     947.353,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch012": {
+    "bbox": [
+     1229.622,
+     0.0,
+     -40.248,
+     1229.622,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch013": {
+    "bbox": [
+     947.353,
+     0.0,
+     30.347,
+     947.353,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch014": {
+    "bbox": [
+     1225.129,
+     0.0,
+     30.347,
+     1229.622,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch015": {
+    "bbox": [
+     947.353,
+     0.0,
+     115.487,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch016": {
+    "bbox": [
+     1186.941,
+     0.0,
+     115.487,
+     1225.129,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "WingPanel0": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.367,
+     562.374,
+     349.706,
+     28.283
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -1196344.435
+   },
+   "WingPanel0001": {
+    "bbox": [
+     1007.231,
+     -17.417,
+     -85.716,
+     1229.622,
+     9.421,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -107581.768
+   },
+   "WingPanel1": {
+    "bbox": [
+     236.036,
+     341.657,
+     -5.977,
+     508.623,
+     711.443,
+     158.624
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -914742.943
+   },
+   "WingPanel1001": {
+    "bbox": [
+     1007.231,
+     -17.527,
+     -40.248,
+     1229.622,
+     9.428,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -191336.322
+   },
+   "WingPanel2": {
+    "bbox": [
+     1007.231,
+     -17.563,
+     30.347,
+     1229.622,
+     9.419,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -182397.691
+   },
+   "WingPanel3": {
+    "bbox": [
+     1061.144,
+     -12.895,
+     115.487,
+     1225.129,
+     6.947,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -42960.471
+   },
+   "leadInEdges0": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     236.03,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges0001": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -85.716,
+     1007.231,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1": {
+    "bbox": [
+     236.03,
+     350.654,
+     0.0,
+     259.066,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1001": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -40.248,
+     1007.231,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges2": {
+    "bbox": [
+     1007.231,
+     0.0,
+     30.347,
+     1061.144,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges3": {
+    "bbox": [
+     1061.144,
+     0.0,
+     115.487,
+     1099.332,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "plane001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  },
+  "objects": 66,
+  "proxies": [
+   "airPlaneWPanel.WingPanel"
+  ],
+  "proxy_is_string": [],
+  "recomputed": {
+   "Rib": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.398,
+     562.374,
+     72.302,
+     28.577
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib001": {
+    "bbox": [
+     218.76,
+     141.89,
+     -7.936,
+     548.936,
+     141.89,
+     27.006
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib002": {
+    "bbox": [
+     224.519,
+     211.478,
+     -7.475,
+     535.499,
+     211.478,
+     25.436
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib003": {
+    "bbox": [
+     230.277,
+     281.066,
+     -7.013,
+     522.061,
+     281.066,
+     23.866
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib004": {
+    "bbox": [
+     235.957,
+     349.706,
+     -6.558,
+     508.806,
+     349.706,
+     22.317
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib005": {
+    "bbox": [
+     236.036,
+     341.662,
+     -5.998,
+     508.623,
+     353.291,
+     20.452
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib006": {
+    "bbox": [
+     241.794,
+     432.103,
+     30.662,
+     493.266,
+     442.831,
+     55.063
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib007": {
+    "bbox": [
+     247.553,
+     522.544,
+     67.322,
+     477.909,
+     532.371,
+     89.674
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib008": {
+    "bbox": [
+     253.312,
+     612.985,
+     103.982,
+     462.551,
+     621.911,
+     124.285
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib009": {
+    "bbox": [
+     259.07,
+     703.426,
+     140.642,
+     447.194,
+     711.452,
+     158.896
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib010": {
+    "bbox": [
+     1007.231,
+     -15.263,
+     -85.716,
+     1200.419,
+     8.129,
+     -85.716
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib011": {
+    "bbox": [
+     1007.231,
+     -15.84,
+     -74.349,
+     1207.72,
+     8.436,
+     -74.349
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib012": {
+    "bbox": [
+     1007.231,
+     -16.416,
+     -62.982,
+     1215.021,
+     8.743,
+     -62.982
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib013": {
+    "bbox": [
+     1007.231,
+     -16.993,
+     -51.615,
+     1222.321,
+     9.051,
+     -51.615
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib014": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib015": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib016": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -22.6,
+     1229.622,
+     9.358,
+     -22.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib017": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -4.951,
+     1229.622,
+     9.358,
+     -4.951
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib018": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     12.698,
+     1229.622,
+     9.358,
+     12.698
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib019": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib020": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib021": {
+    "bbox": [
+     1020.709,
+     -16.416,
+     55.54,
+     1228.499,
+     8.743,
+     55.54
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib022": {
+    "bbox": [
+     1034.188,
+     -15.263,
+     80.734,
+     1227.376,
+     8.129,
+     80.734
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib023": {
+    "bbox": [
+     1047.666,
+     -14.109,
+     105.927,
+     1226.253,
+     7.515,
+     105.927
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib024": {
+    "bbox": [
+     1052.78,
+     -13.671,
+     115.487,
+     1225.826,
+     7.282,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib025": {
+    "bbox": [
+     1061.144,
+     -12.956,
+     115.487,
+     1225.129,
+     6.9,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib026": {
+    "bbox": [
+     1070.691,
+     -11.447,
+     129.805,
+     1215.582,
+     6.097,
+     129.805
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib027": {
+    "bbox": [
+     1080.238,
+     -9.939,
+     144.123,
+     1206.035,
+     5.293,
+     144.123
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib028": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib029": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Sketch": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     -0.0,
+     72.302,
+     -0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch005": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch006": {
+    "bbox": [
+     508.623,
+     72.302,
+     0.0,
+     562.374,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch007": {
+    "bbox": [
+     -0.0,
+     350.654,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch008": {
+    "bbox": [
+     447.194,
+     350.654,
+     0.0,
+     508.623,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch009": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -85.716,
+     947.353,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch010": {
+    "bbox": [
+     1200.419,
+     -0.0,
+     -85.716,
+     1229.622,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch011": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -40.248,
+     947.353,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch012": {
+    "bbox": [
+     1229.622,
+     -0.0,
+     -40.248,
+     1229.622,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch013": {
+    "bbox": [
+     947.353,
+     0.0,
+     30.347,
+     947.353,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch014": {
+    "bbox": [
+     1225.129,
+     0.0,
+     30.347,
+     1229.622,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch015": {
+    "bbox": [
+     947.353,
+     0.0,
+     115.487,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch016": {
+    "bbox": [
+     1186.941,
+     0.0,
+     115.487,
+     1225.129,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "WingPanel0": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.367,
+     562.374,
+     349.706,
+     28.283
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -1196344.435
+   },
+   "WingPanel0001": {
+    "bbox": [
+     1007.231,
+     -17.417,
+     -85.716,
+     1229.622,
+     9.421,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -107581.768
+   },
+   "WingPanel1": {
+    "bbox": [
+     236.036,
+     341.657,
+     -5.977,
+     508.623,
+     711.443,
+     158.624
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -914742.943
+   },
+   "WingPanel1001": {
+    "bbox": [
+     1007.231,
+     -17.527,
+     -40.248,
+     1229.622,
+     9.428,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -191336.322
+   },
+   "WingPanel2": {
+    "bbox": [
+     1007.231,
+     -17.563,
+     30.347,
+     1229.622,
+     9.419,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -182397.691
+   },
+   "WingPanel3": {
+    "bbox": [
+     1061.144,
+     -12.895,
+     115.487,
+     1225.129,
+     6.947,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -42960.471
+   },
+   "leadInEdges0": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     236.03,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges0001": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -85.716,
+     1007.231,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1": {
+    "bbox": [
+     236.03,
+     350.654,
+     0.0,
+     259.066,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1001": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -40.248,
+     1007.231,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges2": {
+    "bbox": [
+     1007.231,
+     0.0,
+     30.347,
+     1061.144,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges3": {
+    "bbox": [
+     1061.144,
+     0.0,
+     115.487,
+     1099.332,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "plane001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  }
+ },
+ "HawkerTempest2-complete.FCStd": {
+  "invalid_after_recompute": [
+   "WingPanel0",
+   "WingPanel1",
+   "WingPanel0001",
+   "WingPanel1001",
+   "WingPanel2",
+   "WingPanel3"
+  ],
+  "loaded": {
+   "Rib": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.398,
+     562.374,
+     72.302,
+     28.577
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib001": {
+    "bbox": [
+     218.76,
+     141.89,
+     -7.936,
+     548.936,
+     141.89,
+     27.006
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib002": {
+    "bbox": [
+     224.519,
+     211.478,
+     -7.475,
+     535.499,
+     211.478,
+     25.436
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib003": {
+    "bbox": [
+     230.277,
+     281.066,
+     -7.013,
+     522.061,
+     281.066,
+     23.866
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib004": {
+    "bbox": [
+     235.957,
+     349.706,
+     -6.558,
+     508.806,
+     349.706,
+     22.317
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib005": {
+    "bbox": [
+     236.036,
+     341.662,
+     -5.998,
+     508.623,
+     353.291,
+     20.452
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib006": {
+    "bbox": [
+     241.794,
+     432.103,
+     30.662,
+     493.266,
+     442.831,
+     55.063
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib007": {
+    "bbox": [
+     247.553,
+     522.544,
+     67.322,
+     477.909,
+     532.371,
+     89.674
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib008": {
+    "bbox": [
+     253.312,
+     612.985,
+     103.982,
+     462.551,
+     621.911,
+     124.285
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib009": {
+    "bbox": [
+     259.07,
+     703.426,
+     140.642,
+     447.194,
+     711.452,
+     158.896
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib010": {
+    "bbox": [
+     1007.231,
+     -15.263,
+     -85.716,
+     1200.419,
+     8.129,
+     -85.716
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib011": {
+    "bbox": [
+     1007.231,
+     -15.84,
+     -74.349,
+     1207.72,
+     8.436,
+     -74.349
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib012": {
+    "bbox": [
+     1007.231,
+     -16.416,
+     -62.982,
+     1215.021,
+     8.743,
+     -62.982
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib013": {
+    "bbox": [
+     1007.231,
+     -16.993,
+     -51.615,
+     1222.321,
+     9.051,
+     -51.615
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib014": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib015": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib016": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -22.6,
+     1229.622,
+     9.358,
+     -22.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib017": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -4.951,
+     1229.622,
+     9.358,
+     -4.951
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib018": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     12.698,
+     1229.622,
+     9.358,
+     12.698
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib019": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib020": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib021": {
+    "bbox": [
+     1020.709,
+     -16.416,
+     55.54,
+     1228.499,
+     8.743,
+     55.54
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib022": {
+    "bbox": [
+     1034.188,
+     -15.263,
+     80.734,
+     1227.376,
+     8.129,
+     80.734
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib023": {
+    "bbox": [
+     1047.666,
+     -14.109,
+     105.927,
+     1226.253,
+     7.515,
+     105.927
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib024": {
+    "bbox": [
+     1052.78,
+     -13.671,
+     115.487,
+     1225.826,
+     7.282,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib025": {
+    "bbox": [
+     1061.144,
+     -12.956,
+     115.487,
+     1225.129,
+     6.9,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib026": {
+    "bbox": [
+     1070.691,
+     -11.447,
+     129.805,
+     1215.582,
+     6.097,
+     129.805
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib027": {
+    "bbox": [
+     1080.238,
+     -9.939,
+     144.123,
+     1206.035,
+     5.293,
+     144.123
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib028": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib029": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Sketch": {
+    "bbox": [
+     947.353,
+     0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch005": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch006": {
+    "bbox": [
+     508.623,
+     72.302,
+     0.0,
+     562.374,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch007": {
+    "bbox": [
+     0.0,
+     350.654,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch008": {
+    "bbox": [
+     447.194,
+     350.654,
+     0.0,
+     508.623,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch009": {
+    "bbox": [
+     947.353,
+     0.0,
+     -85.716,
+     947.353,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch010": {
+    "bbox": [
+     1200.419,
+     0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch011": {
+    "bbox": [
+     947.353,
+     0.0,
+     -40.248,
+     947.353,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch012": {
+    "bbox": [
+     1229.622,
+     0.0,
+     -40.248,
+     1229.622,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch013": {
+    "bbox": [
+     947.353,
+     0.0,
+     30.347,
+     947.353,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch014": {
+    "bbox": [
+     1225.129,
+     0.0,
+     30.347,
+     1229.622,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch015": {
+    "bbox": [
+     947.353,
+     0.0,
+     115.487,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch016": {
+    "bbox": [
+     1186.941,
+     0.0,
+     115.487,
+     1225.129,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "WingPanel0": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.367,
+     562.374,
+     349.706,
+     28.283
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -1196344.435
+   },
+   "WingPanel0001": {
+    "bbox": [
+     1007.231,
+     -17.417,
+     -85.716,
+     1229.622,
+     9.421,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -107581.768
+   },
+   "WingPanel1": {
+    "bbox": [
+     236.036,
+     341.657,
+     -5.977,
+     508.623,
+     711.443,
+     158.624
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -914742.943
+   },
+   "WingPanel1001": {
+    "bbox": [
+     1007.231,
+     -17.527,
+     -40.248,
+     1229.622,
+     9.428,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -191336.322
+   },
+   "WingPanel2": {
+    "bbox": [
+     1007.231,
+     -17.563,
+     30.347,
+     1229.622,
+     9.419,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -182397.691
+   },
+   "WingPanel3": {
+    "bbox": [
+     1061.144,
+     -12.895,
+     115.487,
+     1225.129,
+     6.947,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -42960.471
+   },
+   "leadInEdges0": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     236.03,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges0001": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -85.716,
+     1007.231,
+     0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1": {
+    "bbox": [
+     236.03,
+     350.654,
+     0.0,
+     259.066,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1001": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -40.248,
+     1007.231,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges2": {
+    "bbox": [
+     1007.231,
+     0.0,
+     30.347,
+     1061.144,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges3": {
+    "bbox": [
+     1061.144,
+     0.0,
+     115.487,
+     1099.332,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "plane001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  },
+  "objects": 69,
+  "proxies": [
+   "airPlaneWPanel.WingPanel"
+  ],
+  "proxy_is_string": [],
+  "recomputed": {
+   "Rib": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.398,
+     562.374,
+     72.302,
+     28.577
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib001": {
+    "bbox": [
+     218.76,
+     141.89,
+     -7.936,
+     548.936,
+     141.89,
+     27.006
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib002": {
+    "bbox": [
+     224.519,
+     211.478,
+     -7.475,
+     535.499,
+     211.478,
+     25.436
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib003": {
+    "bbox": [
+     230.277,
+     281.066,
+     -7.013,
+     522.061,
+     281.066,
+     23.866
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib004": {
+    "bbox": [
+     235.957,
+     349.706,
+     -6.558,
+     508.806,
+     349.706,
+     22.317
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib005": {
+    "bbox": [
+     236.036,
+     341.662,
+     -5.998,
+     508.623,
+     353.291,
+     20.452
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib006": {
+    "bbox": [
+     241.794,
+     432.103,
+     30.662,
+     493.266,
+     442.831,
+     55.063
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib007": {
+    "bbox": [
+     247.553,
+     522.544,
+     67.322,
+     477.909,
+     532.371,
+     89.674
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib008": {
+    "bbox": [
+     253.312,
+     612.985,
+     103.982,
+     462.551,
+     621.911,
+     124.285
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib009": {
+    "bbox": [
+     259.07,
+     703.426,
+     140.642,
+     447.194,
+     711.452,
+     158.896
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib010": {
+    "bbox": [
+     1007.231,
+     -15.263,
+     -85.716,
+     1200.419,
+     8.129,
+     -85.716
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib011": {
+    "bbox": [
+     1007.231,
+     -15.84,
+     -74.349,
+     1207.72,
+     8.436,
+     -74.349
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib012": {
+    "bbox": [
+     1007.231,
+     -16.416,
+     -62.982,
+     1215.021,
+     8.743,
+     -62.982
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib013": {
+    "bbox": [
+     1007.231,
+     -16.993,
+     -51.615,
+     1222.321,
+     9.051,
+     -51.615
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib014": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib015": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -40.248,
+     1229.622,
+     9.358,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib016": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -22.6,
+     1229.622,
+     9.358,
+     -22.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib017": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     -4.951,
+     1229.622,
+     9.358,
+     -4.951
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib018": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     12.698,
+     1229.622,
+     9.358,
+     12.698
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib019": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib020": {
+    "bbox": [
+     1007.231,
+     -17.57,
+     30.347,
+     1229.622,
+     9.358,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib021": {
+    "bbox": [
+     1020.709,
+     -16.416,
+     55.54,
+     1228.499,
+     8.743,
+     55.54
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib022": {
+    "bbox": [
+     1034.188,
+     -15.263,
+     80.734,
+     1227.376,
+     8.129,
+     80.734
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib023": {
+    "bbox": [
+     1047.666,
+     -14.109,
+     105.927,
+     1226.253,
+     7.515,
+     105.927
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib024": {
+    "bbox": [
+     1052.78,
+     -13.671,
+     115.487,
+     1225.826,
+     7.282,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib025": {
+    "bbox": [
+     1061.144,
+     -12.956,
+     115.487,
+     1225.129,
+     6.9,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib026": {
+    "bbox": [
+     1070.691,
+     -11.447,
+     129.805,
+     1215.582,
+     6.097,
+     129.805
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib027": {
+    "bbox": [
+     1080.238,
+     -9.939,
+     144.123,
+     1206.035,
+     5.293,
+     144.123
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib028": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Rib029": {
+    "bbox": [
+     1089.604,
+     -8.459,
+     158.168,
+     1196.67,
+     4.505,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Sketch": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     -0.0,
+     72.302,
+     -0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch005": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch006": {
+    "bbox": [
+     508.623,
+     72.302,
+     0.0,
+     562.374,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch007": {
+    "bbox": [
+     -0.0,
+     350.654,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch008": {
+    "bbox": [
+     447.194,
+     350.654,
+     0.0,
+     508.623,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch009": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -85.716,
+     947.353,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch010": {
+    "bbox": [
+     1200.419,
+     -0.0,
+     -85.716,
+     1229.622,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch011": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -40.248,
+     947.353,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch012": {
+    "bbox": [
+     1229.622,
+     -0.0,
+     -40.248,
+     1229.622,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch013": {
+    "bbox": [
+     947.353,
+     0.0,
+     30.347,
+     947.353,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch014": {
+    "bbox": [
+     1225.129,
+     0.0,
+     30.347,
+     1229.622,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch015": {
+    "bbox": [
+     947.353,
+     0.0,
+     115.487,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch016": {
+    "bbox": [
+     1186.941,
+     0.0,
+     115.487,
+     1225.129,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "WingPanel0": {
+    "bbox": [
+     213.001,
+     72.302,
+     -8.367,
+     562.374,
+     349.706,
+     28.283
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -1196344.435
+   },
+   "WingPanel0001": {
+    "bbox": [
+     1007.231,
+     -17.417,
+     -85.716,
+     1229.622,
+     9.421,
+     -40.248
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -107581.768
+   },
+   "WingPanel1": {
+    "bbox": [
+     236.036,
+     341.657,
+     -5.977,
+     508.623,
+     711.443,
+     158.624
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -914742.943
+   },
+   "WingPanel1001": {
+    "bbox": [
+     1007.231,
+     -17.527,
+     -40.248,
+     1229.622,
+     9.428,
+     30.347
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -191336.322
+   },
+   "WingPanel2": {
+    "bbox": [
+     1007.231,
+     -17.563,
+     30.347,
+     1229.622,
+     9.419,
+     115.487
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -182397.691
+   },
+   "WingPanel3": {
+    "bbox": [
+     1061.144,
+     -12.895,
+     115.487,
+     1225.129,
+     6.947,
+     158.168
+    ],
+    "type": "Part::FeaturePython",
+    "vol": -42960.471
+   },
+   "leadInEdges0": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     236.03,
+     350.654,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges0001": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -85.716,
+     1007.231,
+     -0.0,
+     -40.248
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1": {
+    "bbox": [
+     236.03,
+     350.654,
+     0.0,
+     259.066,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges1001": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -40.248,
+     1007.231,
+     0.0,
+     30.347
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges2": {
+    "bbox": [
+     1007.231,
+     0.0,
+     30.347,
+     1061.144,
+     0.0,
+     115.487
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "leadInEdges3": {
+    "bbox": [
+     1061.144,
+     0.0,
+     115.487,
+     1099.332,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "plane001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  }
+ },
+ "HawkerTempest2.FCStd": {
+  "invalid_after_recompute": [],
+  "loaded": {
+   "Sketch": {
+    "bbox": [
+     947.353,
+     0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     0.0,
+     72.302,
+     0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "plane001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  },
+  "objects": 15,
+  "proxies": [],
+  "proxy_is_string": [],
+  "recomputed": {
+   "Sketch": {
+    "bbox": [
+     947.353,
+     -0.0,
+     -85.716,
+     947.353,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch001": {
+    "bbox": [
+     212.994,
+     72.302,
+     0.0,
+     562.374,
+     709.632,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch002": {
+    "bbox": [
+     -79.933,
+     -1654.531,
+     0.0,
+     1383.834,
+     1630.573,
+     0.0
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch003": {
+    "bbox": [
+     -0.0,
+     72.302,
+     -0.0,
+     0.0,
+     709.632,
+     157.833
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": null
+   },
+   "Sketch004": {
+    "bbox": [
+     1007.231,
+     -0.0,
+     -85.716,
+     1229.622,
+     0.0,
+     158.168
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "plane001": {
+    "bbox": [
+     -0.0,
+     0.0,
+     -2.404,
+     562.374,
+     709.632,
+     157.833
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 62680.761
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.404,
+     100.0,
+     0.0,
+     8.179
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -4.208,
+     100.0,
+     0.0,
+     7.9
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  }
+ },
+ "Plane-example.FCStd": {
+  "invalid_after_recompute": [
+   "WingPanel",
+   "WingPanel001",
+   "WingPanel002",
+   "WingPanel003"
+  ],
+  "loaded": {
+   "Box": {
+    "bbox": [
+     0.0,
+     -24.0,
+     -18.0,
+     800.0,
+     26.0,
+     32.0
+    ],
+    "type": "Part::Box",
+    "vol": 2000000.0
+   },
+   "Part__Mirroring": {
+    "bbox": [
+     0.0,
+     -1000.0,
+     -8.303,
+     200.0,
+     0.0,
+     15.817
+    ],
+    "type": "Part::Mirroring",
+    "vol": 1712557.856
+   },
+   "Part__Mirroring001": {
+    "bbox": [
+     669.0,
+     -180.0,
+     -5.994,
+     769.0,
+     0.0,
+     5.862
+    ],
+    "type": "Part::Mirroring",
+    "vol": 107936.849
+   },
+   "RibRoot_": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.416,
+     200.0,
+     0.0,
+     15.801
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -6.312,
+     150.0,
+     0.0,
+     11.851
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_002": {
+    "bbox": [
+     0.0,
+     0.0,
+     -5.948,
+     100.0,
+     0.0,
+     6.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -5.948,
+     100.0,
+     0.0,
+     6.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_": {
+    "bbox": [
+     0.0,
+     500.0,
+     -6.312,
+     150.0,
+     500.0,
+     11.851
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_001": {
+    "bbox": [
+     0.0,
+     500.0,
+     -2.104,
+     50.0,
+     500.0,
+     3.95
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_002": {
+    "bbox": [
+     21.0,
+     120.0,
+     -3.569,
+     81.0,
+     120.0,
+     3.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_003": {
+    "bbox": [
+     0.0,
+     180.0,
+     -4.163,
+     70.0,
+     180.0,
+     4.2
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Wing": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.303,
+     200.0,
+     1000.0,
+     15.817
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 1712557.856
+   },
+   "Wing001": {
+    "bbox": [
+     669.0,
+     -6.0,
+     0.0,
+     769.0,
+     5.976,
+     120.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 64401.176
+   },
+   "Wing002": {
+    "bbox": [
+     669.0,
+     0.0,
+     -5.994,
+     769.0,
+     180.0,
+     5.862
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 107936.849
+   },
+   "WingPanel": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.503,
+     200.0,
+     500.0,
+     15.957
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 1267346.243
+   },
+   "WingPanel001": {
+    "bbox": [
+     0.0,
+     500.0,
+     -6.377,
+     150.0,
+     1000.0,
+     11.968
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 445287.252
+   },
+   "WingPanel002": {
+    "bbox": [
+     1037.999,
+     -6.005,
+     0.0,
+     1138.0,
+     6.005,
+     120.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 64401.176
+   },
+   "WingPanel003": {
+    "bbox": [
+     -0.001,
+     0.0,
+     -6.005,
+     100.0,
+     180.0,
+     6.005
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 107936.849
+   },
+   "plane": {
+    "bbox": [
+     0.0,
+     -1000.0,
+     -18.0,
+     800.0,
+     1000.0,
+     120.0
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 5711478.639
+   }
+  },
+  "objects": 19,
+  "proxies": [
+   "airPlaneWPanel.WingPanel"
+  ],
+  "proxy_is_string": [],
+  "recomputed": {
+   "Box": {
+    "bbox": [
+     0.0,
+     -24.0,
+     -18.0,
+     800.0,
+     26.0,
+     32.0
+    ],
+    "type": "Part::Box",
+    "vol": 2000000.0
+   },
+   "Part__Mirroring": {
+    "bbox": [
+     0.0,
+     -1000.0,
+     -8.303,
+     200.0,
+     0.0,
+     15.817
+    ],
+    "type": "Part::Mirroring",
+    "vol": 1712557.856
+   },
+   "Part__Mirroring001": {
+    "bbox": [
+     669.0,
+     -180.0,
+     -5.994,
+     769.0,
+     0.0,
+     5.862
+    ],
+    "type": "Part::Mirroring",
+    "vol": 107936.849
+   },
+   "RibRoot_": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.416,
+     200.0,
+     0.0,
+     15.801
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_001": {
+    "bbox": [
+     0.0,
+     0.0,
+     -6.312,
+     150.0,
+     0.0,
+     11.851
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_002": {
+    "bbox": [
+     0.0,
+     0.0,
+     -5.948,
+     100.0,
+     0.0,
+     6.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_003": {
+    "bbox": [
+     0.0,
+     0.0,
+     -5.948,
+     100.0,
+     0.0,
+     6.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_": {
+    "bbox": [
+     0.0,
+     500.0,
+     -6.312,
+     150.0,
+     500.0,
+     11.851
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_001": {
+    "bbox": [
+     0.0,
+     500.0,
+     -2.104,
+     50.0,
+     500.0,
+     3.95
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_002": {
+    "bbox": [
+     21.0,
+     120.0,
+     -3.569,
+     81.0,
+     120.0,
+     3.6
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_003": {
+    "bbox": [
+     0.0,
+     180.0,
+     -4.163,
+     70.0,
+     180.0,
+     4.2
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Wing": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.303,
+     200.0,
+     1000.0,
+     15.817
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 1712557.856
+   },
+   "Wing001": {
+    "bbox": [
+     669.0,
+     -6.0,
+     0.0,
+     769.0,
+     5.976,
+     120.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 64401.176
+   },
+   "Wing002": {
+    "bbox": [
+     669.0,
+     0.0,
+     -5.994,
+     769.0,
+     180.0,
+     5.862
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 107936.849
+   },
+   "WingPanel": {
+    "bbox": [
+     0.0,
+     0.0,
+     -8.503,
+     200.0,
+     500.0,
+     15.957
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 1267346.243
+   },
+   "WingPanel001": {
+    "bbox": [
+     0.0,
+     500.0,
+     -6.377,
+     150.0,
+     1000.0,
+     11.968
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 445287.252
+   },
+   "WingPanel002": {
+    "bbox": [
+     1037.999,
+     -6.005,
+     0.0,
+     1138.0,
+     6.005,
+     120.0
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 64401.176
+   },
+   "WingPanel003": {
+    "bbox": [
+     -0.001,
+     0.0,
+     -6.005,
+     100.0,
+     180.0,
+     6.005
+    ],
+    "type": "Part::FeaturePython",
+    "vol": 107936.849
+   },
+   "plane": {
+    "bbox": [
+     0.0,
+     -1000.0,
+     -18.0,
+     800.0,
+     1000.0,
+     120.0
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 5711478.639
+   }
+  }
+ },
+ "Ribs-example.FCStd": {
+  "invalid_after_recompute": [],
+  "loaded": {
+   "Cut": {
+    "bbox": [
+     -0.337,
+     56.0,
+     -57.508,
+     250.0,
+     66.0,
+     57.508
+    ],
+    "type": "Part::Cut",
+    "vol": 192153.445
+   },
+   "Cut001": {
+    "bbox": [
+     -0.317,
+     56.0,
+     -54.058,
+     235.0,
+     66.0,
+     54.058
+    ],
+    "type": "Part::Cut",
+    "vol": 33679.032
+   },
+   "Cut002": {
+    "bbox": [
+     0.009,
+     56.0,
+     -57.501,
+     250.0,
+     66.0,
+     57.501
+    ],
+    "type": "Part::Cut",
+    "vol": 158514.631
+   },
+   "Extrude": {
+    "bbox": [
+     -0.337,
+     56.0,
+     -57.508,
+     250.0,
+     66.0,
+     57.508
+    ],
+    "type": "Part::Extrusion",
+    "vol": 195908.509
+   },
+   "Extrude001": {
+    "bbox": [
+     -0.057,
+     20.0,
+     74.985,
+     100.0,
+     25.0,
+     108.986
+    ],
+    "type": "Part::Extrusion",
+    "vol": 11518.933
+   },
+   "Extrude002": {
+    "bbox": [
+     0.002,
+     0.0,
+     125.564,
+     100.0,
+     10.0,
+     136.22
+    ],
+    "type": "Part::Extrusion",
+    "vol": 5790.671
+   },
+   "Extrude004": {
+    "bbox": [
+     38.296,
+     56.0,
+     -57.296,
+     81.343,
+     66.0,
+     57.296
+    ],
+    "type": "Part::Extrusion",
+    "vol": 3641.593
+   },
+   "Extrude005": {
+    "bbox": [
+     -0.317,
+     56.0,
+     -54.058,
+     235.0,
+     66.0,
+     54.058
+    ],
+    "type": "Part::Extrusion",
+    "vol": 173104.758
+   },
+   "Extrude006": {
+    "bbox": [
+     -6.945,
+     56.0,
+     -95.87,
+     215.192,
+     66.0,
+     88.692
+    ],
+    "type": "Part::Extrusion",
+    "vol": 289825.238
+   },
+   "Sketch": {
+    "bbox": [
+     38.369,
+     56.0,
+     -57.296,
+     81.343,
+     56.0,
+     57.296
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch001": {
+    "bbox": [
+     -6.945,
+     56.0,
+     -95.87,
+     215.192,
+     56.0,
+     88.692
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.413,
+     100.0,
+     0.0,
+     8.18
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     -0.016,
+     20.0,
+     -16.01,
+     100.0,
+     20.0,
+     17.986
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.014,
+     56.0,
+     -57.273,
+     250.0,
+     56.0,
+     57.418
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.013,
+     56.0,
+     -53.836,
+     235.0,
+     56.0,
+     53.973
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  },
+  "objects": 15,
+  "proxies": [],
+  "proxy_is_string": [],
+  "recomputed": {
+   "Cut": {
+    "bbox": [
+     -0.337,
+     56.0,
+     -57.508,
+     250.0,
+     66.0,
+     57.508
+    ],
+    "type": "Part::Cut",
+    "vol": 192153.445
+   },
+   "Cut001": {
+    "bbox": [
+     -0.317,
+     56.0,
+     -54.058,
+     235.0,
+     66.0,
+     54.058
+    ],
+    "type": "Part::Cut",
+    "vol": 33679.032
+   },
+   "Cut002": {
+    "bbox": [
+     0.009,
+     56.0,
+     -57.501,
+     250.0,
+     66.0,
+     57.501
+    ],
+    "type": "Part::Cut",
+    "vol": 158514.631
+   },
+   "Extrude": {
+    "bbox": [
+     -0.337,
+     56.0,
+     -57.508,
+     250.0,
+     66.0,
+     57.508
+    ],
+    "type": "Part::Extrusion",
+    "vol": 195908.509
+   },
+   "Extrude001": {
+    "bbox": [
+     -0.057,
+     20.0,
+     74.985,
+     100.0,
+     25.0,
+     108.986
+    ],
+    "type": "Part::Extrusion",
+    "vol": 11518.933
+   },
+   "Extrude002": {
+    "bbox": [
+     0.002,
+     0.0,
+     125.564,
+     100.0,
+     10.0,
+     136.22
+    ],
+    "type": "Part::Extrusion",
+    "vol": 5790.671
+   },
+   "Extrude004": {
+    "bbox": [
+     38.296,
+     56.0,
+     -57.296,
+     81.343,
+     66.0,
+     57.296
+    ],
+    "type": "Part::Extrusion",
+    "vol": 3641.593
+   },
+   "Extrude005": {
+    "bbox": [
+     -0.317,
+     56.0,
+     -54.058,
+     235.0,
+     66.0,
+     54.058
+    ],
+    "type": "Part::Extrusion",
+    "vol": 173104.758
+   },
+   "Extrude006": {
+    "bbox": [
+     -6.945,
+     56.0,
+     -95.87,
+     215.192,
+     66.0,
+     88.692
+    ],
+    "type": "Part::Extrusion",
+    "vol": 289825.238
+   },
+   "Sketch": {
+    "bbox": [
+     38.296,
+     56.0,
+     -57.296,
+     81.343,
+     56.0,
+     57.296
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "Sketch001": {
+    "bbox": [
+     -6.945,
+     56.0,
+     -95.87,
+     215.192,
+     56.0,
+     88.692
+    ],
+    "type": "Sketcher::SketchObject",
+    "vol": 0.0
+   },
+   "wrib": {
+    "bbox": [
+     0.002,
+     0.0,
+     -2.413,
+     100.0,
+     0.0,
+     8.18
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib001": {
+    "bbox": [
+     -0.016,
+     20.0,
+     -16.01,
+     100.0,
+     20.0,
+     17.986
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib002": {
+    "bbox": [
+     0.014,
+     56.0,
+     -57.273,
+     250.0,
+     56.0,
+     57.418
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "wrib003": {
+    "bbox": [
+     0.013,
+     56.0,
+     -53.836,
+     235.0,
+     56.0,
+     53.973
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   }
+  }
+ },
+ "Wing-example.FCStd": {
+  "invalid_after_recompute": [],
+  "loaded": {
+   "RibRoot_0": {
+    "bbox": [
+     -0.017,
+     0.0,
+     -10.513,
+     250.0,
+     0.0,
+     19.744
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_1": {
+    "bbox": [
+     -0.015,
+     122.0,
+     -63.335,
+     222.0,
+     122.0,
+     -36.467
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_2": {
+    "bbox": [
+     -0.013,
+     157.0,
+     -62.242,
+     196.0,
+     157.0,
+     -38.521
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_0": {
+    "bbox": [
+     -0.015,
+     122.0,
+     -63.335,
+     222.0,
+     122.0,
+     -36.467
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_1": {
+    "bbox": [
+     -0.013,
+     157.0,
+     -62.242,
+     196.0,
+     157.0,
+     -38.521
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_2": {
+    "bbox": [
+     -0.01,
+     613.0,
+     5.86,
+     146.0,
+     613.0,
+     23.531
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Wing": {
+    "bbox": [
+     -0.016,
+     0.0,
+     -63.255,
+     250.0,
+     613.0,
+     23.563
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 1358493.247
+   },
+   "Wing001": {
+    "bbox": [
+     -0.016,
+     0.0,
+     -63.255,
+     250.0,
+     613.0,
+     23.563
+    ],
+    "type": "Part::MultiFuse",
+    "vol": 1358493.247
+   },
+   "panel": {
+    "bbox": [
+     -1.575,
+     0.0,
+     -63.439,
+     250.0,
+     122.0,
+     19.947
+    ],
+    "type": "Part::Loft",
+    "vol": 432309.866
+   },
+   "panel001": {
+    "bbox": [
+     -1.398,
+     122.0,
+     -63.439,
+     222.0,
+     157.0,
+     -36.288
+    ],
+    "type": "Part::Loft",
+    "vol": 97283.794
+   },
+   "panel002": {
+    "bbox": [
+     -1.234,
+     157.0,
+     -62.333,
+     196.0,
+     613.0,
+     23.649
+    ],
+    "type": "Part::Loft",
+    "vol": 855173.646
+   }
+  },
+  "objects": 11,
+  "proxies": [],
+  "proxy_is_string": [],
+  "recomputed": {
+   "RibRoot_0": {
+    "bbox": [
+     -0.017,
+     0.0,
+     -10.513,
+     250.0,
+     0.0,
+     19.744
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_1": {
+    "bbox": [
+     -0.015,
+     122.0,
+     -63.335,
+     222.0,
+     122.0,
+     -36.467
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibRoot_2": {
+    "bbox": [
+     -0.013,
+     157.0,
+     -62.242,
+     196.0,
+     157.0,
+     -38.521
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_0": {
+    "bbox": [
+     -0.015,
+     122.0,
+     -63.335,
+     222.0,
+     122.0,
+     -36.467
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_1": {
+    "bbox": [
+     -0.013,
+     157.0,
+     -62.242,
+     196.0,
+     157.0,
+     -38.521
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "RibTip_2": {
+    "bbox": [
+     -0.01,
+     613.0,
+     5.86,
+     146.0,
+     613.0,
+     23.531
+    ],
+    "type": "Part::FeaturePython",
+    "vol": null
+   },
+   "Wing": {
+    "bbox": [
+     -0.016,
+     0.0,
+     -63.255,
+     250.0,
+     613.0,
+     23.563
+    ],
+    "type": "App::DocumentObjectGroupPython",
+    "vol": 1358493.247
+   },
+   "Wing001": {
+    "bbox": [
+     -0.016,
+     0.0,
+     -63.255,
+     250.0,
+     613.0,
+     23.563
+    ],
+    "type": "Part::MultiFuse",
+    "vol": 1358493.247
+   },
+   "panel": {
+    "bbox": [
+     -1.575,
+     0.0,
+     -63.439,
+     250.0,
+     122.0,
+     19.947
+    ],
+    "type": "Part::Loft",
+    "vol": 432309.866
+   },
+   "panel001": {
+    "bbox": [
+     -1.398,
+     122.0,
+     -63.439,
+     222.0,
+     157.0,
+     -36.288
+    ],
+    "type": "Part::Loft",
+    "vol": 97283.794
+   },
+   "panel002": {
+    "bbox": [
+     -1.234,
+     157.0,
+     -62.333,
+     196.0,
+     613.0,
+     23.649
+    ],
+    "type": "Part::Loft",
+    "vol": 855173.646
+   }
+  }
+ }
+}
