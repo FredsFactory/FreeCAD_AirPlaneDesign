@@ -158,4 +158,6 @@ class CommandWing:
 
 if FreeCAD.GuiUp:
     # register the FreeCAD command
-    FreeCADGui.addCommand("airPlaneDesignWing", CommandWing())
+    from airplanedesign.live import register
+
+    register("airPlaneDesignWing", CommandWing())

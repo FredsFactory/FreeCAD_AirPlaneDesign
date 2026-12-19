@@ -26,6 +26,7 @@
 - `package.xml` declares `CurvedShapes` and `numpy`.
 
 ### Added / Ajouté
+- Reload the code without restarting FreeCAD: menu "Reload AirPlaneDesign code" or `import airplanedesign.live as live; live.reload()`. FreeCAD never replaces a command registered twice, so commands are now registered through a proxy that follows the reloaded code. / Rechargement du code sans redémarrer FreeCAD.
 - Creating a wing now builds a complete minimal wing: a root rib (`WingRootRib`), a path sketch (`WingPath`) and an envelope sketch (`WingEnvelope`: leading and trailing edge) linked to the wing (new `RootRib` property, `WingEdges`), then a first panel `WingPanel0` made from them, with its own path, leading-edge and trailing-edge sketches and two ribs: root (chord 200) and tip (chord 100). Everything is shown under the wing in the tree. Edit the two sketches to shape the wing (several connected segments = several panels), raise `Items` on the panel for more ribs; the wing panel button, with the Wing selected, adds another panel from the same skeleton. Building the panel no longer leaves FreeCAD in the Draft workbench. / Création d'une aile : nervure racine, chemin, enveloppe, premier panneau avec ses courbes de bord d'attaque et de fuite et ses deux nervures (emplanture et saumon).
 - `tests/` (pytest, 31 tests, run without FreeCAD) and a GitHub Actions workflow; `tests/freecad/verify_all.py` to run inside FreeCAD (examples, reference document, rib baseline, save/reload).
 - `docs/IMPROVEMENT_PLAN.md` and `docs/PHASE7_PLAN.md` (English/Français).

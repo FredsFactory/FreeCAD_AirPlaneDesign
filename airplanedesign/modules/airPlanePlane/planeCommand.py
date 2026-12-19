@@ -50,4 +50,6 @@ class CommandPlane:
 
 if FreeCAD.GuiUp:
     # register the FreeCAD command
-    FreeCADGui.addCommand("airPlaneDesignPlane", CommandPlane())
+    from airplanedesign.live import register
+
+    register("airPlaneDesignPlane", CommandPlane())

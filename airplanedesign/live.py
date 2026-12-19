@@ -1,0 +1,135 @@
+"""Reload the workbench code without restarting FreeCAD.
+
+FreeCAD registers a command once: registering the same name again does *not*
+replace it, so after editing the code the buttons kept running the old class
+until FreeCAD was restarted. Commands are therefore registered through a thin
+proxy that looks the real command up in a registry at each use; reloading the
+code only has to refresh that registry.
+
+Use from FreeCAD's Python console::
+
+    import airplanedesign.live as live; live.reload()
+
+or the "Reload AirPlaneDesign code" menu entry. Objects already in an open
+document keep the classes they were created with: re-open the document to get
+the new object code.
+"""
+
+import importlib
+import sys
+
+# (module, command) in toolbar order; InitGui builds the toolbar from this list
+COMMAND_MODULES = [
+    ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
+    ("airplanedesign.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
+    ("airplanedesign.modules.airPlaneWing.airPlaneWPanel", "airPlaneDesignWingPanel"),
+    ("airplanedesign.modules.airPlaneRib.airPlaneRib", "airPlaneDesignWRib"),
+    (
+        "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
+        "airPlaneDesignWingWizard",
+    ),
+    ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
+    (
+        "airplanedesign.modules.airPlaneNacelle.airPlaneNacelle",
+        "airPlaneDesignNacelle",
+    ),
+]
+
+# modules that survive a reload (this registry must not be lost)
+_KEEP = {"airplanedesign", "airplanedesign.live"}
+# names under which saved documents / old code import the package
+_ALIASES = (
+    "App",
+    "airPlanePlane",
+    "airPlaneRib",
+    "airPlaneWing",
+    "airPlaneWPanel",
+    "airPlanePanel",
+)
+
+_registry = {}  # command name -> command object running the latest code
+_proxied = set()  # command names already registered with FreeCAD
+
+
+class _LiveCommand:
+    """What FreeCAD sees: forwards every call to the latest registered command."""
+
+    def __init__(self, name):
+        self._name = name
+
+    def GetResources(self):
+        return _registry[self._name].GetResources()
+
+    def IsActive(self):
+        command = _registry[self._name]
+        return command.IsActive() if hasattr(command, "IsActive") else True
+
+    def Activated(self, *args):
+        return _registry[self._name].Activated(*args)
+
+
+def register(name, command):
+    """Register ``command`` as FreeCAD command ``name``, or refresh its code."""
+    _registry[name] = command
+    if name not in _proxied:
+        import FreeCADGui
+
+        FreeCADGui.addCommand(name, _LiveCommand(name))
+        _proxied.add(name)
+
+
+def purge_modules():
+    """Forget every loaded workbench module so the next import reads the files."""
+    gone = []
+    for name in list(sys.modules):
+        root = name.split(".")[0]
+        if (root == "airplanedesign" and name not in _KEEP) or root in _ALIASES:
+            del sys.modules[name]
+            gone.append(name)
+    importlib.invalidate_caches()
+    return gone
+
+
+def reload():
+    """Reload the code of all command modules; returns ``(loaded, failed)``."""
+    purged = purge_modules()
+    loaded, failed = [], {}
+    for module_name, command in COMMAND_MODULES:
+        try:
+            importlib.import_module(module_name)
+            loaded.append(command)
+        except Exception as exc:  # keep going: one broken module must not hide the rest
+            failed[command] = "%s: %s" % (type(exc).__name__, exc)
+    try:
+        import FreeCAD
+
+        write = FreeCAD.Console.PrintMessage
+        error = FreeCAD.Console.PrintError
+    except ImportError:
+        write = error = print
+    write(
+        "AirPlaneDesign: code reloaded (%d modules refreshed, %d commands)\n"
+        % (len(purged), len(loaded))
+    )
+    for command, why in failed.items():
+        error("AirPlaneDesign: %s not reloaded: %s\n" % (command, why))
+    return loaded, failed
+
+
+class _ReloadCommand:
+    def GetResources(self):
+        return {
+            "MenuText": "Reload AirPlaneDesign code",
+            "ToolTip": "Reload the workbench code without restarting FreeCAD "
+            "(re-open documents to get the new object code)",
+        }
+
+    def IsActive(self):
+        return True
+
+    def Activated(self):
+        reload()
+
+
+def register_reload_command():
+    register("airPlaneDesignReloadCode", _ReloadCommand())

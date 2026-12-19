@@ -151,18 +151,9 @@ class AirPlaneDesignWorkbench(Workbench):
         # (CurvedShapes absent, binaire xfoil manquant...) ne doit pas empêcher
         # les autres commandes de se charger.
         # (module, commande) — l'ordre définit celui de la barre d'outils.
-        modules = [
-            ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
-            ("airplanedesign.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
-            ("airplanedesign.modules.airPlaneWing.airPlaneWPanel", "airPlaneDesignWingPanel"),
-            ("airplanedesign.modules.airPlaneRib.airPlaneRib", "airPlaneDesignWRib"),
-            (
-                "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
-                "airPlaneDesignWingWizard",
-            ),
-            ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlaneDesignWPanel"),
-            ("airplanedesign.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneDesignNacelle"),
-        ]
+        from airplanedesign.live import COMMAND_MODULES, register_reload_command
+
+        modules = COMMAND_MODULES
 
         self.comList = []
         for module_name, command in modules:
@@ -180,9 +171,11 @@ class AirPlaneDesignWorkbench(Workbench):
             QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design"), self.comList
         )
 
-        # creates a new menu
+        # creates a new menu (with "Reload AirPlaneDesign code": see airplanedesign/live.py)
+        register_reload_command()
         self.appendMenu(
-            [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")], self.comList
+            [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")],
+            self.comList + ["airPlaneDesignReloadCode"],
         )
 
         # Outils de développement : uniquement avec AIRPLANEDESIGN_DEV=1

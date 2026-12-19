@@ -83,6 +83,16 @@ Nacelle feature :
 <img width="1171" alt="Capture d’écran 2021-08-03 à 18 41 35" src="https://user-images.githubusercontent.com/34234759/128053909-fecf1893-7a50-4158-89cf-e6ef3cd580ff.png">
 
 
+## Development: reload the code without restarting FreeCAD
+
+After editing the Python code, use the menu entry **Air Plane Design ▸ Reload AirPlaneDesign code**, or in FreeCAD's Python console:
+
+```python
+import airplanedesign.live as live; live.reload()
+```
+
+Toolbar and menu buttons then run the new code (commands are registered through a proxy, see `airplanedesign/live.py`). Documents that are already open keep the object classes they were loaded with: re-open them to get the new object code. A change of a button's text or icon, or of the list of commands, still needs a restart. `tests/freecad/verify_all.py` (run inside FreeCAD) checks the examples, a reference document and the creation commands.
+
 ## Roadmap
 
 Detailed analysis and phased improvement plan (EN/FR): [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md)

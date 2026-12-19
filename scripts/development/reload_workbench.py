@@ -7,86 +7,18 @@ import os
 
 
 def reload_workbench():
-    """
-    Recharge complètement le workbench AirPlaneDesign
-    """
-    print("🔄 Début du rechargement du workbench AirPlaneDesign...")
+    """Reload the workbench code (delegates to ``airplanedesign.live``).
 
-    # Importer FreeCAD seulement quand nécessaire
+    Commands are proxies that follow the reloaded code; documents that are
+    already open keep their old object classes: re-open them.
+    """
     try:
-        import FreeCAD as App
-        import FreeCADGui as Gui
+        import airplanedesign.live as live
     except ImportError:
-        print("⚠️ FreeCAD non disponible - rechargement en mode test")
+        print("FreeCAD non disponible - rechargement en mode test")
         return False
-
-    # Liste des modules du workbench à recharger
-    workbench_modules = [
-        "airPlanePanel",
-        "airPlaneRib",
-        "airPlanePlane",
-        "airPlaneWPanel",
-        "airPlaneWing",
-        "airPlaneWingWizard",
-        "airPlaneNacelle",
-        "airPlaneAirFoil",
-        "airPlaneAirFoilNaca",
-        "airPlaneDesignProfilUI",
-        "airPlaneSWPanel",
-        "airPlaneWingUI",
-        "libAeroShapes",
-        "path_locator",
-        "demo_reload",  # Module de démonstration
-        "reload_commands",  # Commandes de rechargement
-        "keyboard_shortcuts",  # Raccourcis clavier
-    ]
-
-    try:
-        # 1. Recharger tous les modules Python du workbench
-        print("📦 Rechargement des modules Python...")
-        for module_name in workbench_modules:
-            if module_name in sys.modules:
-                print(f"  ↻ {module_name}")
-                importlib.reload(sys.modules[module_name])
-            else:
-                print(f"  ⚠️ Module {module_name} non trouvé dans sys.modules")
-
-        # 2. Recharger le module principal InitGui
-        if "InitGui" in sys.modules:
-            print("  ↻ InitGui")
-            importlib.reload(sys.modules["InitGui"])
-
-        # 3. Réactiver le workbench
-        print("🔧 Réactivation du workbench...")
-        current_wb = Gui.activeWorkbench()
-        if (
-            hasattr(current_wb, "__class__")
-            and "AirPlaneDesign" in current_wb.__class__.__name__
-        ):
-            # Si on est déjà dans le workbench, on le désactive puis réactive
-            try:
-                # Essayer d'abord le workbench par défaut de FreeCAD
-                Gui.activateWorkbench("PartWorkbench")
-            except:
-                try:
-                    # Si PartWorkbench n'existe pas, essayer autre chose
-                    Gui.activateWorkbench("NoneWorkbench")
-                except:
-                    # En dernier recours, ne pas changer de workbench
-                    print("⚠️ Impossible de changer de workbench temporairement")
-
-            # Réactiver notre workbench
-            Gui.activateWorkbench("AirPlaneDesignWorkbench")
-
-        print("✅ Workbench rechargé avec succès !")
-        return True
-
-    except Exception as e:
-        print(f"❌ Erreur lors du rechargement : {e}")
-        import traceback
-
-        traceback.print_exc()
-        return False
+    loaded, failed = live.reload()
+    return not failed
 
 
 def reload_current_file():

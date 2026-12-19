@@ -88,4 +88,6 @@ class CommandNacelle:
 
 if FreeCAD.GuiUp:
     # register the FreeCAD command
-    FreeCADGui.addCommand("airPlaneDesignNacelle", CommandNacelle())
+    from airplanedesign.live import register
+
+    register("airPlaneDesignNacelle", CommandNacelle())

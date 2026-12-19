@@ -67,4 +67,6 @@ class CommandWPanel:
 
 if FreeCAD.GuiUp:
     # register the FreeCAD command
-    FreeCADGui.addCommand("airPlaneDesignWPanel", CommandWPanel())
+    from airplanedesign.live import register
+
+    register("airPlaneDesignWPanel", CommandWPanel())

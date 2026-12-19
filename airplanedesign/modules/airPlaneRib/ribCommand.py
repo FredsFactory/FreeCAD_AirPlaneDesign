@@ -109,4 +109,6 @@ class CommandWingRib:
 
 if FreeCAD.GuiUp:
     # Register the FreeCAD command
-    FreeCADGui.addCommand("airPlaneDesignWRib", CommandWingRib())
+    from airplanedesign.live import register
+
+    register("airPlaneDesignWRib", CommandWingRib())
