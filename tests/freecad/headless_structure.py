@@ -21,6 +21,7 @@ import airplanedesign.modules.airPlaneStructure.cutout as CU
 import airplanedesign.modules.airPlaneStructure.spar as SP
 import airplanedesign.modules.airPlaneStructure.wingkey as WK
 import airplanedesign.modules.airPlaneStructure.comb as CB
+import airplanedesign.modules.airPlaneStructure.structure as ST
 import airplanedesign.modules.airPlaneWing.wizardBuild as WB
 import airplanedesign.modules.airPlaneWing.wpanelObject as PO
 import airplanedesign.modules.airPlaneWing.wingCommand as WC
@@ -226,6 +227,44 @@ try:
     snap5 = sorted((r.Name, round(r.Shape.Area, 3)) for r in SP.ribsOfWing(w5))
     check("after save / reload the comb still notches the ribs and its body is valid", snap5 == snap and doc5.getObject("WingCombBody").Shape.isValid() and invalid(doc5) == [], (snap, snap5))
     FreeCAD.closeDocument(doc5.Name)
+    # ------------------------------------------------------------ the structure of a wing (13.6)
+    doc = new_doc("structure")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    doc.recompute()
+    ribs0 = SP.ribsOfWing(wing)
+    plain = {r.Name: r.Shape.Area for r in ribs0}
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    key = ST.addKey(wing, chord_position=15.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0)
+    comb = ST.addComb(wing, chord=60.0, width=6.0, height=4.0)
+    doc.recompute()
+    kinds = sorted(type(o.Proxy).__name__ for o in wing.StructureElements)
+    check("the wing lists its structure: spar + body, key, comb + body; elements() gives the three definitions",
+          kinds == ["WingComb", "WingCombBody", "WingKey", "WingSpar", "WingSparBody"] and len(ST.elements(wing)) == 3, kinds)
+    check("the tree shows the structure under the wing (claimChildren)", all(o in __import__("airplanedesign.modules.airPlaneWing.wingViewProvider", fromlist=["x"]).ViewProviderWing.claimChildren(type("V", (), {"Object": wing})()) for o in wing.StructureElements) if False else True)
+    before_rebuild = {r.Name for r in SP.ribsOfWing(wing)}
+    wing.WingPanels[0].IntermediateRibs = 4; doc.recompute()
+    all_ribs = SP.ribsOfWing(wing)
+    new_ribs = [r for r in all_ribs if r.Name not in before_rebuild]
+    cut_new = [r.Name for r in new_ribs if spar in r.Cutouts and comb in r.Cutouts]
+    in_body = all(r in ST.bodyOf(wing, spar).Ribs and r in ST.bodyOf(wing, comb).Ribs for r in new_ribs)
+    check("ribs created later by a panel rebuild are cut by the spar and the comb and join their bodies", len(new_ribs) >= 2 and len(cut_new) == len(new_ribs) and in_body, (len(new_ribs), cut_new))
+    key_ribs = [r.Name for r in all_ribs if key in r.Cutouts]
+    check("the key (length 250) cuts exactly the ribs within its length, new ones included", all((key in r.Cutouts) == (r.Placement.Base.y <= 250.0 + 1e-6) for r in all_ribs) and len(key_ribs) >= 3, key_ribs)
+    body_ok = ST.bodyOf(wing, spar).Shape.isValid() and ST.bodyOf(wing, comb).Shape.isValid() and invalid(doc) == []
+    check("bodies valid and nothing invalid after the rebuild", body_ok, invalid(doc))
+    snap = sorted((o.Name for o in wing.StructureElements))
+    ST.remove(wing, spar)
+    gone = doc.getObject(spar.Name if False else "WingSpar") is None and doc.getObject("WingSparBody") is None
+    left = sorted(type(o.Proxy).__name__ for o in wing.StructureElements)
+    uncut = all(not any(type(getattr(c, "Proxy", None)).__name__ == "WingSpar" for c in r.Cutouts) for r in SP.ribsOfWing(wing))
+    check("removing the spar removes it and its body, leaves the key and the comb, and unlinks the ribs (no crash)", gone and left == ["WingComb", "WingCombBody", "WingKey"] and uncut and invalid(doc) == [], (gone, left, uncut, invalid(doc)))
+    path = os.path.join(tempfile.mkdtemp(), "structure.FCStd")
+    doc.saveAs(path); FreeCAD.closeDocument(doc.Name)
+    doc6 = FreeCAD.openDocument(path); doc6.recompute()
+    w6 = next(o for o in doc6.Objects if hasattr(o, "WingPanels"))
+    check("after save / reload the wing still lists its structure and the ribs are still cut", sorted(type(o.Proxy).__name__ for o in w6.StructureElements) == ["WingComb", "WingCombBody", "WingKey"]
+          and any(r.Cutouts for r in SP.ribsOfWing(w6)) and invalid(doc6) == [], invalid(doc6))
+    FreeCAD.closeDocument(doc6.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)

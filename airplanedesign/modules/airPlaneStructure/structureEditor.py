@@ -1,0 +1,163 @@
+"""The structure editor: the spars, the wing key and the combs of a wing, with a
+chordwise preview at the root and at the tip. Adding an element gives it sensible
+defaults for this wing; its parameters are then edited in the property panel of the
+element (select it in the tree)."""
+
+__title__ = "FreeCAD airPlaneStructure - structure editor"
+
+import FreeCAD
+import FreeCADGui
+from PySide import QtCore, QtGui, QtWidgets
+
+from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps the rib package loaded)
+
+from . import structure as ST
+from .spar import ribsOfWing
+
+
+def describe(element):
+    kind = type(element.Proxy).__name__
+    if kind == "WingSpar":
+        return "%s (%s): span %.0f-%.0f mm, chord %.0f-%.0f %%, %.1f x %.1f mm" % (
+            element.Label, element.Kind, float(element.YStart), float(element.YEnd), element.StartChord, element.EndChord, float(element.Width), float(element.Height))
+    if kind == "WingKey":
+        return "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm" % (
+            element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
+    return "%s: span %.0f-%.0f mm, strip %.1f x %.1f mm, slots %.1f wide on the %s" % (
+        element.Label, float(element.YStart), float(element.YEnd), float(element.Width), float(element.Height), float(element.SlotWidth), element.Side)
+
+
+class StructureEditor(QtWidgets.QDialog):
+    def __init__(self, wing, parent=None):
+        super().__init__(parent)
+        self.wing = wing
+        self.setWindowTitle("Structure - %s" % wing.Label)
+        self.resize(720, 560)
+        outer = QtWidgets.QVBoxLayout(self)
+        self.list = QtWidgets.QListWidget()
+        outer.addWidget(self.list)
+        row = QtWidgets.QHBoxLayout()
+        self.buttons = {}
+        for key, label in (("strip", "Add a strip spar"), ("tube", "Add a tube spar"), ("key", "Add the wing key"), ("comb", "Add a comb")):
+            b = QtWidgets.QPushButton(label)
+            self.buttons[key] = b
+            b.clicked.connect(lambda _c=False, k=key: self.add(k))
+            row.addWidget(b)
+        self.removeButton = QtWidgets.QPushButton("Remove")
+        self.removeButton.clicked.connect(self.removeSelected)
+        row.addWidget(self.removeButton)
+        outer.addLayout(row)
+        hint = QtWidgets.QLabel("Select an element in the tree to edit its parameters (chord position, size, span range...).")
+        hint.setWordWrap(True)
+        outer.addWidget(hint)
+        self.scene = QtWidgets.QGraphicsScene(self)
+        self.view = QtWidgets.QGraphicsView(self.scene)
+        self.view.setMinimumHeight(220)
+        self.view.setRenderHint(QtGui.QPainter.Antialiasing)
+        outer.addWidget(self.view, 1)
+        close = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
+        close.rejected.connect(self.reject)
+        close.accepted.connect(self.accept)
+        outer.addWidget(close)
+        self.list.currentRowChanged.connect(lambda _r: self.refresh())
+        self.refresh()
+
+    def _defaults(self):
+        ribs = ribsOfWing(self.wing)
+        chord = float(self.wing.RootRib.Chord)
+        return chord, max(r.Placement.Base.y for r in ribs)
+
+    def add(self, key):
+        chord, span = self._defaults()
+        self.wing.Document.openTransaction("Add structure")
+        try:
+            if key == "strip":
+                ST.addSpar(self.wing, "strip", start_chord=30.0, end_chord=30.0, width=0.03 * chord, height=0.02 * chord)
+            elif key == "tube":
+                ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)
+            elif key == "key":
+                ST.addKey(self.wing, chord_position=30.0, diameter=0.04 * chord, length=0.3 * span, sleeve_length=0.1 * span, sleeve_diameter=0.05 * chord)
+            else:
+                ST.addComb(self.wing, chord=2.0, width=0.03 * chord, height=0.02 * chord, slot_width=2.2, slot_depth=0.01 * chord)
+            self.wing.Document.recompute()
+        except Exception:
+            self.wing.Document.abortTransaction()
+            raise
+        self.wing.Document.commitTransaction()
+        self.refresh()
+
+    def removeSelected(self):
+        item = self.list.currentItem()
+        if item is None:
+            return
+        element = self.wing.Document.getObject(item.data(QtCore.Qt.UserRole))
+        if element is not None:
+            self.wing.Document.openTransaction("Remove structure")
+            ST.remove(self.wing, element)
+            self.wing.Document.commitTransaction()
+        self.refresh()
+
+    def refresh(self):
+        current = self.list.currentRow()
+        self.list.clear()
+        for element in ST.elements(self.wing):
+            item = QtWidgets.QListWidgetItem(describe(element))
+            item.setData(QtCore.Qt.UserRole, element.Name)
+            self.list.addItem(item)
+        if 0 <= current < self.list.count():
+            self.list.setCurrentRow(current)
+        self._draw()
+
+    def _draw(self):
+        """The root and tip sections: the profile, and each element's cut-out in the rib."""
+        self.scene.clear()
+        ribs = ribsOfWing(self.wing)
+        text = self.palette().color(QtGui.QPalette.WindowText)
+        pen = QtGui.QPen(text)
+        pen.setWidthF(1.4)
+        accent = QtGui.QPen(QtGui.QColor("#c0392b"))
+        accent.setWidthF(1.2)
+        width = 360.0
+        for column, rib in enumerate((ribs[0], max(ribs, key=lambda r: r.Placement.Base.y))):
+            coords = list(rib.Coordinates)
+            if not coords:
+                continue
+            chord = float(rib.Chord)
+            scale = width / max(float(ribs[0].Chord), 1.0)
+            dx = column * (width + 40)
+            poly = QtGui.QPolygonF([QtCore.QPointF(dx + v.x * chord * scale, -v.z * chord * scale) for v in coords])
+            self.scene.addPolygon(poly, pen)
+            for element in ST.elements(self.wing):
+                for face in element.Proxy.ribSection(element, rib):
+                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale) for v in [vx.Point for vx in face.Vertexes]]
+                    if len(pts) >= 3:
+                        self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+        self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
+        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+
+class CommandStructure:
+    "Menu command: the structure (spars, wing key, combs) of the selected wing."
+
+    def GetResources(self):
+        return {"MenuText": "Wing structure...", "ToolTip": "Add or remove spars, the wing key and combs of the selected wing; they cut the ribs"}
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        wing = None
+        for s in FreeCADGui.Selection.getSelectionEx():
+            obj = s.Object
+            wing = obj if "WingPanels" in obj.PropertiesList else next((w for w in obj.InList if "WingPanels" in w.PropertiesList), None)
+        if wing is None:
+            FreeCAD.Console.PrintError("Wing structure: select a wing\n")
+            return
+        ST.addStructureProperty(wing)
+        StructureEditor(wing, FreeCADGui.getMainWindow()).exec_()
+
+
+if FreeCAD.GuiUp:
+    from airplanedesign.live import register
+
+    register("airPlaneDesignStructure", CommandStructure())

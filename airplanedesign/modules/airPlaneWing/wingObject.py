@@ -35,6 +35,7 @@ class Wing:
             "Wing",
             QtCore.QT_TRANSLATE_NOOP("App::Property", "panel"),
         ).WingPanels = _wPanels
+        obj.addProperty("App::PropertyLinkList", "StructureElements", "Wing", "Spars, wing key and combs of the wing")
         obj.addProperty(
             "App::PropertyLinkList",
             "WingEdges",
@@ -89,6 +90,8 @@ class Wing:
         if "RootRib" not in obj.PropertiesList:
             self._addRootRib(obj)
         self._addSketchLinks(obj)
+        if "StructureElements" not in obj.PropertiesList:
+            obj.addProperty("App::PropertyLinkList", "StructureElements", "Wing", "Spars, wing key and combs of the wing")
 
     @staticmethod
     def _addSketchLinks(obj):

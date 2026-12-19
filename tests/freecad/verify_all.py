@@ -932,4 +932,30 @@ check("rib editor: opens on the rib's profile with a live read-out; a .dat rib b
       {"first": first, "applied": r1, "wrong file refused": (not bad, len(seen), still_valid), "banner/locked": banner, "panel scope": (p0, p1), "wing scope": wing_scope,
        "chords kept": chords_kept, "one undo step": undone, "new ribs copy the profile": new_ribs, "invalid": inv_re})
 
+# 27. the structure editor (phase 13.6)
+with quiet():
+    import airplanedesign.modules.airPlaneStructure.structureEditor as _SE
+    import airplanedesign.modules.airPlaneStructure.structure as _ST
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB3
+    d = FreeCAD.newDocument("structeditor")
+    wing = _WB3.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    _ST.addStructureProperty(wing)
+    ed = _SE.StructureEditor(wing)
+    empty = (ed.list.count(), len(ed.scene.items()) > 0)
+    for key in ("strip", "tube", "key", "comb"):
+        ed.buttons[key].click()
+    d.recompute()
+    kinds = sorted(type(o.Proxy).__name__ for o in _ST.elements(wing))
+    drawn = len(ed.scene.items())
+    texts = [ed.list.item(i).text() for i in range(ed.list.count())]
+    ed.list.setCurrentRow(0); ed.removeButton.click()
+    after = [type(o.Proxy).__name__ for o in _ST.elements(wing)]
+    inv_s = [o.Name for o in d.Objects if "Invalid" in o.State]
+    ed.close()
+    FreeCAD.closeDocument(d.Name)
+check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and len(after) == 3 and not inv_s,
+      {"empty": empty, "kinds": kinds, "items drawn": drawn, "texts": texts, "after remove": after, "invalid": inv_s})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

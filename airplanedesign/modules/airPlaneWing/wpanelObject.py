@@ -970,6 +970,11 @@ class WingPanel:
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
             # this: a rib created during a recompute has no shape yet.
+            wing_of = self._wingOf(obj)
+            if wing_of is not None and getattr(wing_of, "StructureElements", None):
+                from airplanedesign.modules.airPlaneStructure.structure import attachRib
+
+                attachRib(wing_of, rib)  # a new rib is cut by the spars, key and combs that cover it
             rib.recompute()
             ribs.append(rib)
         for extra in spare + ([tip_spare] if tip_spare is not None else []):  # no longer needed
