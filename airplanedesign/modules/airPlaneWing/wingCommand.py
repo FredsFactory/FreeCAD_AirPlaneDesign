@@ -48,7 +48,8 @@ def createWingSkeleton(doc, wing):
     """Create the objects the wing is built from and link them to ``wing``.
 
     * a root rib (NACA 2412, chord ``ROOT_CHORD``) at the origin,
-    * ``WingPath``: one sketch, the line the ribs are distributed along (Y axis),
+    * ``WingPath``: one sketch in the YZ plane, the line the ribs are distributed
+      along (span along Y, dihedral along Z),
     * ``WingLeadingEdge`` and ``WingTrailingEdge``: one sketch each.
 
     The three sketches hold the whole wing, one segment per panel (one segment
@@ -74,13 +75,23 @@ def createWingSkeleton(doc, wing):
     )
     ViewProviderWingRib(root_rib.ViewObject)
 
-    def sketch(name, start, end):
+    def sketch(name, start, end, placement=None):
         sk = doc.addObject("Sketcher::SketchObject", name)
         sk.Label = name
-        sk.addGeometry(Part.LineSegment(V(*start), V(*end)), False)
+        if placement is not None:
+            sk.Placement = placement
+        inverse = sk.Placement.inverse()
+        sk.addGeometry(
+            Part.LineSegment(inverse.multVec(V(*start)), inverse.multVec(V(*end))), False
+        )
         return sk
 
-    path = sketch("WingPath", (0, 0, 0), (0, SEMI_SPAN, 0))
+    # The path lies in the YZ plane (sketch x -> wing span Y, sketch y -> height Z):
+    # span along the first, dihedral along the second. Sweep and chord are
+    # drawn in the XY plane by the two edge sketches.
+    path = sketch(
+        "WingPath", (0, 0, 0), (0, SEMI_SPAN, 0), FreeCAD.Placement(V(0, 0, 0), FreeCAD.Rotation(0.5, 0.5, 0.5, 0.5))
+    )
     leading = sketch(
         "WingLeadingEdge", (0, 0, 0), (LEADING_EDGE_SWEEP, SEMI_SPAN, 0)
     )
