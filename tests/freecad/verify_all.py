@@ -985,6 +985,11 @@ with quiet():
     d.recompute()
     ed = _WE.WingEditor(wing)
     tabs = [ed.tabs.tabText(i) for i in range(ed.tabs.count())]
+    lazy = ed.structure is None
+    ed.tabs.setCurrentIndex(3)
+    sp = ed.structure
+    sp.buttons["strip"].click()
+    structure_ok = sp is not None and sp.list.count() == 1 and len(sp.wing.StructureElements) == 2
     before = len(_SPm.ribsOfWing(wing))
     ed.ribSpins[0].setValue(4)
     ed.profile.nacaEdit.setText("4412")
@@ -1001,9 +1006,9 @@ with quiet():
     untouched = (not ed2.profileChanged()) and ed2.shape() == "keep" and not ed2.ribChanges() and ed2.ribSpins[0].value() == 4
     ed.close(); ed2.close()
     FreeCAD.closeDocument(d.Name)
-check("wing editor: three tabs (Profile, Planform, Ribs); one Apply changes the ribs of a panel (2 -> 4), draws an elliptic planform (the tip chord falls under 10 % of the root chord) and gives every rib NACA 4412; a wrong code is reported; reopening shows the new state",
-      tabs == ["Profile", "Planform", "Ribs"] and ok_all and panel0 == 4 and len(ribs) == before + 2 and chords[-1] < 0.1 * chords[0]
+check("wing editor: four tabs (Profile, Planform, Ribs, Structure: built when its tab is first shown, adds a spar at once); one Apply changes the ribs of a panel (2 -> 4), draws an elliptic planform (the tip chord falls under 10 % of the root chord) and gives every rib NACA 4412; a wrong code is reported; reopening shows the new state",
+      tabs == ["Profile", "Planform", "Ribs", "Structure"] and lazy and structure_ok and ok_all and panel0 == 4 and len(ribs) == before + 2 and chords[-1] < 0.1 * chords[0]
       and naca == {"4412"} and problem and reset_to_keep and untouched and not inv,
-      {"tabs": tabs, "applied": ok_all, "ribs": (before, len(ribs)), "panel0": panel0, "chords": [round(c) for c in chords], "naca": naca, "problem": problem, "invalid": inv, "untouched": untouched})
+      {"tabs": tabs, "lazy": lazy, "structure": structure_ok, "applied": ok_all, "ribs": (before, len(ribs)), "panel0": panel0, "chords": [round(c) for c in chords], "naca": naca, "problem": problem, "invalid": inv, "untouched": untouched})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

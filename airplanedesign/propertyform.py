@@ -15,6 +15,7 @@ from PySide import QtWidgets
 
 LENGTHS = ("App::PropertyLength", "App::PropertyDistance")
 FLOATS = ("App::PropertyFloat", "App::PropertyFloatConstraint", "App::PropertyQuantity")
+ROW_HEIGHT = 26  # px: a field must not be squeezed when the form sits in a scroll area
 INTEGERS = ("App::PropertyInteger", "App::PropertyIntegerConstraint", "App::PropertyQuantityConstraint")
 
 
@@ -35,6 +36,7 @@ class PropertyForm(QtWidgets.QWidget):
         self.widgets = {}
         self.form = QtWidgets.QFormLayout(self)
         self.form.setContentsMargins(0, 0, 0, 0)
+        self.form.setVerticalSpacing(6)
         if obj is not None:
             self.setObject(obj, specs)
 
@@ -52,6 +54,7 @@ class PropertyForm(QtWidgets.QWidget):
             widget = self._makeWidget(prop)
             if widget is None:
                 continue
+            widget.setMinimumHeight(ROW_HEIGHT)
             widget.setToolTip(spec[2] if len(spec) > 2 else obj.getDocumentationOfProperty(prop))
             self.widgets[prop] = widget
             if isinstance(widget, QtWidgets.QCheckBox):
@@ -59,6 +62,8 @@ class PropertyForm(QtWidgets.QWidget):
                 self.form.addRow(widget)
             else:
                 self.form.addRow(label, widget)
+        # keep every row at its natural height inside a scroll area (it would squeeze them)
+        self.setMinimumHeight(len(self.widgets) * (ROW_HEIGHT + self.form.verticalSpacing()))
         self.load()
 
     def _makeWidget(self, prop):

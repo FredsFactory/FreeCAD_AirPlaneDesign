@@ -14,7 +14,7 @@ Both stay up to date: change a parameter of a spar and the ribs are re-cut; add 
 
 ## 1b. Edit the wing / Éditer l'aile
 
-Double click the wing (or its sketch container) in the tree: three tabs.
+Double click the wing (or its sketch container) in the tree: four tabs.
 
 ![Wing editor, profile](images/wing-editor-profile.png)
 
@@ -24,7 +24,11 @@ Double click the wing (or its sketch container) in the tree: three tabs.
 
 ![Wing editor, ribs](images/wing-editor-ribs.png)
 
-*Apply* / *OK* make the changes of the tabs you touched, one undo step each; a wrong profile is refused with a message before anything changes.
+* **Structure**: the structure panel of section 3 (spars, wing key, combs and their parameters). Its changes apply at once, one undo step each; the panel is built when the tab is first shown.
+
+![Wing editor, structure](images/wing-editor-structure.png)
+
+*Apply* / *OK* make the changes of the first three tabs you touched, one undo step each; a wrong profile is refused with a message before anything changes.
 
 ## 2. Edit a rib / Éditer une nervure
 

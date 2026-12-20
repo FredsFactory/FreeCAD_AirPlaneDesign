@@ -1,9 +1,11 @@
-"""The wing editor (double click on a wing): three tabs.
+"""The wing editor (double click on a wing): four tabs.
 
 1. **Profile**: the profile choice and its main parameters, applied to every rib of the wing.
 2. **Planform**: classic (straight edges) or elliptic (both edges, trailing edge only,
    leading edge only), redrawn in the wing sketches.
 3. **Ribs**: the number of intermediate ribs of each wing panel.
+4. **Structure**: spars, wing key and combs (the same panel as the *Wing structure* dialog;
+   its changes apply at once).
 
 *Apply* / *OK* make the changes of the tabs that were touched, one undo step each."""
 
@@ -43,6 +45,11 @@ class WingEditor(QtWidgets.QDialog):
         self.tabs.addTab(self._profilePage(), "Profile")
         self.tabs.addTab(self._planformPage(), "Planform")
         self.tabs.addTab(self._ribsPage(), "Ribs")
+        self.structure = None
+        self.structurePage = QtWidgets.QWidget()
+        QtWidgets.QVBoxLayout(self.structurePage)
+        self.tabs.addTab(self.structurePage, "Structure")
+        self.tabs.currentChanged.connect(self._tabChanged)
         self.buttonBox = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
         )
@@ -143,6 +150,27 @@ class WingEditor(QtWidgets.QDialog):
             spin.valueChanged.connect(lambda _v: self._updateTotal())
         self._updateTotal()
         return page
+
+    def _tabChanged(self, index):
+        if self.tabs.widget(index) is self.structurePage:
+            self.showStructure()
+
+    def showStructure(self):
+        """Build the structure panel the first time its tab is shown (opening it adds the
+        structure list to the wing, which the other tabs do not need)."""
+        if self.structure is not None:
+            return self.structure
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.modules.airPlaneStructure.structureEditor import StructurePanel
+
+        ST.addStructureProperty(self.wing)
+        layout = self.structurePage.layout()
+        note = QtWidgets.QLabel("Spars, wing key and combs cut the ribs. Changes on this tab apply at once (one undo step each).")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.structure = StructurePanel(self.wing)
+        layout.addWidget(self.structure, 1)
+        return self.structure
 
     def _updateTotal(self):
         total = sum(s.value() for s in self.ribSpins) + len(self.ribSpins) + 1

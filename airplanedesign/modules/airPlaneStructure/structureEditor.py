@@ -60,14 +60,19 @@ SPECS = {
 }
 
 
-class StructureEditor(QtWidgets.QDialog):
+class StructurePanel(QtWidgets.QWidget):
+    """The structure of a wing: its elements, the buttons that add and remove them, the
+    parameters of the selected one and a preview of the cut-outs. Shown by the *Wing
+    structure* dialog and by the *Structure* tab of the wing editor. Every change applies
+    at once (one undo step)."""
+
     def __init__(self, wing, parent=None):
         super().__init__(parent)
         self.wing = wing
-        self.setWindowTitle("Structure - %s" % wing.Label)
-        self.resize(720, 560)
         outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
         self.list = QtWidgets.QListWidget()
+        self.list.setMaximumHeight(130)
         outer.addWidget(self.list)
         row = QtWidgets.QHBoxLayout()
         self.buttons = {}
@@ -86,21 +91,17 @@ class StructureEditor(QtWidgets.QDialog):
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.form)
-        scroll.setMinimumHeight(170)
+        scroll.setMinimumHeight(220)
         box_layout.addWidget(scroll)
-        outer.addWidget(self.combBox, 1)
+        outer.addWidget(self.combBox, 3)
         hint = QtWidgets.QLabel("Select an element in the list to edit its parameters; each change is one undo step.")
         hint.setWordWrap(True)
         outer.addWidget(hint)
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setMinimumHeight(220)
+        self.view.setMinimumHeight(160)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
-        outer.addWidget(self.view, 1)
-        close = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
-        close.rejected.connect(self.reject)
-        close.accepted.connect(self.accept)
-        outer.addWidget(close)
+        outer.addWidget(self.view, 2)
         self.list.itemSelectionChanged.connect(self.showComb)
         self.refresh()
 
@@ -205,6 +206,29 @@ class StructureEditor(QtWidgets.QDialog):
                         self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+
+class StructureEditor(QtWidgets.QDialog):
+    """The *Wing structure* dialog: a ``StructurePanel`` and a Close button."""
+
+    def __init__(self, wing, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Structure - %s" % wing.Label)
+        self.resize(720, 560)
+        outer = QtWidgets.QVBoxLayout(self)
+        self.panel = StructurePanel(wing)
+        outer.addWidget(self.panel, 1)
+        close = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
+        close.rejected.connect(self.reject)
+        close.accepted.connect(self.accept)
+        outer.addWidget(close)
+
+    def __getattr__(self, name):
+        # the widgets and methods (list, buttons, form, add, refresh...) live in the panel
+        panel = self.__dict__.get("panel")
+        if panel is None or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(panel, name)
 
 
 class CommandStructure:
