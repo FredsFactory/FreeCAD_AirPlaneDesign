@@ -953,14 +953,19 @@ with quiet():
     pair = sorted(type(o.Proxy).__name__ for o in _ST.elements(wing)).count("WingComb")
     comb_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingComb:"))
     ed.list.setCurrentRow(comb_row)
-    shown = not ed.combBox.isHidden()
-    ed.fields["SlotDepth"].setValue(4.0); ed.fields["SlotDepth"].editingFinished.emit()
+    shown = not ed.combBox.isHidden() and "SlotDepth" in ed.form.widgets and "SplitAt" in ed.form.widgets
+    ed.form.widgets["SlotDepth"].setValue(4.0); ed.form.widgets["SlotDepth"].editingFinished.emit()
     depth_set = abs(float(d.getObject("WingComb").SlotDepth) - 4.0) < 1e-9
-    ed.splitEdit.setText("100, 200"); ed.splitEdit.editingFinished.emit()
+    ed.form.widgets["SplitAt"].setText("100, 200"); ed.form.widgets["SplitAt"].editingFinished.emit()
     cut_set = list(d.getObject("WingComb").SplitAt) == [100.0, 200.0]
-    ed.teethBox.setChecked(False)
+    ed.form.widgets["Teeth"].setChecked(False)
     teeth_off = d.getObject("WingComb").Teeth is False
+    ed.form.widgets["Side"].setCurrentText("bottom"); ed.form.widgets["Side"].activated.emit(1)
+    side_set = d.getObject("WingComb").Side == "bottom"
     ed.list.setCurrentRow(0)
+    spar_fields = sorted(ed.form.widgets)
+    ed.form.widgets["Width"].setValue(9.0); ed.form.widgets["Width"].editingFinished.emit()
+    spar_set = abs(float(d.getObject("WingSpar").Width) - 9.0) < 1e-9
     hidden = ed.combBox.isHidden()
     ed.removeButton.click()
     after = [type(o.Proxy).__name__ for o in _ST.elements(wing)]
@@ -968,7 +973,7 @@ with quiet():
     ed.close()
     FreeCAD.closeDocument(d.Name)
 check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
-      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and cut_set and teeth_off and hidden and not inv_s,
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and "Kind" in spar_fields and not hidden and not inv_s,
       {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "texts": texts, "after remove": after, "invalid": inv_s})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

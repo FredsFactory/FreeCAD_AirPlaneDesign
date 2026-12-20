@@ -11,6 +11,8 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps the rib package loaded)
 
+from airplanedesign.propertyform import PropertyForm
+
 from . import structure as ST
 from .spar import ribsOfWing
 
@@ -26,6 +28,36 @@ def describe(element):
     return "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s opening on the %s" % (
         element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
         "%.1f mm" % float(element.SlotWidth) if float(element.SlotWidth) > 0 else "as wide as the ribs", element.Side)
+
+
+SPECS = {
+    "WingSpar": [
+        ("Kind", "Kind"), ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
+        ("StartChord", "Chord position at the start (%)"), ("EndChord", "Chord position at the end (%)"),
+        ("Width", "Width (strip) / diameter (tube)"), ("Height", "Height (strip)"), ("Wall", "Wall of the tube (0 = solid rod)"),
+        ("Clearance", "Clearance in the ribs"),
+    ],
+    "WingKey": [
+        ("YStart", "Starts at (span)"), ("Length", "Length"), ("Diameter", "Rod diameter"),
+        ("SleeveLength", "Sleeve length (0 = none)"), ("SleeveDiameter", "Sleeve diameter"),
+        ("X", "Axis position along the chord (global X)"), ("Z", "Axis height (global Z)"), ("Clearance", "Clearance in the ribs"),
+    ],
+    "WingComb": [
+        ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
+        ("ChordPosition", "Chord position at the start (%)"), ("ChordPositionEnd", "Chord position at the end (%, -1 = same)"),
+        ("Width", "Web thickness"),
+        ("LowerRef", "Bottom edge follows"), ("LowerOffset", "Bottom edge offset"),
+        ("UpperRef", "Top edge follows"), ("UpperOffset", "Top edge offset"),
+        ("Side", "Slots open on"), ("SlotDepth", "Slot depth (0 = half of the web)"),
+        ("SlotWidth", "Slot width (0 = as wide as each rib)"), ("SlotOffset", "Slot offset (cutting fit, not drawn yet)"),
+        ("Clearance", "Clearance in the ribs"),
+        ("SplitAt", "Cut the comb at (span, mm)"), ("Teeth", "Join the parts with teeth"),
+        ("TeethCount", "Number of teeth"), ("TeethDepth", "Tooth depth (0 = half of the web)"),
+    ],
+    "WingCutout": [
+        ("ChordPosition", "Chord position (%)"), ("Width", "Width"), ("Height", "Height"), ("HeightOffset", "Height above the chord line (%)"),
+    ],
+}
 
 
 class StructureEditor(QtWidgets.QDialog):
@@ -48,42 +80,16 @@ class StructureEditor(QtWidgets.QDialog):
         self.removeButton.clicked.connect(self.removeSelected)
         row.addWidget(self.removeButton)
         outer.addLayout(row)
-        self.combBox = QtWidgets.QGroupBox("Selected comb")
-        form = QtWidgets.QFormLayout(self.combBox)
-        self.fields = {}
-        for prop, label, tip in (
-            ("SlotDepth", "Slot depth (mm)", "0 = half of the web height (the default)"),
-            ("SlotWidth", "Slot width (mm)", "0 = as wide as each rib"),
-            ("SlotOffset", "Slot offset (mm)", "extra width on each side for the cutting fit (stored, not drawn yet)"),
-        ):
-            box = QtWidgets.QDoubleSpinBox()
-            box.setRange(0.0, 1000.0)
-            box.setDecimals(2)
-            box.setSuffix(" mm")
-            box.setToolTip(tip)
-            box.editingFinished.connect(lambda p=prop: self.setCombValue(p))
-            self.fields[prop] = box
-            form.addRow(label, box)
-        self.splitEdit = QtWidgets.QLineEdit()
-        self.splitEdit.setPlaceholderText("e.g. 250, 500 (empty = one piece)")
-        self.splitEdit.setToolTip("Span positions (mm) where the comb is cut in separate parts")
-        self.splitEdit.editingFinished.connect(self.setSplit)
-        form.addRow("Cut the comb at (mm)", self.splitEdit)
-        self.teethBox = QtWidgets.QCheckBox("Join the parts with teeth")
-        self.teethBox.toggled.connect(lambda on: self.setCombProperty("Teeth", bool(on)))
-        form.addRow(self.teethBox)
-        self.teethCount = QtWidgets.QSpinBox()
-        self.teethCount.setRange(1, 20)
-        self.teethCount.editingFinished.connect(lambda: self.setCombProperty("TeethCount", self.teethCount.value()))
-        form.addRow("Number of teeth", self.teethCount)
-        self.teethDepth = QtWidgets.QDoubleSpinBox()
-        self.teethDepth.setRange(0.0, 1000.0)
-        self.teethDepth.setSuffix(" mm")
-        self.teethDepth.setToolTip("0 = half of the web height")
-        self.teethDepth.editingFinished.connect(lambda: self.setCombProperty("TeethDepth", self.teethDepth.value()))
-        form.addRow("Tooth depth", self.teethDepth)
-        outer.addWidget(self.combBox)
-        hint = QtWidgets.QLabel("Select an element in the tree to edit its other parameters (chord position, size, span range...).")
+        self.combBox = QtWidgets.QGroupBox("Selected element")
+        box_layout = QtWidgets.QVBoxLayout(self.combBox)
+        self.form = PropertyForm(onChange=self.refresh)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.form)
+        scroll.setMinimumHeight(170)
+        box_layout.addWidget(scroll)
+        outer.addWidget(self.combBox, 1)
+        hint = QtWidgets.QLabel("Select an element in the list to edit its parameters; each change is one undo step.")
         hint.setWordWrap(True)
         outer.addWidget(hint)
         self.scene = QtWidgets.QGraphicsScene(self)
@@ -103,57 +109,15 @@ class StructureEditor(QtWidgets.QDialog):
         return self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
 
     def showComb(self):
-        """Fill the comb fields from the selected element (they are only for a comb)."""
+        """Show the parameters of the selected element (spar, key, comb or cut-out)."""
         element = self.selected()
-        is_comb = element is not None and type(element.Proxy).__name__ == "WingComb"
-        self.combBox.setVisible(is_comb)
-        if is_comb:
-            for prop, box in self.fields.items():
-                box.blockSignals(True)
-                box.setValue(float(getattr(element, prop)))
-                box.blockSignals(False)
-            self.splitEdit.setText(", ".join("%g" % v for v in element.SplitAt))
-            for widget, prop in ((self.teethBox, "Teeth"), (self.teethCount, "TeethCount"), (self.teethDepth, "TeethDepth")):
-                widget.blockSignals(True)
-                value = getattr(element, prop)
-                if prop == "Teeth":
-                    widget.setChecked(bool(value))
-                else:
-                    widget.setValue(float(value) if prop == "TeethDepth" else int(value))
-                widget.blockSignals(False)
-
-    def setCombProperty(self, prop, value):
-        element = self.selected()
-        if element is None or type(element.Proxy).__name__ != "WingComb" or getattr(element, prop) == value:
-            return
-        self.wing.Document.openTransaction("Comb " + prop)
-        setattr(element, prop, value)
-        self.wing.Document.commitTransaction()
-        self.wing.Document.recompute()
-        self.refresh()
-
-    def setSplit(self):
-        """Read the cut positions: numbers separated by commas or spaces; anything else is refused."""
-        try:
-            values = sorted(float(t) for t in self.splitEdit.text().replace(";", ",").replace(" ", ",").split(",") if t.strip())
-        except ValueError:
-            QtWidgets.QMessageBox.warning(self, "Structure", "The cut positions are numbers in mm separated by commas, for instance 250, 500.")
-            self.showComb()
-            return
-        self.setCombProperty("SplitAt", values)
-
-    def setCombValue(self, prop):
-        element = self.selected()
-        if element is None or type(element.Proxy).__name__ != "WingComb":
-            return
-        value = self.fields[prop].value()
-        if abs(float(getattr(element, prop)) - value) < 1e-9:
-            return
-        self.wing.Document.openTransaction("Comb " + prop)
-        setattr(element, prop, value)
-        self.wing.Document.commitTransaction()
-        self.wing.Document.recompute()
-        self.refresh()
+        specs = SPECS.get(type(element.Proxy).__name__) if element is not None else None
+        self.combBox.setVisible(bool(specs))
+        if specs:
+            if element is self.form.obj:
+                self.form.load()  # same element: keep the fields (this may run inside one of their own signals)
+            else:
+                self.form.setObject(element, specs)
 
     def _defaults(self):
         ribs = ribsOfWing(self.wing)
