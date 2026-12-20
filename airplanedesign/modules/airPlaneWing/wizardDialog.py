@@ -23,9 +23,12 @@ __title__ = "FreeCAD Airplane Design - wizard dialog"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+import json
 import math
 
 from PySide import QtCore, QtGui, QtWidgets
+
+from airplanedesign.core import wizardtable
 
 from .wingCommon import PROFILE_DIR, os
 from . import wizardBuild as WB
@@ -68,6 +71,26 @@ ELLIPTIC_SPLITS = (
 )
 
 
+PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/Wizard"
+
+
+class ParamStore:
+    """The settings of the wizard in the FreeCAD user parameters (one JSON string)."""
+
+    def get(self):
+        import FreeCAD
+
+        try:
+            return json.loads(FreeCAD.ParamGet(PARAM_PATH).GetString("state", ""))
+        except ValueError:
+            return None
+
+    def set(self, state):
+        import FreeCAD
+
+        FreeCAD.ParamGet(PARAM_PATH).SetString("state", json.dumps(state))
+
+
 def _fmt(value):
     """A number as text, without a useless ``.0``."""
     if value is None:
@@ -79,8 +102,9 @@ def _fmt(value):
 class WizardDialog(QtWidgets.QDialog):
     """Create a wing: edit the panels in the table, look at the planform, press Create."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, store=None):
         super().__init__(parent)
+        self.store = store if store is not None else ParamStore()
         self.setWindowTitle("Wing wizard")
         self.resize(880, 640)
         self._loading = False
@@ -124,10 +148,16 @@ class WizardDialog(QtWidgets.QDialog):
         self.removeButton = QtWidgets.QPushButton("-")
         self.removeButton.setToolTip("Remove the selected panel")
         self.exampleButton = QtWidgets.QPushButton("Fill with an example")
+        self.copyButton = QtWidgets.QPushButton("Copy table")
+        self.copyButton.setToolTip("Copy the table to the clipboard as tab separated text (a spreadsheet can paste it)")
+        self.pasteButton = QtWidgets.QPushButton("Paste table")
+        self.pasteButton.setToolTip("Replace the table with the text of the clipboard: one panel per line, columns separated by tabs or semicolons")
+        self.copyButton.clicked.connect(self.copyTable)
+        self.pasteButton.clicked.connect(self.pasteTable)
         self.addButton.clicked.connect(self.addRow)
         self.removeButton.clicked.connect(self.removeRow)
         self.exampleButton.clicked.connect(self.fillExample)
-        for b in (self.addButton, self.removeButton, self.exampleButton):
+        for b in (self.addButton, self.removeButton, self.exampleButton, self.copyButton, self.pasteButton):
             buttons.addWidget(b)
         buttons.addStretch(1)
         table_layout.addLayout(buttons)
@@ -148,6 +178,79 @@ class WizardDialog(QtWidgets.QDialog):
         outer.addWidget(self.buttonBox)
 
         self.setRows(EXAMPLE_ROWS)
+        self.restore()
+
+    # ------------------------------------------------------------------ settings
+    def state(self):
+        """Everything worth remembering: name, profile, the table, the elliptical tab, the tab shown."""
+        return {
+            "name": self.nameEdit.text(),
+            "profile": self.profileEdit.text(),
+            "tab": self.tabs.currentIndex(),
+            "rows": self.rows(),
+            "elliptic": {
+                "shape": self.shapeCombo.currentData(), "c0": self.c0Spin.value(), "b": self.bSpin.value(),
+                "panels": self.panelsSpin.value(), "split": self.splitCombo.currentData(), "ribs": self.ellRibsSpin.value(),
+                "dihedral": self.ellDihedralSpin.value(), "twist": self.ellTwistSpin.value(), "cavity": self.ellCavitySpin.value(),
+            },
+        }
+
+    def setState(self, state):
+        """Put remembered settings in the dialog; anything missing or wrong is left as it is."""
+        self.nameEdit.setText(str(state.get("name", self.nameEdit.text())))
+        self.profileEdit.setText(str(state.get("profile", self.profileEdit.text())))
+        rows = state.get("rows")
+        if isinstance(rows, list) and rows:
+            def number(v):
+                try:
+                    return float(str(v).replace(",", "."))
+                except ValueError:
+                    return None
+            self.setRows([{k: number(r.get(k, "")) for k, _l in COLUMNS} for r in rows if isinstance(r, dict)])
+        e = state.get("elliptic") or {}
+        for combo, key in ((self.shapeCombo, "shape"), (self.splitCombo, "split")):
+            index = combo.findData(e.get(key))
+            if index >= 0:
+                combo.setCurrentIndex(index)
+        for spin, key in ((self.c0Spin, "c0"), (self.bSpin, "b"), (self.panelsSpin, "panels"), (self.ellRibsSpin, "ribs"),
+                          (self.ellDihedralSpin, "dihedral"), (self.ellTwistSpin, "twist"), (self.ellCavitySpin, "cavity")):
+            if isinstance(e.get(key), (int, float)):
+                spin.setValue(e[key])
+        tab = state.get("tab")
+        if tab in (0, 1):
+            self.tabs.setCurrentIndex(tab)
+        self.refresh()
+
+    def restore(self):
+        """Start from the settings of the last wing, if there are any."""
+        state = self.store.get()
+        if isinstance(state, dict):
+            try:
+                self.setState(state)
+            except (TypeError, ValueError, AttributeError):
+                pass  # unreadable settings: keep the example
+
+    def remember(self):
+        try:
+            self.store.set(self.state())
+        except Exception:
+            pass  # not being able to remember must never stop a wing from being created
+
+    # ------------------------------------------------------------------ copy / paste
+    def copyTable(self):
+        keys = [k for k, _l in COLUMNS]
+        text = wizardtable.rowsToText(self.rows(), keys, [label for _k, label in COLUMNS])
+        QtWidgets.QApplication.clipboard().setText(text)
+
+    def pasteTable(self):
+        keys = [k for k, _l in COLUMNS]
+        try:
+            rows = wizardtable.textToRows(QtWidgets.QApplication.clipboard().text(), keys)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, "Wing wizard", "Cannot paste: %s" % exc)
+            return
+        self.setRows(rows)
+        self.tabs.setCurrentIndex(0)
 
     # ------------------------------------------------------------------ elliptical tab
     def _ellipticPage(self):
@@ -444,4 +547,5 @@ class WizardDialog(QtWidgets.QDialog):
         if problem:
             QtWidgets.QMessageBox.warning(self, "Wing wizard", problem)
             return  # stay open: nothing is created from a wrong table
+        self.remember()
         super().accept()

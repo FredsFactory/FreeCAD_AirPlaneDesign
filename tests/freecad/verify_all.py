@@ -757,7 +757,7 @@ with quiet():
     from PySide import QtCore as _Qc, QtWidgets as _Qw
     import airplanedesign.modules.airPlaneWing.wizardDialog as _D2
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z2
-    dlg = _D2.WizardDialog()
+    dlg = _D2.WizardDialog(store=type('NoStore', (), {'get': lambda self: None, 'set': lambda self, state: None})())
     ex = dlg.rows()
     start = (len(ex), ex[0]["root_chord"], ex[1]["root_chord"], dlg.error())
     readout0 = dlg.readout.text()
@@ -809,7 +809,7 @@ with quiet():
     import airplanedesign.modules.airPlaneWing.wizardDialog as _D3
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z3
     import airplanedesign.modules.airPlaneWing.planform as _PF3
-    dlg = _D3.WizardDialog()
+    dlg = _D3.WizardDialog(store=type('NoStore', (), {'get': lambda self: None, 'set': lambda self, state: None})())
     dlg.tabs.setCurrentIndex(1)
     dlg.panelsSpin.setValue(5); dlg.splitCombo.setCurrentIndex(1); dlg.ellRibsSpin.setValue(2); dlg.c0Spin.setValue(250.0); dlg.bSpin.setValue(1000.0)
     ell_readout = dlg.readout.text(); ell_items = len(dlg.scene.items()); ell_err = dlg.error()
@@ -1010,5 +1010,45 @@ check("wing editor: four tabs (Profile, Planform, Ribs, Structure: built when it
       tabs == ["Profile", "Planform", "Ribs", "Structure"] and lazy and structure_ok and ok_all and panel0 == 4 and len(ribs) == before + 2 and chords[-1] < 0.1 * chords[0]
       and naca == {"4412"} and problem and reset_to_keep and untouched and not inv,
       {"tabs": tabs, "lazy": lazy, "structure": structure_ok, "applied": ok_all, "ribs": (before, len(ribs)), "panel0": panel0, "chords": [round(c) for c in chords], "naca": naca, "problem": problem, "invalid": inv, "untouched": untouched})
+
+# 29. the wizard remembers its settings and copies / pastes its table (phase 12.5)
+with quiet():
+    from PySide import QtWidgets as _Qw5
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _WD
+
+    class _Store:
+        def __init__(self, state=None):
+            self.state = state
+        def get(self):
+            return self.state
+        def set(self, state):
+            self.state = state
+
+    store = _Store()
+    w1 = _WD.WizardDialog(store=store)
+    first = len(w1.rows())
+    clip = _Qw5.QApplication.clipboard()
+    clip.setText("Span\tRoot chord\tTip chord\n500\t300\t200\n300,5\t\t100\n")
+    w1.pasteTable()
+    pasted = [(r["span"], r["root_chord"], r["tip_chord"]) for r in w1.rows()]
+    w1.copyTable()
+    copied = clip.text().splitlines()
+    w1.nameEdit.setText("MyWing"); w1.profileEdit.setText("NACA 4412")
+    w1.c0Spin.setValue(321.0); w1.shapeCombo.setCurrentIndex(w1.shapeCombo.findData("elliptic_te")); w1.panelsSpin.setValue(6)
+    w1.tabs.setCurrentIndex(1)
+    w1.accept()
+    remembered = isinstance(store.state, dict) and store.state["name"] == "MyWing"
+    w2 = _WD.WizardDialog(store=store)
+    restored = (w2.nameEdit.text(), w2.profileEdit.text(), len(w2.rows()), w2.tabs.currentIndex(), w2.c0Spin.value(), w2.shapeCombo.currentData(), w2.panelsSpin.value())
+    w3 = _WD.WizardDialog(store=_Store({"rows": "x", "tab": 9, "elliptic": {"shape": "nope", "c0": "a"}, "name": 5}))
+    survived = len(w3.rows()) == 3
+    w4 = _WD.WizardDialog(store=_Store({"rows": [{"span": "100", "tip_chord": "50"}]}))
+    one_row = len(w4.rows()) == 1 and w4.rows()[0]["span"] == "100"
+    for w in (w1, w2, w3, w4):
+        w.close()
+check("wizard: a new dialog starts from the example; Paste table reads a header and spreadsheet lines (decimal comma, empty cell, the root chord of the second panel chains to the tip of the first), Copy table puts tab separated text on the clipboard; Create remembers name, profile, table, elliptical tab and tab shown; the next dialog restores them; corrupt settings are ignored",
+      first == 3 and pasted == [("500", "300", "200"), ("300.5", "200", "100")] and copied[0].startswith("Span\tRoot chord") and len(copied) == 3
+      and remembered and restored == ("MyWing", "NACA 4412", 2, 1, 321.0, "elliptic_te", 6) and survived and one_row,
+      {"first": first, "pasted": pasted, "copied": copied, "remembered": remembered, "restored": restored, "survived": survived, "one_row": one_row})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

@@ -40,6 +40,8 @@ Ensure the plane is selected in the navigation window and select "Create/Add a w
 Ensure the wing is selected in the navigation window and select "Wing Wizard"
 Click "Fill in Sheet With Example" to create the demo wing
 
+The wizard remembers the settings of your last wing, and can copy and paste its table from and to a spreadsheet: see the [wing wizard tutorial](docs/WIZARD_TUTORIAL.md).
+
 ## Usage
 
 The menu contains with the following functions:  
