@@ -11,6 +11,8 @@ __title__ = "FreeCAD airPlaneStructure - rectangular cut-out"
 import FreeCAD
 import Part
 
+from .view import attachView
+
 
 class WingCutout:
     """Proxy of the ``WingCutout`` object: a rectangle ``Width`` x ``Height`` (mm)
@@ -55,6 +57,7 @@ class WingCutout:
 def makeCutout(doc, ribs, chord_position=40.0, width=10.0, height=6.0, height_offset=0.0, name="WingCutout"):
     """Create a ``WingCutout`` and make it cut ``ribs``."""
     obj = doc.addObject("Part::FeaturePython", name)
+    attachView(obj)
     WingCutout(obj, chord_position, width, height, height_offset)
     for rib in ribs:
         rib.Cutouts = list(rib.Cutouts) + [obj]

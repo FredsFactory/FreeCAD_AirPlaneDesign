@@ -83,6 +83,10 @@ Nacelle feature :
 <img width="1171" alt="Capture d’écran 2021-08-03 à 18 41 35" src="https://user-images.githubusercontent.com/34234759/128053909-fecf1893-7a50-4158-89cf-e6ef3cd580ff.png">
 
 
+## Wing structure
+
+Spars (strip or tube), a wing key and combs cut the ribs and have their own bodies; double click a rib for the rib editor. See [docs/STRUCTURE_TUTORIAL.md](docs/STRUCTURE_TUTORIAL.md).
+
 ## Development: reload the code without restarting FreeCAD
 
 After editing the Python code, use the menu entry **Air Plane Design ▸ Reload AirPlaneDesign code**, or in FreeCAD's Python console:

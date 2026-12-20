@@ -27,7 +27,8 @@ def specOfRib(rib):
 
 def panelsOf(rib):
     """The wing panels whose ``Ribs`` list holds ``rib`` (two for a junction rib)."""
-    return [o for o in rib.InList if "Ribs" in o.PropertiesList and "WingPanels" not in o.PropertiesList and rib in o.Ribs]
+    # the structure bodies (spar, comb) also list their ribs: only a panel has hull curves
+    return [o for o in rib.InList if "Hullcurves" in o.PropertiesList and "Ribs" in o.PropertiesList and rib in o.Ribs]
 
 
 def wingOf(panel):

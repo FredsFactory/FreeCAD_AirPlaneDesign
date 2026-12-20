@@ -12,6 +12,8 @@ __title__ = "FreeCAD airPlaneStructure - comb"
 import FreeCAD
 import Part
 
+from .view import attachView
+
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 
 from .spar import _mean_line_z, ribsOfWing
@@ -177,11 +179,13 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=6.0, height=4.0, s
     ribs = ribsOfWing(wing)
     ys = [r.Placement.Base.y for r in ribs]
     comb = doc.addObject("Part::FeaturePython", name)
+    attachView(comb)
     WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width, height, slot_width, slot_depth, side, clearance)
     covered = [r for r in ribs if comb.Proxy.covers(comb, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [comb]
     body = doc.addObject("Part::FeaturePython", name + "Body")
+    attachView(body)
     WingCombBody(body, comb, covered)
     return comb
 

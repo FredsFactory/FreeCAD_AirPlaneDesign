@@ -16,6 +16,8 @@ import math
 import FreeCAD
 import Part
 
+from .view import attachView
+
 from airplanedesign.core import profile as core
 
 KINDS = ("strip", "tube")
@@ -197,11 +199,13 @@ def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end
     y_start = min(ys) if y_start is None else y_start
     y_end = max(ys) if y_end is None else y_end
     spar = doc.addObject("Part::FeaturePython", name)
+    attachView(spar)
     WingSpar(spar, kind, y_start, y_end, start_chord, end_chord, width, height, wall, clearance)
     covered = [r for r in ribs if spar.Proxy.covers(spar, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [spar]
     body = doc.addObject("Part::FeaturePython", name + "Body")
+    attachView(body)
     WingSparBody(body, spar, covered)
     # A reverse link to the wing must not create a recompute dependency cycle.
     spar.addProperty("App::PropertyLinkHidden", "OwningWing", "Spar", "Wing whose ribs the spar may cover")

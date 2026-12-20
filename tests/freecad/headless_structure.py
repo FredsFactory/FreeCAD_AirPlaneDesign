@@ -410,6 +410,17 @@ try:
     bad = [o.Name for o in ST.elements(wing) if o.Shape.isNull() is False and not o.Shape.isValid()]
     check("the bodies stay valid on the elliptic wing", all(ST.bodyOf(wing, e) is None or ST.bodyOf(wing, e).Shape.isValid() for e in ST.elements(wing)), bad)
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ structure bodies are not panels
+    from airplanedesign.modules.airPlaneRib import ribProfile as RPf
+    doc = new_doc("notpanel")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}], profile="NACA 2412")
+    doc.recompute()
+    ST.addStructureProperty(wing)
+    ST.addSpar(wing, "strip", width=6.0, height=4.0)
+    doc.recompute()
+    rib = SP.ribsOfWing(wing)[1]
+    check("a rib in a spar body still has exactly one panel (the body is not a panel)", [p.Name for p in RPf.panelsOf(rib)] == ["WingPanel0"], [p.Name for p in RPf.panelsOf(rib)])
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)

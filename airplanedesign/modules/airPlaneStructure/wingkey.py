@@ -9,6 +9,8 @@ __title__ = "FreeCAD airPlaneStructure - wing key"
 import FreeCAD
 import Part
 
+from .view import attachView
+
 
 class WingKey:
     """Proxy of the ``WingKey`` object."""
@@ -99,6 +101,7 @@ def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length
     local = FreeCAD.Vector(fraction * chord, 0, zc)
     axis = root.Placement.multVec(local)
     key = doc.addObject("Part::FeaturePython", name)
+    attachView(key)
     WingKey(key, axis.x, axis.z, root.Placement.Base.y, length, diameter, sleeve_length, sleeve_diameter, clearance)
     for rib in ribsOfWing(wing):
         if key.Proxy.covers(key, rib.Placement.Base.y):
