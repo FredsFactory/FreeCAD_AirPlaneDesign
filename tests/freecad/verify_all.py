@@ -931,6 +931,24 @@ check("rib editor: opens on the rib's profile with a live read-out; a .dat rib b
       {"first": first, "applied": r1, "wrong file refused": (not bad, len(seen), still_valid), "banner/locked": banner, "panel scope": (p0, p1), "wing scope": wing_scope,
        "chords kept": chords_kept, "one undo step": undone, "new ribs copy the profile": new_ribs, "invalid": inv_re})
 
+# 26b. the rib editor on the root rib of a wing whose first panel has a dihedral
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB5
+    from airplanedesign.modules.airPlaneRib.ribEditor import RibEditor as _RE2
+    d = FreeCAD.newDocument("rootrib")
+    wing = _WB5.buildWing(d, [{"span": 300, "root_chord": 250, "tip_chord": 220, "dihedral": 30, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    ed = _RE2(wing.RootRib)
+    enabled = {k: b.isEnabled() for k, b in ed.scopeButtons.items()}
+    ed.thicknessSpin.setValue(2.0)
+    ed.applyNow()
+    from airplanedesign.modules.airPlaneStructure.spar import ribsOfWing as _rw
+    all_thick = all(float(r.Thickness) == 2.0 for r in _rw(wing))
+    ed.close()
+    FreeCAD.closeDocument(d.Name)
+check("rib editor on the root rib of a wing: 'The whole wing' is available and chosen, and Apply gives the thickness to every rib",
+      enabled == {"rib": True, "panel": False, "wing": True} and all_thick, {"enabled": enabled, "all thick": all_thick})
+
 # 27. the structure editor (phase 13.6)
 with quiet():
     import airplanedesign.modules.airPlaneStructure.structureEditor as _SE

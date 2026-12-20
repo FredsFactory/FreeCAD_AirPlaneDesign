@@ -2,7 +2,8 @@
 ``exec(open(path).read())`` in the Python console, or ``execute_python_file`` through the MCP).
 
 Five documents, each a plane with the wing the wizard builds for it, to show how different the wings
-can be. Every wing has a wing key; three of them have two spars and two combs. Each is saved as a
+can be (this script builds them directly; 02, 03 and 05 of the folder were made with the workbench's
+commands and dialogs, see README.md). Every wing has a wing key; three of them have two spars and two combs. Each is saved as a
 ``.FCStd`` with a ``.png`` of it. They are built in new documents, closed afterwards; nothing already
 open is touched.
 """

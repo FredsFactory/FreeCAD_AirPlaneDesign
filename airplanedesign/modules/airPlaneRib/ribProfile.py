@@ -50,7 +50,11 @@ def targets(rib, scope):
         return [rib]
     panels = panelsOf(rib)
     if not panels:
-        return [rib]
+        # the root rib of a wing whose first panel has its own tilted root rib is in no panel's list
+        wing = next((o for o in rib.InList if "WingPanels" in o.PropertiesList and getattr(o, "RootRib", None) is rib), None)
+        if wing is None or scope != "wing":
+            return [rib]
+        panels = list(wing.WingPanels)
     found = []
 
     def add(r):

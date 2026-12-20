@@ -19,6 +19,10 @@ All dimensions are in mm, for one half-wing (the semi-span is the sum of the pan
 
 Every file has a wing key. Wings 02, 03 and 05 have two spars and two or more combs; 01 and 04 have the key only, to show the skin of a wing without ribs cut.
 
+## How they were made / Comment ils ont été faits
+
+`02`, `03` and `05` were made with the workbench itself, the normal way (driven through the MCP server): a new document, **Create a Plane**, the plane selected and **Wing Wizard** (the settings of the wizard filled in, then *Create*), the **rib editor** on the root rib (*thickness 2 mm*, polygon outline, *Apply to: the whole wing*), then the **Structure** tab of the wing editor (its buttons and its fields: spars, combs beside or around a spar, wing key). A picture of each, without the skin, is next to the file. `generate_examples.py` rebuilds equivalent documents by script.
+
 ## Notes
 
 * `03` uses the profile file `wingribprofil/ag40d-02r.dat` of the workbench: the path is stored in the

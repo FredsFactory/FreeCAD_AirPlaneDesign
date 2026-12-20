@@ -718,6 +718,11 @@ try:
     ys = sorted(round(r.Placement.Base.y, 3) for r in ribs)
     check("a wing whose first panel has a dihedral has two ribs on the root plane (the flat root rib and the tilted rib of the panel)", ys[0] == ys[1] == 0.0, ys[:3])
     skin = round(sum(p.Shape.Area for p in wing.WingPanels))
+    from airplanedesign.modules.airPlaneRib import ribProfile as RPx
+    reach = {r.Name for r in RPx.targets(wing.RootRib, "wing")}
+    check("the flat root rib of such a wing reaches every rib of the wing with the scope 'wing' (it is in no panel's list), and only itself with 'rib' or 'panel'",
+          reach == {r.Name for r in ribs} and [r.Name for r in RPx.targets(wing.RootRib, "rib")] == [wing.RootRib.Name]
+          and [r.Name for r in RPx.targets(wing.RootRib, "panel")] == [wing.RootRib.Name], (len(reach), len(ribs)))
     for r in ribs:
         r.useSpline = False
         r.Thickness = 2.0

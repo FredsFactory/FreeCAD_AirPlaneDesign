@@ -283,10 +283,17 @@ class RibEditor(QtWidgets.QDialog):
             self.panel.chordSpin.setToolTip("Set by the wing")
             self.scopeButtons["panel"].setChecked(True)
         else:
-            self.banner.setText("")
-            self.scopeButtons["rib"].setChecked(True)
-            for key in ("panel", "wing"):
-                self.scopeButtons[key].setEnabled(False)
+            wing = next((o for o in self.rib.InList if "WingPanels" in o.PropertiesList and getattr(o, "RootRib", None) is self.rib), None)
+            if wing is not None:
+                # the root rib of a wing: it can give its profile to the whole wing
+                self.banner.setText("This is the root rib of %s: apply its profile to this rib or to the whole wing." % wing.Label)
+                self.scopeButtons["panel"].setEnabled(False)
+                self.scopeButtons["wing"].setChecked(True)
+            else:
+                self.banner.setText("")
+                self.scopeButtons["rib"].setChecked(True)
+                for key in ("panel", "wing"):
+                    self.scopeButtons[key].setEnabled(False)
 
     def scope(self):
         return next(k for k, b in self.scopeButtons.items() if b.isChecked())
