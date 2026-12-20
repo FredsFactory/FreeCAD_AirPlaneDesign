@@ -22,8 +22,16 @@ from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 from .spar import _mean_line_z, _z_limits, ribsOfWing
 
 SIDES = ("bottom", "top")
+BESIDE = ("none", "front", "rear")
 REFS = ("contour", "meanline", "upper_surface", "lower_surface")
 OUTSIDE = 2.0  # mm: how far a notch goes past the profile when the web reaches the contour
+
+
+def _addSparProperties(obj, spar=None, beside="none"):
+    obj.addProperty("App::PropertyLink", "Spar", "Beside a spar", "The spar the comb stands beside (set when the comb is made beside a spar)").Spar = spar
+    obj.addProperty("App::PropertyEnumeration", "BesideSpar", "Beside a spar", "none: the chord position and ChordOffset of the comb; front / rear: the comb touches the front / rear face of its spar and follows its chord position and width")
+    obj.BesideSpar = list(BESIDE)
+    obj.BesideSpar = beside
 
 
 class WingComb:
@@ -57,6 +65,11 @@ class WingComb:
         obj.addProperty("App::PropertyInteger", "TeethCount", "Split", "Number of teeth of a joint").TeethCount = 2
         obj.addProperty("App::PropertyLength", "TeethDepth", "Split", "How far a tooth reaches along the span (mm); 0 = half of the web height").TeethDepth = 0.0
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
+        _addSparProperties(obj)
+
+    def onDocumentRestored(self, obj):
+        if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
+            _addSparProperties(obj)
 
     def execute(self, obj):
         pass
@@ -64,8 +77,25 @@ class WingComb:
     def covers(self, obj, y, tolerance=1e-6):
         return float(obj.YStart) - tolerance <= y <= float(obj.YEnd) + tolerance
 
+    @staticmethod
+    def sparOf(obj):
+        """The spar the comb follows (it stands beside it), or ``None``."""
+        spar = getattr(obj, "Spar", None)
+        return spar if spar is not None and getattr(obj, "BesideSpar", "none") in ("front", "rear") else None
+
+    def offsetOf(self, obj):
+        """Shift of the web along the chord (mm): against the face of its spar, or ``ChordOffset``."""
+        spar = self.sparOf(obj)
+        if spar is None:
+            return float(getattr(obj, "ChordOffset", 0.0))
+        gap = float(spar.Width) / 2.0 + float(obj.Width) / 2.0
+        return -gap if obj.BesideSpar == "front" else gap
+
     def chordAt(self, obj, y):
         """Chord position (%) of the strip at span ``y``."""
+        spar = self.sparOf(obj)
+        if spar is not None:
+            return spar.Proxy.chordPosition(spar, y)
         end = obj.ChordPositionEnd
         if end < 0:
             return obj.ChordPosition
@@ -76,7 +106,7 @@ class WingComb:
     def _frame(self, obj, rib):
         """``(x_centre, z_bottom, z_top)`` of the web in the rib's own frame."""
         chord = float(rib.Chord)
-        x = self.chordAt(obj, rib.Placement.Base.y) / 100.0 * chord + float(getattr(obj, "ChordOffset", 0.0))
+        x = self.chordAt(obj, rib.Placement.Base.y) / 100.0 * chord + self.offsetOf(obj)
         fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
@@ -343,5 +373,7 @@ def makeCombBesideSpar(wing, spar, where="front", width=2.0, slot_width=0.0, cle
                     lower=("contour", 0.0), upper=("contour", 0.0), slot_width=slot_width, side=side,
                     clearance=clearance, name=name or ("WingComb" + ("Front" if where == "front" else "Rear")))
     comb.ChordPositionEnd = spar.EndChord
-    comb.ChordOffset = -gap if where == "front" else gap
+    comb.ChordOffset = -gap if where == "front" else gap  # what it falls back to if the spar goes away
+    comb.Spar = spar
+    comb.BesideSpar = where
     return comb

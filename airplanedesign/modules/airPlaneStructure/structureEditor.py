@@ -46,6 +46,7 @@ SPECS = {
     "WingComb": [
         ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
         ("ChordPosition", "Chord position at the start (%)"), ("ChordPositionEnd", "Chord position at the end (%, -1 = same)"),
+        ("BesideSpar", "Beside its spar (front / rear: follows the spar)"),
         ("ChordOffset", "Shift along the chord (mm, - = towards the leading edge)"),
         ("Width", "Web thickness"),
         ("LowerRef", "Bottom edge follows"), ("LowerOffset", "Bottom edge offset"),

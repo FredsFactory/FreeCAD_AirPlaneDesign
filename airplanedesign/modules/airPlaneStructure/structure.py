@@ -70,6 +70,14 @@ def remove(wing, definition):
     definition (in that order: removing an object that is still linked is what crashes
     FreeCAD)."""
     doc = wing.Document
+    for other in list(definition.InList):
+        if getattr(other, "Spar", None) == definition and "BesideSpar" in other.PropertiesList:
+            # a comb standing beside this spar keeps the place it has now
+            other.ChordOffset = other.Proxy.offsetOf(other)
+            other.ChordPosition = other.Proxy.chordAt(other, float(other.YStart))
+            other.ChordPositionEnd = other.Proxy.chordAt(other, float(other.YEnd))
+            other.BesideSpar = "none"
+            other.Spar = None
     body = bodyOf(wing, definition)
     wing.StructureElements = [o for o in wing.StructureElements if o is not definition and o is not body]
     if body is not None:

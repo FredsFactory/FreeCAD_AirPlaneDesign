@@ -615,6 +615,30 @@ try:
     ST.remove(wing, front); doc.recompute()
     check("removing the front comb leaves the spar and the rear comb", front not in ST.elements(wing) and rear in ST.elements(wing) and spar in ST.elements(wing) and invalid(doc) == [])
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ BesideSpar: front <-> rear, follows the spar
+    doc = new_doc("follow")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 250, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0)
+    comb = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
+    doc.recompute()
+    x = lambda: round(comb.Proxy._frame(comb, ribs[1])[0] - 0.4 * float(ribs[1].Chord), 6)
+    r = {"front": x()}
+    comb.BesideSpar = "rear"; doc.recompute(); r["rear"] = x()
+    spar.Width = 10.0; doc.recompute(); r["rear, spar 10 wide"] = x()
+    spar.StartChord = 50.0; spar.EndChord = 50.0; doc.recompute(); r["spar moved to 50 %"] = round(comb.Proxy._frame(comb, ribs[1])[0] - 0.5 * float(ribs[1].Chord), 6)
+    comb.BesideSpar = "none"; doc.recompute(); r["free"] = round(comb.Proxy._frame(comb, ribs[1])[0], 6)
+    check("BesideSpar switches an existing comb from the front to the rear of its spar, follows the width and the chord position of the spar, and 'none' makes it independent again",
+          r["front"] == -4.0 and r["rear"] == 4.0 and r["rear, spar 10 wide"] == 6.0 and r["spar moved to 50 %"] == 6.0
+          and abs(r["free"] - (0.4 * float(ribs[1].Chord) + float(comb.ChordOffset))) < 1e-6 and invalid(doc) == [], r)
+    comb.BesideSpar = "front"; doc.recompute()
+    ST.remove(wing, spar)
+    check("removing the spar leaves the comb where it stood (free, offset frozen at -6 mm, chord position 50 %), valid and still cutting the ribs",
+          comb.BesideSpar == "none" and comb.Spar is None and abs(float(comb.ChordOffset) + 6.0) < 1e-9 and abs(comb.ChordPosition - 50.0) < 1e-9
+          and invalid(doc) == [] and all(comb in rb.Cutouts for rb in ribs), (comb.BesideSpar, float(comb.ChordOffset), comb.ChordPosition))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
