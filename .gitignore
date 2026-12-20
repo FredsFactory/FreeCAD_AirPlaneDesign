@@ -10,3 +10,5 @@ __pycache__/
 airplanedesign/.env.local
 cavity-void-example.step
 cavity-void-example.*.FCBak
+# FreeCAD backup files made when a document is saved over an older one
+*.FCBak
