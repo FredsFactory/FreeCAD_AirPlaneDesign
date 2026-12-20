@@ -34,8 +34,8 @@ Select the wing and choose **Wing structure...** in the menu.
 | *Add a strip spar* | a rectangular spar along the span, at 30 % of the chord |
 | *Add a tube spar* | a round spar; the `Wall` property makes it hollow |
 | *Add the wing key* | a rod and its sleeve from the root, with round holes in the ribs |
-| *Add a comb* | a strip with one slot per rib |
-| *Add combs around the selected spar* | the usual pair: one under and one over a square spar (select the spar in the list first) |
+| *Add a comb* | a thin web perpendicular to the ribs, from the lower to the upper surface, with one slot per rib; the ribs are notched on the other edge |
+| *Add combs around the selected spar* | the usual pair: a web under and a web over a square spar, the spar passing between them (select the spar in the list first) |
 | *Remove* | the selected element, its body and its holes |
 
 The preview shows the root and the tip rib with each element's cut-out in red. Add an element, then **select it in the tree** to change its parameters: span range (`YStart`, `YEnd`), chord position at the start and at the end (a tapered wing needs both), size, clearance. The ribs and the body follow.
@@ -44,12 +44,12 @@ The preview shows the root and the tip rib with each element's cut-out in red. A
 
 ![Wing with its structure](images/structure-wing.png)
 
-The spar (red) and its two combs (yellow) run through all the ribs, the wing key (blue) goes from the root to 300 mm. In this picture the skin is hidden: use the visibility of the panels to see only the inside.
+The spar (red) runs between its two combs (yellow), a third comb (green) is at 65 % of the chord, the wing key (blue) goes from the root to 200 mm. The combs are thin webs standing perpendicular to the ribs: each rib sits in the slots of the combs and the combs sit in the notches of the ribs. In this picture the skin is hidden: use the visibility of the panels to see only the inside.
 
 ## 5. Good to know / À savoir
 
 * **Positions are in % of the local chord**, so a spar follows taper and sweep; the key is straight along the span from the root.
-* **Combs**: the slots open toward the spar, so each rib keeps a ring around the spar hole and is only notched on the outer half of the combs. `SlotWidth` should be your rib thickness plus the clearance you want.
+* **Combs**: a web of thickness `Width` (2 mm), standing at `ChordPosition` % of the chord. Its bottom and top edges follow the lower and upper surfaces of the profile (`LowerRef` / `UpperRef` = `contour`, the offset is the distance inside) or the mean line (`meanline`, the offset is the height above it): that is how a comb stays under or over a spar. `Side` is the edge the slots open on (`top` or `bottom`); the ribs are notched from the other edge, so the comb can be at the top or at the bottom. `SlotWidth` should be the rib thickness plus the play you want; `SlotDepth` 0 means half of the web.
 * **Clearance** widens the hole in the ribs (the body keeps its size): use it for the glue or the fit.
 * **An element larger than a rib** (a spar on the 2 mm tip of an elliptic wing) is ignored for that rib, with a warning in the report view.
 * **Cutting a panel in two, changing the number of ribs, changing the planform**: the ribs that appear are cut by the elements that cover them.

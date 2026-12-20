@@ -33,6 +33,16 @@ def _mean_line_z(coordinates, x):
     return (core._interp(ux, uz, x) + core._interp(lx, lz, x)) / 2.0
 
 
+def _z_limits(coordinates, x):
+    """Lower and upper surface heights of a profile (unit chord) at ``x``."""
+    pts = [(v.x, v.z) for v in coordinates]
+    i = min(range(len(pts)), key=lambda k: pts[k][0])
+    upper, lower = sorted(pts[: i + 1]), sorted(pts[i:])
+    lo = core._interp([p[0] for p in lower], [p[1] for p in lower], x)
+    hi = core._interp([p[0] for p in upper], [p[1] for p in upper], x)
+    return min(lo, hi), max(lo, hi)
+
+
 class WingSpar:
     """Proxy of the ``WingSpar`` definition."""
 

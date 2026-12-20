@@ -1,8 +1,11 @@
-"""Combs (peignes): a strip along the span with one slot per rib; the ribs sit in
-the slots, which locks them at their stations. Usually there are two, one under and
-one over a square spar, enclosing it (``makeCombsAroundSpar``). The strip and the ribs interlock:
-the slots of the comb open on one side (``Side``) over ``SlotDepth`` of its height,
-and each rib is notched over the rest, where the strip passes.
+"""Combs (peignes): a thin web, perpendicular to the ribs, that runs along the span at a
+chord position; the ribs are slotted into it. Seen from the side it is a plate (thickness
+``Width`` along the chord) whose bottom and top edges follow the profile (or a level
+inside it) and that has one slot per rib, opening on one edge (``Side``) over
+``SlotDepth``. Each rib is notched over the rest of the web, where the web passes, so the
+two interlock: the rib in the slot, the web in the notch of the rib. A comb can be at the
+top or at the bottom of the profile; around a square spar the usual pair is one comb
+under and one over it (``makeCombsAroundSpar``).
 
 Like the spar it is two objects (no cycle): ``WingComb`` (parameters, listed in the
 ``Cutouts`` of the ribs) and ``WingCombBody`` (the solid, linking the ribs)."""
@@ -16,30 +19,38 @@ from .view import attachView
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 
-from .spar import _mean_line_z, ribsOfWing
+from .spar import _mean_line_z, _z_limits, ribsOfWing
 
 SIDES = ("bottom", "top")
+REFS = ("contour", "meanline")
+OUTSIDE = 2.0  # mm: how far a notch goes past the profile when the web reaches the contour
 
 
 class WingComb:
     """Proxy of the ``WingComb`` definition."""
 
-    def __init__(self, obj, y_start=0.0, y_end=100.0, chord=2.0, width=6.0, height=4.0,
-                 slot_width=2.2, slot_depth=2.0, side="bottom", clearance=0.0):
+    def __init__(self, obj, y_start=0.0, y_end=100.0, chord=2.0, width=2.0, lower=("contour", 0.0),
+                 upper=("contour", 0.0), slot_width=2.2, slot_depth=0.0, side="top", clearance=0.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyLength", "YStart", "Comb", "Span position where the comb starts (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Comb", "Span position where the comb ends (mm)").YEnd = y_end
-        obj.addProperty("App::PropertyFloat", "ChordPosition", "Comb", "Centre of the strip, % of the local chord").ChordPosition = chord
-        obj.addProperty("App::PropertyFloat", "ChordPositionEnd", "Comb", "Centre of the strip at the end of the span range, % of the local chord (-1 = same as the start)").ChordPositionEnd = -1.0
-        obj.addProperty("App::PropertyDistance", "ZOffset", "Comb", "Height of the strip centre above the mean line of the profile (mm)").ZOffset = 0.0
-        obj.addProperty("App::PropertyLength", "Width", "Comb", "Size of the strip along the chord (mm)").Width = width
-        obj.addProperty("App::PropertyLength", "Height", "Comb", "Size of the strip across the profile (mm)").Height = height
+        obj.addProperty("App::PropertyFloat", "ChordPosition", "Comb", "Centre of the web, % of the local chord").ChordPosition = chord
+        obj.addProperty("App::PropertyFloat", "ChordPositionEnd", "Comb", "Centre of the web at the end of the span range, % of the local chord (-1 = same as the start)").ChordPositionEnd = -1.0
+        obj.addProperty("App::PropertyLength", "Width", "Comb", "Thickness of the web, along the chord (mm)").Width = width
+        obj.addProperty("App::PropertyEnumeration", "LowerRef", "Comb", "What the bottom edge of the web follows: the lower surface of the profile or its mean line")
+        obj.LowerRef = list(REFS)
+        obj.LowerRef = lower[0]
+        obj.addProperty("App::PropertyDistance", "LowerOffset", "Comb", "Bottom edge: inside the lower surface (contour, mm) or above the mean line (meanline, mm)").LowerOffset = lower[1]
+        obj.addProperty("App::PropertyEnumeration", "UpperRef", "Comb", "What the top edge of the web follows: the upper surface of the profile or its mean line")
+        obj.UpperRef = list(REFS)
+        obj.UpperRef = upper[0]
+        obj.addProperty("App::PropertyDistance", "UpperOffset", "Comb", "Top edge: inside the upper surface (contour, mm) or above the mean line (meanline, mm)").UpperOffset = upper[1]
         obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm): the rib thickness plus play").SlotWidth = slot_width
-        obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the strip (mm)").SlotDepth = slot_depth
-        obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Side the slots open on (the ribs are notched on the other)")
+        obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the web (mm); 0 = half of the web height").SlotDepth = slot_depth
+        obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Edge the slots open on (the ribs are notched from the other one)")
         obj.Side = list(SIDES)
         obj.Side = side
-        obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the strip (mm)").Clearance = clearance
+        obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
 
     def execute(self, obj):
         pass
@@ -57,20 +68,36 @@ class WingComb:
         return obj.ChordPosition + (end - obj.ChordPosition) * t
 
     def _frame(self, obj, rib):
-        """``(x_centre, z_bottom, z_top)`` of the strip in the rib's own frame."""
+        """``(x_centre, z_bottom, z_top)`` of the web in the rib's own frame."""
         chord = float(rib.Chord)
         fraction = self.chordAt(obj, rib.Placement.Base.y) / 100.0
-        zc = (_mean_line_z(rib.Coordinates, fraction) * chord if len(rib.Coordinates) else 0.0) + float(obj.ZOffset)
-        h = float(obj.Height)
-        return fraction * chord, zc - h / 2.0, zc + h / 2.0
+        coords = rib.Coordinates
+        if len(coords):
+            lo, hi = _z_limits(coords, fraction)
+            mean = _mean_line_z(coords, fraction)
+        else:
+            lo = hi = mean = 0.0
+        z0 = (lo if obj.LowerRef == "contour" else mean) * chord + float(obj.LowerOffset)
+        z1 = hi * chord - float(obj.UpperOffset) if obj.UpperRef == "contour" else mean * chord + float(obj.UpperOffset)
+        return fraction * chord, z0, max(z1, z0 + 1e-3)
+
+    def _slot(self, obj, z0, z1):
+        """Depth of the slots for a web between ``z0`` and ``z1``."""
+        depth = float(obj.SlotDepth)
+        height = z1 - z0
+        return min(depth if depth > 0 else height / 2.0, 0.95 * height)
 
     def ribSection(self, obj, rib):
-        """The notch of the rib: the part of the strip that is not slotted."""
+        """The notch of the rib: the part of the web that is not slotted."""
         if not self.covers(obj, rib.Placement.Base.y):
             return []
         cx, z0, z1 = self._frame(obj, rib)
-        depth, c = float(obj.SlotDepth), float(obj.Clearance)
+        depth, c = self._slot(obj, z0, z1), float(obj.Clearance)
         lo, hi = (z0 + depth, z1) if obj.Side == "bottom" else (z0, z1 - depth)
+        if obj.LowerRef == "contour" and float(obj.LowerOffset) <= 0 and obj.Side == "top":
+            lo -= OUTSIDE  # the web reaches the lower surface: the notch opens onto it
+        if obj.UpperRef == "contour" and float(obj.UpperOffset) <= 0 and obj.Side == "bottom":
+            hi += OUTSIDE
         w = float(obj.Width) / 2.0 + c
         pts = [FreeCAD.Vector(cx - w, 0, lo - c), FreeCAD.Vector(cx + w, 0, lo - c), FreeCAD.Vector(cx + w, 0, hi + c), FreeCAD.Vector(cx - w, 0, hi + c)]
         return [Part.Face(Part.makePolygon(pts + [pts[0]]))]
@@ -86,7 +113,6 @@ class WingComb:
         slow): between two ribs the full strip, from one slot to the next; at each rib the
         unslotted plate that fills the slot's width, so the strip is slotted there."""
         half = float(obj.SlotWidth) / 2.0
-        depth = float(obj.SlotDepth)
         out = []
 
         def wire(points):
@@ -109,6 +135,7 @@ class WingComb:
         for k, rib in enumerate(ribs):
             _cx, z0, z1 = self._frame(obj, rib)
             full = self._corners(obj, rib, z0, z1)
+            depth = self._slot(obj, z0, z1)
             lo, hi = (z0 + depth, z1) if obj.Side == "bottom" else (z0, z1 - depth)
             plate = self._corners(obj, rib, lo, hi)
             start, end = bounds[k]
@@ -171,16 +198,20 @@ class WingCombBody:
         return None
 
 
-def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=6.0, height=4.0, slot_width=2.2,
-             slot_depth=2.0, side="bottom", clearance=0.0, name="WingComb"):
+def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("contour", 0.0), upper=("contour", 0.0),
+             slot_width=2.2, slot_depth=0.0, side="top", clearance=0.0, name="WingComb"):
     """Create a comb on ``wing`` between two spans (the whole wing by default): the
-    definition, its slotted body and ``Cutouts`` on every rib in range. Returns the definition."""
+    definition, its slotted body and ``Cutouts`` on every rib in range. ``lower`` and
+    ``upper`` are ``(reference, offset)`` pairs for the bottom and top edges of the web:
+    reference ``"contour"`` (the surface of the profile, offset = distance inside) or
+    ``"meanline"`` (offset = height above it). Returns the definition."""
     doc = wing.Document
     ribs = ribsOfWing(wing)
     ys = [r.Placement.Base.y for r in ribs]
     comb = doc.addObject("Part::FeaturePython", name)
     attachView(comb)
-    WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width, height, slot_width, slot_depth, side, clearance)
+    WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width,
+             lower, upper, slot_width, slot_depth, side, clearance)
     covered = [r for r in ribs if comb.Proxy.covers(comb, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [comb]
@@ -190,18 +221,16 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=6.0, height=4.0, s
     return comb
 
 
-def makeCombsAroundSpar(wing, spar, height=3.0, slot_depth=None, slot_width=2.2, clearance=0.0, name="WingComb"):
-    """Two combs enclosing the square spar ``spar``: one under it, one over it, as wide
-    as the spar and following its chord position along the span. Their slots open
-    toward the spar, so each rib keeps a continuous ring around the spar hole and is
-    only notched on the outer half of the combs. Returns ``(bottom, top)``."""
-    slot_depth = height / 2.0 if slot_depth is None else slot_depth
-    half = (float(spar.Height) + height) / 2.0
-    bottom = makeComb(wing, float(spar.YStart), float(spar.YEnd), spar.StartChord, float(spar.Width), height,
-                      slot_width, slot_depth, "top", clearance, name + "Bottom")
-    top = makeComb(wing, float(spar.YStart), float(spar.YEnd), spar.StartChord, float(spar.Width), height,
-                   slot_width, slot_depth, "bottom", clearance, name + "Top")
-    for comb, offset in ((bottom, -half), (top, half)):
-        comb.ZOffset = offset
+def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=2.2, clearance=0.0, name="WingComb"):
+    """Two combs enclosing ``spar``: a web under it (from the lower surface up to the
+    bottom of the spar, slots opening upward) and a web over it (from the top of the spar
+    to the upper surface, slots opening downward). They follow the spar's chord position
+    along the span; the spar goes through the ribs between them. Returns ``(bottom, top)``."""
+    half = float(spar.Height) / 2.0
+    common = dict(y_start=float(spar.YStart), y_end=float(spar.YEnd), chord=spar.StartChord, width=width,
+                  slot_width=slot_width, clearance=clearance)
+    bottom = makeComb(wing, lower=("contour", 0.0), upper=("meanline", -half), side="top", name=name + "Bottom", **common)
+    top = makeComb(wing, lower=("meanline", half), upper=("contour", 0.0), side="bottom", name=name + "Top", **common)
+    for comb in (bottom, top):
         comb.ChordPositionEnd = spar.EndChord
     return bottom, top

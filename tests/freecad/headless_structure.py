@@ -237,14 +237,14 @@ try:
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
     before = {r.Name: r.Shape.Area for r in ribs}
-    comb = CB.makeComb(wing, chord=12.0, width=6.0, height=4.0, slot_width=2.2, slot_depth=2.0, side="bottom")
+    comb = CB.makeComb(wing, chord=12.0, width=2.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_width=2.2, slot_depth=3.0, side="bottom")
     doc.recompute()
     body = doc.getObject("WingCombBody")
     removed = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
-    check("each rib is notched where the strip passes (the unslotted half: 6 x 2)", len(ribs) == 5 and all(abs(v - 12.0) < 1e-3 for v in removed.values()), removed)
+    check("each rib is notched where the web passes (the unslotted half: 2 x 3)", len(ribs) == 5 and all(abs(v - 6.0) < 1e-3 for v in removed.values()), removed)
     length = max(r.Placement.Base.y for r in ribs) - min(r.Placement.Base.y for r in ribs)
-    expected = 24.0 * length - len(ribs) * (6.0 * 2.0 * 2.2)
-    check("the comb is one valid solid: strip volume minus one slot per rib (6 x 2 x 2.2 each)", body.Shape.isValid() and abs(body.Shape.Volume / expected - 1.0) < 0.03, (body.Shape.Volume, expected))
+    expected = 12.0 * length - len(ribs) * (2.0 * 3.0 * 2.2)
+    check("the comb is one valid solid: web volume minus one slot per rib (2 x 3 x 2.2 each)", body.Shape.isValid() and abs(body.Shape.Volume / expected - 1.0) < 0.03, (body.Shape.Volume, expected))
     probe = []
     for r in ribs[1:-1]:
         cx, z0, z1 = comb.Proxy._frame(comb, r)
@@ -257,7 +257,7 @@ try:
     cx, z0, z1 = comb.Proxy._frame(comb, ribs[2])
     inside = lambda pt: any(sol.isInside(pt, 1e-6, True) for sol in body.Shape.Solids)
     top_probe = (inside(ribs[2].Placement.multVec(FreeCAD.Vector(cx, 0, z1 - 1.0))), inside(ribs[2].Placement.multVec(FreeCAD.Vector(cx, 0, z0 + 1.0))))
-    check("with the slots on the top side the slot moves there and the ribs are notched from the bottom", top_probe == (False, True) and abs((before[ribs[2].Name] - ribs[2].Shape.Area) - 12.0) < 1e-3, top_probe)
+    check("with the slots on the top side the slot moves there and the ribs are notched from the bottom", top_probe == (False, True) and abs((before[ribs[2].Name] - ribs[2].Shape.Area) - 6.0) < 1e-3, top_probe)
     check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
     snap = sorted((r.Name, round(r.Shape.Area, 3)) for r in ribs)
     path = os.path.join(tempfile.mkdtemp(), "comb.FCStd")
@@ -293,7 +293,7 @@ try:
     plain = {r.Name: r.Shape.Area for r in ribs0}
     spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
     key = ST.addKey(wing, chord_position=15.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0)
-    comb = ST.addComb(wing, chord=60.0, width=6.0, height=4.0)
+    comb = ST.addComb(wing, chord=60.0)
     doc.recompute()
     kinds = sorted(type(o.Proxy).__name__ for o in wing.StructureElements)
     check("the wing lists its structure: spar + body, key, comb + body; elements() gives the three definitions",
@@ -328,18 +328,35 @@ try:
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False  # the area of a face bounded by one big B-spline is only approximate
+    doc.recompute()
     before = {r.Name: r.Shape.Area for r in ribs}
     spar = ST.addSpar(wing, "strip", start_chord=35.0, end_chord=30.0, width=6.0, height=4.0)
-    bottom, top = ST.addCombsAroundSpar(wing, spar, height=3.0, slot_width=2.2)
+    bottom, top = ST.addCombsAroundSpar(wing, spar, width=2.0, slot_width=2.2)
     doc.recompute()
     removed = {r.Name: round(before[r.Name] - r.Shape.Area, 3) for r in ribs}
-    check("a spar and its two combs notch each rib by 24 + 9 + 9 mm2 (the spar, and the outer half of the comb under it and of the comb over it)", all(abs(v - 42.0) < 0.01 for v in removed.values()), removed)
+    check("a spar and its two combs notch every rib by more than the spar alone (24 mm2): the comb notches open onto the profile and the rib stays one valid face",
+          all(v > 24.0 + 1.0 for v in removed.values()) and all(r.Shape.isValid() and len(r.Shape.Faces) == 1 for r in ribs), removed)
     sb, bb, tb = doc.getObject("WingSparBody").Shape, doc.getObject("WingCombBottomBody").Shape, doc.getObject("WingCombTopBody").Shape
     overlap = max(sb.common(bb).Volume, sb.common(tb).Volume, bb.common(tb).Volume)
-    check("the three solids are valid and do not overlap beyond rounding of the taper (under 5 mm3 of about 4000): the combs enclose the spar", sb.isValid() and bb.isValid() and tb.isValid() and overlap < 5.0, overlap)
-    zb = [(round(c.ZOffset.Value, 2), c.Side) for c in (bottom, top)]
+    check("the three solids are valid and do not overlap (the webs are under and over the spar)", sb.isValid() and bb.isValid() and tb.isValid() and overlap < 5.0, overlap)
+    cr = ribs[1]
+    cx, z0, z1 = bottom.Proxy._frame(bottom, cr)
+    tx, t0, t1 = top.Proxy._frame(top, cr)
+    lo_surface = min(v.z for v in cr.Coordinates) * float(cr.Chord)
+    check("the bottom web goes from the lower surface to the spar, the top web from the spar to the upper surface, both thin (2 mm) and tall",
+          bottom.Side == "top" and top.Side == "bottom" and (z1 - z0) > 8.0 and (t1 - t0) > 8.0 and abs(z1 - (t0 - 4.0)) < 1e-6 and abs(float(bottom.Width) - 2.0) < 1e-9, (z0, z1, t0, t1))
     follows = all(abs(c.Proxy.chordAt(c, y) - spar.Proxy.chordPosition(spar, y)) < 1e-6 for c in (bottom, top) for y in (0.0, 200.0, 400.0))
-    check("the combs sit under and over the spar (offsets -3.5 / +3.5, slots toward the spar) and follow its chord position along the span", zb == [(-3.5, "top"), (3.5, "bottom")] and follows, (zb, follows))
+    check("the webs follow the chord position of the spar along the span", follows)
+    for r in ribs:
+        r.Thickness = 2.0
+    doc.recompute()
+    def meets(name):
+        return max(sum(sol.common(r.Shape).Volume for sol in doc.getObject(name).Shape.Solids) for r in ribs)
+    fit_combs = max(meets("WingCombBottomBody"), meets("WingCombTopBody"))
+    fit_spar = meets("WingSparBody")
+    check("with 2 mm ribs the webs fit their notches exactly (no overlap with any rib), the spar within 1 mm3 (the ribs are tilted)", fit_combs < 1e-6 and fit_spar < 1.0 and invalid(doc) == [], (fit_combs, fit_spar))
     check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
     second_spar = ST.addSpar(wing, start_chord=65, end_chord=65)
     second_bottom, second_top = ST.addCombsAroundSpar(wing, second_spar)
@@ -366,7 +383,7 @@ try:
     doc.recompute()
     ST.addStructureProperty(wing)
     spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
-    pair = ST.addCombsAroundSpar(wing, spar, height=3.0)
+    pair = ST.addCombsAroundSpar(wing, spar)
     doc.recompute()
     count_before = len(SP.ribsOfWing(wing))
     PS.splitPanel(wing.WingPanels[0], 0.5)
@@ -391,7 +408,7 @@ try:
     ST.addStructureProperty(wing)
     spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
     key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=60.0, sleeve_diameter=10.0)
-    pair = ST.addCombsAroundSpar(wing, spar, height=3.0)
+    pair = ST.addCombsAroundSpar(wing, spar)
     doc.recompute()
     PF.applyPlanform(wing, "elliptic", ribs=4)
     doc.recompute()

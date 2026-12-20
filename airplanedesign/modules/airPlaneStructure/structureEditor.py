@@ -23,8 +23,8 @@ def describe(element):
     if kind == "WingKey":
         return "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm" % (
             element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
-    return "%s: span %.0f-%.0f mm, strip %.1f x %.1f mm, slots %.1f wide on the %s" % (
-        element.Label, float(element.YStart), float(element.YEnd), float(element.Width), float(element.Height), float(element.SlotWidth), element.Side)
+    return "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %.1f mm opening on the %s" % (
+        element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width), float(element.SlotWidth), element.Side)
 
 
 class StructureEditor(QtWidgets.QDialog):
@@ -83,9 +83,9 @@ class StructureEditor(QtWidgets.QDialog):
                     self.wing.Document.abortTransaction()
                     QtWidgets.QMessageBox.warning(self, "Structure", "Select a strip spar in the list first: the two combs (under and over) enclose it.")
                     return
-                ST.addCombsAroundSpar(self.wing, spar, height=0.012 * chord)
+                ST.addCombsAroundSpar(self.wing, spar)
             else:
-                ST.addComb(self.wing, chord=2.0, width=0.03 * chord, height=0.02 * chord, slot_width=2.2, slot_depth=0.01 * chord)
+                ST.addComb(self.wing, chord=60.0)
             self.wing.Document.recompute()
         except Exception:
             self.wing.Document.abortTransaction()
