@@ -12,6 +12,20 @@ A wing built with the wizard has ribs (flat profiles). A **structure element** i
 
 Both stay up to date: change a parameter of a spar and the ribs are re-cut; add ribs to a panel and the new ribs are cut too.
 
+## 1b. Edit the wing / Éditer l'aile
+
+Double click the wing (or its sketch container) in the tree: three tabs.
+
+![Wing editor, profile](images/wing-editor-profile.png)
+
+* **Profile**: the NACA code or `.dat` file, thickness, thickness side and spline options of the profile, with a live drawing and read-out. It is given to every rib of the wing.
+* **Planform**: *keep the current edges*, *straight*, or *elliptic* (both edges, trailing edge only, leading edge only): the leading and trailing edge sketches are rewritten.
+* **Ribs**: the number of intermediate ribs of each panel, or the same number for every panel.
+
+![Wing editor, ribs](images/wing-editor-ribs.png)
+
+*Apply* / *OK* make the changes of the tabs you touched, one undo step each; a wrong profile is refused with a message before anything changes.
+
 ## 2. Edit a rib / Éditer une nervure
 
 Double click a rib in the tree.
@@ -38,7 +52,7 @@ Select the wing and choose **Wing structure...** in the menu.
 | *Add combs around the selected spar* | the usual pair: a web under and a web over a square spar, the spar passing between them (select the spar in the list first) |
 | *Remove* | the selected element, its body and its holes |
 
-The preview shows the root and the tip rib with each element's cut-out in red. Add an element, then **select it in the tree** to change its parameters: span range (`YStart`, `YEnd`), chord position at the start and at the end (a tapered wing needs both), size, clearance. The ribs and the body follow.
+The preview shows the root and the tip rib with each element's cut-out in red. Select an element in the list and its parameters appear below it: span range, chord position at the start and at the end (a tapered wing needs both), size, clearance, and for a comb the slots, the edges and the cuts. The same fields exist for the spars, the wing key and the cut-outs; each change is one undo step and the ribs and the body follow.
 
 ## 4. What you get / Le résultat
 

@@ -849,10 +849,9 @@ check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec
 with quiet():
     from PySide import QtWidgets as _Qw2
     from airplanedesign.modules.airPlaneRib.airPlaneDesignProfilUI import SelectObjectUI as _SOU
-    from airplanedesign.modules.airPlaneWing.wingTaskPanel import WingTaskPanel as _WTP
     from airplanedesign.modules.airPlanePlane.planeTaskPanel import PlaneTaskPanel as _PTP
     from airplanedesign.modules.airPlaneNacelle.nacelleTaskPanel import NacelleTaskPanel as _NTP
-    buttons = {c.__name__: c.getStandardButtons(None) for c in (_SOU, _WTP, _PTP, _NTP)}
+    buttons = {c.__name__: c.getStandardButtons(None) for c in (_SOU, _PTP, _NTP)}
     ui = _SOU(); ui.setupUi()
     v = {}
     v["empty"] = ui.validate()
@@ -975,5 +974,36 @@ with quiet():
 check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
       empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and "Kind" in spar_fields and not hidden and not inv_s,
       {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "texts": texts, "after remove": after, "invalid": inv_s})
+
+# 28. the wing editor: profile, planform and ribs per panel (phase 14)
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingEditor as _WE
+    import airplanedesign.modules.airPlaneStructure.spar as _SPm
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB4
+    d = FreeCAD.newDocument("wingeditor")
+    wing = _WB4.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    ed = _WE.WingEditor(wing)
+    tabs = [ed.tabs.tabText(i) for i in range(ed.tabs.count())]
+    before = len(_SPm.ribsOfWing(wing))
+    ed.ribSpins[0].setValue(4)
+    ed.profile.nacaEdit.setText("4412")
+    bad = ed.profile.nacaEdit.text(); ed.profile.nacaEdit.setText("abc"); problem = ed.profile.error(); ed.profile.nacaEdit.setText(bad)
+    ed.shapeCombo.setCurrentIndex(ed.shapeCombo.findData("elliptic"))
+    ok_all = ed.applyNow()
+    ribs = _SPm.ribsOfWing(wing)
+    chords = [float(r.Chord) for r in ribs]
+    naca = {r.NacaProfil for r in ribs}
+    panel0 = int(wing.WingPanels[0].IntermediateRibs)
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    reset_to_keep = ed.shapeCombo.currentData() == "keep"
+    ed2 = _WE.WingEditor(wing)
+    untouched = (not ed2.profileChanged()) and ed2.shape() == "keep" and not ed2.ribChanges() and ed2.ribSpins[0].value() == 4
+    ed.close(); ed2.close()
+    FreeCAD.closeDocument(d.Name)
+check("wing editor: three tabs (Profile, Planform, Ribs); one Apply changes the ribs of a panel (2 -> 4), draws an elliptic planform (the tip chord falls under 10 % of the root chord) and gives every rib NACA 4412; a wrong code is reported; reopening shows the new state",
+      tabs == ["Profile", "Planform", "Ribs"] and ok_all and panel0 == 4 and len(ribs) == before + 2 and chords[-1] < 0.1 * chords[0]
+      and naca == {"4412"} and problem and reset_to_keep and untouched and not inv,
+      {"tabs": tabs, "applied": ok_all, "ribs": (before, len(ribs)), "panel0": panel0, "chords": [round(c) for c in chords], "naca": naca, "problem": problem, "invalid": inv, "untouched": untouched})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

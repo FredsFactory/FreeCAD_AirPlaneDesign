@@ -27,6 +27,6 @@ __url__ = "https://fredsfactory.fr"
 
 from .wingCommon import sys, os, root_path, freecad_imports, Units, QtCore, QtGui, PROFILE_DIR, ui_path, smWB_icons_path, translate, _wingRibProfilDir  # noqa: F401
 from .wingObject import Wing  # noqa: F401
-from .wingTaskPanel import WingTaskPanel  # noqa: F401
+from .wingEditor import WingEditor  # noqa: F401
 from .wingViewProvider import ViewProviderWing  # noqa: F401
 from .wingCommand import CommandWing  # noqa: F401

@@ -22,7 +22,7 @@ __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
 from .wingCommon import FreeCADGui, os, smWB_icons_path  # noqa: F401
-from .wingTaskPanel import WingTaskPanel
+from .wingEditor import WingEditor
 
 
 class ViewProviderWing:
@@ -66,6 +66,7 @@ class ViewProviderWing:
         return None
 
     def setEdit(self, vobj, mode):
-        taskd = WingTaskPanel(vobj)
-        FreeCADGui.Control.showDialog(taskd)
+        """Double click: the wing editor (profile, planform, ribs per panel), a dialog that applies and closes by itself."""
+        WingEditor(vobj.Object, FreeCADGui.getMainWindow()).exec_()
+        FreeCADGui.ActiveDocument.resetEdit()
         return True

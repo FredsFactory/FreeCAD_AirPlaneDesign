@@ -26,20 +26,15 @@ def bundledProfiles():
     return sorted(found, key=lambda t: t[0].lower())
 
 
-class RibEditor(QtWidgets.QDialog):
-    """Edit the profile of ``rib``. *OK* / *Apply* apply the settings to the ribs
-    chosen under *Apply to*; *Cancel* closes without touching anything."""
+class ProfilePanel(QtWidgets.QWidget):
+    """The profile settings and their preview: source (NACA code or .dat file), chord,
+    thickness, spline options, drawing and read-out. Shared by the rib editor and the
+    wing editor."""
 
-    def __init__(self, rib, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.rib = rib
-        self.setWindowTitle("Rib editor - %s" % rib.Label)
-        self.resize(640, 700)
         outer = QtWidgets.QVBoxLayout(self)
-
-        self.banner = QtWidgets.QLabel("")
-        self.banner.setWordWrap(True)
-        outer.addWidget(self.banner)
+        outer.setContentsMargins(0, 0, 0, 0)
 
         # ---- profile source
         box = QtWidgets.QGroupBox("Profile")
@@ -105,32 +100,12 @@ class RibEditor(QtWidgets.QDialog):
         self.readout.setWordWrap(True)
         outer.addWidget(self.readout)
 
-        # ---- scope
-        scope_box = QtWidgets.QGroupBox("Apply to")
-        scope_row = QtWidgets.QHBoxLayout(scope_box)
-        self.scopeButtons = {}
-        for key, label in (("rib", "This rib"), ("panel", "All the ribs of its panel"), ("wing", "The whole wing")):
-            b = QtWidgets.QRadioButton(label)
-            self.scopeButtons[key] = b
-            scope_row.addWidget(b)
-        outer.addWidget(scope_box)
-
-        # ---- buttons
-        self.buttonBox = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
-        )
-        self.xfoilButton = self.buttonBox.addButton("XFoil...", QtWidgets.QDialogButtonBox.ActionRole)
-        outer.addWidget(self.buttonBox)
-
         self._profiles = bundledProfiles()
         self._fillList("")
-        self._load()
         self._wire()
-        self.refresh()
 
-    # ---------------------------------------------------------------- state
-    def _load(self):
-        spec = RP.specOfRib(self.rib)
+    def loadSpec(self, spec):
+        """Put a ``core.profile`` spec (+ ``chord``) in the fields."""
         (self.nacaRadio if spec["source"] == "naca" else self.datRadio).setChecked(True)
         self.nacaEdit.setText(spec["naca"] if spec["source"] == "naca" else "")
         self.pointsSpin.setValue(spec["points"])
@@ -141,21 +116,6 @@ class RibEditor(QtWidgets.QDialog):
         self.sideCombo.setCurrentText(spec["thickness_side"])
         self.splineBox.setChecked(spec["use_spline"])
         self.splitBox.setChecked(spec["split_spline"])
-        panels = RP.panelsOf(self.rib)
-        if panels:
-            names = ", ".join(p.Label for p in panels)
-            self.banner.setText(
-                "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
-                "Its profile is the profile of the panel: apply it to the panel or to the whole wing." % names
-            )
-            self.chordSpin.setEnabled(False)
-            self.chordSpin.setToolTip("Set by the wing")
-            self.scopeButtons["panel"].setChecked(True)
-        else:
-            self.banner.setText("")
-            self.scopeButtons["rib"].setChecked(True)
-            for key in ("panel", "wing"):
-                self.scopeButtons[key].setEnabled(False)
 
     def _fillList(self, text):
         self.profileList.clear()
@@ -175,10 +135,6 @@ class RibEditor(QtWidgets.QDialog):
         self.searchEdit.textChanged.connect(self._fillList)
         self.profileList.itemClicked.connect(self._pick)
         self.browseButton.clicked.connect(self.browse)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
-        self.xfoilButton.clicked.connect(self._xfoil)
 
     def _pick(self, item):
         self.datRadio.setChecked(True)
@@ -190,9 +146,6 @@ class RibEditor(QtWidgets.QDialog):
         if name:
             self.datRadio.setChecked(True)
             self.datEdit.setText(name)
-
-    def scope(self):
-        return next(k for k, b in self.scopeButtons.items() if b.isChecked())
 
     def spec(self):
         """The settings in the dialog, as a ``core.profile`` spec (+ ``chord``)."""
@@ -266,6 +219,86 @@ class RibEditor(QtWidgets.QDialog):
         super().resizeEvent(event)
         if self.scene.items():
             self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+
+
+class RibEditor(QtWidgets.QDialog):
+    """Edit the profile of ``rib``. *OK* / *Apply* apply the settings to the ribs
+    chosen under *Apply to*; *Cancel* closes without touching anything."""
+
+    def __init__(self, rib, parent=None):
+        super().__init__(parent)
+        self.rib = rib
+        self.setWindowTitle("Rib editor - %s" % rib.Label)
+        self.resize(640, 700)
+        outer = QtWidgets.QVBoxLayout(self)
+        self.banner = QtWidgets.QLabel("")
+        self.banner.setWordWrap(True)
+        outer.addWidget(self.banner)
+        self.panel = ProfilePanel()
+        outer.addWidget(self.panel, 1)
+
+        # ---- scope
+        scope_box = QtWidgets.QGroupBox("Apply to")
+        scope_row = QtWidgets.QHBoxLayout(scope_box)
+        self.scopeButtons = {}
+        for key, label in (("rib", "This rib"), ("panel", "All the ribs of its panel"), ("wing", "The whole wing")):
+            b = QtWidgets.QRadioButton(label)
+            self.scopeButtons[key] = b
+            scope_row.addWidget(b)
+        outer.addWidget(scope_box)
+
+        # ---- buttons
+        self.buttonBox = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
+        )
+        self.xfoilButton = self.buttonBox.addButton("XFoil...", QtWidgets.QDialogButtonBox.ActionRole)
+        outer.addWidget(self.buttonBox)
+
+        self._load()
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
+        self.xfoilButton.clicked.connect(self._xfoil)
+        self.panel.refresh()
+
+    def __getattr__(self, name):
+        # the profile widgets (nacaEdit, chordSpin, scene...) live in the panel
+        panel = self.__dict__.get("panel")
+        if panel is None or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(panel, name)
+
+    # ---------------------------------------------------------------- state
+    def _load(self):
+        self.panel.loadSpec(RP.specOfRib(self.rib))
+        panels = RP.panelsOf(self.rib)
+        if panels:
+            names = ", ".join(p.Label for p in panels)
+            self.banner.setText(
+                "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
+                "Its profile is the profile of the panel: apply it to the panel or to the whole wing." % names
+            )
+            self.panel.chordSpin.setEnabled(False)
+            self.panel.chordSpin.setToolTip("Set by the wing")
+            self.scopeButtons["panel"].setChecked(True)
+        else:
+            self.banner.setText("")
+            self.scopeButtons["rib"].setChecked(True)
+            for key in ("panel", "wing"):
+                self.scopeButtons[key].setEnabled(False)
+
+    def scope(self):
+        return next(k for k, b in self.scopeButtons.items() if b.isChecked())
+
+    def spec(self):
+        return self.panel.spec()
+
+    def error(self):
+        return self.panel.error()
+
+    def refresh(self):
+        self.panel.refresh()
 
     # ---------------------------------------------------------------- actions
     def applyNow(self):
