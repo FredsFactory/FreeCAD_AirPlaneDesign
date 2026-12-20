@@ -130,7 +130,7 @@ try:
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
     before = {r.Name: r.Shape.Area for r in ribs}
-    spar = SP.makeSpar(wing, "strip", start_chord=30.0, end_chord=25.0, width=6.0, height=4.0)
+    spar = SP.makeSpar(wing, "strip", start_chord=30.0, end_chord=25.0, width=6.0, height=4.0, orientation="chord")
     doc.recompute()
     body = doc.getObject("WingSparBody")
     removed = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
@@ -144,7 +144,7 @@ try:
     removed2 = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
     check("editing width and clearance re-cuts the ribs ((8+1) x (4+1)) and rebuilds the body", all(abs(v - 45.0) < 1e-3 for v in removed2.values()) and abs(body.Shape.Volume / (32.0 * 900.0) - 1.0) < 0.04, (removed2, body.Shape.Volume))
     # a tube over part of the span, with a wall
-    tube = SP.makeSpar(wing, "tube", y_start=300.0, y_end=700.0, start_chord=40.0, end_chord=40.0, width=5.0, wall=1.0, name="Tube")
+    tube = SP.makeSpar(wing, "tube", y_start=300.0, y_end=700.0, start_chord=40.0, end_chord=40.0, width=5.0, wall=1.0, name="Tube", orientation="chord")
     doc.recompute()
     tbody = doc.getObject("TubeBody")
     inside = [r for r in ribs if 300.0 - 1e-6 <= r.Placement.Base.y <= 700.0 + 1e-6]
@@ -239,7 +239,7 @@ try:
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
     before = {r.Name: r.Shape.Area for r in ribs}
-    comb = CB.makeComb(wing, chord=12.0, width=2.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_width=2.2, slot_depth=3.0, side="bottom")
+    comb = CB.makeComb(wing, chord=12.0, width=2.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_width=2.2, slot_depth=3.0, side="bottom", orientation="chord")
     doc.recompute()
     body = doc.getObject("WingCombBody")
     removed = {r.Name: round(before[r.Name] - r.Shape.Area, 4) for r in ribs}
@@ -272,7 +272,7 @@ try:
     doc = new_doc("combfit")
     ribs = [make_rib(doc, y=y, thickness=2) for y in (0, 100, 200)]
     comb = doc.addObject("Part::FeaturePython", "Comb")
-    CB.WingComb(comb, y_end=200, chord=40, slot_width=2.2)
+    CB.WingComb(comb, y_end=200, chord=40, slot_width=2.2, orientation="chord")
     body = doc.addObject("Part::FeaturePython", "CombBody")
     CB.WingCombBody(body, comb, ribs)
     for rib in ribs:
@@ -293,9 +293,9 @@ try:
     doc.recompute()
     ribs0 = SP.ribsOfWing(wing)
     plain = {r.Name: r.Shape.Area for r in ribs0}
-    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
     key = ST.addKey(wing, chord_position=15.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0)
-    comb = ST.addComb(wing, chord=60.0)
+    comb = ST.addComb(wing, chord=60.0, orientation="chord")
     doc.recompute()
     kinds = sorted(type(o.Proxy).__name__ for o in wing.StructureElements)
     check("the wing lists its structure: spar + body, key, comb + body; elements() gives the three definitions",
@@ -334,7 +334,7 @@ try:
         r.useSpline = False  # the area of a face bounded by one big B-spline is only approximate
     doc.recompute()
     before = {r.Name: r.Shape.Area for r in ribs}
-    spar = ST.addSpar(wing, "strip", start_chord=35.0, end_chord=30.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=35.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
     bottom, top = ST.addCombsAroundSpar(wing, spar, width=2.0, slot_width=2.2)
     doc.recompute()
     removed = {r.Name: round(before[r.Name] - r.Shape.Area, 3) for r in ribs}
@@ -360,7 +360,7 @@ try:
     fit_spar = meets("WingSparBody")
     check("with 2 mm ribs the webs fit their notches exactly (no overlap with any rib), the spar within 1 mm3 (the ribs are tilted)", fit_combs < 1e-6 and fit_spar < 1.0 and invalid(doc) == [], (fit_combs, fit_spar))
     check("nothing invalid or touched", invalid(doc) == [] and not [o.Name for o in doc.Objects if "Touched" in o.State], invalid(doc))
-    second_spar = ST.addSpar(wing, start_chord=65, end_chord=65)
+    second_spar = ST.addSpar(wing, start_chord=65, end_chord=65, orientation="chord")
     second_bottom, second_top = ST.addCombsAroundSpar(wing, second_spar)
     for definition, link in ((second_spar, "Spar"), (second_bottom, "Comb"), (second_top, "Comb")):
         body = next(o for o in doc.Objects if getattr(o, link, None) == definition)
@@ -384,7 +384,7 @@ try:
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
     doc.recompute()
     ST.addStructureProperty(wing)
-    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
     pair = ST.addCombsAroundSpar(wing, spar)
     doc.recompute()
     count_before = len(SP.ribsOfWing(wing))
@@ -408,7 +408,7 @@ try:
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
     doc.recompute()
     ST.addStructureProperty(wing)
-    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
     key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=60.0, sleeve_diameter=10.0)
     pair = ST.addCombsAroundSpar(wing, spar)
     doc.recompute()
@@ -435,7 +435,7 @@ try:
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}], profile="NACA 2412")
     doc.recompute()
     ST.addStructureProperty(wing)
-    ST.addSpar(wing, "strip", width=6.0, height=4.0)
+    ST.addSpar(wing, "strip", width=6.0, height=4.0, orientation="chord")
     doc.recompute()
     rib = SP.ribsOfWing(wing)[1]
     check("a rib in a spar body still has exactly one panel (the body is not a panel)", [p.Name for p in RPf.panelsOf(rib)] == ["WingPanel0"], [p.Name for p in RPf.panelsOf(rib)])
@@ -449,7 +449,7 @@ try:
     for k, r in enumerate(ribs):
         r.useSpline = False
         r.Thickness = 2.0 + 0.5 * k          # 2.0, 2.5, 3.0, 3.5, 4.0
-    c = ST.addComb(wing, chord=50.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_depth=3.0, side="bottom")
+    c = ST.addComb(wing, chord=50.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_depth=3.0, side="bottom", orientation="chord")
     doc.recompute()
     body = ST.bodyOf(wing, c)
     inside = lambda pt: any(sol.isInside(pt, 1e-6, True) for sol in body.Shape.Solids)
@@ -475,7 +475,7 @@ try:
     for r in ribs:
         r.useSpline = False
         r.Thickness = 2.0
-    c = ST.addComb(wing, chord=50.0)
+    c = ST.addComb(wing, chord=50.0, orientation="chord")
     doc.recompute()
     body = ST.bodyOf(wing, c)
     whole = body.Shape.Volume
@@ -517,7 +517,7 @@ try:
     doc.recompute()
     plain = {x.Name: x.Shape.Area for x in ribs}
     skin_plain = [p.Shape.Area for p in wing.WingPanels]
-    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0, orientation="chord")
     doc.recompute()
     def heights(rib):
         f = spar.Proxy.chordPosition(spar, rib.Placement.Base.y) / 100.0
@@ -542,7 +542,7 @@ try:
     removed = {x.Name: round(plain[x.Name] - x.Shape.Area, 6) for x in ribs}
     check("a bottom spar with a 1 mm inset notches every rib by exactly its section (24 mm2), ribs and body valid", all(abs(v - 24.0) < 1e-6 for v in removed.values()) and invalid(doc) == [] and ST.bodyOf(wing, spar).Shape.isValid(), removed)
     spar.ZMode = "top"; spar.ZOffset = 0.0; doc.recompute()
-    comb_open = ST.addComb(wing, chord=70.0, side="bottom"); doc.recompute()
+    comb_open = ST.addComb(wing, chord=70.0, side="bottom", orientation="chord"); doc.recompute()
     skin_cut = [p.Shape.Area for p in wing.WingPanels]
     check("the skin of a panel does not follow the notches: with a flush spar and a comb whose notch opens onto the surface its area is the one of the plain wing",
           all(abs(a - b) / b < 1e-6 for a, b in zip(skin_cut, skin_plain)), (skin_plain, skin_cut))
@@ -578,7 +578,7 @@ try:
         r.useSpline = False
         r.Thickness = 2.0
     ST.addStructureProperty(wing)
-    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0, orientation="chord")
     front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
     rear = ST.addCombBesideSpar(wing, spar, "rear", width=2.0, side="bottom")
     doc.recompute()
@@ -604,7 +604,7 @@ try:
     wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 250, "ribs": 3}], profile="NACA 2412")
     doc.recompute()
     ST.addStructureProperty(wing)
-    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0, orientation="chord")
     front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
     rear = ST.addCombBesideSpar(wing, spar, "rear", width=2.0)
     doc.recompute()
@@ -621,7 +621,7 @@ try:
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
     ST.addStructureProperty(wing)
-    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0, orientation="chord")
     comb = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
     doc.recompute()
     x = lambda: round(comb.Proxy._frame(comb, ribs[1])[0] - 0.4 * float(ribs[1].Chord), 6)
@@ -638,6 +638,77 @@ try:
     check("removing the spar leaves the comb where it stood (free, offset frozen at -6 mm, chord position 50 %), valid and still cutting the ribs",
           comb.BesideSpar == "none" and comb.Spar is None and abs(float(comb.ChordOffset) + 6.0) < 1e-9 and abs(comb.ChordPosition - 50.0) < 1e-9
           and invalid(doc) == [] and all(comb in rb.Cutouts for rb in ribs), (comb.BesideSpar, float(comb.ChordOffset), comb.ChordPosition))
+    FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ orientation of spars, combs and the key
+    doc = new_doc("orient")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 60, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    ST.addStructureProperty(wing)
+    gx = lambda rib, lx: rib.Placement.multVec(FreeCAD.Vector(lx, 0, 0)).x
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    check("the default orientation of a new spar is perpendicular to the root rib, at 30 % of the root chord behind its leading edge",
+          spar.Orientation == "perpendicular" and abs(float(spar.Position) - 75.0) < 1e-9 and abs(float(spar.RootX) - wing.RootRib.Placement.Base.x) < 1e-9, (spar.Orientation, float(spar.Position)))
+    doc.recompute()
+    xs = [round(gx(r, spar.Proxy.localX(spar, r)), 6) for r in ribs]
+    check("perpendicular: the spar has the same global X on every rib of a swept, tapered wing (a straight line along the span)", len(set(xs)) == 1 and abs(xs[0] - (wing.RootRib.Placement.Base.x + 75.0)) < 1e-6, xs)
+    spar.Orientation = "leading_edge"; doc.recompute()
+    behind = [round(gx(r, spar.Proxy.localX(spar, r)) - r.Placement.Base.x, 6) for r in ribs]
+    les = [round(r.Placement.Base.x, 3) for r in ribs]
+    check("leading_edge: the spar stays 75 mm behind the leading edge of every rib (it is swept like the wing)", set(behind) == {75.0} and len(set(les)) > 2, (behind, les))
+    spar.Orientation = "chord"; doc.recompute()
+    pct = [round((gx(r, spar.Proxy.localX(spar, r)) - r.Placement.Base.x) / float(r.Chord), 6) for r in ribs]
+    check("chord: the spar stays at 30 % of the local chord of every rib", set(pct) == {0.3}, pct)
+    check("whichever the orientation the ribs and the body stay valid", invalid(doc) == [] and ST.bodyOf(wing, spar).Shape.isValid() and not ST.bodyOf(wing, spar).Shape.isNull(), invalid(doc))
+    spar.Orientation = "perpendicular"; doc.recompute()
+    ST.remove(wing, spar)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    pair = ST.addCombsAroundSpar(wing, spar)
+    front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
+    doc.recompute()
+    cx = lambda c, r: gx(r, c.Proxy._frame(c, r)[0])
+    gaps = [round(cx(front, r) - gx(r, spar.Proxy.localX(spar, r)), 6) for r in ribs]
+    same = all(abs(cx(c, r) - gx(r, spar.Proxy.localX(spar, r))) < 1e-6 for c in pair for r in ribs)
+    check("combs around a spar stand where it stands; a comb in front of it is 4 mm in front of it on every rib, in perpendicular orientation", same and set(gaps) == {-4.0}, (same, gaps))
+    spar.Orientation = "leading_edge"; doc.recompute()
+    gaps = [round(cx(front, r) - gx(r, spar.Proxy.localX(spar, r)), 6) for r in ribs]
+    check("the comb in front follows the spar when the spar becomes leading_edge", set(gaps) == {-4.0} and invalid(doc) == [], gaps)
+    for c in (*pair, front):
+        c.BesideSpar = "none"
+    doc.recompute()
+    own = [round(cx(front, r), 6) for r in ribs]
+    check("a comb copied the orientation of its spar when it was made (perpendicular): unlinked it keeps that, at the same X on every rib (root X + 75 - 4)",
+          len(set(own)) == 1 and abs(own[0] - (wing.RootRib.Placement.Base.x + 71.0)) < 1e-6, own)
+    # the key
+    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length=60.0, sleeve_diameter=10.0)
+    doc.recompute()
+    check("a new key is perpendicular by default and records the slope of the leading edge", key.Orientation == "perpendicular" and abs(key.SlopeX - 60.0 / (ribs[1].Placement.Base.y)) < 5.0, (key.Orientation, key.SlopeX))
+    def key_centres():
+        out = []
+        for r in ribs:
+            if key.Proxy.covers(key, r.Placement.Base.y):
+                faces = key.Proxy.ribSection(key, r)
+                com = faces[0].CenterOfMass
+                out.append((round(r.Placement.multVec(com).x, 4), round(r.Placement.Base.y, 3)))
+        return out
+    straight = key_centres()
+    check("perpendicular key: the holes are centred on the same X in every rib it crosses", len({x for x, _y in straight}) == 1 and len(straight) >= 3, straight)
+    key.Orientation = "leading_edge"; doc.recompute()
+    tilted = key_centres()
+    expected_slope = key.SlopeX
+    ok = all(abs(x - (float(key.X) + expected_slope * (y - float(key.YStart)))) < 1e-3 for x, y in tilted)
+    check("leading_edge key: the holes follow the slope of the leading edge (X moves by SlopeX per mm of span), the key and the ribs stay valid",
+          ok and abs(tilted[-1][0] - tilted[0][0]) > 1.0 and invalid(doc) == [] and key.Shape.isValid(), (tilted, expected_slope))
+    box = key.Shape.BoundBox
+    check("the leading_edge key keeps its length along the span (Y extent 300 mm, plus the radius of the end caps)", abs((box.YMax - box.YMin) - 300.0) < 2.0, box.YLength)
+    # a spar saved before the orientation could be chosen
+    old = ST.addSpar(wing, "strip", start_chord=55.0, end_chord=55.0, width=6.0, height=4.0, name="Old")
+    for prop in ("Orientation", "Position", "RootX"):
+        old.removeProperty(prop)
+    old.Proxy.onDocumentRestored(old)
+    doc.recompute()
+    pct = [round((gx(r, old.Proxy.localX(old, r)) - r.Placement.Base.x) / float(r.Chord), 6) for r in ribs]
+    check("a spar saved before the orientation existed opens in chord orientation (55 % of the chord, as it was)", old.Orientation == "chord" and set(pct) == {0.55}, (old.Orientation, pct))
     FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()

@@ -974,6 +974,14 @@ with quiet():
     spar_set = abs(float(d.getObject("WingSpar").Width) - 9.0) < 1e-9
     ed.form.widgets["ZMode"].setCurrentText("top"); ed.form.widgets["ZMode"].activated.emit(2)
     zmode_set = d.getObject("WingSpar").ZMode == "top"
+    ed.form.widgets["Orientation"].setCurrentText("leading_edge"); ed.form.widgets["Orientation"].activated.emit(1)
+    orient_set = d.getObject("WingSpar").Orientation == "leading_edge" and ed.form.widgets["Orientation"].count() == 3
+    key_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingKey:"))
+    ed.list.setCurrentRow(key_row)
+    key_fields = sorted(ed.form.widgets)
+    ed.form.widgets["Orientation"].setCurrentText("leading_edge"); ed.form.widgets["Orientation"].activated.emit(1)
+    key_orient = d.getObject("WingKey").Orientation == "leading_edge" and "SlopeX" in key_fields
+    ed.list.setCurrentRow(0)
     hidden = ed.combBox.isHidden()
     ed.removeButton.click()
     after = [type(o.Proxy).__name__ for o in _ST.elements(wing)]
@@ -981,7 +989,7 @@ with quiet():
     ed.close()
     FreeCAD.closeDocument(d.Name)
 check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
-      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(beside) == 2 and beside[0] < 0 < beside[1] and to_rear and len(after) == 7 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and zmode_set and "ZMode" in spar_fields and "Kind" in spar_fields and not hidden and not inv_s,
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(beside) == 2 and beside[0] < 0 < beside[1] and to_rear and len(after) == 7 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and zmode_set and orient_set and key_orient and "ZMode" in spar_fields and "Kind" in spar_fields and not hidden and not inv_s,
       {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "beside": beside, "texts": texts, "after remove": after, "invalid": inv_s})
 
 # 28. the wing editor: profile, planform and ribs per panel (phase 14)

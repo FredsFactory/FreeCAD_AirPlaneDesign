@@ -16,6 +16,7 @@ import FreeCAD
 import Part
 
 from .view import attachView
+from . import orientation as OR
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 
@@ -38,7 +39,8 @@ class WingComb:
     """Proxy of the ``WingComb`` definition."""
 
     def __init__(self, obj, y_start=0.0, y_end=100.0, chord=2.0, width=2.0, lower=("contour", 0.0),
-                 upper=("contour", 0.0), slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, slot_offset=0.0):
+                 upper=("contour", 0.0), slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, slot_offset=0.0,
+                 orientation=None, position=0.0, root_x=0.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyLength", "YStart", "Comb", "Span position where the comb starts (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Comb", "Span position where the comb ends (mm)").YEnd = y_end
@@ -66,10 +68,12 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "TeethDepth", "Split", "How far a tooth reaches along the span (mm); 0 = half of the web height").TeethDepth = 0.0
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
         _addSparProperties(obj)
+        OR.addOrientationProperties(obj, orientation, position, root_x)
 
     def onDocumentRestored(self, obj):
         if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
             _addSparProperties(obj)
+        OR.addLegacyOrientation(obj)  # a comb saved before the orientation could be chosen: a % of the chord
 
     def execute(self, obj):
         pass
@@ -106,7 +110,11 @@ class WingComb:
     def _frame(self, obj, rib):
         """``(x_centre, z_bottom, z_top)`` of the web in the rib's own frame."""
         chord = float(rib.Chord)
-        x = self.chordAt(obj, rib.Placement.Base.y) / 100.0 * chord + self.offsetOf(obj)
+        spar = self.sparOf(obj)
+        if spar is not None:
+            x = spar.Proxy.localX(spar, rib) + self.offsetOf(obj)  # against its spar, wherever the spar stands
+        else:
+            x = OR.localX(obj, rib, self.chordAt(obj, rib.Placement.Base.y)) + self.offsetOf(obj)
         fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
@@ -305,7 +313,8 @@ class WingCombBody:
 
 
 def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("contour", 0.0), upper=("contour", 0.0),
-             slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, name="WingComb", slot_offset=0.0):
+             slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, name="WingComb", slot_offset=0.0,
+             orientation=None):
     """Create a comb on ``wing`` between two spans (the whole wing by default): the
     definition, its slotted body and ``Cutouts`` on every rib in range. ``lower`` and
     ``upper`` are ``(reference, offset)`` pairs for the bottom and top edges of the web:
@@ -316,8 +325,9 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     ys = [r.Placement.Base.y for r in ribs]
     comb = doc.addObject("Part::FeaturePython", name)
     attachView(comb)
+    position, root_x = OR.rootReference(wing, chord)
     WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width,
-             lower, upper, slot_width, slot_depth, side, clearance, slot_offset)
+             lower, upper, slot_width, slot_depth, side, clearance, slot_offset, orientation, position, root_x)
     covered = [r for r in ribs if comb.Proxy.covers(comb, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [comb]
@@ -325,6 +335,13 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     attachView(body)
     WingCombBody(body, comb, covered)
     return comb
+
+
+def _copyOrientation(spar, comb):
+    """A comb made around or beside a spar stands where the spar stands: same orientation."""
+    comb.Orientation = spar.Orientation
+    comb.Position = spar.Position
+    comb.RootX = spar.RootX
 
 
 def sparEdges(spar):
@@ -356,6 +373,7 @@ def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=0.0, clearance=0.0, na
     for comb in (bottom, top):
         if comb is not None:
             comb.ChordPositionEnd = spar.EndChord
+            _copyOrientation(spar, comb)
     return bottom, top
 
 
@@ -373,6 +391,7 @@ def makeCombBesideSpar(wing, spar, where="front", width=2.0, slot_width=0.0, cle
                     lower=("contour", 0.0), upper=("contour", 0.0), slot_width=slot_width, side=side,
                     clearance=clearance, name=name or ("WingComb" + ("Front" if where == "front" else "Rear")))
     comb.ChordPositionEnd = spar.EndChord
+    _copyOrientation(spar, comb)
     comb.ChordOffset = -gap if where == "front" else gap  # what it falls back to if the spar goes away
     comb.Spar = spar
     comb.BesideSpar = where

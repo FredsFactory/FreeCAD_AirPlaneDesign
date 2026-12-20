@@ -1,5 +1,6 @@
 """The wing key (clé d'aile): the rod that joins the two half-wings, with the sleeve
-it is fixed in. It runs straight along the span (global Y) from the root, cuts a
+it is fixed in. It runs along the span from the root, straight (global Y, perpendicular to
+the root rib) or inclined like the leading edge (``Orientation``), cuts a
 hole along that axis in every rib it crosses (sleeve diameter where the sleeve is, rod
 diameter beyond), and has its own solid. It links no rib: the ribs list it in
 ``Cutouts`` and ask it for their hole, so there is no dependency cycle."""
@@ -12,11 +13,21 @@ import Part
 from .view import attachView
 
 
+KEY_ORIENTATIONS = ("perpendicular", "leading_edge")
+
+
+def _addOrientation(obj, orientation="perpendicular", slope=0.0):
+    obj.addProperty("App::PropertyEnumeration", "Orientation", "WingKey", "perpendicular: straight along the span, perpendicular to the root rib; leading_edge: inclined like the leading edge (SlopeX)")
+    obj.Orientation = list(KEY_ORIENTATIONS)
+    obj.Orientation = orientation
+    obj.addProperty("App::PropertyFloat", "SlopeX", "WingKey", "leading_edge: shift of the key in X per mm of span (the slope of the leading edge at the root)").SlopeX = slope
+
+
 class WingKey:
     """Proxy of the ``WingKey`` object."""
 
     def __init__(self, obj, x=0.0, z=0.0, y_start=0.0, length=300.0, diameter=8.0,
-                 sleeve_length=100.0, sleeve_diameter=10.0, clearance=0.2):
+                 sleeve_length=100.0, sleeve_diameter=10.0, clearance=0.2, orientation="perpendicular", slope=0.0):
         obj.Proxy = self
         for name, value, doc in (
             ("X", x, "Axis of the key: position along the chord (global X, mm)"),
@@ -30,13 +41,26 @@ class WingKey:
         ):
             obj.addProperty("App::PropertyLength", name, "WingKey", doc)
             setattr(obj, name, value)
+        _addOrientation(obj, orientation, slope)
+
+    def onDocumentRestored(self, obj):
+        if "Orientation" not in obj.PropertiesList:  # a key saved before the orientation could be chosen: straight
+            _addOrientation(obj)
+
+    @staticmethod
+    def axisOf(obj):
+        """``(unit direction, factor)``: the direction of the key and the length along it that
+        makes ``Length`` the extent along the span (Y)."""
+        slope = float(getattr(obj, "SlopeX", 0.0)) if getattr(obj, "Orientation", "perpendicular") == "leading_edge" else 0.0
+        factor = (1.0 + slope * slope) ** 0.5
+        return FreeCAD.Vector(slope / factor, 1.0 / factor, 0), factor
 
     def execute(self, obj):
         d, y0 = float(obj.Diameter), float(obj.YStart)
-        axis = FreeCAD.Vector(0, 1, 0)
+        axis, factor = self.axisOf(obj)
         base = FreeCAD.Vector(float(obj.X), y0, float(obj.Z))
-        parts = [Part.makeCylinder(d / 2.0, float(obj.Length), base, axis)]
-        sleeve = float(obj.SleeveLength)
+        parts = [Part.makeCylinder(d / 2.0, float(obj.Length) * factor, base, axis)]
+        sleeve = float(obj.SleeveLength) * factor
         if sleeve > 0 and float(obj.SleeveDiameter) > d:
             ring = Part.makeCylinder(float(obj.SleeveDiameter) / 2.0, sleeve, base, axis).cut(Part.makeCylinder(d / 2.0, sleeve, base, axis))
             parts.append(ring)
@@ -50,16 +74,20 @@ class WingKey:
         diameter = float(obj.Diameter)
         clearance = float(obj.Clearance)
         base = FreeCAD.Vector(float(obj.X), float(obj.YStart), float(obj.Z))
-        axis = FreeCAD.Vector(0, 1, 0)
-        sizes = [(diameter, float(obj.Length))]
+        axis, factor = self.axisOf(obj)
+        sizes = [(diameter, float(obj.Length) * factor)]
         sleeve = float(obj.SleeveDiameter)
-        sleeve_length = float(obj.SleeveLength)
+        sleeve_length = float(obj.SleeveLength) * factor
         if sleeve_length > 0 and sleeve > diameter:
             sizes.append((sleeve, sleeve_length))
         inverse = rib.Placement.inverse()
         cutters = []
+        slope = abs(axis.x / axis.y) if axis.y else 0.0
         for width, length in sizes:
-            cutter = Part.makeCylinder(width / 2.0 + clearance, length, base, axis)
+            # an inclined key ends with a cap square to its axis: past that cap the ribs at the ends of the key
+            # must still get the whole ellipse, so the cutter reaches beyond both ends by what the tilt needs
+            pad = (width / 2.0 + clearance) * slope * 2.0
+            cutter = Part.makeCylinder(width / 2.0 + clearance, length + 2.0 * pad, base - axis * pad, axis)
             cutter.Placement = inverse.multiply(cutter.Placement)
             cutters.append(cutter)
         return cutters
@@ -86,8 +114,17 @@ class WingKey:
         return None
 
 
+def _leadingEdgeSlope(wing):
+    """Shift of the leading edge in X per mm of span at the root (the first panel is straight)."""
+    from .spar import ribsOfWing
+
+    root = wing.RootRib.Placement.Base
+    ahead = sorted((r.Placement.Base for r in ribsOfWing(wing) if r.Placement.Base.y > root.y + 1e-6), key=lambda p: p.y)
+    return (ahead[0].x - root.x) / (ahead[0].y - root.y) if ahead else 0.0
+
+
 def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length=100.0,
-            sleeve_diameter=10.0, clearance=0.2, name="WingKey"):
+            sleeve_diameter=10.0, clearance=0.2, name="WingKey", orientation="perpendicular"):
     """Create a wing key on the root of ``wing``: its axis at ``chord_position`` (% of the
     root chord) on the mean line of the root profile; it cuts the ribs it crosses.
     Returns the key."""
@@ -102,7 +139,8 @@ def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length
     axis = root.Placement.multVec(local)
     key = doc.addObject("Part::FeaturePython", name)
     attachView(key)
-    WingKey(key, axis.x, axis.z, root.Placement.Base.y, length, diameter, sleeve_length, sleeve_diameter, clearance)
+    WingKey(key, axis.x, axis.z, root.Placement.Base.y, length, diameter, sleeve_length, sleeve_diameter, clearance,
+            orientation, _leadingEdgeSlope(wing))
     for rib in ribsOfWing(wing):
         if key.Proxy.covers(key, rib.Placement.Base.y):
             rib.Cutouts = list(rib.Cutouts) + [key]

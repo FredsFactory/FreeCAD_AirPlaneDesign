@@ -34,11 +34,13 @@ SPECS = {
     "WingSpar": [
         ("Kind", "Kind"), ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
         ("StartChord", "Chord position at the start (%)"), ("EndChord", "Chord position at the end (%)"),
+        ("Orientation", "Orientation"), ("Position", "Distance behind the root leading edge"), ("RootX", "X of the root leading edge"),
         ("Width", "Width (strip) / diameter (tube)"), ("Height", "Height (strip)"), ("Wall", "Wall of the tube (0 = solid rod)"),
         ("ZMode", "Height in the profile"), ("ZOffset", "Free: centre above the mean line / flush: inset"),
         ("Clearance", "Clearance in the ribs"),
     ],
     "WingKey": [
+        ("Orientation", "Orientation"), ("SlopeX", "Slope of the leading edge (X per mm of span)"),
         ("YStart", "Starts at (span)"), ("Length", "Length"), ("Diameter", "Rod diameter"),
         ("SleeveLength", "Sleeve length (0 = none)"), ("SleeveDiameter", "Sleeve diameter"),
         ("X", "Axis position along the chord (global X)"), ("Z", "Axis height (global Z)"), ("Clearance", "Clearance in the ribs"),
@@ -46,6 +48,7 @@ SPECS = {
     "WingComb": [
         ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
         ("ChordPosition", "Chord position at the start (%)"), ("ChordPositionEnd", "Chord position at the end (%, -1 = same)"),
+        ("Orientation", "Orientation"), ("Position", "Distance behind the root leading edge"), ("RootX", "X of the root leading edge"),
         ("BesideSpar", "Beside its spar (front / rear: follows the spar)"),
         ("ChordOffset", "Shift along the chord (mm, - = towards the leading edge)"),
         ("Width", "Web thickness"),
