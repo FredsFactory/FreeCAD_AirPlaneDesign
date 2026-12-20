@@ -48,7 +48,24 @@ class StructureEditor(QtWidgets.QDialog):
         self.removeButton.clicked.connect(self.removeSelected)
         row.addWidget(self.removeButton)
         outer.addLayout(row)
-        hint = QtWidgets.QLabel("Select an element in the tree to edit its parameters (chord position, size, span range...).")
+        self.combBox = QtWidgets.QGroupBox("Selected comb")
+        form = QtWidgets.QFormLayout(self.combBox)
+        self.fields = {}
+        for prop, label, tip in (
+            ("SlotDepth", "Slot depth (mm)", "0 = half of the web height (the default)"),
+            ("SlotWidth", "Slot width (mm)", "0 = as wide as each rib"),
+            ("SlotOffset", "Slot offset (mm)", "extra width on each side for the cutting fit (stored, not drawn yet)"),
+        ):
+            box = QtWidgets.QDoubleSpinBox()
+            box.setRange(0.0, 1000.0)
+            box.setDecimals(2)
+            box.setSuffix(" mm")
+            box.setToolTip(tip)
+            box.editingFinished.connect(lambda p=prop: self.setCombValue(p))
+            self.fields[prop] = box
+            form.addRow(label, box)
+        outer.addWidget(self.combBox)
+        hint = QtWidgets.QLabel("Select an element in the tree to edit its other parameters (chord position, size, span range...).")
         hint.setWordWrap(True)
         outer.addWidget(hint)
         self.scene = QtWidgets.QGraphicsScene(self)
@@ -60,6 +77,35 @@ class StructureEditor(QtWidgets.QDialog):
         close.rejected.connect(self.reject)
         close.accepted.connect(self.accept)
         outer.addWidget(close)
+        self.list.itemSelectionChanged.connect(self.showComb)
+        self.refresh()
+
+    def selected(self):
+        item = self.list.currentItem()
+        return self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+
+    def showComb(self):
+        """Fill the comb fields from the selected element (they are only for a comb)."""
+        element = self.selected()
+        is_comb = element is not None and type(element.Proxy).__name__ == "WingComb"
+        self.combBox.setVisible(is_comb)
+        if is_comb:
+            for prop, box in self.fields.items():
+                box.blockSignals(True)
+                box.setValue(float(getattr(element, prop)))
+                box.blockSignals(False)
+
+    def setCombValue(self, prop):
+        element = self.selected()
+        if element is None or type(element.Proxy).__name__ != "WingComb":
+            return
+        value = self.fields[prop].value()
+        if abs(float(getattr(element, prop)) - value) < 1e-9:
+            return
+        self.wing.Document.openTransaction("Comb " + prop)
+        setattr(element, prop, value)
+        self.wing.Document.commitTransaction()
+        self.wing.Document.recompute()
         self.refresh()
 
     def _defaults(self):
@@ -118,6 +164,7 @@ class StructureEditor(QtWidgets.QDialog):
                 self.list.setCurrentRow(current)
         finally:
             self.list.blockSignals(False)
+        self.showComb()
         self._draw()
 
     def _draw(self):
