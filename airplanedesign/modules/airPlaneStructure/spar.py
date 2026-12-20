@@ -186,7 +186,7 @@ class WingSparBody:
 
     def execute(self, obj):
         spar = obj.Spar
-        ribs = sorted([r for r in obj.Ribs if spar.Proxy.covers(spar, r.Placement.Base.y)], key=lambda r: r.Placement.Base.y)
+        ribs = distinctRibs([r for r in obj.Ribs if spar.Proxy.covers(spar, r.Placement.Base.y)])
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return
@@ -223,6 +223,20 @@ class WingSparBody:
 
     def loads(self, state):
         return None
+
+
+def distinctRibs(ribs):
+    """``ribs`` sorted along the span without two sections on the same plane: a first panel with a
+    dihedral has its own tilted root rib next to the flat ``RootRib`` of the wing (same span
+    position); a body lofted through both would be degenerate, so the later one (the panel's) is kept."""
+    ordered = sorted(ribs, key=lambda r: r.Placement.Base.y)  # stable: the wing's root rib stays first
+    out = []
+    for rib in ordered:
+        if out and abs(rib.Placement.Base.y - out[-1].Placement.Base.y) < 1e-6:
+            out[-1] = rib
+        else:
+            out.append(rib)
+    return out
 
 
 def ribsOfWing(wing):

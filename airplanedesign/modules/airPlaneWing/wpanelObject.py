@@ -627,9 +627,10 @@ class WingPanel:
     @staticmethod
     def _skinSection(rib):
         """What a panel lofts through for one rib: its profile. A rib that structure elements
-        cut (holes, notches open onto the surface) is not the profile any more: the skin
-        goes through the uncut profile, so it keeps its shape and the loft stays fast."""
-        if getattr(rib, "Cutouts", None):
+        cut (holes, notches open onto the surface) is not the profile any more, and a rib with a
+        thickness is a solid the loft cannot go through: the skin goes through the uncut profile,
+        so it keeps its shape and the loft stays fast."""
+        if getattr(rib, "Cutouts", None) or float(getattr(rib, "Thickness", 0.0)) != 0.0:
             from airplanedesign.modules.airPlaneRib.ribObject import profileFace
 
             try:

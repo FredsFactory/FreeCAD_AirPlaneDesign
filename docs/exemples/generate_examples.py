@@ -1,8 +1,8 @@
 """Regenerate the example wings of ``docs/exemples`` (run it inside FreeCAD with the GUI up:
 ``exec(open(path).read())`` in the Python console, or ``execute_python_file`` through the MCP).
 
-Five wings that show how different the wizard's wings can be, each saved as a ``.FCStd``
-with a ``.png`` of it. The documents are built in new documents and closed afterwards;
+Five wings that show how different the wizard's wings can be, each with a wing key (and three
+of them with two spars and two combs), saved as a ``.FCStd`` with a ``.png`` of it. The documents are built in new documents and closed afterwards;
 nothing already open is touched.
 """
 
@@ -25,6 +25,21 @@ from airplanedesign.modules.airPlaneWing import wizardBuild as WB
 REFLEX = os.path.join(PROFILE_DIR, "ag40d-02r.dat")
 
 
+def thick_ribs(wing):
+    """2 mm polygonal ribs: the structure notches them, so they need a thickness."""
+    for rib in ribsOfWing(wing):
+        rib.useSpline = False
+        rib.Thickness = 2.0
+
+
+def structure(doc, wing, work):
+    """Run ``work`` (it adds structure elements) quietly, then recompute."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        ST.addStructureProperty(wing)
+        work()
+        doc.recompute()
+
+
 def build(rows, profile, planform=None, label="Wing"):
     doc = FreeCAD.newDocument(label)
     with contextlib.redirect_stdout(io.StringIO()):
@@ -40,13 +55,28 @@ def trapezoid():
         {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1},
         {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0},
     ]
-    return build(rows, "NACA 2412", label="TrapezoidalSportWing")
+    doc, wing = build(rows, "NACA 2412", label="TrapezoidalSportWing")
+    structure(doc, wing, lambda: ST.addKey(wing, chord_position=45.0, diameter=8.0, length=300.0, sleeve_length=80.0, sleeve_diameter=10.0))
+    return doc, wing
 
 
 def elliptic():
     """An elliptic wing (both edges), six panels finer towards the tip, a little washout."""
     rows = WB.ellipticRows(280.0, 900.0, 6, shape="elliptic", split="tip", ribs=3, dihedral=60.0, twist=-2.5)
-    return build(rows, "NACA 2213", planform="elliptic", label="EllipticWing")
+    doc, wing = build(rows, "NACA 2213", planform="elliptic", label="EllipticWing")
+    thick_ribs(wing)
+
+    def work():
+        # on an ellipse the quarter-chord line is straight: perpendicular to the root rib IS 25 % of the chord
+        main = ST.addSpar(wing, "strip", start_chord=25.0, end_chord=25.0, width=7.0, height=4.0, y_end=650.0)
+        ST.addCombBesideSpar(wing, main, "rear", width=2.0, side="bottom")
+        rear = ST.addSpar(wing, "tube", start_chord=50.0, end_chord=50.0, width=5.0, wall=0.5, y_end=500.0,
+                          orientation="leading_edge", name="RearSpar")
+        ST.addCombBesideSpar(wing, rear, "front", width=2.0, name="RearComb")
+        ST.addKey(wing, chord_position=40.0, diameter=8.0, length=300.0, sleeve_length=90.0, sleeve_diameter=10.0)
+
+    structure(doc, wing, work)
+    return doc, wing
 
 
 def flying_wing():
@@ -55,7 +85,21 @@ def flying_wing():
         {"span": 450, "root_chord": 420, "tip_chord": 260, "sweep": 220, "dihedral": 0, "twist": -1.5, "ribs": 3},
         {"span": 350, "tip_chord": 120, "sweep": 200, "dihedral": 30, "twist": -4.0, "ribs": 2},
     ]
-    return build(rows, REFLEX, label="FlyingWing")
+    doc, wing = build(rows, REFLEX, label="FlyingWing")
+    thick_ribs(wing)
+
+    def work():
+        # a swept wing: a straight perpendicular spar would leave the profile, so the spars keep a % of the chord
+        front = ST.addSpar(wing, "strip", start_chord=25.0, end_chord=25.0, width=8.0, height=3.5, orientation="chord")
+        ST.addCombBesideSpar(wing, front, "rear", width=2.0, side="bottom")
+        rear = ST.addSpar(wing, "tube", start_chord=62.0, end_chord=62.0, width=5.0, wall=0.5, orientation="chord", name="RearSpar")
+        ST.addCombBesideSpar(wing, rear, "front", width=2.0, name="RearComb")
+        # the key follows the leading edge: it is inclined like the sweep
+        ST.addKey(wing, chord_position=42.0, diameter=8.0, length=300.0, sleeve_length=90.0, sleeve_diameter=10.0,
+                  orientation="leading_edge")
+
+    structure(doc, wing, work)
+    return doc, wing
 
 
 def glider():
@@ -67,12 +111,14 @@ def glider():
         {"span": 250, "tip_chord": 90, "sweep": 12, "dihedral": 120, "twist": -2.0, "ribs": 2},
         {"span": 150, "tip_chord": 55, "sweep": 14, "dihedral": 150, "twist": -3.0, "ribs": 1},
     ]
-    return build(rows, "NACA 4412", label="PolyhedralGlider")
+    doc, wing = build(rows, "NACA 4412", label="PolyhedralGlider")
+    structure(doc, wing, lambda: ST.addKey(wing, chord_position=40.0, diameter=10.0, length=400.0, sleeve_length=120.0, sleeve_diameter=12.0))
+    return doc, wing
 
 
 def built_up():
     """A built-up wing: 2 mm ribs, a main strip spar with a comb under and over it, a comb behind
-    it, a straight wing key, and a tube spar that follows the leading edge."""
+    it, a straight wing key, and a tube spar that follows the leading edge with a comb in front of it."""
     rows = [
         {"span": 450, "root_chord": 260, "tip_chord": 210, "sweep": 45, "dihedral": 0, "twist": 0, "ribs": 4},
         {"span": 350, "tip_chord": 130, "sweep": 55, "dihedral": 50, "twist": -2.5, "ribs": 3},
@@ -87,15 +133,16 @@ def built_up():
         ST.addCombsAroundSpar(wing, main, width=2.0)
         ST.addCombBesideSpar(wing, main, "rear", width=2.0, side="bottom")
         ST.addKey(wing, chord_position=40.0, diameter=8.0, length=300.0, sleeve_length=90.0, sleeve_diameter=10.0)
-        ST.addSpar(wing, "tube", start_chord=68.0, end_chord=68.0, width=6.0, wall=0.6, orientation="leading_edge", name="RearSpar")
+        rear = ST.addSpar(wing, "tube", start_chord=68.0, end_chord=68.0, width=6.0, wall=0.6, orientation="leading_edge", name="RearSpar")
+        ST.addCombBesideSpar(wing, rear, "front", width=2.0, name="RearComb")
         doc.recompute()
     return doc, wing
 
 
 EXAMPLES = (
     ("01-trapezoidal-sport-wing", trapezoid, False),
-    ("02-elliptic-wing", elliptic, False),
-    ("03-flying-wing-reflex", flying_wing, False),
+    ("02-elliptic-wing", elliptic, True),
+    ("03-flying-wing-reflex", flying_wing, True),
     ("04-polyhedral-glider", glider, False),
     ("05-built-up-wing-structure", built_up, True),
 )
@@ -111,6 +158,7 @@ def photograph(doc, path, inside):
         for panel in wing.WingPanels:
             panel.ViewObject.Visibility = False
         colours = {"WingSparBody": (0.80, 0.20, 0.10), "RearSparBody": (0.80, 0.50, 0.10), "WingKey": (0.20, 0.40, 0.80)}
+        # the skin is hidden: the ribs show the notches
         for o in doc.Objects:
             if o.Name in colours:
                 o.ViewObject.ShapeColor = colours[o.Name]

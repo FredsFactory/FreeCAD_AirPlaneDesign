@@ -20,7 +20,7 @@ from . import orientation as OR
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 
-from .spar import _mean_line_z, _z_limits, ribsOfWing
+from .spar import _mean_line_z, _z_limits, distinctRibs, ribsOfWing
 
 SIDES = ("bottom", "top")
 BESIDE = ("none", "front", "rear")
@@ -289,7 +289,7 @@ class WingCombBody:
 
     def execute(self, obj):
         comb = obj.Comb
-        ribs = sorted([r for r in obj.Ribs if comb.Proxy.covers(comb, r.Placement.Base.y)], key=lambda r: r.Placement.Base.y)
+        ribs = distinctRibs([r for r in obj.Ribs if comb.Proxy.covers(comb, r.Placement.Base.y)])
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return

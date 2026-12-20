@@ -710,6 +710,30 @@ try:
     pct = [round((gx(r, old.Proxy.localX(old, r)) - r.Placement.Base.x) / float(r.Chord), 6) for r in ribs]
     check("a spar saved before the orientation existed opens in chord orientation (55 % of the chord, as it was)", old.Orientation == "chord" and set(pct) == {0.55}, (old.Orientation, pct))
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ a first panel with a dihedral, thick ribs
+    doc = new_doc("ownroot")
+    wing = WB.buildWing(doc, [{"span": 300, "root_chord": 250, "tip_chord": 220, "dihedral": 30, "ribs": 3}, {"span": 300, "tip_chord": 150, "ribs": 2}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    ys = sorted(round(r.Placement.Base.y, 3) for r in ribs)
+    check("a wing whose first panel has a dihedral has two ribs on the root plane (the flat root rib and the tilted rib of the panel)", ys[0] == ys[1] == 0.0, ys[:3])
+    skin = round(sum(p.Shape.Area for p in wing.WingPanels))
+    for r in ribs:
+        r.useSpline = False
+        r.Thickness = 2.0
+    doc.recompute()
+    thick = round(sum(p.Shape.Area for p in wing.WingPanels))
+    check("ribs with a thickness do not stop the panels from being built: the skin area is the one of the flat ribs (polygon outline, within 0.5 %)", thick > 0 and abs(thick - skin) / skin < 0.005, (skin, thick))
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=7.0, height=4.0, y_end=500.0, orientation="chord")
+    doc.recompute()
+    body = ST.bodyOf(wing, spar).Shape
+    check("a spar through the two ribs of the root plane is one valid positive solid (no degenerate loft): volume close to 28 mm2 x 500 mm",
+          body.isValid() and body.Volume > 0 and abs(body.Volume / (28.0 * 500.0) - 1.0) < 0.05 and invalid(doc) == [], round(body.Volume))
+    check("the skin is not changed by the structure", abs(round(sum(p.Shape.Area for p in wing.WingPanels)) - thick) / thick < 1e-6)
+    check("distinctRibs keeps one rib per plane, the panel's own root rib rather than the flat one",
+          [r.Name for r in SP.distinctRibs(ribs) if abs(r.Placement.Base.y) < 1e-6] == [wing.WingPanels[0].Ribs[0].Name], [r.Name for r in SP.distinctRibs(ribs)][:2])
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
