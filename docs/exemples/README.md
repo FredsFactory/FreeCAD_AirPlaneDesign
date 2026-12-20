@@ -5,6 +5,8 @@ how different the wings you can create are. Open them in FreeCAD with the AirPla
 workbench installed; double click a wing for the wing editor, a rib for the rib editor.
 *Cinq ailes construites avec l'assistant d'aile (et, pour la dernière, le panneau de structure).*
 
+Each document is built the way the workbench is used: a **plane** is created first (*Create a Plane*, with the dimensions of its fuselage), then the wing wizard builds the wing hung on that plane, so the tree shows `plane` → `Wing` → its panels, ribs and structure.
+
 All dimensions are in mm, for one half-wing (the semi-span is the sum of the panel spans).
 
 | File | What it shows | Panels | Ribs | Semi-span | Profile | Structure |

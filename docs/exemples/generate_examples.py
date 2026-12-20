@@ -1,9 +1,10 @@
-"""Regenerate the example wings of ``docs/exemples`` (run it inside FreeCAD with the GUI up:
+"""Regenerate the example documents of ``docs/exemples`` (run it inside FreeCAD with the GUI up:
 ``exec(open(path).read())`` in the Python console, or ``execute_python_file`` through the MCP).
 
-Five wings that show how different the wizard's wings can be, each with a wing key (and three
-of them with two spars and two combs), saved as a ``.FCStd`` with a ``.png`` of it. The documents are built in new documents and closed afterwards;
-nothing already open is touched.
+Five documents, each a plane with the wing the wizard builds for it, to show how different the wings
+can be. Every wing has a wing key; three of them have two spars and two combs. Each is saved as a
+``.FCStd`` with a ``.png`` of it. They are built in new documents, closed afterwards; nothing already
+open is touched.
 """
 
 import contextlib
@@ -18,6 +19,8 @@ except NameError:  # exec(): the folder is given by OUT_DIR
     HERE = globals().get("OUT_DIR") or os.getcwd()
 
 from airplanedesign.paths import PROFILE_DIR
+from airplanedesign.modules.airPlanePlane.planeObject import Plane
+from airplanedesign.modules.airPlanePlane.planeViewProvider import ViewProviderPlane
 from airplanedesign.modules.airPlaneStructure import structure as ST
 from airplanedesign.modules.airPlaneStructure.spar import ribsOfWing
 from airplanedesign.modules.airPlaneWing import wizardBuild as WB
@@ -40,10 +43,27 @@ def structure(doc, wing, work):
         doc.recompute()
 
 
-def build(rows, profile, planform=None, label="Wing"):
+def make_plane(doc, label, length, height, width):
+    """The plane the wing is hung on, as the *Create a Plane* command makes it (a group with the
+    dimensions of the fuselage; it is not drawn)."""
+    plane = doc.addObject("App::DocumentObjectGroupPython", "plane")
+    plane.Group = []
+    Plane(plane)
+    if plane.ViewObject is not None:
+        ViewProviderPlane(plane.ViewObject)
+    plane.Label = label
+    plane.fuselageLength, plane.fuselageHeight, plane.fuselageWidth = length, height, width
+    doc.recompute()
+    return plane
+
+
+def build(rows, profile, planform=None, label="Wing", fuselage=(1000.0, 120.0, 100.0)):
+    """A new document with a plane, then the wing of ``rows`` hung on it (what the wing wizard does
+    when the plane is selected)."""
     doc = FreeCAD.newDocument(label)
+    plane = make_plane(doc, label + "Plane", *fuselage)
     with contextlib.redirect_stdout(io.StringIO()):
-        wing = WB.buildWing(doc, rows, profile=profile, planform=planform, name=label)
+        wing = WB.buildWing(doc, rows, profile=profile, planform=planform, name=label, attach_to=plane)
         doc.recompute()
     return doc, wing
 
@@ -55,7 +75,7 @@ def trapezoid():
         {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1},
         {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0},
     ]
-    doc, wing = build(rows, "NACA 2412", label="TrapezoidalSportWing")
+    doc, wing = build(rows, "NACA 2412", label="TrapezoidalSportWing", fuselage=(1100.0, 130.0, 110.0))
     structure(doc, wing, lambda: ST.addKey(wing, chord_position=45.0, diameter=8.0, length=300.0, sleeve_length=80.0, sleeve_diameter=10.0))
     return doc, wing
 
@@ -63,7 +83,7 @@ def trapezoid():
 def elliptic():
     """An elliptic wing (both edges), six panels finer towards the tip, a little washout."""
     rows = WB.ellipticRows(280.0, 900.0, 6, shape="elliptic", split="tip", ribs=3, dihedral=60.0, twist=-2.5)
-    doc, wing = build(rows, "NACA 2213", planform="elliptic", label="EllipticWing")
+    doc, wing = build(rows, "NACA 2213", planform="elliptic", label="EllipticWing", fuselage=(1250.0, 150.0, 120.0))
     thick_ribs(wing)
 
     def work():
@@ -85,7 +105,7 @@ def flying_wing():
         {"span": 450, "root_chord": 420, "tip_chord": 260, "sweep": 220, "dihedral": 0, "twist": -1.5, "ribs": 3},
         {"span": 350, "tip_chord": 120, "sweep": 200, "dihedral": 30, "twist": -4.0, "ribs": 2},
     ]
-    doc, wing = build(rows, REFLEX, label="FlyingWing")
+    doc, wing = build(rows, REFLEX, label="FlyingWing", fuselage=(500.0, 90.0, 140.0))
     thick_ribs(wing)
 
     def work():
@@ -111,7 +131,7 @@ def glider():
         {"span": 250, "tip_chord": 90, "sweep": 12, "dihedral": 120, "twist": -2.0, "ribs": 2},
         {"span": 150, "tip_chord": 55, "sweep": 14, "dihedral": 150, "twist": -3.0, "ribs": 1},
     ]
-    doc, wing = build(rows, "NACA 4412", label="PolyhedralGlider")
+    doc, wing = build(rows, "NACA 4412", label="PolyhedralGlider", fuselage=(1500.0, 110.0, 90.0))
     structure(doc, wing, lambda: ST.addKey(wing, chord_position=40.0, diameter=10.0, length=400.0, sleeve_length=120.0, sleeve_diameter=12.0))
     return doc, wing
 
@@ -123,7 +143,7 @@ def built_up():
         {"span": 450, "root_chord": 260, "tip_chord": 210, "sweep": 45, "dihedral": 0, "twist": 0, "ribs": 4},
         {"span": 350, "tip_chord": 130, "sweep": 55, "dihedral": 50, "twist": -2.5, "ribs": 3},
     ]
-    doc, wing = build(rows, "NACA 2412", label="BuiltUpWing")
+    doc, wing = build(rows, "NACA 2412", label="BuiltUpWing", fuselage=(1000.0, 140.0, 120.0))
     for rib in ribsOfWing(wing):
         rib.useSpline = False
         rib.Thickness = 2.0
@@ -185,7 +205,9 @@ def main():
             photograph(doc, os.path.join(HERE, name + ".png"), inside)
         except Exception as exc:  # no GUI: the documents are still saved
             FreeCAD.Console.PrintWarning("no picture for %s: %s\n" % (name, exc))
-        report.append((name, len(panels), len(ribs), round(area), bad))
+        plane = next(o for o in doc.Objects if "Wings" in o.PropertiesList)
+        attached = wing in plane.Wings and wing in plane.Group
+        report.append((name, len(panels), len(ribs), round(area), bad, "plane+wing" if attached else "NOT ATTACHED"))
         FreeCAD.closeDocument(doc.Name)
     return report
 
