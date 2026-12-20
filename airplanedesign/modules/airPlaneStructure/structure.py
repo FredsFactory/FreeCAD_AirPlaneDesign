@@ -126,3 +126,10 @@ def addCombsAroundSpar(wing, spar, **kw):
         if definition is not None:
             _register(wing, definition, bodyOf(wing, definition))
     return bottom, top
+
+
+def addCombBesideSpar(wing, spar, where="front", **kw):
+    """Add a full-height comb in front of (``"front"``) or behind (``"rear"``) a spar; returns it."""
+    definition = comb.makeCombBesideSpar(wing, spar, where, **kw)
+    _register(wing, definition, bodyOf(wing, definition))
+    return definition

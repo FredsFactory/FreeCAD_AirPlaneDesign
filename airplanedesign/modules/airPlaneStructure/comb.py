@@ -36,6 +36,7 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "YEnd", "Comb", "Span position where the comb ends (mm)").YEnd = y_end
         obj.addProperty("App::PropertyFloat", "ChordPosition", "Comb", "Centre of the web, % of the local chord").ChordPosition = chord
         obj.addProperty("App::PropertyFloat", "ChordPositionEnd", "Comb", "Centre of the web at the end of the span range, % of the local chord (-1 = same as the start)").ChordPositionEnd = -1.0
+        obj.addProperty("App::PropertyDistance", "ChordOffset", "Comb", "Extra shift of the web along the chord, in mm (negative = towards the leading edge); a web beside a spar uses it for the gap to the spar").ChordOffset = 0.0
         obj.addProperty("App::PropertyLength", "Width", "Comb", "Thickness of the web, along the chord (mm)").Width = width
         obj.addProperty("App::PropertyEnumeration", "LowerRef", "Comb", "What the bottom edge of the web follows: the lower surface of the profile (contour), its mean line, or the upper / lower surface (offset measured upward)")
         obj.LowerRef = list(REFS)
@@ -75,7 +76,8 @@ class WingComb:
     def _frame(self, obj, rib):
         """``(x_centre, z_bottom, z_top)`` of the web in the rib's own frame."""
         chord = float(rib.Chord)
-        fraction = self.chordAt(obj, rib.Placement.Base.y) / 100.0
+        x = self.chordAt(obj, rib.Placement.Base.y) / 100.0 * chord + float(getattr(obj, "ChordOffset", 0.0))
+        fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
             lo, hi = _z_limits(coords, fraction)
@@ -84,7 +86,7 @@ class WingComb:
             lo = hi = mean = 0.0
         z0 = self._edge(obj.LowerRef, float(obj.LowerOffset), lo, hi, mean, chord, lower=True)
         z1 = self._edge(obj.UpperRef, float(obj.UpperOffset), lo, hi, mean, chord, lower=False)
-        return fraction * chord, z0, max(z1, z0 + 1e-3)
+        return x, z0, max(z1, z0 + 1e-3)
 
     @staticmethod
     def _edge(ref, offset, lo, hi, mean, chord, lower):
@@ -325,3 +327,21 @@ def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=0.0, clearance=0.0, na
         if comb is not None:
             comb.ChordPositionEnd = spar.EndChord
     return bottom, top
+
+
+def makeCombBesideSpar(wing, spar, where="front", width=2.0, slot_width=0.0, clearance=0.0, side="top",
+                       name=None):
+    """A comb standing right beside ``spar``, in front of it (towards the leading edge) or
+    behind it, as tall as the profile (from the lower to the upper surface). It follows the
+    chord position of the spar along the span; the gap between the two is the half width of
+    the spar plus the half thickness of the web, so they touch. ``side`` is the edge the
+    slots open on (the ribs are notched from the other one). Returns the comb."""
+    if where not in ("front", "rear"):
+        raise ValueError("where must be 'front' or 'rear'")
+    gap = float(spar.Width) / 2.0 + float(width) / 2.0
+    comb = makeComb(wing, y_start=float(spar.YStart), y_end=float(spar.YEnd), chord=spar.StartChord, width=width,
+                    lower=("contour", 0.0), upper=("contour", 0.0), slot_width=slot_width, side=side,
+                    clearance=clearance, name=name or ("WingComb" + ("Front" if where == "front" else "Rear")))
+    comb.ChordPositionEnd = spar.EndChord
+    comb.ChordOffset = -gap if where == "front" else gap
+    return comb

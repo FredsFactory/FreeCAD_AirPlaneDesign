@@ -950,6 +950,8 @@ with quiet():
     texts = [ed.list.item(i).text() for i in range(ed.list.count())]
     ed.list.setCurrentRow(0); ed.buttons["combs"].click(); d.recompute()
     pair = sorted(type(o.Proxy).__name__ for o in _ST.elements(wing)).count("WingComb")
+    ed.list.setCurrentRow(0); ed.buttons["front"].click(); ed.list.setCurrentRow(0); ed.buttons["rear"].click(); d.recompute()
+    beside = sorted(round(float(o.ChordOffset), 3) for o in _ST.elements(wing) if type(o.Proxy).__name__ == "WingComb" and abs(float(o.ChordOffset)) > 1e-6)
     comb_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingComb:"))
     ed.list.setCurrentRow(comb_row)
     shown = not ed.combBox.isHidden() and "SlotDepth" in ed.form.widgets and "SplitAt" in ed.form.widgets
@@ -974,8 +976,8 @@ with quiet():
     ed.close()
     FreeCAD.closeDocument(d.Name)
 check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
-      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and zmode_set and "ZMode" in spar_fields and "Kind" in spar_fields and not hidden and not inv_s,
-      {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "texts": texts, "after remove": after, "invalid": inv_s})
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(beside) == 2 and beside[0] < 0 < beside[1] and len(after) == 7 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and zmode_set and "ZMode" in spar_fields and "Kind" in spar_fields and not hidden and not inv_s,
+      {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "beside": beside, "texts": texts, "after remove": after, "invalid": inv_s})
 
 # 28. the wing editor: profile, planform and ribs per panel (phase 14)
 with quiet():

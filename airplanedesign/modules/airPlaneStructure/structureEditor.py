@@ -46,6 +46,7 @@ SPECS = {
     "WingComb": [
         ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
         ("ChordPosition", "Chord position at the start (%)"), ("ChordPositionEnd", "Chord position at the end (%, -1 = same)"),
+        ("ChordOffset", "Shift along the chord (mm, - = towards the leading edge)"),
         ("Width", "Web thickness"),
         ("LowerRef", "Bottom edge follows"), ("LowerOffset", "Bottom edge offset"),
         ("UpperRef", "Top edge follows"), ("UpperOffset", "Top edge offset"),
@@ -77,7 +78,7 @@ class StructurePanel(QtWidgets.QWidget):
         outer.addWidget(self.list)
         row = QtWidgets.QHBoxLayout()
         self.buttons = {}
-        for key, label in (("strip", "Add a strip spar"), ("tube", "Add a tube spar"), ("key", "Add the wing key"), ("comb", "Add a comb"), ("combs", "Add combs around the selected spar")):
+        for key, label in (("strip", "Add a strip spar"), ("tube", "Add a tube spar"), ("key", "Add the wing key"), ("comb", "Add a comb"), ("combs", "Add combs around the selected spar"), ("front", "Add a comb in front of the selected spar"), ("rear", "Add a comb behind the selected spar")):
             b = QtWidgets.QPushButton(label)
             self.buttons[key] = b
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
@@ -136,6 +137,13 @@ class StructurePanel(QtWidgets.QWidget):
                 ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)
             elif key == "key":
                 ST.addKey(self.wing, chord_position=30.0, diameter=0.04 * chord, length=0.3 * span, sleeve_length=0.1 * span, sleeve_diameter=0.05 * chord)
+            elif key in ("front", "rear"):
+                spar = self.selected()
+                if spar is None or type(spar.Proxy).__name__ != "WingSpar":
+                    self.wing.Document.abortTransaction()
+                    QtWidgets.QMessageBox.warning(self, "Structure", "Select a spar in the list first: the comb stands beside it.")
+                    return
+                ST.addCombBesideSpar(self.wing, spar, key)
             elif key == "combs":
                 item = self.list.currentItem()
                 spar = self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None

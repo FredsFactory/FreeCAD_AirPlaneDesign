@@ -569,6 +569,52 @@ try:
                 ST.remove(wing, c)
         doc.recompute()
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ combs beside a spar
+    doc = new_doc("beside")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False
+        r.Thickness = 2.0
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0)
+    front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
+    rear = ST.addCombBesideSpar(wing, spar, "rear", width=2.0, side="bottom")
+    doc.recompute()
+    rows = []
+    for r in ribs:
+        f = spar.Proxy.chordPosition(spar, r.Placement.Base.y) / 100.0
+        scx = f * float(r.Chord)
+        fx, fz0, fz1 = front.Proxy._frame(front, r)
+        rx, rz0, rz1 = rear.Proxy._frame(rear, r)
+        lo, hi = SPm._z_limits(r.Coordinates, fx / float(r.Chord))
+        lo2, hi2 = SPm._z_limits(r.Coordinates, rx / float(r.Chord))
+        rows.append((abs((scx - 3.0 - 1.0) - fx) < 1e-9, abs((scx + 3.0 + 1.0) - rx) < 1e-9,
+                     abs(fz0 - lo * float(r.Chord)) < 1e-9 and abs(fz1 - hi * float(r.Chord)) < 1e-9,
+                     abs(rz0 - lo2 * float(r.Chord)) < 1e-9 and abs(rz1 - hi2 * float(r.Chord)) < 1e-9))
+    check("a comb in front of / behind the spar touches its side (centre = spar +/- (3 + 1) mm) and is as tall as the profile at its own position, along the taper", all(all(x) for x in rows), rows)
+    bs, bf, br = (ST.bodyOf(wing, e).Shape for e in (spar, front, rear))
+    touch = max(bs.common(bf).Volume, bs.common(br).Volume, bf.common(br).Volume)
+    fit = max(sum(sol.common(r.Shape).Volume for sol in ST.bodyOf(wing, c).Shape.Solids) for c in (front, rear) for r in ribs)
+    check("the three bodies are valid; on a tapered spar they overlap by a sliver under 0.02 mm thick (the loft of a comb runs between the edges of the slots, not between the rib planes); the combs fit the notches of 2 mm ribs",
+          bs.isValid() and bf.isValid() and br.isValid() and touch < 0.02 * 400 * 30 and fit < 1e-6 and invalid(doc) == [], (touch, fit, invalid(doc)))
+    FreeCAD.closeDocument(doc.Name)
+    doc = new_doc("beside2")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 250, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=40.0, width=6.0, height=4.0)
+    front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
+    rear = ST.addCombBesideSpar(wing, spar, "rear", width=2.0)
+    doc.recompute()
+    bs, bf, br = (ST.bodyOf(wing, e).Shape for e in (spar, front, rear))
+    straight = max(bs.common(bf).Volume, bs.common(br).Volume)
+    check("on a rectangular wing the combs touch the spar without any overlap", straight < 1e-6, straight)
+    check("registered in the structure: the combs are in the wing list and can be removed", front in ST.elements(wing) and rear in ST.elements(wing))
+    ST.remove(wing, front); doc.recompute()
+    check("removing the front comb leaves the spar and the rear comb", front not in ST.elements(wing) and rear in ST.elements(wing) and spar in ST.elements(wing) and invalid(doc) == [])
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
