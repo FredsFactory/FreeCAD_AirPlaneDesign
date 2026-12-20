@@ -123,5 +123,6 @@ def addCombsAroundSpar(wing, spar, **kw):
     """Add the two combs (under and over) of a square spar; returns them."""
     bottom, top = comb.makeCombsAroundSpar(wing, spar, **kw)
     for definition in (bottom, top):
-        _register(wing, definition, bodyOf(wing, definition))
+        if definition is not None:
+            _register(wing, definition, bodyOf(wing, definition))
     return bottom, top

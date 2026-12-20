@@ -22,7 +22,7 @@ from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 from .spar import _mean_line_z, _z_limits, ribsOfWing
 
 SIDES = ("bottom", "top")
-REFS = ("contour", "meanline")
+REFS = ("contour", "meanline", "upper_surface", "lower_surface")
 OUTSIDE = 2.0  # mm: how far a notch goes past the profile when the web reaches the contour
 
 
@@ -37,11 +37,11 @@ class WingComb:
         obj.addProperty("App::PropertyFloat", "ChordPosition", "Comb", "Centre of the web, % of the local chord").ChordPosition = chord
         obj.addProperty("App::PropertyFloat", "ChordPositionEnd", "Comb", "Centre of the web at the end of the span range, % of the local chord (-1 = same as the start)").ChordPositionEnd = -1.0
         obj.addProperty("App::PropertyLength", "Width", "Comb", "Thickness of the web, along the chord (mm)").Width = width
-        obj.addProperty("App::PropertyEnumeration", "LowerRef", "Comb", "What the bottom edge of the web follows: the lower surface of the profile or its mean line")
+        obj.addProperty("App::PropertyEnumeration", "LowerRef", "Comb", "What the bottom edge of the web follows: the lower surface of the profile (contour), its mean line, or the upper / lower surface (offset measured upward)")
         obj.LowerRef = list(REFS)
         obj.LowerRef = lower[0]
         obj.addProperty("App::PropertyDistance", "LowerOffset", "Comb", "Bottom edge: inside the lower surface (contour, mm) or above the mean line (meanline, mm)").LowerOffset = lower[1]
-        obj.addProperty("App::PropertyEnumeration", "UpperRef", "Comb", "What the top edge of the web follows: the upper surface of the profile or its mean line")
+        obj.addProperty("App::PropertyEnumeration", "UpperRef", "Comb", "What the top edge of the web follows: the upper surface of the profile (contour), its mean line, or the upper / lower surface (offset measured upward)")
         obj.UpperRef = list(REFS)
         obj.UpperRef = upper[0]
         obj.addProperty("App::PropertyDistance", "UpperOffset", "Comb", "Top edge: inside the upper surface (contour, mm) or above the mean line (meanline, mm)").UpperOffset = upper[1]
@@ -82,9 +82,18 @@ class WingComb:
             mean = _mean_line_z(coords, fraction)
         else:
             lo = hi = mean = 0.0
-        z0 = (lo if obj.LowerRef == "contour" else mean) * chord + float(obj.LowerOffset)
-        z1 = hi * chord - float(obj.UpperOffset) if obj.UpperRef == "contour" else mean * chord + float(obj.UpperOffset)
+        z0 = self._edge(obj.LowerRef, float(obj.LowerOffset), lo, hi, mean, chord, lower=True)
+        z1 = self._edge(obj.UpperRef, float(obj.UpperOffset), lo, hi, mean, chord, lower=False)
         return fraction * chord, z0, max(z1, z0 + 1e-3)
+
+    @staticmethod
+    def _edge(ref, offset, lo, hi, mean, chord, lower):
+        """Height of one edge of the web. ``contour``: the surface the edge faces, ``offset`` mm
+        inside it; ``meanline`` / ``upper_surface`` / ``lower_surface``: that line, ``offset`` mm above it."""
+        if ref == "contour":
+            return lo * chord + offset if lower else hi * chord - offset
+        base = {"meanline": mean, "upper_surface": hi, "lower_surface": lo}[ref]
+        return base * chord + offset
 
     @staticmethod
     def slotWidth(obj, rib):
@@ -286,16 +295,33 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     return comb
 
 
+def sparEdges(spar):
+    """The bottom and top faces of ``spar`` as comb edge references ``(ref, offset)``, following its ``ZMode``."""
+    h = (float(spar.Width) if spar.Kind == "tube" else float(spar.Height)) / 2.0
+    mode, off = getattr(spar, "ZMode", "meanline"), float(getattr(spar, "ZOffset", 0.0))
+    if mode == "top":
+        return ("upper_surface", -off - 2 * h), ("upper_surface", -off)
+    if mode == "bottom":
+        return ("lower_surface", off), ("lower_surface", off + 2 * h)
+    centre = off if mode == "free" else 0.0
+    return ("meanline", centre - h), ("meanline", centre + h)
+
+
 def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=0.0, clearance=0.0, name="WingComb"):
     """Two combs enclosing ``spar``: a web under it (from the lower surface up to the
     bottom of the spar, slots opening upward) and a web over it (from the top of the spar
     to the upper surface, slots opening downward). They follow the spar's chord position
-    along the span; the spar goes through the ribs between them. Returns ``(bottom, top)``."""
-    half = float(spar.Height) / 2.0
+    along the span and its height at the time they are made (``ZMode``). When the spar is
+    flush with a surface there is no room on that side: only the other web is made and
+    ``None`` stands for the missing one. Returns ``(bottom, top)``."""
+    below, above = sparEdges(spar)
     common = dict(y_start=float(spar.YStart), y_end=float(spar.YEnd), chord=spar.StartChord, width=width,
                   slot_width=slot_width, clearance=clearance)
-    bottom = makeComb(wing, lower=("contour", 0.0), upper=("meanline", -half), side="top", name=name + "Bottom", **common)
-    top = makeComb(wing, lower=("meanline", half), upper=("contour", 0.0), side="bottom", name=name + "Top", **common)
+    flush_top = getattr(spar, "ZMode", "") == "top" and float(spar.ZOffset) <= 0.01
+    flush_bottom = getattr(spar, "ZMode", "") == "bottom" and float(spar.ZOffset) <= 0.01
+    bottom = None if flush_bottom else makeComb(wing, lower=("contour", 0.0), upper=below, side="top", name=name + "Bottom", **common)
+    top = None if flush_top else makeComb(wing, lower=above, upper=("contour", 0.0), side="bottom", name=name + "Top", **common)
     for comb in (bottom, top):
-        comb.ChordPositionEnd = spar.EndChord
+        if comb is not None:
+            comb.ChordPositionEnd = spar.EndChord
     return bottom, top

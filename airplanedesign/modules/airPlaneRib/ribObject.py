@@ -59,6 +59,43 @@ def thicknessOffset(rib):
     return {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(rib.Thickness)
 
 
+def profileFace(fp):
+    """The uncut profile of a rib (a face in the wing's coordinates) and its coordinates, from
+    its profile settings, chord and placement. The rib cuts structure elements out of this
+    face; the skin of a panel is lofted through it, not through the cut rib."""
+    if fp.NacaProfil == "":
+        return process(
+            fp.RibProfil,
+            fp.Chord,
+            fp.Placement.Base.x,
+            fp.Placement.Base.y,
+            fp.Placement.Base.z,
+            fp.Placement.Rotation.Axis.x,
+            fp.Placement.Rotation.Axis.y,
+            fp.Placement.Rotation.Axis.z,
+            math.degrees(fp.Placement.Rotation.Angle),
+            fp.useSpline,
+            fp.splitSpline,
+            fp.Coordinates,
+        )
+    return generateNaca(
+        fp.NacaProfil,
+        fp.NacaNbrPoint,
+        fp.finite_TE,
+        True,
+        fp.Chord,
+        fp.Placement.Base.x,
+        fp.Placement.Base.y,
+        fp.Placement.Base.z,
+        fp.Placement.Rotation.Axis.x,
+        fp.Placement.Rotation.Axis.y,
+        fp.Placement.Rotation.Axis.z,
+        math.degrees(fp.Placement.Rotation.Angle),
+        fp.useSpline,
+        fp.splitSpline,
+    )
+
+
 class WingRib:
 
     def __init__(
@@ -260,38 +297,7 @@ class WingRib:
         #   Do something when doing a recomputation, this method is mandatory
         # print("--------  Rib execute  --------")
 
-        if fp.NacaProfil == "":
-            face, fp.Coordinates = process(
-                fp.RibProfil,
-                fp.Chord,
-                fp.Placement.Base.x,
-                fp.Placement.Base.y,
-                fp.Placement.Base.z,
-                fp.Placement.Rotation.Axis.x,
-                fp.Placement.Rotation.Axis.y,
-                fp.Placement.Rotation.Axis.z,
-                math.degrees(fp.Placement.Rotation.Angle),
-                fp.useSpline,
-                fp.splitSpline,
-                fp.Coordinates,
-            )
-        else:
-            face, fp.Coordinates = generateNaca(
-                fp.NacaProfil,
-                fp.NacaNbrPoint,
-                fp.finite_TE,
-                True,
-                fp.Chord,
-                fp.Placement.Base.x,
-                fp.Placement.Base.y,
-                fp.Placement.Base.z,
-                fp.Placement.Rotation.Axis.x,
-                fp.Placement.Rotation.Axis.y,
-                fp.Placement.Rotation.Axis.z,
-                math.degrees(fp.Placement.Rotation.Angle),
-                fp.useSpline,
-                fp.splitSpline,
-            )
+        face, fp.Coordinates = profileFace(fp)
         # FreeCAD.Console.PrintMessage("After Rib generation\n")
         # Xfoil
         fp.Placement = FreeCAD.Placement(

@@ -33,6 +33,16 @@ def _mean_line_z(coordinates, x):
     return (core._interp(ux, uz, x) + core._interp(lx, lz, x)) / 2.0
 
 
+ZMODES = ("meanline", "free", "top", "bottom")
+
+
+def _addZProperties(obj, mode="meanline", offset=0.0):
+    obj.addProperty("App::PropertyEnumeration", "ZMode", "Spar", "Height of the spar in the profile: centred on the mean line, free (centre above the mean line), or flush with the top or the bottom surface")
+    obj.ZMode = list(ZMODES)
+    obj.ZMode = mode
+    obj.addProperty("App::PropertyDistance", "ZOffset", "Spar", "free: height of the centre above the mean line (mm, may be negative); top / bottom: how far the spar is inside the surface (0 = flush)").ZOffset = offset
+
+
 def _z_limits(coordinates, x):
     """Lower and upper surface heights of a profile (unit chord) at ``x``."""
     pts = [(v.x, v.z) for v in coordinates]
@@ -47,7 +57,7 @@ class WingSpar:
     """Proxy of the ``WingSpar`` definition."""
 
     def __init__(self, obj, kind="strip", y_start=0.0, y_end=100.0, start_chord=30.0, end_chord=30.0,
-                 width=6.0, height=4.0, wall=0.0, clearance=0.0):
+                 width=6.0, height=4.0, wall=0.0, clearance=0.0, z_mode="meanline", z_offset=0.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyEnumeration", "Kind", "Spar", "Strip (rectangle) or tube")
         obj.Kind = list(KINDS)
@@ -60,6 +70,11 @@ class WingSpar:
         obj.addProperty("App::PropertyLength", "Height", "Spar", "Size across the profile (strip), mm").Height = height
         obj.addProperty("App::PropertyLength", "Wall", "Spar", "Wall of a tube (0 = a solid rod), mm").Wall = wall
         obj.addProperty("App::PropertyLength", "Clearance", "Spar", "Extra room cut in the ribs around the spar, mm").Clearance = clearance
+        _addZProperties(obj, z_mode, z_offset)
+
+    def onDocumentRestored(self, obj):
+        if "ZMode" not in obj.PropertiesList:  # a spar saved before the height could be chosen
+            _addZProperties(obj)
 
     def execute(self, obj):
         pass  # parameters only
@@ -96,13 +111,32 @@ class WingSpar:
     def covers(self, obj, y, tolerance=1e-6):
         return float(obj.YStart) - tolerance <= y <= float(obj.YEnd) + tolerance
 
+    def halfHeight(self, obj):
+        """Half of the size of the spar across the profile."""
+        return (float(obj.Width) if obj.Kind == "tube" else float(obj.Height)) / 2.0
+
+    def centreHeight(self, obj, rib, fraction):
+        """Height of the centre of the spar in the rib's own frame, from ``ZMode``."""
+        coords = rib.Coordinates
+        if not len(coords):
+            return 0.0
+        chord = float(rib.Chord)
+        mode = getattr(obj, "ZMode", "meanline")
+        offset = float(getattr(obj, "ZOffset", 0.0))
+        if mode == "top":
+            return _z_limits(coords, fraction)[1] * chord - offset - self.halfHeight(obj)
+        if mode == "bottom":
+            return _z_limits(coords, fraction)[0] * chord + offset + self.halfHeight(obj)
+        mean = _mean_line_z(coords, fraction) * chord
+        return mean + offset if mode == "free" else mean
+
     def _outline(self, obj, rib, grow=0.0):
         """Closed outline (list of local points) of the spar in the rib's own frame."""
         chord = float(rib.Chord)
         y = rib.Placement.Base.y
         fraction = self.chordPosition(obj, y) / 100.0
-        zc = _mean_line_z(rib.Coordinates, fraction) * chord if len(rib.Coordinates) else 0.0
         cx = fraction * chord
+        zc = self.centreHeight(obj, rib, fraction)
         w = float(obj.Width) + 2 * grow
         if obj.Kind == "tube":
             r = w / 2.0
@@ -199,7 +233,7 @@ def ribsOfWing(wing):
 
 
 def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end_chord=30.0, width=6.0,
-             height=4.0, wall=0.0, clearance=0.0, name="WingSpar"):
+             height=4.0, wall=0.0, clearance=0.0, name="WingSpar", z_mode="meanline", z_offset=0.0):
     """Create a spar on ``wing`` between the spans ``y_start`` and ``y_end`` (the whole
     wing by default): the definition, its body, and ``Cutouts`` on every rib in range.
     Returns the definition."""
@@ -210,7 +244,7 @@ def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end
     y_end = max(ys) if y_end is None else y_end
     spar = doc.addObject("Part::FeaturePython", name)
     attachView(spar)
-    WingSpar(spar, kind, y_start, y_end, start_chord, end_chord, width, height, wall, clearance)
+    WingSpar(spar, kind, y_start, y_end, start_chord, end_chord, width, height, wall, clearance, z_mode, z_offset)
     covered = [r for r in ribs if spar.Proxy.covers(spar, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [spar]

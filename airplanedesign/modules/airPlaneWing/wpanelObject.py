@@ -625,22 +625,26 @@ class WingPanel:
         )
 
     @staticmethod
-    def _skinSection(shape):
-        """The outline a panel lofts through for one rib: the outer wire of its largest
-        face. A rib cut by structure elements has holes (inner wires): lofting those
-        too would run tunnels through the panel, and is very slow."""
-        faces = getattr(shape, "Faces", None)
-        if not faces:
-            return shape
-        face = max(faces, key=lambda f: f.Area)
-        if len(face.Wires) <= 1:
-            return shape  # no hole: the rib as it is (unchanged behaviour)
-        return Part.Face(face.OuterWire)
+    def _skinSection(rib):
+        """What a panel lofts through for one rib: its profile. A rib that structure elements
+        cut (holes, notches open onto the surface) is not the profile any more: the skin
+        goes through the uncut profile, so it keeps its shape and the loft stays fast."""
+        if getattr(rib, "Cutouts", None):
+            from airplanedesign.modules.airPlaneRib.ribObject import profileFace
+
+            try:
+                face, _coords = profileFace(rib)  # in the rib's own frame, like the rib's face before its placement
+                face = face.copy()
+                face.Placement = rib.Placement
+                return face
+            except Exception:
+                pass  # fall back to the rib itself
+        return rib.Shape
 
     def wingpshape(self, obj):
         a = []
         for i in obj.Ribs:
-            a.append(self._skinSection(i.Shape))
+            a.append(self._skinSection(i))
 
         obj.Shape = CurvedShapes.makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 

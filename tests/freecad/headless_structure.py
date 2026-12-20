@@ -52,6 +52,8 @@ def make_rib(doc, name="rib", chord=100.0, y=50.0, angle=0.0, thickness=0.0):
     return rib
 
 
+import airplanedesign.modules.airPlaneStructure.spar as SPm
+
 try:
     # ------------------------------------------------------------ one loose rib
     doc = new_doc("cut")
@@ -503,6 +505,69 @@ try:
     c.SplitAt = []
     doc.recompute()
     check("emptying SplitAt gives one comb again", abs(body.Shape.Volume - whole) / whole < 1e-4, (body.Shape.Volume, whole))
+    FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ the height of a spar in the profile
+    doc = new_doc("zmode")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False
+    ST.addStructureProperty(wing)
+    doc.recompute()
+    plain = {x.Name: x.Shape.Area for x in ribs}
+    skin_plain = [p.Shape.Area for p in wing.WingPanels]
+    spar = ST.addSpar(wing, "strip", start_chord=40.0, end_chord=35.0, width=6.0, height=4.0)
+    doc.recompute()
+    def heights(rib):
+        f = spar.Proxy.chordPosition(spar, rib.Placement.Base.y) / 100.0
+        lo, hi = SPm._z_limits(rib.Coordinates, f)
+        mean = SPm._mean_line_z(rib.Coordinates, f)
+        return f, lo * float(rib.Chord), hi * float(rib.Chord), mean * float(rib.Chord), spar.Proxy.centreHeight(spar, rib, f)
+    out = {}
+    for mode, off in (("meanline", 0.0), ("free", 3.0), ("free", -2.0), ("top", 0.0), ("top", 1.0), ("bottom", 0.0), ("bottom", 1.5)):
+        spar.ZMode = mode; spar.ZOffset = off; doc.recompute()
+        rows = []
+        for r in ribs:
+            f, lo, hi, mean, zc = heights(r)
+            expect = {"meanline": mean, "free": mean + off, "top": hi - off - 2.0, "bottom": lo + off + 2.0}[mode]
+            rows.append(abs(zc - expect) < 1e-9)
+        out[(mode, off)] = all(rows)
+    check("spar height: meanline, free (+3 / -2 above the mean line), flush top / bottom with an inset", all(out.values()), out)
+    spar.ZMode = "top"; spar.ZOffset = 0.0; doc.recompute()
+    r = ribs[1]; f, lo, hi, mean, zc = heights(r)
+    wire_top = max(v.Point.z for v in spar.Proxy.sectionWire(spar, r).Vertexes) - r.Placement.Base.z
+    check("flush with the top: the top face of the spar sits on the upper surface of the profile", abs((zc + 2.0) - hi) < 1e-9 and abs(wire_top - hi) < 0.5 and invalid(doc) == [] and ST.bodyOf(wing, spar).Shape.isValid(), (zc + 2.0, hi, wire_top))
+    spar.ZMode = "bottom"; spar.ZOffset = 1.0; doc.recompute()
+    removed = {x.Name: round(plain[x.Name] - x.Shape.Area, 6) for x in ribs}
+    check("a bottom spar with a 1 mm inset notches every rib by exactly its section (24 mm2), ribs and body valid", all(abs(v - 24.0) < 1e-6 for v in removed.values()) and invalid(doc) == [] and ST.bodyOf(wing, spar).Shape.isValid(), removed)
+    spar.ZMode = "top"; spar.ZOffset = 0.0; doc.recompute()
+    comb_open = ST.addComb(wing, chord=70.0, side="bottom"); doc.recompute()
+    skin_cut = [p.Shape.Area for p in wing.WingPanels]
+    check("the skin of a panel does not follow the notches: with a flush spar and a comb whose notch opens onto the surface its area is the one of the plain wing",
+          all(abs(a - b) / b < 1e-6 for a, b in zip(skin_cut, skin_plain)), (skin_plain, skin_cut))
+    ST.remove(wing, comb_open); doc.recompute()
+    spar.ZMode = "meanline"; spar.ZOffset = 0.0
+    for mode, off, want in (("free", 2.0, (True, True)), ("top", 0.0, (True, False)), ("bottom", 0.0, (False, True)), ("top", 1.0, (True, True))):
+        spar.ZMode = mode; spar.ZOffset = off; doc.recompute()
+        pair = ST.addCombsAroundSpar(wing, spar, width=2.0)
+        doc.recompute()
+        got = tuple(c is not None for c in pair)
+        gaps = []
+        f, lo, hi, mean, zc = heights(ribs[1])
+        for c in pair:
+            if c is None:
+                continue
+            cx, z0, z1 = c.Proxy._frame(c, ribs[1])
+            if c.Side == "top":
+                gaps.append(abs(z1 - (zc - 2.0)))
+            else:
+                gaps.append(abs(z0 - (zc + 2.0)))
+        check("combs around a %s spar (offset %s): %s, each web ends on the spar face" % (mode, off, "both" if want == (True, True) else "only one"), got == want and all(g < 1e-6 for g in gaps) and invalid(doc) == [], (got, gaps, invalid(doc)))
+        for c in pair:
+            if c is not None:
+                ST.remove(wing, c)
+        doc.recompute()
     FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()

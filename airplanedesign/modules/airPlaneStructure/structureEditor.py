@@ -35,6 +35,7 @@ SPECS = {
         ("Kind", "Kind"), ("YStart", "Starts at (span)"), ("YEnd", "Ends at (span)"),
         ("StartChord", "Chord position at the start (%)"), ("EndChord", "Chord position at the end (%)"),
         ("Width", "Width (strip) / diameter (tube)"), ("Height", "Height (strip)"), ("Wall", "Wall of the tube (0 = solid rod)"),
+        ("ZMode", "Height in the profile"), ("ZOffset", "Free: centre above the mean line / flush: inset"),
         ("Clearance", "Clearance in the ribs"),
     ],
     "WingKey": [
