@@ -30,7 +30,7 @@ class WingComb:
     """Proxy of the ``WingComb`` definition."""
 
     def __init__(self, obj, y_start=0.0, y_end=100.0, chord=2.0, width=2.0, lower=("contour", 0.0),
-                 upper=("contour", 0.0), slot_width=2.2, slot_depth=0.0, side="top", clearance=0.0):
+                 upper=("contour", 0.0), slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, slot_offset=0.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyLength", "YStart", "Comb", "Span position where the comb starts (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Comb", "Span position where the comb ends (mm)").YEnd = y_end
@@ -45,7 +45,8 @@ class WingComb:
         obj.UpperRef = list(REFS)
         obj.UpperRef = upper[0]
         obj.addProperty("App::PropertyDistance", "UpperOffset", "Comb", "Top edge: inside the upper surface (contour, mm) or above the mean line (meanline, mm)").UpperOffset = upper[1]
-        obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm): the rib thickness plus play").SlotWidth = slot_width
+        obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm); 0 = the thickness of each rib").SlotWidth = slot_width
+        obj.addProperty("App::PropertyLength", "SlotOffset", "Comb", "Extra width cut on each side of a slot for the fit of the parts when they are cut (mm). Stored for the cutting drawings; not applied to the 3D model yet").SlotOffset = slot_offset
         obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the web (mm); 0 = half of the web height").SlotDepth = slot_depth
         obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Edge the slots open on (the ribs are notched from the other one)")
         obj.Side = list(SIDES)
@@ -81,6 +82,12 @@ class WingComb:
         z1 = hi * chord - float(obj.UpperOffset) if obj.UpperRef == "contour" else mean * chord + float(obj.UpperOffset)
         return fraction * chord, z0, max(z1, z0 + 1e-3)
 
+    @staticmethod
+    def slotWidth(obj, rib):
+        """Width of the slot a rib sits in: ``SlotWidth``, or the rib thickness when it is 0."""
+        width = float(obj.SlotWidth)
+        return width if width > 0 else float(rib.Thickness)
+
     def _slot(self, obj, z0, z1):
         """Depth of the slots for a web between ``z0`` and ``z1``."""
         depth = float(obj.SlotDepth)
@@ -112,7 +119,6 @@ class WingComb:
         """The comb as plain solids, without any boolean (cutting a slot out of a loft is
         slow): between two ribs the full strip, from one slot to the next; at each rib the
         unslotted plate that fills the slot's width, so the strip is slotted there."""
-        half = float(obj.SlotWidth) / 2.0
         out = []
 
         def wire(points):
@@ -124,6 +130,7 @@ class WingComb:
 
         bounds = []
         for k, rib in enumerate(ribs):
+            half = self.slotWidth(obj, rib) / 2.0
             centre = thicknessOffset(rib) + float(rib.Thickness) / 2.0
             start, end = centre - half, centre + half
             if k == 0:
@@ -199,7 +206,7 @@ class WingCombBody:
 
 
 def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("contour", 0.0), upper=("contour", 0.0),
-             slot_width=2.2, slot_depth=0.0, side="top", clearance=0.0, name="WingComb"):
+             slot_width=0.0, slot_depth=0.0, side="top", clearance=0.0, name="WingComb", slot_offset=0.0):
     """Create a comb on ``wing`` between two spans (the whole wing by default): the
     definition, its slotted body and ``Cutouts`` on every rib in range. ``lower`` and
     ``upper`` are ``(reference, offset)`` pairs for the bottom and top edges of the web:
@@ -211,7 +218,7 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     comb = doc.addObject("Part::FeaturePython", name)
     attachView(comb)
     WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width,
-             lower, upper, slot_width, slot_depth, side, clearance)
+             lower, upper, slot_width, slot_depth, side, clearance, slot_offset)
     covered = [r for r in ribs if comb.Proxy.covers(comb, r.Placement.Base.y)]
     for rib in covered:
         rib.Cutouts = list(rib.Cutouts) + [comb]
@@ -221,7 +228,7 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     return comb
 
 
-def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=2.2, clearance=0.0, name="WingComb"):
+def makeCombsAroundSpar(wing, spar, width=2.0, slot_width=0.0, clearance=0.0, name="WingComb"):
     """Two combs enclosing ``spar``: a web under it (from the lower surface up to the
     bottom of the spar, slots opening upward) and a web over it (from the top of the spar
     to the upper surface, slots opening downward). They follow the spar's chord position

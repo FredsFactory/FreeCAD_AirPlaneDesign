@@ -23,8 +23,9 @@ def describe(element):
     if kind == "WingKey":
         return "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm" % (
             element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
-    return "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %.1f mm opening on the %s" % (
-        element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width), float(element.SlotWidth), element.Side)
+    return "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s opening on the %s" % (
+        element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
+        "%.1f mm" % float(element.SlotWidth) if float(element.SlotWidth) > 0 else "as wide as the ribs", element.Side)
 
 
 class StructureEditor(QtWidgets.QDialog):

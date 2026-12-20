@@ -438,6 +438,33 @@ try:
     rib = SP.ribsOfWing(wing)[1]
     check("a rib in a spar body still has exactly one panel (the body is not a panel)", [p.Name for p in RPf.panelsOf(rib)] == ["WingPanel0"], [p.Name for p in RPf.panelsOf(rib)])
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ slot width follows the rib thickness
+    from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
+    doc = new_doc("autoslot")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for k, r in enumerate(ribs):
+        r.useSpline = False
+        r.Thickness = 2.0 + 0.5 * k          # 2.0, 2.5, 3.0, 3.5, 4.0
+    c = ST.addComb(wing, chord=50.0, lower=("meanline", -3.0), upper=("meanline", 3.0), slot_depth=3.0, side="bottom")
+    doc.recompute()
+    body = ST.bodyOf(wing, c)
+    inside = lambda pt: any(sol.isInside(pt, 1e-6, True) for sol in body.Shape.Solids)
+    probes = []
+    for r in ribs[1:-1]:
+        cx, z0, z1 = c.Proxy._frame(c, r)
+        centre = thicknessOffset(r) + float(r.Thickness) / 2.0
+        t = float(r.Thickness)
+        at = lambda dy: r.Placement.multVec(FreeCAD.Vector(cx, centre + dy, z0 + 1.0))
+        probes.append((inside(at(0.0)), inside(at(t / 2.0 - 0.05)), inside(at(t / 2.0 + 0.05))))
+    check("the default slot is as wide as each rib (rib thicknesses 2.5, 3, 3.5): empty up to the rib faces, material just beyond", all(p == (False, False, True) for p in probes), probes)
+    fit = max(sum(sol.common(r.Shape).Volume for sol in body.Shape.Solids) for r in ribs)
+    check("ribs of different thickness sit in their slots with no overlap", fit < 1e-6 and body.Shape.isValid(), fit)
+    volume = body.Shape.Volume
+    c.SlotOffset = 0.4; doc.recompute()
+    check("SlotOffset is stored (0.4 mm) but does not change the 3D model yet", abs(float(c.SlotOffset) - 0.4) < 1e-9 and abs(body.Shape.Volume - volume) < 1e-9, (body.Shape.Volume, volume))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
