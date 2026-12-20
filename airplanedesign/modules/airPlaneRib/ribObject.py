@@ -245,8 +245,15 @@ class WingRib:
             except Exception as exc:  # a broken element must not break the rib
                 FreeCAD.Console.PrintWarning("%s: cut-out of %s ignored (%s)\n" % (fp.Label, element.Label, exc))
                 continue
+            before = shape
             for section in sections or []:
                 shape = shape.cut(section)
+            size = (lambda sh: sh.Volume) if solid else (lambda sh: sh.Area)
+            if size(before) > 0 and size(shape) <= 1e-6 * size(before):
+                # the element is larger than the rib (a spar on the 2 mm tip of an
+                # elliptic wing): cutting it would leave nothing to loft through
+                FreeCAD.Console.PrintWarning("%s: %s is larger than the rib, cut-out ignored\n" % (fp.Label, element.Label))
+                shape = before
         return shape
 
     def execute(self, fp):

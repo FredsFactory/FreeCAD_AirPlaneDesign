@@ -383,6 +383,33 @@ try:
     stale = [r.Name for r in ST.bodyOf(wing, spar).Ribs if r not in ribs3]
     check("more intermediate ribs in a panel: all ribs are cut and linked, no stale rib stays in a body", not missing and not stale and invalid(doc) == [], (missing, stale, invalid(doc)))
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ the structure follows a planform change
+    from airplanedesign.modules.airPlaneWing import planform as PF
+    doc = new_doc("planform")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    doc.recompute()
+    ST.addStructureProperty(wing)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=60.0, sleeve_diameter=10.0)
+    pair = ST.addCombsAroundSpar(wing, spar, height=3.0)
+    doc.recompute()
+    PF.applyPlanform(wing, "elliptic", ribs=4)
+    doc.recompute()
+    ribs_p = SP.ribsOfWing(wing)
+    gaps = []
+    for el in ST.elements(wing):
+        body = ST.bodyOf(wing, el)
+        for r in ribs_p:
+            if el.Proxy.covers(el, r.Placement.Base.y):
+                if el not in r.Cutouts: gaps.append((el.Name, r.Name, "not cut"))
+                if body is not None and r not in body.Ribs: gaps.append((el.Name, r.Name, "not in body"))
+            elif el in r.Cutouts: gaps.append((el.Name, r.Name, "cut outside range"))
+        if body is not None:
+            gaps += [(el.Name, r.Name, "stale") for r in body.Ribs if r not in ribs_p]
+    check("after an elliptic planform with more ribs every rib is cut by what covers it, bodies list only live ribs", not gaps and len(ribs_p) > 6 and invalid(doc) == [], (len(ribs_p), gaps[:6], invalid(doc)))
+    bad = [o.Name for o in ST.elements(wing) if o.Shape.isNull() is False and not o.Shape.isValid()]
+    check("the bodies stay valid on the elliptic wing", all(ST.bodyOf(wing, e) is None or ST.bodyOf(wing, e).Shape.isValid() for e in ST.elements(wing)), bad)
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)
