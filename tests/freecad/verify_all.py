@@ -956,6 +956,10 @@ with quiet():
     shown = not ed.combBox.isHidden()
     ed.fields["SlotDepth"].setValue(4.0); ed.fields["SlotDepth"].editingFinished.emit()
     depth_set = abs(float(d.getObject("WingComb").SlotDepth) - 4.0) < 1e-9
+    ed.splitEdit.setText("100, 200"); ed.splitEdit.editingFinished.emit()
+    cut_set = list(d.getObject("WingComb").SplitAt) == [100.0, 200.0]
+    ed.teethBox.setChecked(False)
+    teeth_off = d.getObject("WingComb").Teeth is False
     ed.list.setCurrentRow(0)
     hidden = ed.combBox.isHidden()
     ed.removeButton.click()
@@ -964,7 +968,7 @@ with quiet():
     ed.close()
     FreeCAD.closeDocument(d.Name)
 check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
-      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and hidden and not inv_s,
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(after) == 5 and shown and depth_set and cut_set and teeth_off and hidden and not inv_s,
       {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "texts": texts, "after remove": after, "invalid": inv_s})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

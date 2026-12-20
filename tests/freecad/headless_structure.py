@@ -465,6 +465,45 @@ try:
     c.SlotOffset = 0.4; doc.recompute()
     check("SlotOffset is stored (0.4 mm) but does not change the 3D model yet", abs(float(c.SlotOffset) - 0.4) < 1e-9 and abs(body.Shape.Volume - volume) < 1e-9, (body.Shape.Volume, volume))
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ a long comb cut in parts, with teeth
+    doc = new_doc("split")
+    wing = WB.buildWing(doc, [{"span": 600, "root_chord": 250, "tip_chord": 200, "ribs": 5}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False
+        r.Thickness = 2.0
+    c = ST.addComb(wing, chord=50.0)
+    doc.recompute()
+    body = ST.bodyOf(wing, c)
+    whole = body.Shape.Volume
+    nribs = len(ribs)
+    c.SplitAt = [200.0, 400.0]
+    doc.recompute()
+    pieces = [list(g.Solids) for g in body.Shape.SubShapes] if hasattr(body.Shape, "SubShapes") else [list(g.Solids) for g in body.Shape.childShapes()]
+    vol = [sum(x.Volume for x in g) for g in pieces]
+    check("two cuts make three parts and the parts add up to the whole comb", len(pieces) == 3 and abs(sum(vol) - whole) / whole < 1e-4 and invalid(doc) == [] and body.Shape.isValid(), (len(pieces), vol, whole))
+    ymax = lambda g: max(x.optimalBoundingBox().YMax for x in g)  # BoundBox of a boolean result is loose
+    ymin = lambda g: min(x.optimalBoundingBox().YMin for x in g)
+    reach = [ymax(pieces[0]) - 200.0, ymax(pieces[1]) - 400.0]
+    check("with teeth each part reaches into the next by about half of the web height (default depth) and starts after the previous cut", all(9.0 < r < 14.0 for r in reach) and ymin(pieces[1]) >= 200.0 - 1e-6, reach)
+    c.TeethDepth = 10.0
+    doc.recompute()
+    pieces = [list(g.Solids) for g in body.Shape.SubShapes]
+    reach = [ymax(pieces[0]) - 200.0, ymax(pieces[1]) - 400.0]
+    check("TeethDepth 10 mm: each part reaches exactly 10 mm into the next", all(abs(r - 10.0) < 0.05 for r in reach), reach)
+    ok = True
+    for left, right in ((pieces[0], pieces[1]), (pieces[1], pieces[2])):
+        ok = ok and sum(a.common(b).Volume for a in left for b in right) < 1e-3
+    check("neighbouring parts touch along the teeth without overlapping", ok)
+    c.Teeth = False
+    doc.recompute()
+    pieces = [list(g.Solids) for g in body.Shape.SubShapes]
+    check("without teeth the cuts are straight (200 and 400)", len(pieces) == 3 and abs(ymax(pieces[0]) - 200.0) < 1e-6 and abs(ymax(pieces[1]) - 400.0) < 1e-6, [ymax(g) for g in pieces])
+    c.SplitAt = []
+    doc.recompute()
+    check("emptying SplitAt gives one comb again", abs(body.Shape.Volume - whole) / whole < 1e-4, (body.Shape.Volume, whole))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)

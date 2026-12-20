@@ -51,6 +51,10 @@ class WingComb:
         obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Edge the slots open on (the ribs are notched from the other one)")
         obj.Side = list(SIDES)
         obj.Side = side
+        obj.addProperty("App::PropertyFloatList", "SplitAt", "Split", "Span positions (mm) where the comb is cut in separate parts, for a comb too long to make in one piece; empty = one piece").SplitAt = []
+        obj.addProperty("App::PropertyBool", "Teeth", "Split", "Join the parts with interlocking teeth instead of a straight cut").Teeth = True
+        obj.addProperty("App::PropertyInteger", "TeethCount", "Split", "Number of teeth of a joint").TeethCount = 2
+        obj.addProperty("App::PropertyLength", "TeethDepth", "Split", "How far a tooth reaches along the span (mm); 0 = half of the web height").TeethDepth = 0.0
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
 
     def execute(self, obj):
@@ -163,6 +167,56 @@ class WingComb:
                 out.append(Part.makeLoft([wire(shifted(full, rib, end)), wire(full)], True, True))
         return out
 
+    def cuts(self, obj):
+        """The span positions of the cuts, sorted, inside the comb."""
+        return sorted(c for c in (obj.SplitAt or []) if float(obj.YStart) < c < float(obj.YEnd))
+
+    def split(self, obj, solids):
+        """Cut the comb at each ``SplitAt`` position. Returns the parts, left to right, each a
+        list of solids. A cut is straight, or a zigzag of ``TeethCount`` teeth (``Teeth``):
+        the two parts then interlock like the teeth of the drawing, and sum to the whole comb."""
+        compound = Part.makeCompound(solids)
+        box = compound.BoundBox
+        parts = []
+        rest = list(solids)
+        for position in self.cuts(obj):
+            across = [x.BoundBox for x in solids if x.BoundBox.YMin <= position <= x.BoundBox.YMax]
+            if not across:
+                continue  # nothing of the comb at that span
+            z0, z1 = min(b.ZMin for b in across) - 1.0, max(b.ZMax for b in across) + 1.0
+            height = z1 - z0
+            depth = float(obj.TeethDepth) if float(obj.TeethDepth) > 0 else (height - 2.0) / 2.0
+            count = max(1, int(obj.TeethCount))
+            x0 = box.XMin - 5
+            pts = [FreeCAD.Vector(x0, position, z0)]
+            if obj.Teeth:
+                for i in range(count):
+                    pts.append(FreeCAD.Vector(x0, position + depth, z0 + (i + 0.5) * height / count))
+                    pts.append(FreeCAD.Vector(x0, position, z0 + (i + 1) * height / count))
+            else:
+                pts.append(FreeCAD.Vector(x0, position, z1))
+            far = box.YMax + 5.0 + depth
+            pts += [FreeCAD.Vector(x0, far, z1), FreeCAD.Vector(x0, far, z0)]
+            region = Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(FreeCAD.Vector(box.XLength + 10, 0, 0))
+            left, right = [], []
+            reach = position + (depth if obj.Teeth else 0.0)
+            for solid in rest:
+                bb = solid.BoundBox
+                if bb.YMax <= position + 1e-9:
+                    left.append(solid)   # wholly before the cut: no boolean needed
+                    continue
+                if bb.YMin >= reach - 1e-9:
+                    right.append(solid)  # wholly after the teeth
+                    continue
+                inside = solid.common(region)
+                outside = solid.cut(region)
+                left += [x for x in outside.Solids if x.Volume > 1e-9]
+                right += [x for x in inside.Solids if x.Volume > 1e-9]
+            parts.append(left)
+            rest = right
+        parts.append(rest)
+        return parts
+
     def __getstate__(self):
         return None
 
@@ -190,7 +244,11 @@ class WingCombBody:
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return
-        obj.Shape = Part.makeCompound(comb.Proxy.pieces(comb, ribs))
+        solids = comb.Proxy.pieces(comb, ribs)
+        if comb.Proxy.cuts(comb):
+            obj.Shape = Part.makeCompound([Part.makeCompound(part) for part in comb.Proxy.split(comb, solids)])
+        else:
+            obj.Shape = Part.makeCompound(solids)
 
     def __getstate__(self):
         return None

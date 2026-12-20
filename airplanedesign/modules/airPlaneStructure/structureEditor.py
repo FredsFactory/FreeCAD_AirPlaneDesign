@@ -64,6 +64,24 @@ class StructureEditor(QtWidgets.QDialog):
             box.editingFinished.connect(lambda p=prop: self.setCombValue(p))
             self.fields[prop] = box
             form.addRow(label, box)
+        self.splitEdit = QtWidgets.QLineEdit()
+        self.splitEdit.setPlaceholderText("e.g. 250, 500 (empty = one piece)")
+        self.splitEdit.setToolTip("Span positions (mm) where the comb is cut in separate parts")
+        self.splitEdit.editingFinished.connect(self.setSplit)
+        form.addRow("Cut the comb at (mm)", self.splitEdit)
+        self.teethBox = QtWidgets.QCheckBox("Join the parts with teeth")
+        self.teethBox.toggled.connect(lambda on: self.setCombProperty("Teeth", bool(on)))
+        form.addRow(self.teethBox)
+        self.teethCount = QtWidgets.QSpinBox()
+        self.teethCount.setRange(1, 20)
+        self.teethCount.editingFinished.connect(lambda: self.setCombProperty("TeethCount", self.teethCount.value()))
+        form.addRow("Number of teeth", self.teethCount)
+        self.teethDepth = QtWidgets.QDoubleSpinBox()
+        self.teethDepth.setRange(0.0, 1000.0)
+        self.teethDepth.setSuffix(" mm")
+        self.teethDepth.setToolTip("0 = half of the web height")
+        self.teethDepth.editingFinished.connect(lambda: self.setCombProperty("TeethDepth", self.teethDepth.value()))
+        form.addRow("Tooth depth", self.teethDepth)
         outer.addWidget(self.combBox)
         hint = QtWidgets.QLabel("Select an element in the tree to edit its other parameters (chord position, size, span range...).")
         hint.setWordWrap(True)
@@ -94,6 +112,35 @@ class StructureEditor(QtWidgets.QDialog):
                 box.blockSignals(True)
                 box.setValue(float(getattr(element, prop)))
                 box.blockSignals(False)
+            self.splitEdit.setText(", ".join("%g" % v for v in element.SplitAt))
+            for widget, prop in ((self.teethBox, "Teeth"), (self.teethCount, "TeethCount"), (self.teethDepth, "TeethDepth")):
+                widget.blockSignals(True)
+                value = getattr(element, prop)
+                if prop == "Teeth":
+                    widget.setChecked(bool(value))
+                else:
+                    widget.setValue(float(value) if prop == "TeethDepth" else int(value))
+                widget.blockSignals(False)
+
+    def setCombProperty(self, prop, value):
+        element = self.selected()
+        if element is None or type(element.Proxy).__name__ != "WingComb" or getattr(element, prop) == value:
+            return
+        self.wing.Document.openTransaction("Comb " + prop)
+        setattr(element, prop, value)
+        self.wing.Document.commitTransaction()
+        self.wing.Document.recompute()
+        self.refresh()
+
+    def setSplit(self):
+        """Read the cut positions: numbers separated by commas or spaces; anything else is refused."""
+        try:
+            values = sorted(float(t) for t in self.splitEdit.text().replace(";", ",").replace(" ", ",").split(",") if t.strip())
+        except ValueError:
+            QtWidgets.QMessageBox.warning(self, "Structure", "The cut positions are numbers in mm separated by commas, for instance 250, 500.")
+            self.showComb()
+            return
+        self.setCombProperty("SplitAt", values)
 
     def setCombValue(self, prop):
         element = self.selected()
