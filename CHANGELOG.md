@@ -5,6 +5,7 @@
 ### Development / Développement
 - **FreeCAD tests count in CI** (roadmap 7.0): scripts run in `freecadcmd` are judged on their exit code *and* an explicit marker; `REQUIRE_FREECAD=1` makes a missing FreeCAD a failure instead of a silent skip; a new CI job installs FreeCAD; `verify_all.py` no longer contains a local path. / Les tests FreeCAD comptent en CI : verdict sur code de retour et marqueur, garde `REQUIRE_FREECAD`, job CI avec FreeCAD, plus de chemin local dans `verify_all.py`.
 - **CI on Node 24:** `actions/checkout@v5`, `actions/setup-python@v6` and `conda-incubator/setup-miniconda@v4` replace the versions that run on the deprecated Node 20. / La CI passe sur Node 24 (versions d'actions à jour).
+- **CI: the workbench is installed as a FreeCAD addon** before the FreeCAD tests run: FreeCAD 26.3 blocks the import of modules that are not from FreeCAD or from an installed addon while restoring a document (`module not permitted: airPlaneRib`). CurvedShapes is installed the same way until it is no longer needed (roadmap 7.3). / CI : l'atelier est installé comme addon FreeCAD avant les tests (FreeCAD 26.3 bloque sinon l'import des anciens modules à la restauration d'un document).
 
 ## 0.6.2
 

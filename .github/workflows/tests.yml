@@ -39,6 +39,23 @@ jobs:
           fi
           which freecadcmd
           freecadcmd --version
+      - name: Install the workbench as a FreeCAD addon
+        # FreeCAD 26.3 refuses to import, while restoring a document, a module that is not
+        # from FreeCAD or from an installed addon ("module not permitted: airPlaneRib"):
+        # a checkout in the runner's work folder is not one. Copy it into FreeCAD's user
+        # Mod folder and run the tests from that copy (the scripts import from their own
+        # checkout). CurvedShapes is a stopgap until roadmap step 7.3 removes the dependency.
+        shell: bash -el {0}
+        run: |
+          USERDIR="$(freecadcmd -c "import FreeCAD; print('USERDIR=' + FreeCAD.getUserAppDataDir())" | sed -n 's/^USERDIR=//p')"
+          test -n "$USERDIR"
+          MOD="${USERDIR%/}/Mod"
+          mkdir -p "$MOD"
+          rsync -a --exclude .git "$GITHUB_WORKSPACE/" "$MOD/AirPlaneDesign/"
+          git clone --depth 1 https://github.com/chbergmann/CurvedShapesWorkbench "$MOD/CurvedShapes"
+          echo "FreeCAD user Mod folder: $MOD"
+          ls "$MOD"
+          echo "ADDON_DIR=$MOD/AirPlaneDesign" >> "$GITHUB_ENV"
       - name: Run the whole suite with FreeCAD
         shell: bash -el {0}
-        run: python -m pytest tests -q -ra
+        run: cd "$ADDON_DIR" && python -m pytest tests -q -ra
