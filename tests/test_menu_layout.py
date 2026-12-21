@@ -41,3 +41,16 @@ def test_the_nacelle_stays_in_the_toolbar():
 def test_init_gui_builds_the_menu_from_the_layout():
     assert "menu_layout(" in INITGUI
     assert "submenus" in INITGUI
+
+
+def test_the_submenu_title_is_translated_in_the_workbench_context():
+    """FreeCAD looks the title of a menu up in the "Workbench" context (like "&Sketch"); with the
+    workbench's own context the French menu kept the English title."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(pathlib.Path(__file__).resolve().parent.parent / "translations" / "AirPlaneDesign_fr.ts").getroot()
+    contexts = {c.findtext("name"): c for c in root.iter("context")}
+    messages = {m.findtext("source"): m.findtext("translation") for m in contexts["Workbench"].iter("message")}
+    for title, _commands in live.MENU_SUBMENUS:
+        assert messages.get(title), "no French title for the submenu %r in the Workbench context" % title
+    assert messages["Others"] == "Autres"

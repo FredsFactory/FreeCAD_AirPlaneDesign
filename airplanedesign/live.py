@@ -41,9 +41,10 @@ COMMAND_MODULES = [
 ]
 
 # Sub-menus of the "Air Plane Design" menu: (name, commands). The commands of a sub-menu leave
-# the main menu (they stay in the toolbar).
+# the main menu (they stay in the toolbar). FreeCAD translates the title of a menu in the
+# "Workbench" context (like "&Sketch"), not in ours: with our own context the title stayed English.
 MENU_SUBMENUS = [
-    (QT_TRANSLATE_NOOP("AirPlaneDesign", "Others"), ["airPlaneDesignNacelle"]),
+    (QT_TRANSLATE_NOOP("Workbench", "Others"), ["airPlaneDesignNacelle"]),
 ]
 
 
