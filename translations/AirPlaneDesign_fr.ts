@@ -273,12 +273,12 @@
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="722"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="726"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
         <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="737"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="741"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
         <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
     </message>

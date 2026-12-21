@@ -209,5 +209,27 @@ free = doc.addObject("Part::FeaturePython", "FreeRib")
 check("an object that belongs to no panel can be deleted", not vetoed(free))
 FreeCAD.closeDocument(doc.Name)
 
+# ---- 8. nothing is rebuilt while Undo / Redo replays the properties (7.4.1) -------------------------
+# FreeCAD sets Document.Transacting while it replays a transaction one property at a time; rebuilding
+# the ribs from onChanged in the middle of that left a stray rib after Redo and crashed the next Undo.
+# (Only the real interface shows the crash: tests/freecad/gui_panel_delete_undo_redo.py.)
+import airplanedesign.modules.airPlaneRib.ribObject as RO
+import airplanedesign.modules.airPlaneWing.wpanelObject as PO
+
+for label, handler, name in (("panel", PO.WingPanel.onChanged, "Base"), ("rib", RO.WingRib.onChanged, "RibProfil")):
+    replay = types.SimpleNamespace(Document=types.SimpleNamespace(Restoring=False, Transacting=True))
+    normal = types.SimpleNamespace(Document=types.SimpleNamespace(Restoring=False, Transacting=False))
+    try:
+        handler(object.__new__(PO.WingPanel if label == "panel" else RO.WingRib), replay, name)
+        ignored = True
+    except Exception as exc:  # noqa: BLE001
+        ignored = False
+    try:
+        handler(object.__new__(PO.WingPanel if label == "panel" else RO.WingRib), normal, name)
+        went_on = False
+    except AttributeError:
+        went_on = True  # the stub has nothing the rebuild needs: it did start
+    check("the %s ignores a property change while Undo / Redo replays it, and not otherwise" % label, ignored and went_on, (ignored, went_on))
+
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

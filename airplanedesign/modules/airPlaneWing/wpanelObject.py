@@ -270,8 +270,12 @@ class WingPanel:
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""
-        if obj.Document is None or obj.Document.Restoring:
-            return  # properties are being loaded one by one: do not recompute
+        if obj.Document is None or obj.Document.Restoring or obj.Document.Transacting:
+            # Properties are being loaded one by one (opening a file), or replayed one by one by
+            # Undo / Redo: do not rebuild the ribs now. Creating or deleting objects in the
+            # middle of a replay left a stray rib after Redo and corrupted the history (the
+            # next Undo crashed FreeCAD): the document is restored as it was, nothing to rebuild.
+            return
         if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
             return  # the panel is being removed / converted: no rebuild
         FreeCAD.Console.PrintMessage(
