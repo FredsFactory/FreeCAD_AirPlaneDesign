@@ -14,7 +14,20 @@ import FreeCAD
 # The checks compare texts: show the English source texts even when FreeCAD runs in French (check 30 turns this off)
 os.environ["AIRPLANEDESIGN_SOURCE_LANG"] = "1"
 
-BASE = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+def _workbench_root():
+    """Root of the workbench, whoever runs the script and wherever it is installed:
+    ``AIRPLANEDESIGN_ROOT``, else three levels above this file (when FreeCAD gives it
+    a ``__file__``), else the user's ``Mod/AirPlaneDesign`` folder."""
+    root = os.environ.get("AIRPLANEDESIGN_ROOT")
+    if root:
+        return root
+    try:
+        return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    except NameError:  # executed with exec() and no __file__
+        return os.path.join(FreeCAD.getUserAppDataDir(), "Mod", "AirPlaneDesign")
+
+
+BASE = _workbench_root()
 PURGE = ("App", "airplanedesign", "airPlanePlane", "airPlaneRib", "airPlaneWing", "airPlaneWPanel", "airPlanePanel")
 results = []
 

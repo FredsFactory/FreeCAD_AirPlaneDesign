@@ -2,11 +2,60 @@ name: tests
 on: [push, pull_request]
 jobs:
   pytest:
+    # Level 1: pure Python, no FreeCAD. The tests that need FreeCAD are skipped here
+    # on purpose; the `freecad` job below runs them and fails if FreeCAD is missing.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: pip install pytest
       - run: python -m pytest tests -q
+
+  freecad:
+    # Level 2: the same suite with a real FreeCAD (`freecadcmd`, Qt offscreen).
+    # REQUIRE_FREECAD=1 turns a missing FreeCAD into a failure instead of a skip.
+    # The FreeCAD version is a repository variable so it can follow package.xml
+    # (freecadmin); empty = the latest conda-forge build.
+    runs-on: ubuntu-latest
+    env:
+      REQUIRE_FREECAD: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v5
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          channels: conda-forge
+          channel-priority: strict
+      - name: Install FreeCAD and pytest
+        shell: bash -el {0}
+        run: |
+          if [ -n "${{ vars.FREECAD_VERSION }}" ]; then
+            conda install -y "freecad=${{ vars.FREECAD_VERSION }}" pytest
+          else
+            conda install -y freecad pytest
+          fi
+          which freecadcmd
+          freecadcmd --version
+      - name: Install the workbench as a FreeCAD addon
+        # FreeCAD 26.3 refuses to import, while restoring a document, a module that is not
+        # from FreeCAD or from an installed addon ("module not permitted: airPlaneRib"):
+        # a checkout in the runner's work folder is not one. Copy it into FreeCAD's user
+        # Mod folder and run the tests from that copy (the scripts import from their own
+        # checkout). CurvedShapes is a stopgap until roadmap step 7.3 removes the dependency.
+        shell: bash -el {0}
+        run: |
+          USERDIR="$(freecadcmd -c "import FreeCAD; print('USERDIR=' + FreeCAD.getUserAppDataDir())" | sed -n 's/^USERDIR=//p')"
+          test -n "$USERDIR"
+          MOD="${USERDIR%/}/Mod"
+          mkdir -p "$MOD"
+          rsync -a --exclude .git "$GITHUB_WORKSPACE/" "$MOD/AirPlaneDesign/"
+          git clone --depth 1 https://github.com/chbergmann/CurvedShapesWorkbench "$MOD/CurvedShapes"
+          echo "FreeCAD user Mod folder: $MOD"
+          ls "$MOD"
+          echo "ADDON_DIR=$MOD/AirPlaneDesign" >> "$GITHUB_ENV"
+      - name: Run the whole suite with FreeCAD
+        shell: bash -el {0}
+        run: cd "$ADDON_DIR" && python -m pytest tests -q -ra
