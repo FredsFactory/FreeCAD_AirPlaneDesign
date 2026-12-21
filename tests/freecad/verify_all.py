@@ -757,7 +757,7 @@ with quiet():
     from PySide import QtCore as _Qc, QtWidgets as _Qw
     import airplanedesign.modules.airPlaneWing.wizardDialog as _D2
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z2
-    dlg = _D2.WizardDialog()
+    dlg = _D2.WizardDialog(store=type('NoStore', (), {'get': lambda self: None, 'set': lambda self, state: None})())
     ex = dlg.rows()
     start = (len(ex), ex[0]["root_chord"], ex[1]["root_chord"], dlg.error())
     readout0 = dlg.readout.text()
@@ -809,7 +809,7 @@ with quiet():
     import airplanedesign.modules.airPlaneWing.wizardDialog as _D3
     import airplanedesign.modules.airPlaneWing.airPlaneWingWizard as _Z3
     import airplanedesign.modules.airPlaneWing.planform as _PF3
-    dlg = _D3.WizardDialog()
+    dlg = _D3.WizardDialog(store=type('NoStore', (), {'get': lambda self: None, 'set': lambda self, state: None})())
     dlg.tabs.setCurrentIndex(1)
     dlg.panelsSpin.setValue(5); dlg.splitCombo.setCurrentIndex(1); dlg.ellRibsSpin.setValue(2); dlg.c0Spin.setValue(250.0); dlg.bSpin.setValue(1000.0)
     ell_readout = dlg.readout.text(); ell_items = len(dlg.scene.items()); ell_err = dlg.error()
@@ -844,5 +844,302 @@ check("wizard dialog, elliptical tab: preview and read-out (ideal ellipse), spec
       and n_ell_panels == 3 and worst < 0.11 and arcs == ["ArcOfEllipse"] * 3 and coherent and not inv_e2,
       {"readout": ell_readout, "items": ell_items, "spec": spec_ok, "finer": finer, "te shape": shape_te, "as table": as_table,
        "panels": n_ell_panels, "worst chord error": worst, "edges": arcs, "coherent": coherent, "invalid": inv_e2})
+
+# 25. task panels and the rib creation dialog: the quick fixes (phase 13.0)
+with quiet():
+    from PySide import QtWidgets as _Qw2
+    from airplanedesign.modules.airPlaneRib.airPlaneDesignProfilUI import SelectObjectUI as _SOU
+    from airplanedesign.modules.airPlanePlane.planeTaskPanel import PlaneTaskPanel as _PTP
+    from airplanedesign.modules.airPlaneNacelle.nacelleTaskPanel import NacelleTaskPanel as _NTP
+    buttons = {c.__name__: c.getStandardButtons(None) for c in (_SOU, _PTP, _NTP)}
+    ui = _SOU(); ui.setupUi()
+    v = {}
+    v["empty"] = ui.validate()
+    ui.on_treeView_clicked(ui.model.index(os.path.join(PROFILE_DIR, "naca"))); v["folder"] = ui.validate() if ui.filePath is None else "path set"
+    for code in ("abc", "0000", "2400", "23000"):
+        ui.form.NACANumber.setText(code); v[code] = ui.validate()
+    ui.form.NACANumber.setText("2412"); ui.form.nacaNbrPoint.setValue(2); v["2 points"] = ui.validate()
+    ui.form.nacaNbrPoint.setValue(50); v["2412 ok"] = ui.validate()
+    ui.form.NACANumber.setText("")
+    ui.on_treeView_clicked(ui.model.index(os.path.join(PROFILE_DIR, "naca", "naca2412.dat"))); v["dat ok"] = ui.validate()
+    shown = []
+    _orig = _Qw2.QMessageBox.warning
+    _Qw2.QMessageBox.warning = staticmethod(lambda *a, **k: shown.append(a[-1]))
+    ui.filePath = None; ui._tryAccept(); refused = len(shown) == 1 and ui.form.result() == 0
+    _Qw2.QMessageBox.warning = _orig
+    ui.form.close()
+check("task panels return their buttons (PySide6); the creation dialog refuses empty / folder / bad NACA / 0000 / too few points and says why, accepts a valid choice",
+      all(isinstance(b, int) and b > 0 for b in buttons.values())
+      and v["empty"] and v["folder"] and v["abc"] and v["0000"] and v["2400"] and v["23000"] and v["2 points"]
+      and v["2412 ok"] is None and v["dat ok"] is None and refused,
+      {"buttons": buttons, "validate": v, "refused": refused})
+
+# 26. the rib editor (phase 13.1): read, validate, apply to a rib / its panel / the wing, one undo step
+with quiet():
+    import io as _io2, contextlib as _cl2
+    from PySide import QtWidgets as _Qw3
+    import airplanedesign.modules.airPlaneRib.ribEditor as _RE
+    import airplanedesign.modules.airPlaneRib.ribProfile as _RP
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB2
+    from airplanedesign.modules.airPlaneRib.ribObject import WingRib as _WR2
+    from airplanedesign.modules.airPlaneRib.ribViewProvider import ViewProviderWingRib as _VR2
+    d = FreeCAD.newDocument("ribeditor")
+    # a loose .dat rib and a wing with a NACA profile
+    loose = d.addObject("Part::FeaturePython", "loose")
+    _WR2(loose, os.path.join(PROFILE_DIR, "naca", "naca2412.dat"), False, 0, 100.0, 0, 0, 0, 1, 0, 0, 0, 2.0, True, False, False); _VR2(loose.ViewObject)
+    wing = _WB2.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412", name="EW")
+    d.recompute()
+    panels = list(wing.WingPanels); mid = panels[0].Ribs[1]
+    ed = _RE.RibEditor(loose)
+    first = (ed.nacaRadio.isChecked(), ed.datRadio.isChecked(), ed.thicknessSpin.value(), ed.error(), "Thickness 12.0" in ed.readout.text(), ed.profileList.count() >= 5, ed.chordSpin.isEnabled())
+    # 1. switch the loose .dat rib to NACA 4412 / 30 points / finite TE, centred thickness
+    ed.nacaRadio.setChecked(True); ed.nacaEdit.setText("4412"); ed.pointsSpin.setValue(30); ed.finiteBox.setChecked(True); ed.sideCombo.setCurrentText("centered"); ed.thicknessSpin.setValue(4.0); ed.chordSpin.setValue(140.0)
+    live_readout = ed.readout.text()
+    ok1 = ed.applyNow(); d.recompute()
+    r1 = (loose.NacaProfil, int(loose.NacaNbrPoint), loose.finite_TE, loose.ThicknessSide, round(float(loose.Thickness), 2), round(float(loose.Chord), 1), len(loose.Coordinates), loose.State == ["Up-to-date"] or "Invalid" not in loose.State,
+          round(loose.Shape.BoundBox.YMin, 2), round(loose.Shape.BoundBox.YMax, 2))
+    # 2. a wrong file is refused with a message and the rib is left valid
+    seen = []
+    _o = _Qw3.QMessageBox.warning; _Qw3.QMessageBox.warning = staticmethod(lambda *a, **k: seen.append(a[-1]))
+    ed.datRadio.setChecked(True); ed.datEdit.setText("/nonexistent/x.dat")
+    bad = ed.applyNow(); still_valid = "Invalid" not in loose.State and loose.NacaProfil == "4412"
+    _Qw3.QMessageBox.warning = _o
+    # 3. the editor of a panel-generated rib: chord locked, default scope = panel; apply NACA 4412 to its panel
+    ed2 = _RE.RibEditor(mid)
+    banner = "belongs to" in ed2.banner.text() and not ed2.chordSpin.isEnabled() and ed2.scope() == "panel" and ed2.scopeButtons["wing"].isEnabled()
+    ed2.nacaEdit.setText("4412"); ed2.applyNow(); d.recompute()
+    p0 = [r.NacaProfil for r in panels[0].Ribs]; p1 = [r.NacaProfil for r in panels[1].Ribs]
+    panel_scope = all(x == "4412" for x in p0) and p1[0] == "4412" and p1[1:] == ["2412", "2412"]     # the shared tip rib is in both panels
+    # 4. the whole wing
+    ed2.scopeButtons["wing"].setChecked(True); ed2.nacaEdit.setText("23012"); ed2.applyNow(); d.recompute()
+    wing_scope = all(r.NacaProfil == "23012" for p in panels for r in p.Ribs) and wing.RootRib.NacaProfil == "23012"
+    chords_kept = [round(float(r.Chord), 1) for r in panels[0].Ribs] == [250.0, 233.3, 216.7, 200.0]
+    # 5. one undo step takes the whole wing back to the panel-scope state
+    d.undo(); d.recompute()
+    undone = [r.NacaProfil for r in panels[0].Ribs] == ["4412"] * 4 and panels[1].Ribs[1].NacaProfil == "2412"
+    ed2.applyNow(); d.recompute()
+    # 6. a rib created later by the panel copies the new profile (rebuild with one more intermediate rib)
+    panels[0].IntermediateRibs = 3; d.recompute()
+    new_ribs = all(r.NacaProfil == "23012" for r in panels[0].Ribs)
+    inv_re = [o.Name for o in d.Objects if "Invalid" in o.State]
+    FreeCAD.closeDocument(d.Name)
+    ed.close(); ed2.close()
+check("rib editor: opens on the rib's profile with a live read-out; a .dat rib becomes NACA (points, finite TE, centred thickness, chord applied); a wrong file is refused and the rib stays valid; a panel rib shows the banner and locks the chord; apply to the panel and to the whole wing (shared junction rib in both panels, chords untouched); a rib created later copies the profile",
+      first == (False, True, 2.0, None, True, True, True)
+      and ok1 and r1[:5] == ("4412", 30, True, "centered", 4.0) and r1[5] == 140.0 and r1[6] > 0 and r1[7] and r1[8] < 0 < r1[9]
+      and not bad and len(seen) == 1 and still_valid and banner and panel_scope and wing_scope and chords_kept and undone and new_ribs and not inv_re,
+      {"first": first, "applied": r1, "wrong file refused": (not bad, len(seen), still_valid), "banner/locked": banner, "panel scope": (p0, p1), "wing scope": wing_scope,
+       "chords kept": chords_kept, "one undo step": undone, "new ribs copy the profile": new_ribs, "invalid": inv_re})
+
+# 26b. the rib editor on the root rib of a wing whose first panel has a dihedral
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB5
+    from airplanedesign.modules.airPlaneRib.ribEditor import RibEditor as _RE2
+    d = FreeCAD.newDocument("rootrib")
+    wing = _WB5.buildWing(d, [{"span": 300, "root_chord": 250, "tip_chord": 220, "dihedral": 30, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    ed = _RE2(wing.RootRib)
+    enabled = {k: b.isEnabled() for k, b in ed.scopeButtons.items()}
+    ed.thicknessSpin.setValue(2.0)
+    ed.applyNow()
+    from airplanedesign.modules.airPlaneStructure.spar import ribsOfWing as _rw
+    all_thick = all(float(r.Thickness) == 2.0 for r in _rw(wing))
+    ed.close()
+    FreeCAD.closeDocument(d.Name)
+check("rib editor on the root rib of a wing: 'The whole wing' is available and chosen, and Apply gives the thickness to every rib",
+      enabled == {"rib": True, "panel": False, "wing": True} and all_thick, {"enabled": enabled, "all thick": all_thick})
+
+# 27. the structure editor (phase 13.6)
+with quiet():
+    import airplanedesign.modules.airPlaneStructure.structureEditor as _SE
+    import airplanedesign.modules.airPlaneStructure.structure as _ST
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB3
+    d = FreeCAD.newDocument("structeditor")
+    wing = _WB3.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    _ST.addStructureProperty(wing)
+    ed = _SE.StructureEditor(wing)
+    empty = (ed.list.count(), len(ed.scene.items()) > 0)
+    for key in ("strip", "tube", "key", "comb"):
+        ed.buttons[key].click()
+    d.recompute()
+    kinds = sorted(type(o.Proxy).__name__ for o in _ST.elements(wing))
+    drawn = len(ed.scene.items())
+    texts = [ed.list.item(i).text() for i in range(ed.list.count())]
+    ed.list.setCurrentRow(0); ed.buttons["combs"].click(); d.recompute()
+    pair = sorted(type(o.Proxy).__name__ for o in _ST.elements(wing)).count("WingComb")
+    ed.list.setCurrentRow(0); ed.buttons["front"].click(); ed.list.setCurrentRow(0); ed.buttons["rear"].click(); d.recompute()
+    beside = sorted(round(float(o.ChordOffset), 3) for o in _ST.elements(wing) if type(o.Proxy).__name__ == "WingComb" and abs(float(o.ChordOffset)) > 1e-6)
+    front_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingCombFront:"))
+    ed.list.setCurrentRow(front_row)
+    ed.form.widgets["BesideSpar"].setCurrentText("rear"); ed.form.widgets["BesideSpar"].activated.emit(2)
+    fc = d.getObject("WingCombFront")
+    to_rear = fc.BesideSpar == "rear" and fc.Proxy.offsetOf(fc) > 0
+    comb_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingComb:"))
+    ed.list.setCurrentRow(comb_row)
+    shown = not ed.combBox.isHidden() and "SlotDepth" in ed.form.widgets and "SplitAt" in ed.form.widgets
+    ed.form.widgets["SlotDepth"].setValue(4.0); ed.form.widgets["SlotDepth"].editingFinished.emit()
+    depth_set = abs(float(d.getObject("WingComb").SlotDepth) - 4.0) < 1e-9
+    ed.form.widgets["SplitAt"].setText("100, 200"); ed.form.widgets["SplitAt"].editingFinished.emit()
+    cut_set = list(d.getObject("WingComb").SplitAt) == [100.0, 200.0]
+    ed.form.widgets["Teeth"].setChecked(False)
+    teeth_off = d.getObject("WingComb").Teeth is False
+    ed.form.widgets["Side"].setCurrentText("bottom"); ed.form.widgets["Side"].activated.emit(1)
+    side_set = d.getObject("WingComb").Side == "bottom"
+    ed.list.setCurrentRow(0)
+    spar_fields = sorted(ed.form.widgets)
+    ed.form.widgets["Width"].setValue(9.0); ed.form.widgets["Width"].editingFinished.emit()
+    spar_set = abs(float(d.getObject("WingSpar").Width) - 9.0) < 1e-9
+    ed.form.widgets["ZMode"].setCurrentText("top"); ed.form.widgets["ZMode"].activated.emit(2)
+    zmode_set = d.getObject("WingSpar").ZMode == "top"
+    ed.form.widgets["Orientation"].setCurrentText("leading_edge"); ed.form.widgets["Orientation"].activated.emit(1)
+    orient_set = d.getObject("WingSpar").Orientation == "leading_edge" and ed.form.widgets["Orientation"].count() == 3
+    key_row = next(i for i in range(ed.list.count()) if ed.list.item(i).text().startswith("WingKey:"))
+    ed.list.setCurrentRow(key_row)
+    key_fields = sorted(ed.form.widgets)
+    ed.form.widgets["Orientation"].setCurrentText("leading_edge"); ed.form.widgets["Orientation"].activated.emit(1)
+    key_orient = d.getObject("WingKey").Orientation == "leading_edge" and "SlopeX" in key_fields
+    ed.list.setCurrentRow(0)
+    hidden = ed.combBox.isHidden()
+    ed.removeButton.click()
+    after = [type(o.Proxy).__name__ for o in _ST.elements(wing)]
+    inv_s = [o.Name for o in d.Objects if "Invalid" in o.State]
+    ed.close()
+    FreeCAD.closeDocument(d.Name)
+check("structure editor: add a strip spar, a tube spar, the wing key and a comb (one click each), the list describes them and the preview draws their cut-outs; Remove deletes the selected one",
+      empty == (0, True) and kinds == ["WingComb", "WingKey", "WingSpar", "WingSpar"] and len(texts) == 4 and drawn > empty[0] + 8 and pair == 3 and len(beside) == 2 and beside[0] < 0 < beside[1] and to_rear and len(after) == 7 and shown and depth_set and cut_set and teeth_off and side_set and spar_set and zmode_set and orient_set and key_orient and "ZMode" in spar_fields and "Kind" in spar_fields and not hidden and not inv_s,
+      {"empty": empty, "kinds": kinds, "items drawn": drawn, "combs after the pair": pair, "beside": beside, "texts": texts, "after remove": after, "invalid": inv_s})
+
+# 28. the wing editor: profile, planform and ribs per panel (phase 14)
+with quiet():
+    import airplanedesign.modules.airPlaneWing.wingEditor as _WE
+    import airplanedesign.modules.airPlaneStructure.spar as _SPm
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB4
+    d = FreeCAD.newDocument("wingeditor")
+    wing = _WB4.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    d.recompute()
+    ed = _WE.WingEditor(wing)
+    tabs = [ed.tabs.tabText(i) for i in range(ed.tabs.count())]
+    lazy = ed.structure is None
+    ed.tabs.setCurrentIndex(3)
+    sp = ed.structure
+    sp.buttons["strip"].click()
+    structure_ok = sp is not None and sp.list.count() == 1 and len(sp.wing.StructureElements) == 2
+    before = len(_SPm.ribsOfWing(wing))
+    ed.ribSpins[0].setValue(4)
+    ed.profile.nacaEdit.setText("4412")
+    bad = ed.profile.nacaEdit.text(); ed.profile.nacaEdit.setText("abc"); problem = ed.profile.error(); ed.profile.nacaEdit.setText(bad)
+    ed.shapeCombo.setCurrentIndex(ed.shapeCombo.findData("elliptic"))
+    ok_all = ed.applyNow()
+    ribs = _SPm.ribsOfWing(wing)
+    chords = [float(r.Chord) for r in ribs]
+    naca = {r.NacaProfil for r in ribs}
+    panel0 = int(wing.WingPanels[0].IntermediateRibs)
+    inv = [o.Name for o in d.Objects if "Invalid" in o.State]
+    reset_to_keep = ed.shapeCombo.currentData() == "keep"
+    ed2 = _WE.WingEditor(wing)
+    untouched = (not ed2.profileChanged()) and ed2.shape() == "keep" and not ed2.ribChanges() and ed2.ribSpins[0].value() == 4
+    ed.close(); ed2.close()
+    FreeCAD.closeDocument(d.Name)
+check("wing editor: four tabs (Profile, Planform, Ribs, Structure: built when its tab is first shown, adds a spar at once); one Apply changes the ribs of a panel (2 -> 4), draws an elliptic planform (the tip chord falls under 10 % of the root chord) and gives every rib NACA 4412; a wrong code is reported; reopening shows the new state",
+      tabs == ["Profile", "Planform", "Ribs", "Structure"] and lazy and structure_ok and ok_all and panel0 == 4 and len(ribs) == before + 2 and chords[-1] < 0.1 * chords[0]
+      and naca == {"4412"} and problem and reset_to_keep and untouched and not inv,
+      {"tabs": tabs, "lazy": lazy, "structure": structure_ok, "applied": ok_all, "ribs": (before, len(ribs)), "panel0": panel0, "chords": [round(c) for c in chords], "naca": naca, "problem": problem, "invalid": inv, "untouched": untouched})
+
+# 29. the wizard remembers its settings and copies / pastes its table (phase 12.5)
+with quiet():
+    from PySide import QtWidgets as _Qw5
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _WD
+
+    class _Store:
+        def __init__(self, state=None):
+            self.state = state
+        def get(self):
+            return self.state
+        def set(self, state):
+            self.state = state
+
+    store = _Store()
+    w1 = _WD.WizardDialog(store=store)
+    first = len(w1.rows())
+    clip = _Qw5.QApplication.clipboard()
+    clip.setText("Span\tRoot chord\tTip chord\n500\t300\t200\n300,5\t\t100\n")
+    w1.pasteTable()
+    pasted = [(r["span"], r["root_chord"], r["tip_chord"]) for r in w1.rows()]
+    w1.copyTable()
+    copied = clip.text().splitlines()
+    w1.nameEdit.setText("MyWing"); w1.profileEdit.setText("NACA 4412")
+    w1.c0Spin.setValue(321.0); w1.shapeCombo.setCurrentIndex(w1.shapeCombo.findData("elliptic_te")); w1.panelsSpin.setValue(6)
+    w1.tabs.setCurrentIndex(1)
+    w1.accept()
+    remembered = isinstance(store.state, dict) and store.state["name"] == "MyWing"
+    w2 = _WD.WizardDialog(store=store)
+    restored = (w2.nameEdit.text(), w2.profileEdit.text(), len(w2.rows()), w2.tabs.currentIndex(), w2.c0Spin.value(), w2.shapeCombo.currentData(), w2.panelsSpin.value())
+    w3 = _WD.WizardDialog(store=_Store({"rows": "x", "tab": 9, "elliptic": {"shape": "nope", "c0": "a"}, "name": 5}))
+    survived = len(w3.rows()) == 3
+    w4 = _WD.WizardDialog(store=_Store({"rows": [{"span": "100", "tip_chord": "50"}]}))
+    one_row = len(w4.rows()) == 1 and w4.rows()[0]["span"] == "100"
+    for w in (w1, w2, w3, w4):
+        w.close()
+check("wizard: a new dialog starts from the example; Paste table reads a header and spreadsheet lines (decimal comma, empty cell, the root chord of the second panel chains to the tip of the first), Copy table puts tab separated text on the clipboard; Create remembers name, profile, table, elliptical tab and tab shown; the next dialog restores them; corrupt settings are ignored",
+      first == 3 and pasted == [("500", "300", "200"), ("300.5", "200", "100")] and copied[0].startswith("Span\tRoot chord") and len(copied) == 3
+      and remembered and restored == ("MyWing", "NACA 4412", 2, 1, 321.0, "elliptic_te", 6) and survived and one_row,
+      {"first": first, "pasted": pasted, "copied": copied, "remembered": remembered, "restored": restored, "survived": survived, "one_row": one_row})
+
+# 30. localisation: with the French catalog the dialogs are in French, the values stored in a document stay English (phase 15)
+with quiet():
+    from PySide import QtCore as _Qc4, QtWidgets as _Qw6
+    import airplanedesign as _AP
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB6
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _WD2
+    import airplanedesign.modules.airPlaneWing.wingEditor as _WE2
+    import airplanedesign.modules.airPlaneRib.ribEditor as _RE3
+    import airplanedesign.modules.airPlaneStructure.structure as _ST6
+    d = FreeCAD.newDocument("french")
+    wing = _WB6.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}], profile="NACA 2412")
+    d.recompute(); _ST6.addStructureProperty(wing)
+    spar = _ST6.addSpar(wing, "strip", orientation="chord"); _ST6.addComb(wing, chord=60.0); d.recompute()
+    qm = os.path.join(os.path.dirname(os.path.dirname(_AP.__file__)), "translations", "AirPlaneDesign_fr.qm")
+    translator = _Qc4.QTranslator()
+    loaded = translator.load(qm)
+    nostore = type("NoStore", (), {"get": lambda self: None, "set": lambda self, state: None})()
+    english = {}
+    french = {}
+    try:
+        for label, install in (("en", False), ("fr", True)):
+            if install:
+                _Qc4.QCoreApplication.installTranslator(translator)
+            out = english if label == "en" else french
+            wz = _WD2.WizardDialog(store=nostore)
+            out["wizard"] = (wz.tabs.tabText(0), wz.tabs.tabText(1), wz.buttonBox.button(_Qw6.QDialogButtonBox.Ok).text(), wz.table.horizontalHeaderItem(0).text(), wz.copyButton.text())
+            wz.close()
+            re_ = _RE3.RibEditor(wing.RootRib)
+            out["rib"] = (re_.windowTitle().split(" - ")[0], re_.scopeButtons["wing"].text(), re_.xfoilButton.text())
+            re_.close()
+            we = _WE2.WingEditor(wing)
+            we.tabs.setCurrentIndex(3)
+            sp = we.structure
+            sp.list.setCurrentRow(0)
+            orient = sp.form.widgets["Orientation"]
+            out["wing"] = ([we.tabs.tabText(i) for i in range(4)], sp.buttons["strip"].text(), sp.list.item(0).text()[:40],
+                           sp.form.form.labelForField(orient).text(), [orient.itemText(i) for i in range(orient.count())])
+            if label == "fr":
+                orient.setCurrentIndex(orient.findText("bord d'attaque")); orient.activated.emit(orient.currentIndex())
+                stored = d.getObject(spar.Name).Orientation
+                data = orient.currentData()
+            we.close()
+    finally:
+        _Qc4.QCoreApplication.removeTranslator(translator)
+    wz = _WD2.WizardDialog(store=nostore); back = wz.tabs.tabText(0); wz.close()
+    FreeCAD.closeDocument(d.Name)
+check("localisation: the French catalog loads; without it the dialogs are in English; with it the wizard, rib editor, wing editor and structure panel are in French (tabs, buttons, table header, list, field label, enumeration labels), a value picked in French is stored in English, and the English comes back when the catalog is removed",
+      loaded and english["wizard"] == ("Wing", "Elliptical wing", "Create", "Span", "Copy table")
+      and french["wizard"] == ("Aile", "Aile elliptique", "Créer", "Envergure", "Copier la table")
+      and english["rib"] == ("Rib editor", "The whole wing", "XFoil...") and french["rib"] == ("Éditeur de nervure", "Toute l'aile", "XFoil...")
+      and english["wing"][0] == ["Profile", "Planform", "Ribs", "Structure"] and french["wing"][0] == ["Profil", "Forme en plan", "Nervures", "Structure"]
+      and french["wing"][1] == "Ajouter un longeron plat" and "(plat)" in french["wing"][2] and french["wing"][3] == "Orientation"
+      and french["wing"][4] == ["perpendiculaire", "bord d'attaque", "corde"] and english["wing"][4] == ["perpendicular", "leading_edge", "chord"]
+      and stored == "leading_edge" and data == "leading_edge" and back == "Wing",
+      {"loaded": loaded, "en": english, "fr": french, "stored": stored, "back": back})
 
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

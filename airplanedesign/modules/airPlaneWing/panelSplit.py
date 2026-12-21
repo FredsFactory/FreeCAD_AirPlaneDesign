@@ -16,6 +16,7 @@ __title__ = "FreeCAD Airplane Design - split a wing panel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import math
 
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
@@ -204,7 +205,8 @@ def splitPanel(panel, fraction=0.5):
             new, root, wing.PathSketch, None, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch,
             200, 100, 100, 0, 0, items=new_inner + 2, segment=segment,
         )  # builds its ribs: the root one is `root`, the tip one is the new junction rib
-        ViewProviderPanel(new.ViewObject)
+        if new.ViewObject is not None:  # no view without the interface (scripts, tests)
+            ViewProviderPanel(new.ViewObject)
         new.Proxy._suspended = True
         new.Axis = panel.Axis
         if previous is not None:
@@ -243,6 +245,10 @@ def splitPanel(panel, fraction=0.5):
     doc.recompute()
     if new.Ribs:
         new.Ribs[-1].Label = "WingTipRib%03d" % segment
+    if getattr(wing, "StructureElements", None):
+        from airplanedesign.modules.airPlaneStructure.structure import syncWing
+
+        syncWing(wing)  # the new ribs join the spars, key and combs that cover them
     return new
 
 
@@ -252,9 +258,9 @@ class CommandSplitPanel:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "panel.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Split_a_panel", "Insert a panel (cut the selected panel in two)"),
-            "ToolTip": "Cut the selected wing panel in the middle: one more panel, one "
-            "more rib, the wing keeps its shape; move the junction in the wing sketches",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignSplitPanel", "Insert a panel (cut the selected panel in two)"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignSplitPanel", "Cut the selected wing panel in the middle: one more panel, one "
+            "more rib, the wing keeps its shape; move the junction in the wing sketches"),
         }
 
     def IsActive(self):

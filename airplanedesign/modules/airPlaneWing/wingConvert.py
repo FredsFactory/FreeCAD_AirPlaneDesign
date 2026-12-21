@@ -16,6 +16,7 @@ __title__ = "FreeCAD Airplane Design - convert a wing to single sketches"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .edgeFeature import _geometry_matching
 from .panelGeometry import orientedSegments
@@ -188,11 +189,9 @@ class CommandConvertWing:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP(
-                "Convert_a_wing", "Convert wing to single sketches"
-            ),
-            "ToolTip": "Hold the leading edge, trailing edge and path of the selected "
-            "wing in one sketch each (one segment per panel, joined)",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignConvertWing", "Convert wing to single sketches"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignConvertWing", "Hold the leading edge, trailing edge and path of the selected "
+            "wing in one sketch each (one segment per panel, joined)"),
         }
 
     def IsActive(self):

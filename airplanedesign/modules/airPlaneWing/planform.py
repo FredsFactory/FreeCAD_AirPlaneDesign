@@ -18,6 +18,8 @@ __url__ = "https://fredsfactory.fr"
 
 import math
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
+
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .panelGeometry import orientedSegments
 
@@ -27,10 +29,10 @@ except ImportError:  # pragma: no cover (outside FreeCAD)
     Sketcher = None
 
 SHAPES = {
-    "straight": "Straight (lines through the current stations)",
-    "elliptic": "Elliptic (leading and trailing edges, quarter-chord line straight)",
-    "elliptic_te": "Elliptic trailing edge (leading edge kept)",
-    "elliptic_le": "Elliptic leading edge (trailing edge kept)",
+    "straight": QT_TRANSLATE_NOOP("Planform", "Straight (lines through the current stations)"),
+    "elliptic": QT_TRANSLATE_NOOP("Planform", "Elliptic (leading and trailing edges, quarter-chord line straight)"),
+    "elliptic_te": QT_TRANSLATE_NOOP("Planform", "Elliptic trailing edge (leading edge kept)"),
+    "elliptic_le": QT_TRANSLATE_NOOP("Planform", "Elliptic leading edge (trailing edge kept)"),
 }
 DEFAULT_RIBS = 4  # intermediate ribs per panel proposed for an elliptic planform
 
@@ -182,9 +184,9 @@ class CommandPlanform:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Planform_shape", "Planform shape..."),
-            "ToolTip": "Give the selected wing a straight or an elliptic leading / trailing edge "
-            "(chord c0*sqrt(1-(y/b)^2)); the edges are rewritten in the wing sketches",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlanform", "Planform shape..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignPlanform", "Give the selected wing a straight or an elliptic leading / trailing edge "
+            "(chord c0*sqrt(1-(y/b)^2)); the edges are rewritten in the wing sketches"),
         }
 
     def IsActive(self):
@@ -226,7 +228,7 @@ class CommandEllipticWing:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Elliptic_wing", "New elliptic wing"),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignEllipticWing", "New elliptic wing"),
             "ToolTip": "Create a wing like the Wing command does, with an elliptic planform "
             "and %d ribs between its root and tip rib" % DEFAULT_RIBS,
         }

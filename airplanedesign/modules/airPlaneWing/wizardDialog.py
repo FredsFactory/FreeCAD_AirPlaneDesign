@@ -23,32 +23,36 @@ __title__ = "FreeCAD Airplane Design - wizard dialog"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+import json
 import math
 
 from PySide import QtCore, QtGui, QtWidgets
+
+from airplanedesign.core import wizardtable
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 
 from .wingCommon import PROFILE_DIR, os
 from . import wizardBuild as WB
 
 COLUMNS = (
-    ("span", "Span"),
-    ("root_chord", "Root chord"),
-    ("tip_chord", "Tip chord"),
-    ("sweep", "Sweep"),
-    ("dihedral", "Dihedral"),
-    ("twist", "Twist"),
-    ("ribs", "Ribs"),
-    ("cavity", "Cavity wall"),
+    ("span", QT_TRANSLATE_NOOP("WingWizard", "Span")),
+    ("root_chord", QT_TRANSLATE_NOOP("WingWizard", "Root chord")),
+    ("tip_chord", QT_TRANSLATE_NOOP("WingWizard", "Tip chord")),
+    ("sweep", QT_TRANSLATE_NOOP("WingWizard", "Sweep")),
+    ("dihedral", QT_TRANSLATE_NOOP("WingWizard", "Dihedral")),
+    ("twist", QT_TRANSLATE_NOOP("WingWizard", "Twist")),
+    ("ribs", QT_TRANSLATE_NOOP("WingWizard", "Ribs")),
+    ("cavity", QT_TRANSLATE_NOOP("WingWizard", "Cavity wall")),
 )
 TOOLTIPS = {
-    "span": "Length of the panel along the span (mm)",
-    "root_chord": "Chord at the root of the panel (mm). The first panel's is yours to set; the next ones start at the tip chord of the previous panel (shared rib)",
-    "tip_chord": "Chord at the tip of the panel (mm)",
-    "sweep": "Shift of the tip nose towards the rear, relative to the root nose of the panel (mm)",
-    "dihedral": "Height gained over the span (mm)",
-    "twist": "Twist at the tip, absolute, in degrees (negative = nose down, washout)",
-    "ribs": "Ribs between the root rib and the tip rib of the panel",
-    "cavity": "Wall thickness of a hollow panel (mm); empty = solid panel (needs a NACA profile with enough points)",
+    "span": QT_TRANSLATE_NOOP("WingWizard", "Length of the panel along the span (mm)"),
+    "root_chord": QT_TRANSLATE_NOOP("WingWizard", "Chord at the root of the panel (mm). The first panel's is yours to set; the next ones start at the tip chord of the previous panel (shared rib)"),
+    "tip_chord": QT_TRANSLATE_NOOP("WingWizard", "Chord at the tip of the panel (mm)"),
+    "sweep": QT_TRANSLATE_NOOP("WingWizard", "Shift of the tip nose towards the rear, relative to the root nose of the panel (mm)"),
+    "dihedral": QT_TRANSLATE_NOOP("WingWizard", "Height gained over the span (mm)"),
+    "twist": QT_TRANSLATE_NOOP("WingWizard", "Twist at the tip, absolute, in degrees (negative = nose down, washout)"),
+    "ribs": QT_TRANSLATE_NOOP("WingWizard", "Ribs between the root rib and the tip rib of the panel"),
+    "cavity": QT_TRANSLATE_NOOP("WingWizard", "Wall thickness of a hollow panel (mm); empty = solid panel (needs a NACA profile with enough points)"),
 }
 EXAMPLE_ROWS = [
     {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2},
@@ -58,14 +62,34 @@ EXAMPLE_ROWS = [
 NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1}
 DEFAULT_PROFILE = "NACA 2412"
 ELLIPTIC_SHAPES = (
-    ("elliptic", "Elliptic (leading and trailing edges, quarter-chord line straight)"),
-    ("elliptic_te", "Elliptic trailing edge (leading edge straight)"),
-    ("elliptic_le", "Elliptic leading edge (trailing edge straight)"),
+    ("elliptic", QT_TRANSLATE_NOOP("WingWizard", "Elliptic (leading and trailing edges, quarter-chord line straight)")),
+    ("elliptic_te", QT_TRANSLATE_NOOP("WingWizard", "Elliptic trailing edge (leading edge straight)")),
+    ("elliptic_le", QT_TRANSLATE_NOOP("WingWizard", "Elliptic leading edge (trailing edge straight)")),
 )
 ELLIPTIC_SPLITS = (
-    ("equal", "Equal spans"),
-    ("tip", "Finer towards the tip"),
+    ("equal", QT_TRANSLATE_NOOP("WingWizard", "Equal spans")),
+    ("tip", QT_TRANSLATE_NOOP("WingWizard", "Finer towards the tip")),
 )
+
+
+PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/Wizard"
+
+
+class ParamStore:
+    """The settings of the wizard in the FreeCAD user parameters (one JSON string)."""
+
+    def get(self):
+        import FreeCAD
+
+        try:
+            return json.loads(FreeCAD.ParamGet(PARAM_PATH).GetString("state", ""))
+        except ValueError:
+            return None
+
+    def set(self, state):
+        import FreeCAD
+
+        FreeCAD.ParamGet(PARAM_PATH).SetString("state", json.dumps(state))
 
 
 def _fmt(value):
@@ -79,20 +103,21 @@ def _fmt(value):
 class WizardDialog(QtWidgets.QDialog):
     """Create a wing: edit the panels in the table, look at the planform, press Create."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, store=None):
         super().__init__(parent)
-        self.setWindowTitle("Wing wizard")
+        self.store = store if store is not None else ParamStore()
+        self.setWindowTitle(translate("WingWizard", "Wing wizard"))
         self.resize(880, 640)
         self._loading = False
 
         outer = QtWidgets.QVBoxLayout(self)
         head = QtWidgets.QHBoxLayout()
-        head.addWidget(QtWidgets.QLabel("Name"))
+        head.addWidget(QtWidgets.QLabel(translate("WingWizard", "Name")))
         self.nameEdit = QtWidgets.QLineEdit("Wing")
         head.addWidget(self.nameEdit, 1)
-        head.addWidget(QtWidgets.QLabel("Profile"))
+        head.addWidget(QtWidgets.QLabel(translate("WingWizard", "Profile")))
         self.profileEdit = QtWidgets.QLineEdit(DEFAULT_PROFILE)
-        self.profileEdit.setToolTip("A NACA code (NACA 2412) or the path of a .dat file")
+        self.profileEdit.setToolTip(translate("WingWizard", "A NACA code (NACA 2412) or the path of a .dat file"))
         head.addWidget(self.profileEdit, 2)
         self.browseButton = QtWidgets.QPushButton("...")
         self.browseButton.setFixedWidth(32)
@@ -104,15 +129,15 @@ class WizardDialog(QtWidgets.QDialog):
         table_page = QtWidgets.QWidget()
         table_layout = QtWidgets.QVBoxLayout(table_page)
         table_layout.setContentsMargins(4, 4, 4, 4)
-        self.tabs.addTab(table_page, "Wing")
-        self.tabs.addTab(self._ellipticPage(), "Elliptical wing")
+        self.tabs.addTab(table_page, translate("WingWizard", "Wing"))
+        self.tabs.addTab(self._ellipticPage(), translate("WingWizard", "Elliptical wing"))
         self.tabs.currentChanged.connect(lambda _i: self.refresh())
         outer.addWidget(self.tabs)
 
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
-        self.table.setHorizontalHeaderLabels([label for _key, label in COLUMNS])
+        self.table.setHorizontalHeaderLabels([translate("WingWizard", label) for _key, label in COLUMNS])
         for column, (key, _label) in enumerate(COLUMNS):
-            self.table.horizontalHeaderItem(column).setToolTip(TOOLTIPS[key])
+            self.table.horizontalHeaderItem(column).setToolTip(translate("WingWizard", TOOLTIPS[key]))
         self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
         self.table.setMinimumHeight(150)
         self.table.itemChanged.connect(self._itemChanged)
@@ -120,14 +145,20 @@ class WizardDialog(QtWidgets.QDialog):
 
         buttons = QtWidgets.QHBoxLayout()
         self.addButton = QtWidgets.QPushButton("+")
-        self.addButton.setToolTip("Add a panel at the tip")
+        self.addButton.setToolTip(translate("WingWizard", "Add a panel at the tip"))
         self.removeButton = QtWidgets.QPushButton("-")
-        self.removeButton.setToolTip("Remove the selected panel")
-        self.exampleButton = QtWidgets.QPushButton("Fill with an example")
+        self.removeButton.setToolTip(translate("WingWizard", "Remove the selected panel"))
+        self.exampleButton = QtWidgets.QPushButton(translate("WingWizard", "Fill with an example"))
+        self.copyButton = QtWidgets.QPushButton(translate("WingWizard", "Copy table"))
+        self.copyButton.setToolTip(translate("WingWizard", "Copy the table to the clipboard as tab separated text (a spreadsheet can paste it)"))
+        self.pasteButton = QtWidgets.QPushButton(translate("WingWizard", "Paste table"))
+        self.pasteButton.setToolTip(translate("WingWizard", "Replace the table with the text of the clipboard: one panel per line, columns separated by tabs or semicolons"))
+        self.copyButton.clicked.connect(self.copyTable)
+        self.pasteButton.clicked.connect(self.pasteTable)
         self.addButton.clicked.connect(self.addRow)
         self.removeButton.clicked.connect(self.removeRow)
         self.exampleButton.clicked.connect(self.fillExample)
-        for b in (self.addButton, self.removeButton, self.exampleButton):
+        for b in (self.addButton, self.removeButton, self.exampleButton, self.copyButton, self.pasteButton):
             buttons.addWidget(b)
         buttons.addStretch(1)
         table_layout.addLayout(buttons)
@@ -142,12 +173,85 @@ class WizardDialog(QtWidgets.QDialog):
         outer.addWidget(self.readout)
 
         self.buttonBox = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).setText("Create")
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).setText(translate("WingWizard", "Create"))
         self.buttonBox.accepted.connect(self.accept)
         self.buttonBox.rejected.connect(self.reject)
         outer.addWidget(self.buttonBox)
 
         self.setRows(EXAMPLE_ROWS)
+        self.restore()
+
+    # ------------------------------------------------------------------ settings
+    def state(self):
+        """Everything worth remembering: name, profile, the table, the elliptical tab, the tab shown."""
+        return {
+            "name": self.nameEdit.text(),
+            "profile": self.profileEdit.text(),
+            "tab": self.tabs.currentIndex(),
+            "rows": self.rows(),
+            "elliptic": {
+                "shape": self.shapeCombo.currentData(), "c0": self.c0Spin.value(), "b": self.bSpin.value(),
+                "panels": self.panelsSpin.value(), "split": self.splitCombo.currentData(), "ribs": self.ellRibsSpin.value(),
+                "dihedral": self.ellDihedralSpin.value(), "twist": self.ellTwistSpin.value(), "cavity": self.ellCavitySpin.value(),
+            },
+        }
+
+    def setState(self, state):
+        """Put remembered settings in the dialog; anything missing or wrong is left as it is."""
+        self.nameEdit.setText(str(state.get("name", self.nameEdit.text())))
+        self.profileEdit.setText(str(state.get("profile", self.profileEdit.text())))
+        rows = state.get("rows")
+        if isinstance(rows, list) and rows:
+            def number(v):
+                try:
+                    return float(str(v).replace(",", "."))
+                except ValueError:
+                    return None
+            self.setRows([{k: number(r.get(k, "")) for k, _l in COLUMNS} for r in rows if isinstance(r, dict)])
+        e = state.get("elliptic") or {}
+        for combo, key in ((self.shapeCombo, "shape"), (self.splitCombo, "split")):
+            index = combo.findData(e.get(key))
+            if index >= 0:
+                combo.setCurrentIndex(index)
+        for spin, key in ((self.c0Spin, "c0"), (self.bSpin, "b"), (self.panelsSpin, "panels"), (self.ellRibsSpin, "ribs"),
+                          (self.ellDihedralSpin, "dihedral"), (self.ellTwistSpin, "twist"), (self.ellCavitySpin, "cavity")):
+            if isinstance(e.get(key), (int, float)):
+                spin.setValue(e[key])
+        tab = state.get("tab")
+        if tab in (0, 1):
+            self.tabs.setCurrentIndex(tab)
+        self.refresh()
+
+    def restore(self):
+        """Start from the settings of the last wing, if there are any."""
+        state = self.store.get()
+        if isinstance(state, dict):
+            try:
+                self.setState(state)
+            except (TypeError, ValueError, AttributeError):
+                pass  # unreadable settings: keep the example
+
+    def remember(self):
+        try:
+            self.store.set(self.state())
+        except Exception:
+            pass  # not being able to remember must never stop a wing from being created
+
+    # ------------------------------------------------------------------ copy / paste
+    def copyTable(self):
+        keys = [k for k, _l in COLUMNS]
+        text = wizardtable.rowsToText(self.rows(), keys, [translate("WingWizard", label) for _k, label in COLUMNS])
+        QtWidgets.QApplication.clipboard().setText(text)
+
+    def pasteTable(self):
+        keys = [k for k, _l in COLUMNS]
+        try:
+            rows = wizardtable.textToRows(QtWidgets.QApplication.clipboard().text(), keys)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "Cannot paste: %s") % exc)
+            return
+        self.setRows(rows)
+        self.tabs.setCurrentIndex(0)
 
     # ------------------------------------------------------------------ elliptical tab
     def _ellipticPage(self):
@@ -167,7 +271,7 @@ class WizardDialog(QtWidgets.QDialog):
 
         self.shapeCombo = QtWidgets.QComboBox()
         for key, label in ELLIPTIC_SHAPES:
-            self.shapeCombo.addItem(label, key)
+            self.shapeCombo.addItem(translate("WingWizard", label), key)
         self.shapeCombo.currentIndexChanged.connect(lambda _i: self.refresh())
         self.c0Spin = spin(1, 100000, 250.0, suffix=" mm")
         self.bSpin = spin(1, 1000000, 1000.0, suffix=" mm")
@@ -177,7 +281,7 @@ class WizardDialog(QtWidgets.QDialog):
         self.panelsSpin.valueChanged.connect(lambda _v: self.refresh())
         self.splitCombo = QtWidgets.QComboBox()
         for key, label in ELLIPTIC_SPLITS:
-            self.splitCombo.addItem(label, key)
+            self.splitCombo.addItem(translate("WingWizard", label), key)
         self.splitCombo.currentIndexChanged.connect(lambda _i: self.refresh())
         self.ellRibsSpin = QtWidgets.QSpinBox()
         self.ellRibsSpin.setRange(0, WB.MAX_RIBS)
@@ -186,25 +290,25 @@ class WizardDialog(QtWidgets.QDialog):
         self.ellDihedralSpin = spin(-1000000, 1000000, 0.0, suffix=" mm")
         self.ellTwistSpin = spin(-WB.MAX_TWIST, WB.MAX_TWIST, 0.0, decimals=2, step=0.5, suffix=" °")
         self.ellCavitySpin = spin(0, 1000, 0.0, decimals=2, step=0.5, suffix=" mm")
-        self.ellCavitySpin.setSpecialValueText("solid")
-        form.addRow("Shape", self.shapeCombo)
-        form.addRow("Root chord c₀", self.c0Spin)
-        form.addRow("Semi-span b", self.bSpin)
-        form.addRow("Panels", self.panelsSpin)
-        form.addRow("Panel split", self.splitCombo)
-        form.addRow("Ribs between the root and tip rib of each panel", self.ellRibsSpin)
-        form.addRow("Dihedral (height of the tip)", self.ellDihedralSpin)
-        form.addRow("Twist at the tip", self.ellTwistSpin)
-        form.addRow("Cavity wall", self.ellCavitySpin)
+        self.ellCavitySpin.setSpecialValueText(translate("WingWizard", "solid"))
+        form.addRow(translate("WingWizard", "Shape"), self.shapeCombo)
+        form.addRow(translate("WingWizard", "Root chord c₀"), self.c0Spin)
+        form.addRow(translate("WingWizard", "Semi-span b"), self.bSpin)
+        form.addRow(translate("WingWizard", "Panels"), self.panelsSpin)
+        form.addRow(translate("WingWizard", "Panel split"), self.splitCombo)
+        form.addRow(translate("WingWizard", "Ribs between the root and tip rib of each panel"), self.ellRibsSpin)
+        form.addRow(translate("WingWizard", "Dihedral (height of the tip)"), self.ellDihedralSpin)
+        form.addRow(translate("WingWizard", "Twist at the tip"), self.ellTwistSpin)
+        form.addRow(translate("WingWizard", "Cavity wall"), self.ellCavitySpin)
         formula = QtWidgets.QLabel(
-            "Chord c(y) = c₀·√(1 − (y/b)²): c₀ at the root, closing to a point at the tip (kept at 1 % of c₀, 1 mm at least). "
-            "An ideal ellipse has a half-wing area of π·c₀·b/4."
+            translate("WingWizard", "Chord c(y) = c₀·√(1 − (y/b)²): c₀ at the root, closing to a point at the tip (kept at 1 % of c₀, 1 mm at least). "
+            "An ideal ellipse has a half-wing area of π·c₀·b/4.")
         )
         formula.setWordWrap(True)
         formula.setMinimumHeight(52)
         form.addRow(formula)
-        self.useButton = QtWidgets.QPushButton("Use as a table (straight panels)")
-        self.useButton.setToolTip("Copy the stations of this wing into the Wing tab, to edit them there; the edges are then straight between the stations")
+        self.useButton = QtWidgets.QPushButton(translate("WingWizard", "Use as a table (straight panels)"))
+        self.useButton.setToolTip(translate("WingWizard", "Copy the stations of this wing into the Wing tab, to edit them there; the edges are then straight between the stations"))
         self.useButton.clicked.connect(self.useAsTable)
         form.addRow(self.useButton)
         return page
@@ -232,7 +336,7 @@ class WizardDialog(QtWidgets.QDialog):
         try:
             rows = self.ellipticRows()
         except WB.WizardError as exc:
-            QtWidgets.QMessageBox.warning(self, "Wing wizard", str(exc))
+            QtWidgets.QMessageBox.warning(self, translate("WingWizard", "Wing wizard"), str(exc))
             return
         self.setRows([{k: v for k, v in r.items() if k != "root_chord" or i == 0} for i, r in enumerate(rows)])
         self.tabs.setCurrentIndex(0)
@@ -316,7 +420,7 @@ class WizardDialog(QtWidgets.QDialog):
 
     def browseProfile(self):
         start = os.path.join(PROFILE_DIR, "naca")
-        name, _filter = QtWidgets.QFileDialog.getOpenFileName(self, "Profile", start, "Profiles (*.dat)")
+        name, _filter = QtWidgets.QFileDialog.getOpenFileName(self, translate("WingWizard", "Profile"), start, translate("WingWizard", "Profiles (*.dat)"))
         if name:
             self.profileEdit.setText(name)
 
@@ -343,7 +447,7 @@ class WizardDialog(QtWidgets.QDialog):
         except WB.WizardError as exc:
             return str(exc)
         if not self.profileEdit.text().strip():
-            return "the profile is empty"
+            return translate("WingWizard", "the profile is empty")
         return None
 
     def refresh(self):
@@ -366,12 +470,12 @@ class WizardDialog(QtWidgets.QDialog):
         half_span = stations[-1][0]
         aspect = (2 * half_span) ** 2 / (2 * area)
         text = (
-            "Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)"
+            translate("WingWizard", "Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)")
             % (half_span, stations[0][3], stations[-1][3], area / 1e4, aspect, len(rows), 1 + sum(r["ribs"] + 1 for r in rows))
         )
         if elliptic:
             ideal = math.pi * self.c0Spin.value() * self.bSpin.value() / 4.0
-            text += " · ideal ellipse %.1f dm² (the panels reach %.1f %%)" % (ideal / 1e4, 100.0 * area / ideal)
+            text += translate("WingWizard", " · ideal ellipse %.1f dm² (the panels reach %.1f %%)") % (ideal / 1e4, 100.0 * area / ideal)
         self.readout.setText(text)
 
     def _draw(self, rows, stations, outline=None):
@@ -442,6 +546,7 @@ class WizardDialog(QtWidgets.QDialog):
     def accept(self):
         problem = self.error()
         if problem:
-            QtWidgets.QMessageBox.warning(self, "Wing wizard", problem)
+            QtWidgets.QMessageBox.warning(self, translate("WingWizard", "Wing wizard"), problem)
             return  # stay open: nothing is created from a wrong table
+        self.remember()
         super().accept()

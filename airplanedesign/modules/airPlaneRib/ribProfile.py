@@ -1,0 +1,122 @@
+"""What the rib editor does to ribs, without any user interface: read the profile
+settings of a rib, find the ribs of its panel / wing, apply settings to them."""
+
+import FreeCAD
+
+from airplanedesign.core import profile as core
+
+SCOPES = ("rib", "panel", "wing")
+
+
+def specOfRib(rib):
+    """The profile settings of ``rib`` as a ``core.profile`` spec (+ ``chord``)."""
+    naca = rib.NacaProfil != ""
+    return {
+        "source": "naca" if naca else "dat",
+        "naca": rib.NacaProfil if naca else "2412",
+        "points": int(rib.NacaNbrPoint) if naca and int(rib.NacaNbrPoint) >= 5 else 50,
+        "finite_te": bool(rib.finite_TE),
+        "dat": "" if naca else rib.RibProfil,
+        "use_spline": bool(rib.useSpline),
+        "split_spline": bool(rib.splitSpline),
+        "thickness": float(rib.Thickness),
+        "thickness_side": getattr(rib, "ThicknessSide", "+Y"),
+        "chord": float(rib.Chord),
+    }
+
+
+def panelsOf(rib):
+    """The wing panels whose ``Ribs`` list holds ``rib`` (two for a junction rib)."""
+    # the structure bodies (spar, comb) also list their ribs: only a panel has hull curves
+    return [o for o in rib.InList if "Hullcurves" in o.PropertiesList and "Ribs" in o.PropertiesList and rib in o.Ribs]
+
+
+def wingOf(panel):
+    return next((o for o in panel.InList if "WingPanels" in o.PropertiesList and panel in o.WingPanels), None)
+
+
+def generated(rib):
+    """True if a wing panel owns the chord and position of ``rib`` (its chord is
+    rewritten at every recompute: only the profile can be edited)."""
+    return bool(panelsOf(rib))
+
+
+def targets(rib, scope):
+    """The ribs a change applied with ``scope`` reaches: this rib, every rib of
+    the panel(s) it belongs to, or every rib of the wing (root rib included)."""
+    if scope not in SCOPES:
+        raise ValueError("scope must be one of %s" % ", ".join(SCOPES))
+    if scope == "rib":
+        return [rib]
+    panels = panelsOf(rib)
+    if not panels:
+        # the root rib of a wing whose first panel has its own tilted root rib is in no panel's list
+        wing = next((o for o in rib.InList if "WingPanels" in o.PropertiesList and getattr(o, "RootRib", None) is rib), None)
+        if wing is None or scope != "wing":
+            return [rib]
+        panels = list(wing.WingPanels)
+    found = []
+
+    def add(r):
+        if r is not None and r not in found:
+            found.append(r)
+
+    if scope == "panel":
+        for panel in panels:
+            add(getattr(panel, "Base", None))
+            for r in panel.Ribs:
+                add(r)
+    else:
+        wing = next((w for w in map(wingOf, panels) if w is not None), None)
+        if wing is None:
+            return targets(rib, "panel")
+        add(getattr(wing, "RootRib", None))
+        for panel in wing.WingPanels:
+            add(getattr(panel, "Base", None))
+            for r in panel.Ribs:
+                add(r)
+    return found
+
+
+def _set(obj, name, value):
+    """Write a property only when it changes (an unchanged write would touch the rib)."""
+    current = getattr(obj, name)
+    if hasattr(current, "Value"):
+        current = current.Value
+    if current != value:
+        setattr(obj, name, value)
+
+
+def apply(rib, spec, scope="rib", chord=True):
+    """Apply the profile settings of ``spec`` to the ribs ``scope`` designates and
+    recompute; one undo step. The chord is applied only to this rib, only when no
+    panel owns it (``chord=False`` to leave it alone). Returns the ribs changed.
+    Raises ``ValueError`` (nothing is touched) if ``spec`` is wrong."""
+    problem = core.validate(spec)
+    if problem:
+        raise ValueError(problem)
+    doc = rib.Document
+    ribs = targets(rib, scope)
+    doc.openTransaction("Rib profile")
+    try:
+        for r in ribs:
+            if spec["source"] == "naca":
+                _set(r, "RibProfil", str(spec["naca"]).strip())
+                _set(r, "NacaProfil", str(spec["naca"]).strip())
+                _set(r, "NacaNbrPoint", int(spec["points"]))
+                _set(r, "finite_TE", bool(spec["finite_te"]))
+            else:
+                _set(r, "NacaProfil", "")
+                _set(r, "RibProfil", spec["dat"])
+            _set(r, "useSpline", bool(spec["use_spline"]))
+            _set(r, "splitSpline", bool(spec["split_spline"]))
+            _set(r, "Thickness", float(spec["thickness"]))
+            _set(r, "ThicknessSide", spec["thickness_side"])
+        if chord and scope == "rib" and not generated(rib) and spec.get("chord"):
+            _set(rib, "Chord", float(spec["chord"]))
+        doc.recompute()
+    except Exception:
+        doc.abortTransaction()
+        raise
+    doc.commitTransaction()
+    return ribs

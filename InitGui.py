@@ -110,7 +110,10 @@ if DEV_MODE:
 # Qt translation handling
 # from DraftGui import translate
 # from DraftGui import utf8_decode
-FreeCADGui.addLanguagePath(":/translations")
+# the catalogs are plain files (translations/AirPlaneDesign_<lang>.qm), not a Qt resource: FreeCAD loads
+# the one of its current language (fr; English is the language of the code and needs none)
+FreeCADGui.addLanguagePath(os.path.join(os.path.dirname(path_locator.__file__), "translations"))
+FreeCADGui.updateLocale()
 
 
 smWBpath = os.path.dirname(path_locator.__file__)

@@ -1,6 +1,6 @@
 # Wing wizard — clean-up and redesign (phase 12) — plan to validate
 
-*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Steps 12.1 to 12.4 done; 12.5 to do. English first, version française plus bas.*
+*Status: plan validated on 2026-12-19 (decision A changed: remove and require conversion; B–G as recommended). Steps 12.1 to 12.5 done. English first, version française plus bas.*
 
 ## 1. What exists today (inventory, checked in the code)
 
@@ -90,7 +90,7 @@ Dropped: the three rotation columns (nothing in the new engine reads them) and t
 
 # Assistant de création d'aile — nettoyage et refonte (phase 12) — plan à valider
 
-*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étapes 12.1 à 12.4 faites ; 12.5 à faire.*
+*Statut : plan validé le 2026-12-19 (décision A modifiée : supprimer et exiger la conversion ; B–G comme recommandé). Étapes 12.1 à 12.5 faites.*
 
 ## 1. L'existant (inventaire vérifié dans le code)
 

@@ -1,0 +1,286 @@
+"""The structure editor: the spars, the wing key and the combs of a wing, with a
+chordwise preview at the root and at the tip. Adding an element gives it sensible
+defaults for this wing; its parameters are then edited in the property panel of the
+element (select it in the tree)."""
+
+__title__ = "FreeCAD airPlaneStructure - structure editor"
+
+import FreeCAD
+import FreeCADGui
+from PySide import QtCore, QtGui, QtWidgets
+
+from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps the rib package loaded)
+
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.propertyform import PropertyForm
+
+from . import structure as ST
+from .spar import ribsOfWing
+
+
+def describe(element):
+    """One line for the list: what the element is and its main numbers, in the current language."""
+    kind = type(element.Proxy).__name__
+    if kind == "WingSpar":
+        return translate("StructurePanel", "%s (%s): span %.0f-%.0f mm, chord %.0f-%.0f %%, %.1f x %.1f mm") % (
+            element.Label, translate("PropertyValue", element.Kind), float(element.YStart), float(element.YEnd), element.StartChord, element.EndChord, float(element.Width), float(element.Height))
+    if kind == "WingKey":
+        return translate("StructurePanel", "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm") % (
+            element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
+    slots = ("%.1f mm" % float(element.SlotWidth)) if float(element.SlotWidth) > 0 else translate("StructurePanel", "as wide as the ribs")
+    return translate("StructurePanel", "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s, opening on the %s") % (
+        element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
+        slots, translate("PropertyValue", element.Side))
+
+
+SPECS = {
+    "WingSpar": [
+        ("Kind", QT_TRANSLATE_NOOP("StructureFields", "Kind")), ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
+        ("StartChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the start (%)")), ("EndChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the end (%)")),
+        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("Position", QT_TRANSLATE_NOOP("StructureFields", "Distance behind the root leading edge")), ("RootX", QT_TRANSLATE_NOOP("StructureFields", "X of the root leading edge")),
+        ("Width", QT_TRANSLATE_NOOP("StructureFields", "Width (strip) / diameter (tube)")), ("Height", QT_TRANSLATE_NOOP("StructureFields", "Height (strip)")), ("Wall", QT_TRANSLATE_NOOP("StructureFields", "Wall of the tube (0 = solid rod)")),
+        ("ZMode", QT_TRANSLATE_NOOP("StructureFields", "Height in the profile")), ("ZOffset", QT_TRANSLATE_NOOP("StructureFields", "Free: centre above the mean line / flush: inset")),
+        ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
+    ],
+    "WingKey": [
+        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("SlopeX", QT_TRANSLATE_NOOP("StructureFields", "Slope of the leading edge (X per mm of span)")),
+        ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("Length", QT_TRANSLATE_NOOP("StructureFields", "Length")), ("Diameter", QT_TRANSLATE_NOOP("StructureFields", "Rod diameter")),
+        ("SleeveLength", QT_TRANSLATE_NOOP("StructureFields", "Sleeve length (0 = none)")), ("SleeveDiameter", QT_TRANSLATE_NOOP("StructureFields", "Sleeve diameter")),
+        ("X", QT_TRANSLATE_NOOP("StructureFields", "Axis position along the chord (global X)")), ("Z", QT_TRANSLATE_NOOP("StructureFields", "Axis height (global Z)")), ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
+    ],
+    "WingComb": [
+        ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
+        ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the start (%)")), ("ChordPositionEnd", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the end (%, -1 = same)")),
+        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("Position", QT_TRANSLATE_NOOP("StructureFields", "Distance behind the root leading edge")), ("RootX", QT_TRANSLATE_NOOP("StructureFields", "X of the root leading edge")),
+        ("BesideSpar", QT_TRANSLATE_NOOP("StructureFields", "Beside its spar (front / rear: follows the spar)")),
+        ("ChordOffset", QT_TRANSLATE_NOOP("StructureFields", "Shift along the chord (mm, - = towards the leading edge)")),
+        ("Width", QT_TRANSLATE_NOOP("StructureFields", "Web thickness")),
+        ("LowerRef", QT_TRANSLATE_NOOP("StructureFields", "Bottom edge follows")), ("LowerOffset", QT_TRANSLATE_NOOP("StructureFields", "Bottom edge offset")),
+        ("UpperRef", QT_TRANSLATE_NOOP("StructureFields", "Top edge follows")), ("UpperOffset", QT_TRANSLATE_NOOP("StructureFields", "Top edge offset")),
+        ("Side", QT_TRANSLATE_NOOP("StructureFields", "Slots open on")), ("SlotDepth", QT_TRANSLATE_NOOP("StructureFields", "Slot depth (0 = half of the web)")),
+        ("SlotWidth", QT_TRANSLATE_NOOP("StructureFields", "Slot width (0 = as wide as each rib)")), ("SlotOffset", QT_TRANSLATE_NOOP("StructureFields", "Slot offset (cutting fit, not drawn yet)")),
+        ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
+        ("SplitAt", QT_TRANSLATE_NOOP("StructureFields", "Cut the comb at (span, mm)")), ("Teeth", QT_TRANSLATE_NOOP("StructureFields", "Join the parts with teeth")),
+        ("TeethCount", QT_TRANSLATE_NOOP("StructureFields", "Number of teeth")), ("TeethDepth", QT_TRANSLATE_NOOP("StructureFields", "Tooth depth (0 = half of the web)")),
+    ],
+    "WingCutout": [
+        ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position (%)")), ("Width", QT_TRANSLATE_NOOP("StructureFields", "Width")), ("Height", QT_TRANSLATE_NOOP("StructureFields", "Height")), ("HeightOffset", QT_TRANSLATE_NOOP("StructureFields", "Height above the chord line (%)")),
+    ],
+}
+
+
+class StructurePanel(QtWidgets.QWidget):
+    """The structure of a wing: its elements, the buttons that add and remove them, the
+    parameters of the selected one and a preview of the cut-outs. Shown by the *Wing
+    structure* dialog and by the *Structure* tab of the wing editor. Every change applies
+    at once (one undo step)."""
+
+    def __init__(self, wing, parent=None):
+        super().__init__(parent)
+        self.wing = wing
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.list = QtWidgets.QListWidget()
+        self.list.setMaximumHeight(130)
+        outer.addWidget(self.list)
+        row = QtWidgets.QHBoxLayout()
+        self.buttons = {}
+        for key, label in (
+            ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
+            ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
+            ("key", QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
+            ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
+            ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
+            ("front", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
+            ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
+        ):
+            b = QtWidgets.QPushButton(translate("StructurePanel", label))
+            self.buttons[key] = b
+            b.clicked.connect(lambda _c=False, k=key: self.add(k))
+            row.addWidget(b)
+        self.removeButton = QtWidgets.QPushButton(translate("StructurePanel", "Remove"))
+        self.removeButton.clicked.connect(self.removeSelected)
+        row.addWidget(self.removeButton)
+        outer.addLayout(row)
+        self.combBox = QtWidgets.QGroupBox(translate("StructurePanel", "Selected element"))
+        box_layout = QtWidgets.QVBoxLayout(self.combBox)
+        self.form = PropertyForm(onChange=self.refresh, context="StructureFields")
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.form)
+        scroll.setMinimumHeight(220)
+        box_layout.addWidget(scroll)
+        outer.addWidget(self.combBox, 3)
+        hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
+        hint.setWordWrap(True)
+        outer.addWidget(hint)
+        self.scene = QtWidgets.QGraphicsScene(self)
+        self.view = QtWidgets.QGraphicsView(self.scene)
+        self.view.setMinimumHeight(160)
+        self.view.setRenderHint(QtGui.QPainter.Antialiasing)
+        outer.addWidget(self.view, 2)
+        self.list.itemSelectionChanged.connect(self.showComb)
+        self.refresh()
+
+    def selected(self):
+        item = self.list.currentItem()
+        return self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+
+    def showComb(self):
+        """Show the parameters of the selected element (spar, key, comb or cut-out)."""
+        element = self.selected()
+        specs = SPECS.get(type(element.Proxy).__name__) if element is not None else None
+        self.combBox.setVisible(bool(specs))
+        if specs:
+            if element is self.form.obj:
+                self.form.load()  # same element: keep the fields (this may run inside one of their own signals)
+            else:
+                self.form.setObject(element, specs)
+
+    def _defaults(self):
+        ribs = ribsOfWing(self.wing)
+        chord = float(self.wing.RootRib.Chord)
+        return chord, max(r.Placement.Base.y for r in ribs)
+
+    def add(self, key):
+        chord, span = self._defaults()
+        self.wing.Document.openTransaction(translate("StructurePanel", "Add structure"))
+        try:
+            if key == "strip":
+                ST.addSpar(self.wing, "strip", start_chord=30.0, end_chord=30.0, width=0.03 * chord, height=0.02 * chord)
+            elif key == "tube":
+                ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)
+            elif key == "key":
+                ST.addKey(self.wing, chord_position=30.0, diameter=0.04 * chord, length=0.3 * span, sleeve_length=0.1 * span, sleeve_diameter=0.05 * chord)
+            elif key in ("front", "rear"):
+                spar = self.selected()
+                if spar is None or type(spar.Proxy).__name__ != "WingSpar":
+                    self.wing.Document.abortTransaction()
+                    QtWidgets.QMessageBox.warning(self, translate("StructurePanel", "Structure"), translate("StructurePanel", "Select a spar in the list first: the comb stands beside it."))
+                    return
+                ST.addCombBesideSpar(self.wing, spar, key)
+            elif key == "combs":
+                item = self.list.currentItem()
+                spar = self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+                if spar is None or type(spar.Proxy).__name__ != "WingSpar" or spar.Kind != "strip":
+                    self.wing.Document.abortTransaction()
+                    QtWidgets.QMessageBox.warning(self, translate("StructurePanel", "Structure"), translate("StructurePanel", "Select a strip spar in the list first: the two combs (under and over) enclose it."))
+                    return
+                ST.addCombsAroundSpar(self.wing, spar)
+            else:
+                ST.addComb(self.wing, chord=60.0)
+            self.wing.Document.recompute()
+        except Exception:
+            self.wing.Document.abortTransaction()
+            raise
+        self.wing.Document.commitTransaction()
+        self.refresh()
+
+    def removeSelected(self):
+        item = self.list.currentItem()
+        if item is None:
+            return
+        element = self.wing.Document.getObject(item.data(QtCore.Qt.UserRole))
+        if element is not None:
+            self.wing.Document.openTransaction(translate("StructurePanel", "Remove structure"))
+            ST.remove(self.wing, element)
+            self.wing.Document.commitTransaction()
+        self.refresh()
+
+    def refresh(self):
+        current = self.list.currentRow()
+        self.list.blockSignals(True)  # rebuilding the list must not trigger anything
+        try:
+            self.list.clear()
+            for element in ST.elements(self.wing):
+                item = QtWidgets.QListWidgetItem(describe(element))
+                item.setData(QtCore.Qt.UserRole, element.Name)
+                self.list.addItem(item)
+            if 0 <= current < self.list.count():
+                self.list.setCurrentRow(current)
+        finally:
+            self.list.blockSignals(False)
+        self.showComb()
+        self._draw()
+
+    def _draw(self):
+        """The root and tip sections: the profile, and each element's cut-out in the rib."""
+        self.scene.clear()
+        ribs = ribsOfWing(self.wing)
+        text = self.palette().color(QtGui.QPalette.WindowText)
+        pen = QtGui.QPen(text)
+        pen.setWidthF(1.4)
+        accent = QtGui.QPen(QtGui.QColor("#c0392b"))
+        accent.setWidthF(1.2)
+        width = 360.0
+        for column, rib in enumerate((ribs[0], max(ribs, key=lambda r: r.Placement.Base.y))):
+            coords = list(rib.Coordinates)
+            if not coords:
+                continue
+            chord = float(rib.Chord)
+            scale = width / max(float(ribs[0].Chord), 1.0)
+            dx = column * (width + 40)
+            poly = QtGui.QPolygonF([QtCore.QPointF(dx + v.x * chord * scale, -v.z * chord * scale) for v in coords])
+            self.scene.addPolygon(poly, pen)
+            for element in ST.elements(self.wing):
+                for face in element.Proxy.ribSection(element, rib):
+                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale)
+                           for v in face.OuterWire.discretize(Deflection=0.1)]
+                    if len(pts) >= 3:
+                        self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+        self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
+        self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
+
+
+class StructureEditor(QtWidgets.QDialog):
+    """The *Wing structure* dialog: a ``StructurePanel`` and a Close button."""
+
+    def __init__(self, wing, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(translate("StructurePanel", "Structure - %s") % wing.Label)
+        self.resize(720, 560)
+        outer = QtWidgets.QVBoxLayout(self)
+        self.panel = StructurePanel(wing)
+        outer.addWidget(self.panel, 1)
+        close = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
+        close.rejected.connect(self.reject)
+        close.accepted.connect(self.accept)
+        outer.addWidget(close)
+
+    def __getattr__(self, name):
+        # the widgets and methods (list, buttons, form, add, refresh...) live in the panel
+        panel = self.__dict__.get("panel")
+        if panel is None or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(panel, name)
+
+
+class CommandStructure:
+    "Menu command: the structure (spars, wing key, combs) of the selected wing."
+
+    def GetResources(self):
+        # FreeCAD translates MenuText / ToolTip with the name of the command as the context
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Wing structure..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Add or remove spars, the wing key and combs of the selected wing; they cut the ribs"),
+        }
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        wing = None
+        for s in FreeCADGui.Selection.getSelectionEx():
+            obj = s.Object
+            wing = obj if "WingPanels" in obj.PropertiesList else next((w for w in obj.InList if "WingPanels" in w.PropertiesList), None)
+        if wing is None:
+            FreeCAD.Console.PrintError(translate("StructurePanel", "Wing structure: select a wing") + "\n")
+            return
+        ST.addStructureProperty(wing)
+        StructureEditor(wing, FreeCADGui.getMainWindow()).exec_()
+
+
+if FreeCAD.GuiUp:
+    from airplanedesign.live import register
+
+    register("airPlaneDesignStructure", CommandStructure())

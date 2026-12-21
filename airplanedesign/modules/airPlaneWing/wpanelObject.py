@@ -476,6 +476,7 @@ class WingPanel:
         """True if another panel uses ``rib`` (as its Base or among its ribs)."""
         return any(
             other is not obj
+            and "Hullcurves" in other.PropertiesList
             and (
                 getattr(other, "Base", None) is rib
                 or rib in (getattr(other, "Ribs", None) or [])
@@ -618,14 +619,33 @@ class WingPanel:
         """True if ``rib`` is this panel's Base and a rib of another panel: the
         tip rib of the previous panel, which that panel moves."""
         return rib is obj.Base and any(
-            other is not obj and rib in (getattr(other, "Ribs", None) or [])
+            other is not obj and "Hullcurves" in other.PropertiesList
+            and rib in (getattr(other, "Ribs", None) or [])
             for other in rib.InList
         )
+
+    @staticmethod
+    def _skinSection(rib):
+        """What a panel lofts through for one rib: its profile. A rib that structure elements
+        cut (holes, notches open onto the surface) is not the profile any more, and a rib with a
+        thickness is a solid the loft cannot go through: the skin goes through the uncut profile,
+        so it keeps its shape and the loft stays fast."""
+        if getattr(rib, "Cutouts", None) or float(getattr(rib, "Thickness", 0.0)) != 0.0:
+            from airplanedesign.modules.airPlaneRib.ribObject import profileFace
+
+            try:
+                face, _coords = profileFace(rib)  # in the rib's own frame, like the rib's face before its placement
+                face = face.copy()
+                face.Placement = rib.Placement
+                return face
+            except Exception:
+                pass  # fall back to the rib itself
+        return rib.Shape
 
     def wingpshape(self, obj):
         a = []
         for i in obj.Ribs:
-            a.append(i.Shape)
+            a.append(self._skinSection(i))
 
         obj.Shape = CurvedShapes.makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 
@@ -953,23 +973,24 @@ class WingPanel:
                 continue
             if index == len(plan) - 1 and chain_tip is not None and chain_tip in reusable:
                 # the next panel starts from this tip rib: keep it, move it
-                self._placeRib(chain_tip, chord, position, rotaxis, angle)
+                self._placeRib(chain_tip, chord, position, rotaxis, angle, wing)
                 ribs.append(chain_tip)
                 reusable.remove(chain_tip)
                 continue
             if index == len(plan) - 1 and tip_spare is not None:
-                self._placeRib(tip_spare, chord, position, rotaxis, angle)
+                self._placeRib(tip_spare, chord, position, rotaxis, angle, wing)
                 ribs.append(tip_spare)  # the tip rib of the previous build
                 tip_spare = None
                 continue
             if spare and 0 < index < len(plan) - 1:
                 rib = spare.pop(0)  # an intermediate rib of the previous build
-                self._placeRib(rib, chord, position, rotaxis, angle)
+                self._placeRib(rib, chord, position, rotaxis, angle, wing)
                 ribs.append(rib)
                 continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
             # The panel shape is lofted from the ribs' shapes right after
             # this: a rib created during a recompute has no shape yet.
+            self._syncStructure(wing, rib)
             rib.recompute()
             ribs.append(rib)
         for extra in spare + ([tip_spare] if tip_spare is not None else []):  # no longer needed
@@ -996,14 +1017,22 @@ class WingPanel:
                 "or the curves to rebuild them)\n" % (obj.Label, len(ribs), len(plan))
             )
             return ribs
+        wing = self._wingOf(obj)
         for rib, (chord, position, _direction, rotaxis, angle) in zip(ribs, plan):
             if self._ownedElsewhere(obj, rib):
                 continue  # tip rib of the previous panel: that panel moves it
-            self._placeRib(rib, chord, position, rotaxis, angle)
+            self._placeRib(rib, chord, position, rotaxis, angle, wing)
         return ribs
 
     @staticmethod
-    def _placeRib(rib, chord, position, rotaxis, angle):
+    def _syncStructure(wing, rib):
+        if wing is not None and getattr(wing, "StructureElements", None):
+            from airplanedesign.modules.airPlaneStructure.structure import syncRib
+
+            syncRib(wing, rib)
+
+    @staticmethod
+    def _placeRib(rib, chord, position, rotaxis, angle, wing=None):
         """Give ``rib`` this chord and placement, writing only what changes
         (writing the same value would touch it and the document would never
         settle); recomputes it so the loft reads the new shape."""
@@ -1014,6 +1043,7 @@ class WingPanel:
             changed = True
         if not rib.Placement.isSame(placement, 1e-6):
             rib.Placement = placement
+            WingPanel._syncStructure(wing, rib)
             changed = True
         if changed:
             rib.recompute()

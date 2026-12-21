@@ -21,6 +21,7 @@ __title__ = "FreeCAD Airplane Design - planeCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .planeCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 from .planeObject import Plane
 from .planeViewProvider import ViewProviderPlane
@@ -33,7 +34,7 @@ class CommandPlane:
         iconpath = os.path.join(smWB_icons_path, "plane.png")
         return {
             "Pixmap": iconpath,
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Create_a_Plane", "Create a Plane"),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlane", "Create a Plane"),
         }
 
     def IsActive(self):

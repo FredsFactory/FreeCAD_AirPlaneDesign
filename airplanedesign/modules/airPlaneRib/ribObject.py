@@ -53,6 +53,49 @@ APP_CONTEXT_PROPERTY = "App::Property"
 APP_PROPERTY_BOOL = "App::PropertyBool"
 
 
+def thicknessOffset(rib):
+    """Start of the extrusion along the rib's local Y axis."""
+    side = getattr(rib, "ThicknessSide", "+Y")
+    return {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(rib.Thickness)
+
+
+def profileFace(fp):
+    """The uncut profile of a rib (a face in the wing's coordinates) and its coordinates, from
+    its profile settings, chord and placement. The rib cuts structure elements out of this
+    face; the skin of a panel is lofted through it, not through the cut rib."""
+    if fp.NacaProfil == "":
+        return process(
+            fp.RibProfil,
+            fp.Chord,
+            fp.Placement.Base.x,
+            fp.Placement.Base.y,
+            fp.Placement.Base.z,
+            fp.Placement.Rotation.Axis.x,
+            fp.Placement.Rotation.Axis.y,
+            fp.Placement.Rotation.Axis.z,
+            math.degrees(fp.Placement.Rotation.Angle),
+            fp.useSpline,
+            fp.splitSpline,
+            fp.Coordinates,
+        )
+    return generateNaca(
+        fp.NacaProfil,
+        fp.NacaNbrPoint,
+        fp.finite_TE,
+        True,
+        fp.Chord,
+        fp.Placement.Base.x,
+        fp.Placement.Base.y,
+        fp.Placement.Base.z,
+        fp.Placement.Rotation.Axis.x,
+        fp.Placement.Rotation.Axis.y,
+        fp.Placement.Rotation.Axis.z,
+        math.degrees(fp.Placement.Rotation.Angle),
+        fp.useSpline,
+        fp.splitSpline,
+    )
+
+
 class WingRib:
 
     def __init__(
@@ -138,10 +181,29 @@ class WingRib:
             QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Thickness"),
         ).Thickness = _thickness
         obj.addProperty(
+            "App::PropertyLinkList",
+            "Cutouts",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY,
+                "Structure elements (spar, wing key, comb...) that cut this rib",
+            ),
+        )
+        obj.addProperty(
+            "App::PropertyEnumeration",
+            "ThicknessSide",
+            "Rib",
+            QtCore.QT_TRANSLATE_NOOP(
+                APP_CONTEXT_PROPERTY, "Side of the rib plane the thickness is extruded to"
+            ),
+        )
+        obj.ThicknessSide = ["+Y", "centered", "-Y"]
+        obj.ThicknessSide = "+Y"
+        obj.addProperty(
             "App::PropertyLength",
             "wingkey",
             "Rib",
-            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Wing Key"),
+            QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Wing Key (unused: see the WingKey structure element)"),
         )
         obj.addProperty(
             "App::PropertyVectorList",
@@ -173,6 +235,12 @@ class WingRib:
     def onDocumentRestored(self, fp):
         """Re-attach the proxy and add properties missing from old documents."""
         fp.Proxy = self
+        if "Cutouts" not in fp.PropertiesList:
+            fp.addProperty("App::PropertyLinkList", "Cutouts", "Rib", "Structure elements that cut this rib")
+        if "ThicknessSide" not in fp.PropertiesList:
+            fp.addProperty("App::PropertyEnumeration", "ThicknessSide", "Rib", "Side of the rib plane the thickness is extruded to")
+            fp.ThicknessSide = ["+Y", "centered", "-Y"]
+            fp.ThicknessSide = "+Y"
         for ptype, name, group, default in self._OPTIONAL_PROPERTIES:
             if name not in fp.PropertiesList:
                 fp.addProperty(ptype, name, group, "")
@@ -193,47 +261,43 @@ class WingRib:
         if (str(prop) == "RibProfil") and (
             fp.PropertiesList.__contains__("Coordinates")
         ):
-            print("Rib onChanged:")
             fp.Coordinates = []
-        if str(prop) == "wingkey":
-            print("Clef d'aile")
+
+    @staticmethod
+    def _cut(fp, shape, solid=False):
+        """Apply planar sections before extrusion and axial cutters after it."""
+        for element in list(getattr(fp, "Cutouts", None) or []):
+            proxy = getattr(element, "Proxy", None)
+            cutter = getattr(proxy, "ribCutters", None)
+            if solid:
+                operation = cutter
+            elif fp.Thickness != 0 and cutter is not None:
+                continue
+            else:
+                operation = getattr(proxy, "ribSection", None)
+            if operation is None:
+                continue
+            try:
+                sections = operation(element, fp)
+            except Exception as exc:  # a broken element must not break the rib
+                FreeCAD.Console.PrintWarning("%s: cut-out of %s ignored (%s)\n" % (fp.Label, element.Label, exc))
+                continue
+            before = shape
+            for section in sections or []:
+                shape = shape.cut(section)
+            size = (lambda sh: sh.Volume) if solid else (lambda sh: sh.Area)
+            if size(before) > 0 and size(shape) <= 1e-6 * size(before):
+                # the element is larger than the rib (a spar on the 2 mm tip of an
+                # elliptic wing): cutting it would leave nothing to loft through
+                FreeCAD.Console.PrintWarning("%s: %s is larger than the rib, cut-out ignored\n" % (fp.Label, element.Label))
+                shape = before
+        return shape
 
     def execute(self, fp):
         #   Do something when doing a recomputation, this method is mandatory
         # print("--------  Rib execute  --------")
 
-        if fp.NacaProfil == "":
-            face, fp.Coordinates = process(
-                fp.RibProfil,
-                fp.Chord,
-                fp.Placement.Base.x,
-                fp.Placement.Base.y,
-                fp.Placement.Base.z,
-                fp.Placement.Rotation.Axis.x,
-                fp.Placement.Rotation.Axis.y,
-                fp.Placement.Rotation.Axis.z,
-                math.degrees(fp.Placement.Rotation.Angle),
-                fp.useSpline,
-                fp.splitSpline,
-                fp.Coordinates,
-            )
-        else:
-            face, fp.Coordinates = generateNaca(
-                fp.NacaProfil,
-                fp.NacaNbrPoint,
-                fp.finite_TE,
-                True,
-                fp.Chord,
-                fp.Placement.Base.x,
-                fp.Placement.Base.y,
-                fp.Placement.Base.z,
-                fp.Placement.Rotation.Axis.x,
-                fp.Placement.Rotation.Axis.y,
-                fp.Placement.Rotation.Axis.z,
-                math.degrees(fp.Placement.Rotation.Angle),
-                fp.useSpline,
-                fp.splitSpline,
-            )
+        face, fp.Coordinates = profileFace(fp)
         # FreeCAD.Console.PrintMessage("After Rib generation\n")
         # Xfoil
         fp.Placement = FreeCAD.Placement(
@@ -249,9 +313,17 @@ class WingRib:
                 math.degrees(fp.Placement.Rotation.Angle),
             ),
         )  # , FreeCAD.Vector(0,0,0))
+        face = self._cut(fp, face)
         if fp.Thickness != 0:
-            fp.Shape = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
-            print("f")
+            slab = face.extrude(FreeCAD.Vector(0, fp.Thickness, 0))
+            shift = thicknessOffset(fp)
+            if shift:
+                # move the geometry itself: translate() / transformShape() would change the
+                # placement of the shape, which a Part feature copies into its own Placement
+                move = FreeCAD.Matrix()
+                move.move(FreeCAD.Vector(0, shift, 0))
+                slab = slab.transformGeometry(move)
+            fp.Shape = self._cut(fp, slab, solid=True)
         else:
             # fp.Shape = Part.Face(Part.Wire(fp.Coordinates))
             fp.Shape = face

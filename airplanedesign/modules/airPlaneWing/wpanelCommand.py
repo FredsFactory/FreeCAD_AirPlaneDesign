@@ -37,6 +37,7 @@ except ImportError:
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from PySide import QtGui, QtCore
 import math
 import os
@@ -198,9 +199,7 @@ class CommandWPanel:
         iconpath = os.path.join(smWB_icons_path, "panel.png")
         return {
             "Pixmap": iconpath,
-            "MenuText": QtCore.QT_TRANSLATE_NOOP(
-                "Create_a_wing_Panel", "Create/Add a wing panel, select a panl and clic"
-            ),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingPanel", "Create/Add a wing panel, select a panl and clic"),
         }
 
     def IsActive(self):

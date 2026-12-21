@@ -23,6 +23,7 @@ __title__ = "FreeCAD airPlaneCavity GUI"
 __author__ = "RedxHerring"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import os
 
 import FreeCAD, FreeCADGui
@@ -160,11 +161,8 @@ class CommandCavityVoid:
 
     def GetResources(self):
         return {'Pixmap': os.path.join(apWB_icons_path, 'cavity_void.png'),
-                'MenuText': QtCore.QT_TRANSLATE_NOOP(
-                    "Create_a_Cavity_Void", "Create cavity void"),
-                'ToolTip': QtCore.QT_TRANSLATE_NOOP(
-                    "Create_a_Cavity_Void",
-                    "Build a tapered, twisted and swept wing from the "
+                'MenuText': QT_TRANSLATE_NOOP("airPlaneDesignCavity", "Create cavity void"),
+                'ToolTip': QT_TRANSLATE_NOOP("airPlaneDesignCavity", "Build a tapered, twisted and swept wing from the "
                     "chosen NACA section and cut a cavity void at the "
                     "chosen wall thickness (HollowShell / CavityVoid / "
                     "OuterSkin)")}

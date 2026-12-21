@@ -21,6 +21,7 @@ __title__ = "FreeCAD Airplane Design - nacelleCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .nacelleCommon import FreeCAD, FreeCADGui, QtCore, QtUiTools, apWB_icon_png, apWB_ui_file  # noqa: F401
 from .nacelleObject import Nacelle
 from .nacelleViewProvider import ViewProviderskNacelle
@@ -32,9 +33,7 @@ class CommandNacelle:
     def GetResources(self):
         return {
             "Pixmap": apWB_icon_png,
-            "MenuText": QtCore.QT_TRANSLATE_NOOP(
-                "Create_a_Nacelle", "Create a nacelle"
-            ),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignNacelle", "Create a nacelle"),
         }
 
     def IsActive(self):
