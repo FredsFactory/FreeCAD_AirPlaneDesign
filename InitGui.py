@@ -22,27 +22,13 @@
 # AirPlaneDesign
 # ------------------------------------------------------
 
-import path_locator
-
-import freecad_imports
-
-# Import des modules FreeCAD avec autocomplétion
-try:
-    import FreeCAD as App, FreeCADGui as Gui
-    from freecad_imports import Vector, Console, Workbench
-except ImportError:
-    from freecad_imports import (
-        App,
-        Gui,
-        Vector,
-        Console,
-        FreeCAD,
-        FreeCADGui,
-        Workbench,
-    )
-
-from PySide import QtCore
 import os
+
+import FreeCADGui
+from PySide import QtCore
+
+from airplanedesign.paths import ICONS_DIR, ROOT_DIR
+from freecad_imports import Workbench
 
 
 def setup_debug():
@@ -107,26 +93,20 @@ if DEV_MODE:
     except Exception as e:
         print(f"⚠️ Module de rechargement non disponible : {e}")
 
-# Qt translation handling
-# from DraftGui import translate
-# from DraftGui import utf8_decode
 # the catalogs are plain files (translations/AirPlaneDesign_<lang>.qm), not a Qt resource: FreeCAD loads
 # the one of its current language (fr; English is the language of the code and needs none)
-FreeCADGui.addLanguagePath(os.path.join(os.path.dirname(path_locator.__file__), "translations"))
+FreeCADGui.addLanguagePath(os.path.join(ROOT_DIR, "translations"))
 FreeCADGui.updateLocale()
-
-
-smWBpath = os.path.dirname(path_locator.__file__)
-smWB_icons_path = os.path.join(smWBpath, "resources", "icons")
+# FreeCAD runs InitGui.py with separate globals and locals: a name defined here is not visible inside the
+# methods below unless it is declared global (without this, the workbench does not load at all).
 global main_smWB_Icon  # lgtm[py/redundant-global-declaration]
-main_smWB_Icon = os.path.join(smWB_icons_path, "appicon.svg")
-
-# def QT_TRANSLATE_NOOP(scope, text):
-#    return text
+main_smWB_Icon = os.path.join(ICONS_DIR, "appicon.svg")
 
 
 # Qt translation handling
 def translate(context, text, disambig=None):
+    from PySide import QtCore  # local: module-level names are not visible here (see the note on globals above)
+
     return QtCore.QCoreApplication.translate(context, text, disambig)
 
 
@@ -240,4 +220,4 @@ class AirPlaneDesignWorkbench(Workbench):
         return "Gui::PythonWorkbench"
 
 
-Gui.addWorkbench(AirPlaneDesignWorkbench())
+FreeCADGui.addWorkbench(AirPlaneDesignWorkbench())

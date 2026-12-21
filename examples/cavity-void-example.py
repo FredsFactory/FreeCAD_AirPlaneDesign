@@ -48,8 +48,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import FreeCAD
 import Part
-from airPlaneAirFoilNaca import generateNacaCoords
-import airPlaneCavity
+from airplanedesign.modules.airPlaneCavity import airPlaneCavity
+from airplanedesign.modules.airPlaneRib.airPlaneAirFoilNaca import generateNacaCoords
 
 NACA = "0015"
 WALL = 20.0  # cavity wall, mm (the normal offset applied all round)

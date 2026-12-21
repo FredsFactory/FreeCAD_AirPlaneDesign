@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
 Script utilitaire pour lancer facilement les tâches du projet AirPlaneDesign
-Usage: python3 task_runner.py [nom_de_la_tache]
+Usage: python3 -m scripts.task_runner [nom_de_la_tache]
 """
 
-import os
 import sys
 import subprocess
 from pathlib import Path
@@ -89,7 +88,7 @@ def show_help():
     """Affiche l'aide avec toutes les tâches disponibles"""
     print("🚀 Lanceur de tâches AirPlaneDesign")
     print("=" * 50)
-    print("\nUsage: python3 task_runner.py [tache]")
+    print("\nUsage: python3 -m scripts.task_runner [tache]")
     print("\nTâches disponibles:")
     print("-" * 30)
 
@@ -100,9 +99,9 @@ def show_help():
     print(f"  {'list':<20} 📝 Liste toutes les tâches")
 
     print("\nExemples:")
-    print("  python3 task_runner.py clean")
-    print("  python3 task_runner.py test")
-    print("  python3 task_runner.py help")
+    print("  python3 -m scripts.task_runner clean")
+    print("  python3 -m scripts.task_runner test")
+    print("  python3 -m scripts.task_runner help")
 
 
 def list_tasks():
@@ -130,11 +129,11 @@ def run_task(task_name):
     print("-" * 50)
 
     # Construire la commande
-    cmd = ["python3", script_path] + args
+    cmd = [sys.executable, script_path, *args]
 
     try:
         # Lancer la commande
-        result = subprocess.run(cmd, cwd=Path(__file__).parent, check=False)
+        result = subprocess.run(cmd, cwd=Path(__file__).resolve().parents[1], check=False)
 
         if result.returncode == 0:
             print(f"\n✅ Tâche '{task_name}' terminée avec succès!")

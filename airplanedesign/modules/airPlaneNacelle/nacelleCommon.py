@@ -27,9 +27,9 @@ __url__ = "https://fredsfactory.fr"
 
 import os, math
 import FreeCAD, FreeCADGui, Part
-import libAeroShapes
-
 from PySide import QtCore, QtGui, QtUiTools
+
+from . import libAeroShapes
 
 
 # debug messages handling

@@ -1,5 +1,7 @@
 # 🔧 Guide de Migration : Résoudre les erreurs d'importation FreeCAD
 
+> Historique : depuis la version 0.6.2, `freecad_imports` ne simule plus FreeCAD hors de son environnement Python. Voir le [guide d'autocomplétion](AUTOCOMPLETION_GUIDE.md) pour la configuration actuelle.
+
 ## ✅ Problème Résolu !
 
 L'erreur **"Impossible de résoudre l'importation « FreeCADGui » PylancereportMissingImports"** est maintenant résolue !

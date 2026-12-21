@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.2
+
+### Changed / Modifié
+- **Repository cleanup:** moved development tools into `scripts/`, grouped the nacelle geometry helper with its module, and removed empty duplicates, an unused screenshot, a local NumPy wheel and a FreeCAD backup. NumPy is still declared as a dependency; the compatibility modules for older `.FCStd` documents are kept. / Racine allégée : outils de développement regroupés, doublons et fichiers locaux retirés, compatibilité des anciens documents conservée.
+
+### Fixed / Corrigé
+- Fixed a startup error that prevented FreeCAD from loading the workbench. The workbench icon and Qt translation helper now work with FreeCAD's separate global and local namespaces. / Correction d'une erreur de démarrage qui empêchait le chargement de l'atelier dans FreeCAD ; l'icône et les traductions Qt sont désormais accessibles à l'initialisation.
+- The cavity example uses the current package imports and again exports a FreeCAD document and a STEP file. Removed the broken runtime fallback to empty FreeCAD stubs. / L'exemple de cavité exporte à nouveau un document FreeCAD et un fichier STEP ; le faux repli vers des stubs vides a été retiré.
+
 ## 0.6.1 — 2026-12-21
 
 ### Fixed / Corrigé

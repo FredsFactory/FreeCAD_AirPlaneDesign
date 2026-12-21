@@ -1,5 +1,7 @@
 # ✅ Solution : Erreur "Impossible de résoudre l'importation FreeCAD"
 
+> Historique : le repli vers des stubs n'existe plus depuis la version 0.6.2. Voir le [guide d'autocomplétion](AUTOCOMPLETION_GUIDE.md) pour la configuration actuelle.
+
 ## 🎯 Problème Résolu
 
 L'erreur `Impossible de résoudre l'importation « FreeCAD » à partir de la sourcePylancereportMissingModuleSource` est maintenant **RÉSOLUE** !

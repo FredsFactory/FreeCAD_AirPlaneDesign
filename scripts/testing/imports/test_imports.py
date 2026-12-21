@@ -112,11 +112,11 @@ def main():
     # Test des modules du projet
     print(f"\n🛩️ Modules du Projet AirPlaneDesign:")
     project_modules = [
-        ("airPlaneAirFoil", "- Génération de profils"),
-        ("airPlaneAirFoilNaca", "- Profils NACA"),
+        ("airplanedesign.modules.airPlaneRib.airPlaneAirFoil", "- Génération de profils"),
+        ("airplanedesign.modules.airPlaneRib.airPlaneAirFoilNaca", "- Profils NACA"),
         ("airPlaneRib", "- Nervures d'aile"),
         ("airPlaneWing", "- Ailes"),
-        ("libAeroShapes", "- Formes aérodynamiques"),
+        ("airplanedesign.modules.airPlaneNacelle.libAeroShapes", "- Formes aérodynamiques"),
     ]
 
     project_ok = 0

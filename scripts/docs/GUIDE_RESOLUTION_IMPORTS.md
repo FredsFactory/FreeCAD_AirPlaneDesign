@@ -1,5 +1,7 @@
 # 🐍 Guide : Résoudre les Erreurs d'Importation Python dans VS Code
 
+> Les passages sur les stubs intégrés sont historiques. Depuis la version 0.6.2, `freecad_imports` nécessite les vrais modules FreeCAD. Voir le [guide d'autocomplétion](AUTOCOMPLETION_GUIDE.md).
+
 Guide complet pour résoudre les erreurs `Impossible de résoudre l'importation` avec Pylance dans VS Code.
 
 ## 🎯 Problème Courant

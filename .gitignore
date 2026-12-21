@@ -12,3 +12,7 @@ cavity-void-example.step
 cavity-void-example.*.FCBak
 # FreeCAD backup files made when a document is saved over an older one
 *.FCBak
+*.FCStd[0-9]
+
+# Locally downloaded or built Python wheels
+*.whl

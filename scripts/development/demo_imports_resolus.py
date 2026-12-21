@@ -5,9 +5,7 @@ Ce fichier montre comment les imports fonctionnent maintenant et teste l'autocom
 """
 
 # Import résolu - plus d'erreur Pylance !
-from freecad_imports import App, Gui, Part, Draft
-
-from freecad_stubs import Console
+from freecad_imports import App, Console, Gui, Part
 Vector = App.Vector
 
 def test_imports_resolus():

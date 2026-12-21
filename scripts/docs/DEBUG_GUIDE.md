@@ -6,9 +6,9 @@ Ce guide vous explique comment configurer et utiliser le débogueur VS Code avec
 
 ### 1. Installation de debugpy
 
-Exécutez le script d'installation :
+Depuis la racine du dépôt, exécutez le script d'installation :
 ```bash
-./install_debugpy.sh
+./scripts/development/install_debugpy.sh
 ```
 
 Ou installez manuellement :
@@ -25,7 +25,7 @@ pip3 install debugpy
 
 ### 2. Configuration dans FreeCAD
 
-Le code de débogage est déjà configuré dans `InitGui.py`. Quand vous chargez votre workbench, il démarre automatiquement un serveur de débogage sur le port 5678.
+Le code de débogage est déjà configuré dans `InitGui.py`. Démarrez FreeCAD avec `AIRPLANEDESIGN_DEV=1`, par exemple via la tâche VS Code **Launch FreeCAD with Debug**, pour démarrer le serveur de débogage sur le port 5678.
 
 ## 🚀 Utilisation
 
@@ -77,7 +77,7 @@ Si vous voulez que FreeCAD attende la connexion du débogueur, décommentez cett
 ```
 ⚠️ debugpy n'est pas installé. Installez-le avec : pip install debugpy
 ```
-**Solution** : Exécutez `./install_debugpy.sh` ou installez debugpy manuellement.
+**Solution** : Exécutez `./scripts/development/install_debugpy.sh` depuis la racine du dépôt ou installez debugpy dans l'environnement Python de FreeCAD.
 
 ### Port déjà utilisé
 ```
@@ -134,11 +134,11 @@ Pour recharger le workbench sans redémarrer FreeCAD après une modification :
 5. Placez des points d'arrêt si nécessaire
 6. Connectez le débogueur VS Code
 
-## �📂 Fichiers de configuration
+## 📂 Fichiers de configuration
 
 - `InitGui.py` : Configuration du serveur de débogage
 - `.vscode/launch.json` : Configuration VS Code
-- `install_debugpy.sh` : Script d'installation
+- [`scripts/development/install_debugpy.sh`](../development/install_debugpy.sh) : Script d'installation
 - `reload_workbench.py` : Module de rechargement
 - `reload_commands.py` : Commandes FreeCAD pour le rechargement
 - `keyboard_shortcuts.py` : Raccourcis clavier

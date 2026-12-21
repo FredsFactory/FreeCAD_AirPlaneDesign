@@ -1,5 +1,7 @@
 # 🔧 Solution : Import FreeCAD impossible - Module non trouvable
 
+> Historique : le repli vers des stubs n'existe plus depuis la version 0.6.2. Voir le [guide d'autocomplétion](AUTOCOMPLETION_GUIDE.md) pour la configuration actuelle.
+
 ## ✅ Problème Résolu !
 
 Le problème **"import FreeCAD as App - Module non trouvable"** dans VS Code est maintenant résolu !

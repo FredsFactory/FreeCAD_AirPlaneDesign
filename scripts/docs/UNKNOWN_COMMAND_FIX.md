@@ -64,7 +64,7 @@ def register_commands():
 ### Test complet des commandes :
 
 ```bash
-python3 task_runner.py test-reload-commands
+python3 -m scripts.task_runner test-reload-commands
 ```
 
 ### Via VS Code :
@@ -112,7 +112,7 @@ Si le problème persiste :
    ```
 3. **Nettoyer les caches** :
    ```bash
-   python3 task_runner.py clean
+   python3 -m scripts.task_runner clean
    ```
 
 ## 📋 Checklist de résolution
