@@ -1,0 +1,193 @@
+# Airplane Design user guide
+
+*Français : [guide utilisateur](USER_GUIDE.fr.md).*
+
+For installation and a quick start, see the [README](../README.md). This guide covers the whole workbench; the [wing wizard](WIZARD_TUTORIAL.md) and [wing structure](STRUCTURE_TUTORIAL.md) tutorials go into more detail (they are in English).
+
+## Contents
+
+1. [The commands](#the-commands)
+2. [A first wing in five steps](#a-first-wing-in-five-steps)
+3. [Creating a plane](#creating-a-plane)
+4. [Creating a wing](#creating-a-wing)
+5. [Changing a wing](#changing-a-wing)
+6. [Ribs and profiles](#ribs-and-profiles)
+7. [Wing structure](#wing-structure)
+8. [Example wings](#example-wings)
+9. [Nacelles](#nacelles)
+10. [Cavity voids](#cavity-voids)
+11. [Languages](#languages)
+12. [Documents made with an older release](#documents-made-with-an-older-release)
+13. [Reloading code during development](#reloading-code-during-development)
+
+## The commands
+
+The **Air Plane Design** menu holds every command; the toolbar has the first seven.
+
+| Command | What it does |
+|---|---|
+| **Create a Plane** | Creates a plane (a group that holds its wings, with the dimensions of the fuselage; it is not drawn). |
+| **Create/Add a wing to plane** | Creates a wing with its root rib and a first panel, hung on the selected plane. |
+| **Create/Add a wing panel** | Adds a panel at the tip of the selected wing. |
+| **Create a Rib** | Creates a single rib from a `.dat` file or a NACA code. |
+| **Wing wizard** | Creates a whole wing from a table of panels, with a preview. |
+| **Create a nacelle**, **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
+| *Convert wing to single sketches* | Brings a wing made with an older release up to date. |
+| *Insert a panel (cut the selected panel in two)* | Cuts the selected panel in two, with one more rib at the cut. |
+| *Ribs per section...* | Sets the number of ribs of the selected panels (or of every panel of the selected wing). |
+| *Planform shape...* | Gives the selected wing straight or elliptic leading and trailing edges. |
+| *New elliptic wing* | Creates a wing with an elliptic planform. |
+| *Rebuild wing path and edges* | Checks the wing sketches and rebuilds what was deleted or does not match. |
+| *Wing structure...* | Opens the spars, wing key and combs of the selected wing. |
+| *Reload AirPlaneDesign code* | For development, see the end of this guide. |
+
+## A first wing in five steps
+
+1. Create a document and select the **Air Plane Design** workbench.
+2. **Create a Plane**, then select it in the model tree.
+3. Open **Wing wizard**, press **Fill with an example** if you like, then **Create**.
+4. **Double-click the wing** to change its profile, planform and ribs, and to add structure.
+5. **Double-click a rib** to change its profile or give it a thickness.
+
+![A wing made with the wizard](../resources/WingResult.png)
+
+## Creating a plane
+
+Use **Create a Plane**. The plane is a group in the model tree: select it before creating a wing so that the wing is hung on it. Its fuselage dimensions are properties of the plane (**Fuselage Length**, **Height**, **Width**) and can be edited in the property view; the fuselage itself is not drawn.
+
+## Creating a wing
+
+### With the wing wizard (recommended)
+
+Select the plane (or nothing), then open **Wing wizard**. The dialog has a name, a profile (a NACA code such as `NACA 2412`, or the path of a `.dat` file; the **...** button browses), and two tabs.
+
+![Wing wizard, Wing tab](images/wizard-wing-tab.png)
+
+**Wing tab**: one row per panel.
+
+| Column | Meaning |
+|---|---|
+| Span | length of the panel along the span (mm) |
+| Root chord | chord at the root of the panel; only the first panel's is yours to set, the next ones start at the tip chord of the previous panel (they share a rib) |
+| Tip chord | chord at the tip (mm) |
+| Sweep | shift of the tip nose towards the rear (mm) |
+| Dihedral | height gained over the span (mm) |
+| Twist | twist at the tip, in degrees, absolute (negative = nose down) |
+| Ribs | ribs between the root rib and the tip rib of the panel |
+| Cavity wall | wall of a hollow panel (mm); empty = solid panel |
+
+The planform and a read-out (half span, area, aspect ratio, panels and ribs) update as you type. **+** adds a panel at the tip, **-** removes the selected one, **Fill with an example** restores the demo wing. **Copy table** and **Paste table** exchange the table with a spreadsheet (tab separated text; a decimal comma is accepted; a header line is optional). The wizard **remembers the settings of the last wing** (name, profile, table, elliptical tab).
+
+![Wing wizard, Elliptical wing tab](images/wizard-elliptical-tab.png)
+
+**Elliptical wing tab**: give the root chord, the semi-span, the shape (both edges elliptic, or only the trailing or the leading edge), the number of panels and how they are split (equal spans, or finer towards the tip), the ribs per panel, the dihedral and the twist. **Use as a table** copies the stations into the Wing tab, with straight edges, to edit them by hand.
+
+### Step by step
+
+**Create/Add a wing to plane** makes a wing with its root rib and one panel; select the wing and use **Create/Add a wing panel** to add panels at the tip. **New elliptic wing** does the same with an elliptic planform. A wing keeps its leading edge, trailing edge and path in **three single sketches** (one segment per panel), which you can also edit directly.
+
+## Changing a wing
+
+**Double-click a wing** in the tree to open the wing editor. It has four tabs; **Apply** and **OK** make the changes of the tabs you touched, one undo step each.
+
+![Wing editor, Profile tab](images/wing-editor-profile.png)
+
+- **Profile**: the profile (NACA code or `.dat` file) and its main settings (thickness, thickness side, spline options), with a live drawing; it is given to every rib of the wing.
+- **Planform**: *keep the current edges*, *straight*, or *elliptic* (both edges, trailing edge only, or leading edge only). The leading and trailing edge sketches are rewritten.
+
+![Wing editor, Planform tab](images/wing-editor-planform.png)
+
+- **Ribs**: the number of intermediate ribs of each panel, or the same number for every panel.
+
+![Wing editor, Ribs tab](images/wing-editor-ribs.png)
+
+- **Structure**: the spars, wing key and combs of the wing (see [Wing structure](#wing-structure)). Changes on this tab apply at once.
+
+The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
+
+## Ribs and profiles
+
+### Creating a rib
+
+Use **Create a Rib** and choose an airfoil in the dialog:
+
+- **Import DAT File:** select a `.dat` profile from the list and set the chord.
+- **NACA Generator:** enter a 4- or 5-digit NACA number, the number of points and the chord. The dialog displays a preview.
+
+A wrong choice (an empty selection, a folder, a wrong NACA code, too few points) is refused with a message and nothing is created.
+
+![Rib creation dialog](../resources/RIBSGUI1.png)
+
+![NACA generator](../resources/RibGUI.png)
+
+The workbench includes profiles in [`wingribprofil`](../wingribprofil/), including [Eppler 205](../wingribprofil/e205.dat) and [Eppler 207](../wingribprofil/e207.dat). To add a profile to the list, place its `.dat` file in that directory.
+
+### Editing a rib
+
+**Double-click a rib** to open the rib editor.
+
+![Rib editor](images/rib-editor.png)
+
+- **Profile**: a NACA code (with the number of points and an optional finite trailing edge) or a `.dat` file (browse, or search the profiles shipped with the workbench).
+- **Chord**, **Thickness** and **Thickness side** (`+Y`, `centered`, `-Y`): a thickness turns the flat rib into a plate; the side says where the plate lies relative to the rib plane. The chord of a rib that a wing panel generates is locked: the wing sets it.
+- **Draw the outline as B-splines**, **One spline per side**: how the outline is drawn.
+- The drawing shows the chord, the camber line and the maximum thickness; the line below it gives the thickness, the camber and their positions.
+- **Apply to**: this rib, all the ribs of its panel, or the whole wing, in one undo step. A wrong setting is refused with a message and leaves the rib as it was.
+- **XFoil...** opens the XFoil analysis of the profile (not available on Apple Silicon).
+
+Give the ribs a thickness (for instance 2 mm, applied to the whole wing) before adding wing structure: the notches only make sense in a plate.
+
+## Wing structure
+
+Spars, a wing key and combs cut the ribs and have a solid body of their own, ready to be made. Open them from the **Structure** tab of the wing editor or with **Wing structure...**.
+
+![The structure panel](images/structure-editor.png)
+
+- **Spars**: a *strip* (rectangle) or a *tube* (rod, or hollow with a wall). Choose its place along the chord, its height in the profile (centred on the mean line, free, or flush with the top or bottom surface) and its **orientation**: *perpendicular* to the root rib (the default), *leading edge* (parallel to it) or *chord* (a percentage of the local chord).
+- **Wing key**: a rod with its sleeve from the root, straight or inclined like the leading edge; it makes a round hole in the ribs it crosses.
+- **Combs**: a thin web perpendicular to the ribs, slotted at each rib while the ribs are notched, so that they interlock. A comb can be placed around or beside a spar (in front or behind), can follow the profile from the bottom to the top surface, can open its slots on the top or the bottom, and can be cut in several parts with interlocking teeth.
+- Select an element in the list to edit all its parameters; each change is one undo step. New ribs (when you add ribs to a panel, cut a panel, change the planform) are cut by the elements that cover them.
+
+![A spar with a comb under and over it, a comb behind it and the wing key](images/structure-wing.png)
+
+The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
+
+## Example wings
+
+[Five documents](exemples/README.md) show how different the wings can be: trapezoidal, elliptic, a flying wing with a reflexed profile, a polyhedral glider wing and a built-up wing with its structure. Each has a plane with the wing hung on it. Other example documents are in [`examples`](../examples/).
+
+## Nacelles
+
+The workbench also includes a nacelle generator.
+
+![Nacelle feature](https://user-images.githubusercontent.com/34234759/128053909-fecf1893-7a50-4158-89cf-e6ef3cd580ff.png)
+
+## Cavity voids
+
+- With nothing selected, **Create cavity void** opens a task panel for a NACA section, planform and wall thickness. Select an Airplane Design wing or wing panel first to create a cavity from its rib schedule instead.
+- In the Wing Wizard, leave the **Cavity wall** column empty or set it to `N/A` for a solid panel; enter a wall thickness in mm for a hollow panel.
+- [`cavity-void-example.FCStd`](../examples/cavity-void-example.FCStd) is a ready-made document. The hollow shell is visible; toggle **OuterSkin** or **CavityVoid** in the tree to inspect them.
+- [`cavity-void-example.py`](../examples/cavity-void-example.py) builds a NACA 0015 wing and cuts its cavity. Run `freecadcmd examples/cavity-void-example.py` from the repository root; the generated files are written to the current directory.
+
+For scripts, `airplanedesign.modules.airPlaneCavity.airPlaneCavity.makeCavityVoid([(coords, chord, placement), ...], wall)` creates a cavity void solid from a root-to-tip schedule of sections.
+
+## Languages
+
+The workbench follows FreeCAD's language (**Preferences → General → Language**). **English** (the language of the code) and **French** are available: the wizard, the editors, the structure panel and the commands are translated; some error messages are still in English. German is planned. Restart FreeCAD after changing the language. The values stored in a document (property names, orientations...) are always in English, so a document opens the same in every language.
+
+## Documents made with an older release
+
+- A wing made **before the single-sketch release** (one sketch per panel) cannot be extended with panels any more: run **Convert wing to single sketches** from the menu once. The old wing creation commands and their dialog were removed; the Wing wizard replaces them.
+- Older ribs, wings and structure elements keep working. A spar or a comb made before the orientation could be chosen opens in the *chord* orientation, as it was; a new one is *perpendicular* to the root rib unless you choose otherwise.
+- When a wing has a dihedral on its first panel, that panel has its own tilted root rib next to the flat root rib of the wing: both are listed in the tree.
+
+## Reloading code during development
+
+After editing Python code, use **Air Plane Design → Reload AirPlaneDesign code**, or run this in FreeCAD's Python console:
+
+```python
+import airplanedesign.live as live
+live.reload()
+```
+
+Toolbar and menu commands then run the new code. Reopen documents to load changed object classes; changes to button text, icons or the list of commands still require restarting FreeCAD. Set `AIRPLANEDESIGN_DEV=1` before starting FreeCAD to enable the additional development menu and toolbar. Run [`tests/freecad/verify_all.py`](../tests/freecad/verify_all.py) inside FreeCAD to check examples, a reference document and creation commands. The translations are maintained with `python scripts/i18n/update_translations.py` (see the [localisation plan](I18N_PLAN.md)).
