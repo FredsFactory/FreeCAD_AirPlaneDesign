@@ -16,11 +16,6 @@
         <source>Development</source>
         <translation>Développement</translation>
     </message>
-    <message>
-        <location filename="../airplanedesign/live.py" line="46"/>
-        <source>Others</source>
-        <translation>Autres</translation>
-    </message>
 </context>
 <context>
     <name>App::Property</name>
@@ -1598,6 +1593,14 @@
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="478"/>
         <source> · ideal ellipse %.1f dm² (the panels reach %.1f %%)</source>
         <translation> · ellipse idéale %.1f dm² (les panneaux en atteignent %.1f %%)</translation>
+    </message>
+</context>
+<context>
+    <name>Workbench</name>
+    <message>
+        <location filename="../airplanedesign/live.py" line="47"/>
+        <source>Others</source>
+        <translation>Autres</translation>
     </message>
 </context>
 <context>
