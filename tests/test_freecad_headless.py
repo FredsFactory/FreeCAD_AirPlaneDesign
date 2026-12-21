@@ -17,11 +17,13 @@ def test_removing_a_wing_panel_does_not_crash_freecad():
 
 
 @needs_freecad
-def test_the_crash_without_prepare_delete_is_still_a_freecad_bug():
-    """Documents why ``prepareDelete`` exists: if this starts passing without
-    the workaround (a FreeCAD fix), the workaround can be dropped."""
+def test_removing_a_panel_without_prepare_delete_no_longer_crashes():
+    """Until roadmap step 7.4, skipping ``prepareDelete`` crashed FreeCAD (exit code 139): while
+    FreeCAD detached the links of the panel (``Base`` among them), ``WingPanel.onChanged``
+    rebuilt the ribs in the middle of the removal. It now ignores a ``Base`` that is being
+    emptied, so the removal is safe on its own; ``prepareDelete`` stays as a second safety."""
     result = run_script(FREECAD_DIR / "headless_panel_delete.py", timeout=180, SKIP_PREPARE="1")
-    assert result.returncode != 0 and "REMOVED OK" not in result.stdout
+    assert_passes(result, "REMOVED OK")
 
 
 @needs_freecad
@@ -78,3 +80,20 @@ def test_cavity_example_exports_a_freecad_document_and_step(tmp_path):
     for extension in ("FCStd", "step"):
         artifact = tmp_path / f"cavity-void-example.{extension}"
         assert artifact.is_file() and artifact.stat().st_size > 0, output
+
+
+@needs_freecad
+def test_documents_of_older_releases_open_and_get_their_missing_properties():
+    """tests/freecad/headless_restore.py (roadmap 7.2): every example makes a save / reload round
+    trip with identical volumes and no invalid object; ``Plane``, ``WingSPanel`` and the old
+    ``WPanel`` saved without one of their properties get it back on load."""
+    assert_passes(run_script(FREECAD_DIR / "headless_restore.py", timeout=900))
+
+
+@needs_freecad
+def test_a_panel_in_the_middle_can_be_removed_and_deleted_links_do_not_raise():
+    """tests/freecad/headless_panel_merge.py (roadmap 7.4): the next panel absorbs the span of the
+    removed one, curved edges are refused, a deleted root rib / junction rib / edge sketch is
+    reported instead of raising, the rib view provider keeps the structural ribs."""
+    assert_passes(run_script(FREECAD_DIR / "headless_panel_merge.py", timeout=900))
+

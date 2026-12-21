@@ -252,6 +252,144 @@ def splitPanel(panel, fraction=0.5):
     return new
 
 
+def _mergeSegment(sketch, index, root):
+    """Delete segment ``index`` of the polyline held by ``sketch``; the next segment now starts
+    where the deleted one started (so the polyline stays connected and the rest of it does not
+    move). The new segment is joined to its neighbours by coincident constraints. Only straight
+    segments are handled; anything else raises ``SplitError`` before the sketch is touched."""
+    edges = orientedSegments(sketch.Shape, root)
+    if index + 1 >= len(edges):
+        raise SplitError("%s has no segment %d to merge into" % (sketch.Label, index + 1))
+    ids = {}
+    for position in (index - 1, index, index + 1, index + 2):
+        if 0 <= position < len(edges):
+            ids[position] = _geometry_matching(sketch, edges[position])
+    for position in (index, index + 1):
+        kind = type(sketch.Geometry[ids[position]]).__name__
+        if kind != "LineSegment":
+            raise SplitError(
+                "%s: segment %d is a %s: only straight edges can be merged (redraw the "
+                "planform afterwards with the Planform shape command)" % (sketch.Label, position, kind)
+            )
+    inverse = sketch.Placement.inverse()
+    start = edges[index].valueAt(edges[index].FirstParameter)
+    end = edges[index + 1].valueAt(edges[index + 1].LastParameter)
+    a, b = inverse.multVec(start), inverse.multVec(end)
+    a.z = b.z = 0
+    new = sketch.addGeometry(Part.LineSegment(a, b))
+    removed = sorted((ids[index], ids[index + 1]), reverse=True)
+    sketch.delGeometries(removed)
+
+    def after(i):  # geometry ids above a deleted one move down
+        return i - sum(1 for r in removed if r < i)
+
+    new = after(new)
+    before_id = after(ids[index - 1]) if index - 1 in ids else None
+    next_id = after(ids[index + 2]) if index + 2 in ids else None
+    if before_id is not None:
+        sketch.addConstraint(Sketcher.Constraint(
+            "Coincident", before_id, _pointPos(sketch, before_id, a), new, _pointPos(sketch, new, a)))
+    if next_id is not None:
+        sketch.addConstraint(Sketcher.Constraint(
+            "Coincident", new, _pointPos(sketch, new, b), next_id, _pointPos(sketch, next_id, b)))
+    sketch.recompute()
+
+
+def mergePanelIntoNext(panel):
+    """Take ``panel`` out of the wing from the middle (or the root): the **next panel absorbs its
+    span** (the inverse of ``splitPanel``).
+
+    The three wing sketches lose the segment of ``panel`` and the next segment now starts where it
+    started; the later panels do not move and are renumbered. The next panel keeps its tip rib and
+    its intermediate-rib count, starts at the root rib the removed panel started from, and gets
+    its other ribs rebuilt. The ribs only ``panel`` used are deleted. ``panel`` itself is left in
+    the document with no rib, for the caller to remove (the view provider does it). Raises
+    ``SplitError`` (nothing changed) when this cannot be done. Returns the panel that absorbed it.
+    """
+    if int(getattr(panel, "Segment", -1)) < 0:
+        raise SplitError("%s does not read the wing sketches (convert the wing first)" % panel.Label)
+    wing = WingPanel._wingOf(panel)
+    if wing is None:
+        raise SplitError("%s does not belong to a wing" % panel.Label)
+    panels = list(wing.WingPanels)
+    position = panels.index(panel)
+    if position == len(panels) - 1:
+        raise SplitError("%s is the tip panel: removing it shortens the wing" % panel.Label)
+    following = panels[position + 1]
+    previous = panels[position - 1] if position > 0 else None
+    segment = int(panel.Segment)
+    root_point = wing.RootRib.Placement.Base
+    sketches = (wing.PathSketch, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch)
+    doc = wing.Document
+
+    # refuse before touching anything: every sketch must have straight segments here
+    for sketch in sketches:
+        edges = orientedSegments(sketch.Shape, root_point)
+        if segment + 1 >= len(edges):
+            raise SplitError("%s has %d segment(s): the wing sketches and the panels disagree" % (sketch.Label, len(edges)))
+        for index in (segment, segment + 1):
+            kind = type(sketch.Geometry[_geometry_matching(sketch, edges[index])]).__name__
+            if kind != "LineSegment":
+                raise SplitError(
+                    "%s: segment %d is a %s: only straight edges can be merged (redraw the "
+                    "planform afterwards with the Planform shape command)" % (sketch.Label, index, kind)
+                )
+
+    start = wing.RootRib if previous is None else previous.Ribs[-1]
+    old_tip = panel.Ribs[-1]
+    own_ribs = list(panel.Ribs)
+    for p in panels:
+        p.Proxy._suspended = True  # no rebuild while the wing is restructured
+    # the removed panel stays in the document until the caller removes it: it must not rebuild
+    # (it would create new ribs nobody owns) when the document is recomputed below
+    panel.Proxy._deleting = True
+    try:
+        for sketch in sketches:
+            _mergeSegment(sketch, segment, root_point)
+        keeps_own_root = (
+            "OwnRootRib" in following.PropertiesList
+            and following.OwnRootRib is not None
+            and not following.RootRibShared
+        )
+        if not keeps_own_root:
+            following.Base = start
+        if "PreviousPanel" in following.PropertiesList:
+            following.PreviousPanel = previous
+        following.Ribs = [r for r in following.Ribs if r is not old_tip]
+        for p in panels:
+            if int(p.Segment) > segment:
+                p.Segment = int(p.Segment) - 1
+        wing.WingPanels = [p for p in panels if p is not panel]
+        # the removed panel lets go of its ribs, then the ones only it used are deleted
+        panel.Ribs = []
+        if "OwnRootRib" in panel.PropertiesList:
+            panel.OwnRootRib = None
+        panel.Base = start
+        for rib in own_ribs:
+            if rib is start or rib is wing.RootRib:
+                continue
+            if any(rib is other.Base or rib in other.Ribs for other in wing.WingPanels):
+                continue
+            doc.removeObject(rib.Name)
+    finally:
+        for p in panels:
+            p.Proxy._suspended = False
+    # the absorbing panel is rebuilt from its new root; its tip rib stays the same object
+    tip = following.Ribs[-1] if following.Ribs else None
+    if tip is not None:
+        following.Ribs = [r for r in following.Ribs if r is not tip]
+    following.Proxy.deleteAllRib(following)
+    if tip is not None:
+        following.Proxy._keptRibs = list(getattr(following.Proxy, "_keptRibs", [])) + [tip]
+    following.Proxy.execute(following, False)
+    doc.recompute()
+    if getattr(wing, "StructureElements", None):
+        from airplanedesign.modules.airPlaneStructure.structure import syncWing
+
+        syncWing(wing)
+    return following
+
+
 class CommandSplitPanel:
     "Menu command: cut the selected wing panel in two."
 

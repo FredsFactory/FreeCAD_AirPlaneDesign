@@ -21,17 +21,25 @@ __title__ = "FreeCAD Airplane Design - wpgroupObject"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.propertyutil import ensure_properties
+
 from .wpgroupCommon import FreeCAD, ViewProviderWingRib, WingRib  # noqa: F401
+
+
+# (type, name, group, doc): declared once, added by __init__ and again by onDocumentRestored.
+# PanelLength and PanelProfil are only added for a wing of several panels (see __init__).
+PROPERTIES = [
+    ("App::PropertyInteger", "NberOfPanel", "WingPanel", "Number of Panel"),
+    ("App::PropertyLinkList", "Rib", "Ribs", "Ribs"),
+]
 
 
 class WPanel:
     def __init__(self, obj, _NberOfPanel, _panelInput):
         """Add some custom properties to our box feature"""
         obj.Proxy = self
-        obj.addProperty(
-            "App::PropertyInteger", "NberOfPanel", "WingPanel", "Number of Panel"
-        ).NberOfPanel = _NberOfPanel
-        obj.addProperty("App::PropertyLinkList", "Rib", "Ribs", "Ribs")
+        ensure_properties(obj, PROPERTIES)
+        obj.NberOfPanel = _NberOfPanel
         # obj.addProperty("App::PropertyLinkList", "RibTip", "Ribs", "Tip Ribs")
 
         _ribs = []
@@ -133,6 +141,10 @@ class WPanel:
             a = FreeCAD.activeDocument().addObject("Part::MultiFuse", "Wing")
             a.Shapes = _panel
             obj.Group = a
+
+    def onDocumentRestored(self, fp):
+        """Documents of older releases keep this loader working: the missing properties are added."""
+        ensure_properties(fp, PROPERTIES)
 
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""

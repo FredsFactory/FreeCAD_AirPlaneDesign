@@ -270,8 +270,12 @@ class WingPanel:
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""
-        if obj.Document is None or obj.Document.Restoring:
-            return  # properties are being loaded one by one: do not recompute
+        if obj.Document is None or obj.Document.Restoring or obj.Document.Transacting:
+            # Properties are being loaded one by one (opening a file), or replayed one by one by
+            # Undo / Redo: do not rebuild the ribs now. Creating or deleting objects in the
+            # middle of a replay left a stray rib after Redo and corrupted the history (the
+            # next Undo crashed FreeCAD): the document is restored as it was, nothing to rebuild.
+            return
         if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
             return  # the panel is being removed / converted: no rebuild
         FreeCAD.Console.PrintMessage(
@@ -296,6 +300,8 @@ class WingPanel:
             # and crash FreeCAD. Nothing to do until the sketches are rebuilt
             # (menu "Rebuild wing path and edges").
             return
+        if prop == "Base" and self._missingBase(obj):
+            return  # the root rib is being deleted: execute says what to do
         if self._syncRibCount(obj, prop) and prop == "IntermediateRibs":
             return  # Items was changed: its own onChanged rebuilds the ribs
         if prop == "RootRibShared" and hasattr(obj, "PreviousPanel"):
@@ -469,6 +475,13 @@ class WingPanel:
         )
 
     @staticmethod
+    def _missingBase(obj):
+        """True if the panel is a current-format one (it has ``Ribs``) whose ``Base`` (the root
+        rib it is built from) points at nothing: the rib was deleted. FreeCAD empties the link
+        while it removes the rib."""
+        return "Ribs" in obj.PropertiesList and "Base" in obj.PropertiesList and obj.Base is None
+
+    @staticmethod
     def _missingSketch(obj):
         """True if the panel has its path / leading edge / trailing edge properties
         but one of them points at nothing (the sketch was deleted). False while the
@@ -519,20 +532,30 @@ class WingPanel:
         """Get ``obj`` ready to be removed from the document; False = refuse.
 
         Called by the view provider's ``onDelete``. A panel that reads a segment
-        of the wing's sketches can only be removed from the tip: its segment is
+        of the wing's sketches: from the tip, its segment is
         removed from the leading edge, trailing edge and path sketches (unless
         it is the only one) and the ribs only it uses are deleted; the tip rib of
-        the previous panel stays. Always unlinks what would crash FreeCAD
-        (see ``prepareDelete``).
+        the previous panel stays. A panel that is not the tip one is merged into
+        the next panel, which absorbs its span (``panelSplit.mergePanelIntoNext``).
+        Always unlinks what would crash FreeCAD (see ``prepareDelete``).
         """
         wing = self._wingOf(obj)
         segment = int(getattr(obj, "Segment", -1))
         if wing is not None and segment >= 0 and obj is not wing.WingPanels[-1]:
-            FreeCAD.Console.PrintError(
-                "%s: delete the panels from the wing tip: %s comes after it\n"
-                % (obj.Label, wing.WingPanels[-1].Label)
+            # a panel in the middle (or the first): the next panel absorbs its span
+            from .panelSplit import SplitError, mergePanelIntoNext
+
+            try:
+                absorbed_by = mergePanelIntoNext(obj)
+            except SplitError as exc:
+                FreeCAD.Console.PrintError("%s: not removed: %s\n" % (obj.Label, exc))
+                return False
+            FreeCAD.Console.PrintMessage(
+                "%s removed: %s now covers its span\n" % (obj.Label, absorbed_by.Label)
             )
-            return False
+            self._deleting = True
+            self.prepareDelete(obj)
+            return True
         self._deleting = True  # no rebuild while the links are taken apart
         if segment >= 0 and wing is not None:
             own = [r for r in obj.Ribs if not self._sharedWithOtherPanel(obj, r)]
@@ -1187,6 +1210,12 @@ class WingPanel:
             FreeCAD.Console.PrintError(
                 "%s: the path or an edge sketch of the wing is missing: use the menu "
                 "\"Rebuild wing path and edges\" (Air Plane Design)\n" % prop.Label
+            )
+            return
+        if self._missingBase(prop):
+            FreeCAD.Console.PrintError(
+                "%s: its root rib (Base) was deleted: undo the deletion (Ctrl+Z); the panel keeps "
+                "its last shape until then\n" % prop.Label
             )
             return
         print("wingPanel : Execute function")

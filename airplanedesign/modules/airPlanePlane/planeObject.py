@@ -21,45 +21,30 @@ __title__ = "FreeCAD Airplane Design - planeObject"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.propertyutil import ensure_properties
+
 from .planeCommon import FreeCAD, QtCore  # noqa: F401
+
+
+# (type, name, group, doc): declared once, added by __init__ and again by onDocumentRestored
+PROPERTIES = [
+    ("App::PropertyLength", "fuselageLength", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Length")),
+    ("App::PropertyLength", "fuselageHeight", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Height")),
+    ("App::PropertyLength", "fuselageWidth", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Width")),
+    ("App::PropertyFile", "_3viewsFile", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "3 Views file")),
+    ("App::PropertyLinkList", "Wings", "Base", QtCore.QT_TRANSLATE_NOOP("App::Property", "List of wings")),
+]
 
 
 class Plane:
     def __init__(self, obj):
-        """Rib properties"""
+        """Plane properties"""
         obj.Proxy = self
-        obj.addProperty(
-            "App::PropertyLength",
-            "fuselageLength",
-            "fuselage",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Length"),
-        )
-        obj.addProperty(
-            "App::PropertyLength",
-            "fuselageHeight",
-            "fuselage",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Height"),
-        )
-        obj.addProperty(
-            "App::PropertyLength",
-            "fuselageWidth",
-            "fuselage",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Width"),
-        )
+        ensure_properties(obj, PROPERTIES)
 
-        obj.addProperty(
-            "App::PropertyFile",
-            "_3viewsFile",
-            "fuselage",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "3 Views file"),
-        )
-
-        obj.addProperty(
-            "App::PropertyLinkList",
-            "Wings",
-            "Base",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "List of wings"),
-        )
+    def onDocumentRestored(self, fp):
+        """A document saved by an older release gets the properties added since."""
+        ensure_properties(fp, PROPERTIES)
 
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""

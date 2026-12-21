@@ -256,7 +256,7 @@ class WingRib:
 
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""
-        if fp.Document is None or fp.Document.Restoring:
+        if fp.Document is None or fp.Document.Restoring or fp.Document.Transacting:  # loading, or Undo / Redo replaying
             return
         if (str(prop) == "RibProfil") and (
             fp.PropertiesList.__contains__("Coordinates")

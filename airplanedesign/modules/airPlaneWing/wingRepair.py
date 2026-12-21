@@ -64,7 +64,16 @@ def checkWing(wing):
     panel i). Empty when the wing is coherent."""
     panels = list(wing.WingPanels)
     problems = []
-    root = _root(wing).Placement.Base
+    root_rib = getattr(wing, "RootRib", None)
+    if root_rib is not None and not _alive(root_rib):
+        problems.append(("RootRib", "the root rib of %s was deleted: undo the deletion (Ctrl+Z)" % wing.Label))
+    for panel in panels:
+        if "Base" in panel.PropertiesList and "Ribs" in panel.PropertiesList and panel.Base is None:
+            problems.append(("Base", "%s has lost its root rib (Base): undo the deletion (Ctrl+Z)" % panel.Label))
+    try:
+        root = _root(wing).Placement.Base
+    except (RepairError, ReferenceError):
+        return problems
     for prop, label, _panel_prop in SKETCHES:
         sketch = getattr(wing, prop, None)
         if not _alive(sketch):
