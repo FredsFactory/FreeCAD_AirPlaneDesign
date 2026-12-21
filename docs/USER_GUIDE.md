@@ -31,7 +31,7 @@ The **Air Plane Design** menu holds every command; the toolbar has the first sev
 | **Create/Add a wing panel** | Adds a panel at the tip of the selected wing. |
 | **Create a Rib** | Creates a single rib from a `.dat` file or a NACA code. |
 | **Wing wizard** | Creates a whole wing from a table of panels, with a preview. |
-| **Create a nacelle**, **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
+| **Create a nacelle** (menu *Air Plane Design > Others*; also in the toolbar), **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
 | *Convert wing to single sketches* | Brings a wing made with an older release up to date. |
 | *Insert a panel (cut the selected panel in two)* | Cuts the selected panel in two, with one more rib at the cut. |
 | *Ribs per section...* | Sets the number of ribs of the selected panels (or of every panel of the selected wing). |

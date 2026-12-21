@@ -4,16 +4,22 @@
 <context>
     <name>AirPlaneDesign</name>
     <message>
-        <location filename="../InitGui.py" line="170"/>
-        <location filename="../InitGui.py" line="176"/>
+        <location filename="../InitGui.py" line="171"/>
+        <location filename="../InitGui.py" line="179"/>
+        <location filename="../InitGui.py" line="187"/>
         <source>Air Plane Design</source>
         <translation>Air Plane Design</translation>
     </message>
     <message>
-        <location filename="../InitGui.py" line="197"/>
-        <location filename="../InitGui.py" line="200"/>
+        <location filename="../InitGui.py" line="208"/>
+        <location filename="../InitGui.py" line="211"/>
         <source>Development</source>
         <translation>Développement</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/live.py" line="46"/>
+        <source>Others</source>
+        <translation>Autres</translation>
     </message>
 </context>
 <context>

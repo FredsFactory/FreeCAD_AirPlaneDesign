@@ -137,6 +137,7 @@ class AirPlaneDesignWorkbench(Workbench):
         from airplanedesign.live import (
             COMMAND_MODULES,
             MENU_MODULES,
+            menu_layout,
             register_reload_command,
         )
 
@@ -172,9 +173,19 @@ class AirPlaneDesignWorkbench(Workbench):
 
         # creates a new menu (with "Reload AirPlaneDesign code": see airplanedesign/live.py)
         register_reload_command()
+        # (the nacelle lives in the "Others" sub-menu: see MENU_SUBMENUS)
+        main_menu, submenus = menu_layout(self.comList, menu_only)
+        self.appendMenu(
+            [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")], main_menu
+        )
+        for submenu, submenu_commands in submenus:
+            self.appendMenu(
+                [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design"), submenu],
+                submenu_commands,
+            )
         self.appendMenu(
             [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")],
-            self.comList + menu_only + ["airPlaneDesignReloadCode"],
+            ["airPlaneDesignReloadCode"],
         )
 
         # Outils de développement : uniquement avec AIRPLANEDESIGN_DEV=1

@@ -8,6 +8,7 @@
 - **Cavity:** the four `tests/testCavity*.py` scripts failed on a stale gate ("import purity": FreeCAD 26.3 already has `FreeCADGui` in `sys.modules` when `freecadcmd` starts); the gate now checks what the import *adds*. The cavity code itself was fine (29 gates out of 29). / Cavité : le contrôle de pureté était périmé, le code était correct.
 
 ### Changed / Modifié
+- **Menu:** the nacelle is grouped in an *Others* sub-menu of the *Air Plane Design* menu (it stays in the toolbar). The layout is computed by `live.menu_layout`, so a sub-menu whose commands failed to load is not shown empty. Restart FreeCAD to see the new menu. / Menu : la nacelle est dans un sous-menu *Autres* (elle reste dans la barre d'outils) ; redémarrer FreeCAD.
 - **The CurvedShapes addon is no longer needed** (roadmap 7.3): the skin loft and the rib normal (`makeSurfaceSolid`, `makeFace`, `getNormal`) now live in `airplanedesign/modules/airPlaneWing/panelGeometry.py` (LGPL-2.1 notice kept), the dead `updateRib` is gone, the "addon missing" guards and the dependency in `package.xml` are removed. Wings, the wizard and the first panel of a new wing are built without it; the lofts are identical (same area and volume, checked against the addon). / L'addon CurvedShapes n'est plus nécessaire : la peau et la normale de nervure sont calculées par l'atelier lui-même.
 
 ### Development / Développement
