@@ -2,6 +2,8 @@ name: tests
 on: [push, pull_request]
 jobs:
   pytest:
+    # Level 1: pure Python, no FreeCAD. The tests that need FreeCAD are skipped here
+    # on purpose; the `freecad` job below runs them and fails if FreeCAD is missing.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,3 +12,33 @@ jobs:
           python-version: "3.11"
       - run: pip install pytest
       - run: python -m pytest tests -q
+
+  freecad:
+    # Level 2: the same suite with a real FreeCAD (`freecadcmd`, Qt offscreen).
+    # REQUIRE_FREECAD=1 turns a missing FreeCAD into a failure instead of a skip.
+    # The FreeCAD version is a repository variable so it can follow package.xml
+    # (freecadmin); empty = the latest conda-forge build.
+    runs-on: ubuntu-latest
+    env:
+      REQUIRE_FREECAD: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          channels: conda-forge
+          channel-priority: strict
+      - name: Install FreeCAD and pytest
+        shell: bash -el {0}
+        run: |
+          if [ -n "${{ vars.FREECAD_VERSION }}" ]; then
+            conda install -y "freecad=${{ vars.FREECAD_VERSION }}" pytest
+          else
+            conda install -y freecad pytest
+          fi
+          which freecadcmd
+          freecadcmd --version
+      - name: Run the whole suite with FreeCAD
+        shell: bash -el {0}
+        run: python -m pytest tests -q -ra

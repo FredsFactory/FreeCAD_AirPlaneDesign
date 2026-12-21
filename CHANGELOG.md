@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Development / Développement
+- **FreeCAD tests count in CI** (roadmap 7.0): scripts run in `freecadcmd` are judged on their exit code *and* an explicit marker; `REQUIRE_FREECAD=1` makes a missing FreeCAD a failure instead of a silent skip; a new CI job installs FreeCAD; `verify_all.py` no longer contains a local path. / Les tests FreeCAD comptent en CI : verdict sur code de retour et marqueur, garde `REQUIRE_FREECAD`, job CI avec FreeCAD, plus de chemin local dans `verify_all.py`.
+
 ## 0.6.2
 
 ### Changed / Modifié
