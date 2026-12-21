@@ -19,6 +19,7 @@ def show_scripts_structure():
         ("reload_workbench.py", "Rechargement à chaud du workbench"),
         ("reload_commands.py", "Commandes UI pour rechargement"),
         ("keyboard_shortcuts.py", "Raccourcis clavier (F5, etc.)"),
+        ("install_debugpy.sh", "Installation du débogueur"),
         ("create_reload_icons.py", "Création icônes rechargement"),
         ("demo_imports_resolus.py", "Démo imports résolus"),
         ("demo_reload.py", "Démo système de reload"),
@@ -35,7 +36,7 @@ def show_scripts_structure():
     # Testing
     print("\n🔍 Testing (scripts/testing/)")
     test_scripts = [
-        ("debug_icon_paths.py", "Vérification chemins d'icônes"),
+        ("icons/debug_icon_paths.py", "Vérification chemins d'icônes"),
         ("test_autocompletion.py", "Tests autocomplétion FreeCAD"),
     ]
 
@@ -47,6 +48,7 @@ def show_scripts_structure():
     # Utils
     print("\n⚡ Utilitaires (scripts/)")
     utils_scripts = [
+        ("task_runner.py", "Lanceur de tâches"),
         ("utils.py", "Interface unifiée pour tous les scripts"),
         ("README.md", "Documentation principale"),
     ]

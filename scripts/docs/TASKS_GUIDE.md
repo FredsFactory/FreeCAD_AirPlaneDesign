@@ -54,19 +54,19 @@ Ce guide explique comment utiliser les différentes méthodes pour lancer les sc
 
 ### 4. 🔧 Via le terminal intégré
 
-**Lanceur de tâches personnalisé :**
+**Lanceur de tâches personnalisé (depuis la racine du dépôt) :**
 
 ```bash
 # Voir toutes les tâches disponibles
-python3 task_runner.py help
+python3 -m scripts.task_runner help
 
 # Lancer une tâche spécifique
-python3 task_runner.py clean
-python3 task_runner.py test
-python3 task_runner.py structure
+python3 -m scripts.task_runner clean
+python3 -m scripts.task_runner test
+python3 -m scripts.task_runner structure
 
 # Lister uniquement les noms des tâches
-python3 task_runner.py list
+python3 -m scripts.task_runner list
 ```
 
 **Lancement direct :**
@@ -105,7 +105,7 @@ python3 scripts/testing/imports/test_final_imports.py
 }
 ```
 
-2. **Dans `task_runner.py` :**
+2. **Dans [`scripts/task_runner.py`](../task_runner.py) :**
 
 ```python
 "ma-tache": {
@@ -184,18 +184,18 @@ python3 scripts/testing/imports/test_final_imports.py
 1. **Avant de commencer :**
 
    ```bash
-   python3 task_runner.py clean
+   python3 -m scripts.task_runner clean
    ```
 
 2. **Après des modifications :**
 
    ```bash
-   python3 task_runner.py test-imports
+   python3 -m scripts.task_runner test-imports
    ```
 
 3. **Avant de commiter :**
    ```bash
-   python3 task_runner.py test
+   python3 -m scripts.task_runner test
    ```
 
 ### Pour le debugging :
@@ -203,18 +203,18 @@ python3 scripts/testing/imports/test_final_imports.py
 1. **Problème d'icônes :**
 
    ```bash
-   python3 task_runner.py debug-icons
+   python3 -m scripts.task_runner debug-icons
    ```
 
 2. **Problème d'imports :**
 
    ```bash
-   python3 task_runner.py demo-imports
+   python3 -m scripts.task_runner demo-imports
    ```
 
 3. **Problème de rechargement :**
    ```bash
-   python3 task_runner.py demo-reload
+   python3 -m scripts.task_runner demo-reload
    ```
 
 ## 🔄 Integration avec FreeCAD
@@ -230,7 +230,7 @@ Toutes les tâches sont conçues pour fonctionner avec le système de rechargeme
 
 - **Documentation complète :** `scripts/docs/`
 - **Utils unifiés :** `import scripts.utils as utils`
-- **Structure du projet :** `python3 task_runner.py structure`
+- **Structure du projet :** `python3 -m scripts.task_runner structure`
 
 ---
 

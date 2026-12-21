@@ -3,6 +3,7 @@ process (a crash must not take pytest down). Skipped when FreeCAD is absent."""
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -115,3 +116,21 @@ def test_the_wing_editor_never_fails_silently_on_older_wings():
     result = subprocess.run([FREECADCMD, script], capture_output=True, text=True, timeout=600)
     assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
     assert "ALL OK" in result.stdout, "\n".join(line for line in result.stdout.splitlines() if line.startswith("FAIL"))
+
+
+@needs_freecad
+def test_cavity_example_exports_a_freecad_document_and_step(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "examples" / "cavity-void-example.py"
+    result = subprocess.run(
+        [FREECADCMD, str(script)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "Exception while processing file" not in output, output
+    for extension in ("FCStd", "step"):
+        artifact = tmp_path / f"cavity-void-example.{extension}"
+        assert artifact.is_file() and artifact.stat().st_size > 0, output

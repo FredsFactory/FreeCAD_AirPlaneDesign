@@ -20,18 +20,9 @@
 __title__ = "airPlane Workbench - construction de formes fuselées"
 __author__ = "Claude GUTH"
 
-import freecad_imports
-
-# Import des modules FreeCAD avec autocomplétion
-try:
-    import FreeCAD, Draft, Part
-    if FreeCAD.GuiUp:
-        import DraftTools
-    from freecad_imports import App, Gui, Vector, Console
-except ImportError:
-    from freecad_imports import App, Gui, Vector, Console, FreeCAD, Draft, Part
-
 import math
+
+import FreeCAD
 
 
 def getLyonCoords(longueur, diametre, nbPoints=100):

@@ -36,9 +36,7 @@ if [ -z "$FREECAD_PYTHON" ]; then
 fi
 
 echo "📦 Installation de debugpy..."
-$FREECAD_PYTHON -m pip install debugpy
-
-if [ $? -eq 0 ]; then
+if "$FREECAD_PYTHON" -m pip install debugpy; then
     echo "✅ debugpy installé avec succès !"
     echo ""
     echo "📋 Instructions pour utiliser le débogueur :"
@@ -55,4 +53,5 @@ else
     echo "   pip install debugpy"
     echo "   ou"
     echo "   pip3 install debugpy"
+    exit 1
 fi

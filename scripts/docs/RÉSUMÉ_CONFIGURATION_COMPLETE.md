@@ -14,7 +14,7 @@ Pylance reportMissingModuleSource
 **Solution implémentée :**
 
 - ✅ Système d'imports intelligents (`freecad_imports.py`)
-- ✅ Stubs FreeCAD pour l'autocomplétion (`freecad_stubs.py`)
+- ✅ Imports des modules FreeCAD (voir le [guide d'autocomplétion](AUTOCOMPLETION_GUIDE.md))
 - ✅ Pattern d'import cohérent dans tout le projet
 - ✅ Correction de `airPlaneAirFoilNaca.py`
 
@@ -113,7 +113,6 @@ box = Part.makeBox(10, 10, 10)
 ### Système d'Imports
 
 - ✅ `freecad_imports.py` - Imports intelligents
-- ✅ `freecad_stubs.py` - Stubs pour autocomplétion
 - ✅ `airPlaneAirFoilNaca.py` - **CORRIGÉ**
 
 ### Configuration VS Code

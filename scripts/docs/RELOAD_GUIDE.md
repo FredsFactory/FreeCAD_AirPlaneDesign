@@ -107,14 +107,16 @@ graph TD
 
 ```
 AirPlaneDesign/
-├── reload_workbench.py       # Module principal de rechargement
-├── reload_commands.py        # Commandes FreeCAD
-├── keyboard_shortcuts.py     # Raccourcis clavier
-├── demo_reload.py           # Module de démonstration
-├── create_reload_icons.py   # Générateur d'icônes
-├── install_debugpy.sh       # Installation debugpy
-├── DEBUG_GUIDE.md          # Guide de débogage
-├── RELOAD_GUIDE.md         # Ce guide
+├── scripts/development/
+│   ├── reload_workbench.py   # Module principal de rechargement
+│   ├── reload_commands.py    # Commandes FreeCAD
+│   ├── keyboard_shortcuts.py # Raccourcis clavier
+│   ├── demo_reload.py        # Module de démonstration
+│   ├── create_reload_icons.py # Générateur d'icônes
+│   └── install_debugpy.sh    # Installation debugpy
+├── scripts/docs/
+│   ├── DEBUG_GUIDE.md        # Guide de débogage
+│   └── RELOAD_GUIDE.md       # Ce guide
 └── resources/icons/
     ├── reload.svg          # Icône rechargement
     └── auto_reload.svg     # Icône auto-rechargement

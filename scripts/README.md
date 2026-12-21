@@ -7,6 +7,7 @@ Ce répertoire contient tous les scripts utilitaires, de développement et de te
 ```
 scripts/
 ├── __init__.py                 # Package principal
+├── task_runner.py              # Lanceur en ligne de commande
 ├── utils.py                    # Utilitaires d'accès rapide
 ├── README.md                   # Cette documentation
 ├── development/                # Scripts de développement
@@ -14,13 +15,14 @@ scripts/
 │   ├── reload_workbench.py     # Rechargement à chaud du workbench
 │   ├── reload_commands.py      # Commandes UI pour rechargement
 │   ├── keyboard_shortcuts.py   # Configuration raccourcis clavier
+│   ├── install_debugpy.sh      # Installation du débogueur
 │   ├── create_reload_icons.py  # Création icônes pour rechargement
 │   ├── demo_*.py               # Scripts de démonstration
 │   ├── setup_*.py/sh           # Scripts de configuration
 │   └── migrate_imports.sh      # Migration des imports
 ├── testing/                    # Scripts de test et debug
 │   ├── __init__.py
-│   ├── debug_icon_paths.py     # Vérification chemins d'icônes
+│   ├── icons/debug_icon_paths.py # Vérification chemins d'icônes
 │   └── test_autocompletion.py  # Test de l'autocomplétion
 └── docs/                       # Documentation détaillée
     ├── AUTOCOMPLETION_GUIDE.md # Guide autocomplétion
@@ -29,6 +31,8 @@ scripts/
 ```
 
 ## Utilisation
+
+Depuis la racine du dépôt, lancez `python3 -m scripts.task_runner help` pour afficher les tâches. Pour configurer le débogueur, voir le [guide de débogage](docs/DEBUG_GUIDE.md).
 
 ### Depuis la console FreeCAD
 
@@ -43,13 +47,13 @@ utils.help_scripts()           # Afficher l'aide
 from scripts.development import reload_workbench
 reload_workbench.reload()
 
-from scripts.testing import debug_icon_paths
+from scripts.testing.icons import debug_icon_paths
 debug_icon_paths.debug_module_icon_paths()
 ```
 
 ### Depuis VS Code
 
-Les scripts sont automatiquement chargés par `InitGui.py` et les commandes de rechargement sont disponibles dans l'interface FreeCAD.
+Les tâches VS Code lancent les scripts depuis leurs sous-répertoires. Lancez FreeCAD avec `AIRPLANEDESIGN_DEV=1` pour activer les outils de développement supplémentaires.
 
 ## Scripts disponibles
 

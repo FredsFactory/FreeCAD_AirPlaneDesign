@@ -19,7 +19,7 @@ extend-exclude = '''
 profile = "black"
 multi_line_output = 3
 line_length = 88
-known_first_party = ["freecad_imports", "freecad_stubs"]
+known_first_party = ["airplanedesign", "freecad_imports"]
 known_third_party = ["FreeCAD", "FreeCADGui", "Part", "Draft", "PySide"]
 
 [tool.flake8]

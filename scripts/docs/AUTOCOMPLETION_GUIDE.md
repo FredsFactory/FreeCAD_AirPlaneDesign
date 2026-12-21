@@ -6,11 +6,12 @@ Votre workspace est maintenant configuré pour l'autocomplétion FreeCAD ! Voici
 
 ### 📁 Fichiers créés :
 
-1. **`freecad_stubs.py`** - Définitions des types FreeCAD
-2. **`freecad_imports.py`** - Module d'import intelligent  
-3. **`.vscode/settings.json`** - Configuration VS Code
-4. **`test_autocompletion.py`** - Fichier de test
-5. **`setup_freecad_paths.py`** - Configuration des chemins
+1. [`freecad_imports.py`](../../freecad_imports.py) - Imports communs des vrais modules FreeCAD
+2. [`.vscode/settings.json`](../../.vscode/settings.json) - Configuration VS Code
+3. [`scripts/testing/test_autocompletion.py`](../testing/test_autocompletion.py) - Fichier de test
+4. [`scripts/development/setup_freecad_paths.py`](../development/setup_freecad_paths.py) - Configuration des chemins
+
+`freecad_imports` doit être exécuté dans un environnement Python où FreeCAD est importable. Le dépôt ne fournit pas de faux modules FreeCAD pour l'exécution hors de cet environnement.
 
 ## 🚀 Comment utiliser l'autocomplétion
 
@@ -27,17 +28,6 @@ def ma_fonction():
     doc = App.newDocument()  # ← VS Code vous proposera les méthodes !
     obj = doc.addObject("Part::Box", "MaBoite")
     # etc...
-```
-
-### Méthode 2 : Import conditionnel (pour compatibilité)
-
-```python
-try:
-    import FreeCAD as App
-    import FreeCADGui as Gui
-except ImportError:
-    # Import des stubs pour l'autocomplétion VS Code
-    from freecad_imports import App, Gui
 ```
 
 ## 🧪 Test de l'autocomplétion
@@ -158,10 +148,7 @@ def ma_commande():
 
 ### Erreurs d'import
 
-Si vous voyez des erreurs rouges :
-- C'est normal quand vous n'êtes pas dans FreeCAD
-- Les stubs permettent l'autocomplétion même avec ces erreurs
-- Dans FreeCAD, les vrais modules seront importés
+Si Pylance ne résout pas les imports, vérifiez l'interpréteur sélectionné et les chemins configurés dans VS Code. Exécutez les scripts qui utilisent FreeCAD avec l'interpréteur de FreeCAD ou dans sa console Python.
 
 ### Autocomplétion partielle
 
