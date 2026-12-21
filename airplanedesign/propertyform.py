@@ -13,6 +13,28 @@ __title__ = "FreeCAD airPlaneDesign - property form"
 
 from PySide import QtWidgets
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+
+# Every enumeration value a structure element can hold. The value is what a document stores and never
+# changes; the forms show its translation. Listed here so that the extractor finds them.
+VALUES = (
+    QT_TRANSLATE_NOOP("PropertyValue", "strip"),
+    QT_TRANSLATE_NOOP("PropertyValue", "tube"),
+    QT_TRANSLATE_NOOP("PropertyValue", "top"),
+    QT_TRANSLATE_NOOP("PropertyValue", "bottom"),
+    QT_TRANSLATE_NOOP("PropertyValue", "front"),
+    QT_TRANSLATE_NOOP("PropertyValue", "rear"),
+    QT_TRANSLATE_NOOP("PropertyValue", "none"),
+    QT_TRANSLATE_NOOP("PropertyValue", "meanline"),
+    QT_TRANSLATE_NOOP("PropertyValue", "free"),
+    QT_TRANSLATE_NOOP("PropertyValue", "contour"),
+    QT_TRANSLATE_NOOP("PropertyValue", "upper_surface"),
+    QT_TRANSLATE_NOOP("PropertyValue", "lower_surface"),
+    QT_TRANSLATE_NOOP("PropertyValue", "perpendicular"),
+    QT_TRANSLATE_NOOP("PropertyValue", "leading_edge"),
+    QT_TRANSLATE_NOOP("PropertyValue", "chord"),
+)
+
 LENGTHS = ("App::PropertyLength", "App::PropertyDistance")
 FLOATS = ("App::PropertyFloat", "App::PropertyFloatConstraint", "App::PropertyQuantity")
 ROW_HEIGHT = 26  # px: a field must not be squeezed when the form sits in a scroll area
@@ -29,8 +51,9 @@ class PropertyForm(QtWidgets.QWidget):
     """Fields for ``specs`` = ``[(property, label), ...]`` (or ``(property, label, tooltip)``)
     of ``obj``. ``onChange()`` is called after each applied change."""
 
-    def __init__(self, obj=None, specs=(), onChange=None, parent=None):
+    def __init__(self, obj=None, specs=(), onChange=None, parent=None, context="PropertyForm"):
         super().__init__(parent)
+        self.context = context  # the translation context of the labels of ``specs`` (marked with QT_TRANSLATE_NOOP)
         self.onChange = onChange
         self.obj = None
         self.widgets = {}
@@ -57,6 +80,7 @@ class PropertyForm(QtWidgets.QWidget):
             widget.setMinimumHeight(ROW_HEIGHT)
             widget.setToolTip(spec[2] if len(spec) > 2 else obj.getDocumentationOfProperty(prop))
             self.widgets[prop] = widget
+            label = translate(self.context, label)
             if isinstance(widget, QtWidgets.QCheckBox):
                 widget.setText(label)
                 self.form.addRow(widget)
@@ -87,12 +111,13 @@ class PropertyForm(QtWidgets.QWidget):
             return box
         if kind == "App::PropertyEnumeration":
             combo = QtWidgets.QComboBox()
-            combo.addItems(list(self.obj.getEnumerationsOfProperty(prop)))
-            combo.activated.connect(lambda _i, p=prop, c=combo: self.commit(p, c.currentText()))
+            for value in self.obj.getEnumerationsOfProperty(prop):
+                combo.addItem(translate("PropertyValue", value), value)  # shown translated, stored as it is
+            combo.activated.connect(lambda _i, p=prop, c=combo: self.commit(p, c.currentData()))
             return combo
         if kind == "App::PropertyFloatList":
             edit = QtWidgets.QLineEdit()
-            edit.setPlaceholderText("numbers separated by commas")
+            edit.setPlaceholderText(translate("PropertyForm", "numbers separated by commas"))
             edit.editingFinished.connect(lambda p=prop, e=edit: self._commitList(p, e))
             return edit
         return None
@@ -112,7 +137,7 @@ class PropertyForm(QtWidgets.QWidget):
             elif isinstance(widget, QtWidgets.QCheckBox):
                 widget.setChecked(bool(value))
             elif isinstance(widget, QtWidgets.QComboBox):
-                widget.setCurrentText(str(value))
+                widget.setCurrentIndex(max(0, widget.findData(str(value))))
             elif isinstance(widget, QtWidgets.QLineEdit):
                 widget.setText(", ".join("%g" % v for v in value))
             widget.blockSignals(False)
@@ -121,7 +146,7 @@ class PropertyForm(QtWidgets.QWidget):
         try:
             values = parseNumbers(edit.text())
         except ValueError:
-            QtWidgets.QMessageBox.warning(self, "Edit", "%s: numbers separated by commas, for instance 250, 500." % prop)
+            QtWidgets.QMessageBox.warning(self, translate("PropertyForm", "Edit"), translate("PropertyForm", "%s: numbers separated by commas, for instance 250, 500.") % prop)
             self.load()
             return
         self.commit(prop, values)
@@ -147,7 +172,7 @@ class PropertyForm(QtWidgets.QWidget):
             doc.recompute()
         except Exception as exc:  # a value the property refuses: back to the old one
             doc.abortTransaction()
-            QtWidgets.QMessageBox.warning(self, "Edit", "%s: %s" % (prop, exc))
+            QtWidgets.QMessageBox.warning(self, translate("PropertyForm", "Edit"), "%s: %s" % (prop, exc))
         self.load()
         if self.onChange is not None:
             self.onChange()

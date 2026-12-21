@@ -87,6 +87,10 @@ Nacelle feature :
 <img width="1171" alt="Capture d’écran 2021-08-03 à 18 41 35" src="https://user-images.githubusercontent.com/34234759/128053909-fecf1893-7a50-4158-89cf-e6ef3cd580ff.png">
 
 
+## Languages
+
+The workbench follows FreeCAD's language (*Preferences → General → Language*): **English** (the language of the code) and **French**; German is planned. Restart FreeCAD after changing the language. To maintain the translations: `python scripts/i18n/update_translations.py` (needs `lrelease` from Qt), see [docs/I18N_PLAN.md](docs/I18N_PLAN.md).
+
 ## Wing structure
 
 Spars (strip or tube), a wing key and combs cut the ribs and have their own bodies; double click a rib for the rib editor. See [docs/STRUCTURE_TUTORIAL.md](docs/STRUCTURE_TUTORIAL.md).

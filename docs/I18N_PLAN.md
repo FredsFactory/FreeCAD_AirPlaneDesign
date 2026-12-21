@@ -1,6 +1,19 @@
 # Localisation plan: French, English, German / Plan de localisation : français, anglais, allemand
 
-*Status: proposal, nothing implemented, waiting for the maintainer's decisions (section 8). English first, version française plus bas.*
+*Status (2026-12-21): French and English started. Phases 0, 1 and 2 are done and the French catalog is complete for them (372 messages); phase 3 (error and validation messages) and German are not done. English is the language of the code. Decisions taken by default, as recommended: code in English, our own extractor, English as the fallback; the German reviewer question (8.1) is still open. English first, version française plus bas.*
+
+### Progress
+
+| Phase | State |
+|---|---|
+| 0 Infrastructure | **done**: `airplanedesign/i18n.py`, loader fixed in `InitGui.py` (`addLanguagePath(<translations folder>)` + `updateLocale()`), `scripts/i18n/update_translations.py` (extract, merge, `lrelease`), `tests/test_i18n.py` (16 tests: extractor, catalog complete and in step with the code, `.qm` identical to the compiled `.ts`, every enumeration value marked, no bare text in the dialogs) |
+| 1 The new dialogs | **done**: wizard, rib editor, wing editor, structure panel and its field labels, property form (enumeration values shown translated and stored in English) |
+| 2 Commands, menus, older panels | **done for the commands** (each command text and tooltip uses the command name as context, which is what FreeCAD translates with) and for the old `.ui` forms; the menu and toolbar names are not translated |
+| 3 Messages | **not done**: `core/profile.py`, `wizardBuild.WizardError`, `wizardtable`, planform errors, the message boxes of the older panels, the rib creation dialog and the cavity dialog still show English text |
+| 4 French | **done for everything marked** (366 + 6 messages, none unfinished); German not started |
+| 5 Optional | not started: the property descriptions of the structure modules (spar, comb, key: about 44), the tutorials |
+
+Known limits: the old `dialog.ui` has French source text, so in English it still shows French; the default name of a new wing (`Wing`) is not translated; FreeCAD builds menus at startup, so a language change needs a restart (the French menus have not been checked yet: restart FreeCAD in French and look at the *Airplane Design* menu).
 
 ## 1. State of play
 

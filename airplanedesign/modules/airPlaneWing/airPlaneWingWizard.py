@@ -18,6 +18,7 @@ __title__ = "FreeCAD Airplane Design - wing wizard"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .wingCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 from . import wizardBuild as WB
 
@@ -28,9 +29,9 @@ class CommandWingWizard:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Wing_wizard", "Wing wizard"),
-            "ToolTip": "Create a wing from a table of panels: span, chords, sweep, dihedral, "
-            "twist, ribs and cavity of each panel, with a preview of the planform",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingWizard", "Wing wizard"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignWingWizard", "Create a wing from a table of panels: span, chords, sweep, dihedral, "
+            "twist, ribs and cavity of each panel, with a preview of the planform"),
         }
 
     def IsActive(self):

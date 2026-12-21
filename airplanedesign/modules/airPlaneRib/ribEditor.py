@@ -11,6 +11,7 @@ import FreeCAD
 from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import profile as core
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.paths import PROFILE_DIR
 
 from . import ribProfile as RP
@@ -37,18 +38,18 @@ class ProfilePanel(QtWidgets.QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
 
         # ---- profile source
-        box = QtWidgets.QGroupBox("Profile")
+        box = QtWidgets.QGroupBox(translate("RibEditor", "Profile"))
         grid = QtWidgets.QGridLayout(box)
-        self.nacaRadio = QtWidgets.QRadioButton("NACA")
-        self.datRadio = QtWidgets.QRadioButton("File (.dat)")
+        self.nacaRadio = QtWidgets.QRadioButton(translate("RibEditor", "NACA"))
+        self.datRadio = QtWidgets.QRadioButton(translate("RibEditor", "File (.dat)"))
         grid.addWidget(self.nacaRadio, 0, 0)
         grid.addWidget(self.datRadio, 1, 0)
         self.nacaEdit = QtWidgets.QLineEdit()
-        self.nacaEdit.setPlaceholderText("2412 or 23012")
+        self.nacaEdit.setPlaceholderText(translate("RibEditor", "2412 or 23012"))
         self.pointsSpin = QtWidgets.QSpinBox()
         self.pointsSpin.setRange(5, 400)
-        self.pointsSpin.setSuffix(" points / surface")
-        self.finiteBox = QtWidgets.QCheckBox("Finite trailing edge")
+        self.pointsSpin.setSuffix(translate("RibEditor", " points / surface"))
+        self.finiteBox = QtWidgets.QCheckBox(translate("RibEditor", "Finite trailing edge"))
         naca_row = QtWidgets.QHBoxLayout()
         for w in (self.nacaEdit, self.pointsSpin, self.finiteBox):
             naca_row.addWidget(w)
@@ -61,7 +62,7 @@ class ProfilePanel(QtWidgets.QWidget):
         dat_row.addWidget(self.browseButton)
         grid.addLayout(dat_row, 1, 1)
         self.searchEdit = QtWidgets.QLineEdit()
-        self.searchEdit.setPlaceholderText("Search the profiles shipped with the workbench")
+        self.searchEdit.setPlaceholderText(translate("RibEditor", "Search the profiles shipped with the workbench"))
         self.profileList = QtWidgets.QListWidget()
         self.profileList.setMaximumHeight(110)
         grid.addWidget(self.searchEdit, 2, 0, 1, 2)
@@ -81,11 +82,11 @@ class ProfilePanel(QtWidgets.QWidget):
         self.sideCombo = QtWidgets.QComboBox()
         for side in core.SIDES:
             self.sideCombo.addItem(side)
-        self.splineBox = QtWidgets.QCheckBox("Draw the outline as B-splines")
-        self.splitBox = QtWidgets.QCheckBox("One spline per side (upper / lower)")
-        form.addRow("Chord", self.chordSpin)
-        form.addRow("Thickness", self.thicknessSpin)
-        form.addRow("Thickness side", self.sideCombo)
+        self.splineBox = QtWidgets.QCheckBox(translate("RibEditor", "Draw the outline as B-splines"))
+        self.splitBox = QtWidgets.QCheckBox(translate("RibEditor", "One spline per side (upper / lower)"))
+        form.addRow(translate("RibEditor", "Chord"), self.chordSpin)
+        form.addRow(translate("RibEditor", "Thickness"), self.thicknessSpin)
+        form.addRow(translate("RibEditor", "Thickness side"), self.sideCombo)
         form.addRow(self.splineBox)
         form.addRow(self.splitBox)
         outer.addLayout(form)
@@ -142,7 +143,7 @@ class ProfilePanel(QtWidgets.QWidget):
 
     def browse(self):
         start = self.datEdit.text() if os.path.isfile(self.datEdit.text()) else os.path.join(PROFILE_DIR, "naca")
-        name, _f = QtWidgets.QFileDialog.getOpenFileName(self, "Profile", start, "Profiles (*.dat)")
+        name, _f = QtWidgets.QFileDialog.getOpenFileName(self, translate("RibEditor", "Profile"), start, translate("RibEditor", "Profiles (*.dat)"))
         if name:
             self.datRadio.setChecked(True)
             self.datEdit.setText(name)
@@ -183,7 +184,7 @@ class ProfilePanel(QtWidgets.QWidget):
         info = core.stats(pts)
         self._draw(pts, info)
         self.readout.setText(
-            "Thickness %.1f %% at %.0f %% of the chord · camber %.1f %% at %.0f %% · %d points · %.1f mm thick at this chord"
+            translate("RibEditor", "Thickness %.1f %% at %.0f %% of the chord · camber %.1f %% at %.0f %% · %d points · %.1f mm thick at this chord")
             % (100 * info["thickness"], 100 * info["x_thickness"], 100 * info["camber"], 100 * info["x_camber"], info["n"], info["thickness"] * spec["chord"])
         )
 
@@ -229,7 +230,7 @@ class RibEditor(QtWidgets.QDialog):
     def __init__(self, rib, parent=None):
         super().__init__(parent)
         self.rib = rib
-        self.setWindowTitle("Rib editor - %s" % rib.Label)
+        self.setWindowTitle(translate("RibEditor", "Rib editor - %s") % rib.Label)
         self.resize(640, 700)
         outer = QtWidgets.QVBoxLayout(self)
         self.banner = QtWidgets.QLabel("")
@@ -239,11 +240,15 @@ class RibEditor(QtWidgets.QDialog):
         outer.addWidget(self.panel, 1)
 
         # ---- scope
-        scope_box = QtWidgets.QGroupBox("Apply to")
+        scope_box = QtWidgets.QGroupBox(translate("RibEditor", "Apply to"))
         scope_row = QtWidgets.QHBoxLayout(scope_box)
         self.scopeButtons = {}
-        for key, label in (("rib", "This rib"), ("panel", "All the ribs of its panel"), ("wing", "The whole wing")):
-            b = QtWidgets.QRadioButton(label)
+        for key, label in (
+            ("rib", QT_TRANSLATE_NOOP("RibEditor", "This rib")),
+            ("panel", QT_TRANSLATE_NOOP("RibEditor", "All the ribs of its panel")),
+            ("wing", QT_TRANSLATE_NOOP("RibEditor", "The whole wing")),
+        ):
+            b = QtWidgets.QRadioButton(translate("RibEditor", label))
             self.scopeButtons[key] = b
             scope_row.addWidget(b)
         outer.addWidget(scope_box)
@@ -252,7 +257,7 @@ class RibEditor(QtWidgets.QDialog):
         self.buttonBox = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
         )
-        self.xfoilButton = self.buttonBox.addButton("XFoil...", QtWidgets.QDialogButtonBox.ActionRole)
+        self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
         outer.addWidget(self.buttonBox)
 
         self._load()
@@ -276,17 +281,17 @@ class RibEditor(QtWidgets.QDialog):
         if panels:
             names = ", ".join(p.Label for p in panels)
             self.banner.setText(
-                "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
-                "Its profile is the profile of the panel: apply it to the panel or to the whole wing." % names
+                translate("RibEditor", "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
+                "Its profile is the profile of the panel: apply it to the panel or to the whole wing.") % names
             )
             self.panel.chordSpin.setEnabled(False)
-            self.panel.chordSpin.setToolTip("Set by the wing")
+            self.panel.chordSpin.setToolTip(translate("RibEditor", "Set by the wing"))
             self.scopeButtons["panel"].setChecked(True)
         else:
             wing = next((o for o in self.rib.InList if "WingPanels" in o.PropertiesList and getattr(o, "RootRib", None) is self.rib), None)
             if wing is not None:
                 # the root rib of a wing: it can give its profile to the whole wing
-                self.banner.setText("This is the root rib of %s: apply its profile to this rib or to the whole wing." % wing.Label)
+                self.banner.setText(translate("RibEditor", "This is the root rib of %s: apply its profile to this rib or to the whole wing.") % wing.Label)
                 self.scopeButtons["panel"].setEnabled(False)
                 self.scopeButtons["wing"].setChecked(True)
             else:
@@ -312,12 +317,12 @@ class RibEditor(QtWidgets.QDialog):
         """Apply the settings; a wrong setting is refused with a message, nothing changes."""
         problem = self.error()
         if problem:
-            QtWidgets.QMessageBox.warning(self, "Rib editor", problem)
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Rib editor"), problem)
             return False
         try:
             changed = RP.apply(self.rib, self.spec(), self.scope())
         except ValueError as exc:
-            QtWidgets.QMessageBox.warning(self, "Rib editor", str(exc))
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Rib editor"), str(exc))
             return False
         FreeCAD.Console.PrintMessage("Rib editor: profile applied to %d rib(s)\n" % len(changed))
         return True

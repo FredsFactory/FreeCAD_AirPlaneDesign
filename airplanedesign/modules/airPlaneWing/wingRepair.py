@@ -16,6 +16,7 @@ __title__ = "FreeCAD Airplane Design - check and rebuild the wing sketches"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .panelGeometry import orientedSegments
 
@@ -173,9 +174,9 @@ class CommandRebuildSketches:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Rebuild_wing_sketches", "Rebuild wing path and edges"),
-            "ToolTip": "Check that the path, leading edge and trailing edge sketches hold one segment "
-            "per panel, and rebuild from the ribs what was deleted or does not match",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignRebuildSketches", "Rebuild wing path and edges"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignRebuildSketches", "Check that the path, leading edge and trailing edge sketches hold one segment "
+            "per panel, and rebuild from the ribs what was deleted or does not match"),
         }
 
     def IsActive(self):

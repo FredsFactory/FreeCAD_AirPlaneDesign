@@ -1086,4 +1086,60 @@ check("wizard: a new dialog starts from the example; Paste table reads a header 
       and remembered and restored == ("MyWing", "NACA 4412", 2, 1, 321.0, "elliptic_te", 6) and survived and one_row,
       {"first": first, "pasted": pasted, "copied": copied, "remembered": remembered, "restored": restored, "survived": survived, "one_row": one_row})
 
+# 30. localisation: with the French catalog the dialogs are in French, the values stored in a document stay English (phase 15)
+with quiet():
+    from PySide import QtCore as _Qc4, QtWidgets as _Qw6
+    import airplanedesign as _AP
+    import airplanedesign.modules.airPlaneWing.wizardBuild as _WB6
+    import airplanedesign.modules.airPlaneWing.wizardDialog as _WD2
+    import airplanedesign.modules.airPlaneWing.wingEditor as _WE2
+    import airplanedesign.modules.airPlaneRib.ribEditor as _RE3
+    import airplanedesign.modules.airPlaneStructure.structure as _ST6
+    d = FreeCAD.newDocument("french")
+    wing = _WB6.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}], profile="NACA 2412")
+    d.recompute(); _ST6.addStructureProperty(wing)
+    spar = _ST6.addSpar(wing, "strip", orientation="chord"); _ST6.addComb(wing, chord=60.0); d.recompute()
+    qm = os.path.join(os.path.dirname(os.path.dirname(_AP.__file__)), "translations", "AirPlaneDesign_fr.qm")
+    translator = _Qc4.QTranslator()
+    loaded = translator.load(qm)
+    nostore = type("NoStore", (), {"get": lambda self: None, "set": lambda self, state: None})()
+    english = {}
+    french = {}
+    try:
+        for label, install in (("en", False), ("fr", True)):
+            if install:
+                _Qc4.QCoreApplication.installTranslator(translator)
+            out = english if label == "en" else french
+            wz = _WD2.WizardDialog(store=nostore)
+            out["wizard"] = (wz.tabs.tabText(0), wz.tabs.tabText(1), wz.buttonBox.button(_Qw6.QDialogButtonBox.Ok).text(), wz.table.horizontalHeaderItem(0).text(), wz.copyButton.text())
+            wz.close()
+            re_ = _RE3.RibEditor(wing.RootRib)
+            out["rib"] = (re_.windowTitle().split(" - ")[0], re_.scopeButtons["wing"].text(), re_.xfoilButton.text())
+            re_.close()
+            we = _WE2.WingEditor(wing)
+            we.tabs.setCurrentIndex(3)
+            sp = we.structure
+            sp.list.setCurrentRow(0)
+            orient = sp.form.widgets["Orientation"]
+            out["wing"] = ([we.tabs.tabText(i) for i in range(4)], sp.buttons["strip"].text(), sp.list.item(0).text()[:40],
+                           sp.form.form.labelForField(orient).text(), [orient.itemText(i) for i in range(orient.count())])
+            if label == "fr":
+                orient.setCurrentIndex(orient.findText("bord d'attaque")); orient.activated.emit(orient.currentIndex())
+                stored = d.getObject(spar.Name).Orientation
+                data = orient.currentData()
+            we.close()
+    finally:
+        _Qc4.QCoreApplication.removeTranslator(translator)
+    wz = _WD2.WizardDialog(store=nostore); back = wz.tabs.tabText(0); wz.close()
+    FreeCAD.closeDocument(d.Name)
+check("localisation: the French catalog loads; without it the dialogs are in English; with it the wizard, rib editor, wing editor and structure panel are in French (tabs, buttons, table header, list, field label, enumeration labels), a value picked in French is stored in English, and the English comes back when the catalog is removed",
+      loaded and english["wizard"] == ("Wing", "Elliptical wing", "Create", "Span", "Copy table")
+      and french["wizard"] == ("Aile", "Aile elliptique", "Créer", "Envergure", "Copier la table")
+      and english["rib"] == ("Rib editor", "The whole wing", "XFoil...") and french["rib"] == ("Éditeur de nervure", "Toute l'aile", "XFoil...")
+      and english["wing"][0] == ["Profile", "Planform", "Ribs", "Structure"] and french["wing"][0] == ["Profil", "Forme en plan", "Nervures", "Structure"]
+      and french["wing"][1] == "Ajouter un longeron plat" and "(plat)" in french["wing"][2] and french["wing"][3] == "Orientation"
+      and french["wing"][4] == ["perpendiculaire", "bord d'attaque", "corde"] and english["wing"][4] == ["perpendicular", "leading_edge", "chord"]
+      and stored == "leading_edge" and data == "leading_edge" and back == "Wing",
+      {"loaded": loaded, "en": english, "fr": french, "stored": stored, "back": back})
+
 print("RESULT:", "PASS" if all(results) else "FAIL", "(%d checks)" % len(results))

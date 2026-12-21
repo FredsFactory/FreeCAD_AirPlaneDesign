@@ -21,6 +21,7 @@ __title__ = "FreeCAD Airplane Design - wingCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import re
 
 from .wingCommon import (  # noqa: F401
@@ -139,9 +140,7 @@ class CommandWing:
         iconpath = os.path.join(smWB_icons_path, "wing2.png")
         return {
             "Pixmap": iconpath,
-            "MenuText": QtCore.QT_TRANSLATE_NOOP(
-                "Create_a_wing", "Create/Add a wing to plane, select a plane and clic"
-            ),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWing", "Create/Add a wing to plane, select a plane and clic"),
         }
 
     def IsActive(self):

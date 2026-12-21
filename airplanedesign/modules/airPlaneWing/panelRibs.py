@@ -16,6 +16,7 @@ __title__ = "FreeCAD Airplane Design - ribs per section"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 from .wingCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 
 MAX_RIBS = 200
@@ -65,9 +66,9 @@ class CommandRibsPerSection:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "panel.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Ribs_per_section", "Ribs per section..."),
-            "ToolTip": "Set the number of ribs between the root rib and the tip rib of the "
-            "selected wing panels (or of every panel of the selected wing)",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignRibsPerSection", "Ribs per section..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignRibsPerSection", "Set the number of ribs between the root rib and the tip rib of the "
+            "selected wing panels (or of every panel of the selected wing)"),
         }
 
     def IsActive(self):

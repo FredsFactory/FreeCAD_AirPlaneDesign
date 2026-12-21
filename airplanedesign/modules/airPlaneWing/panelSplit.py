@@ -16,6 +16,7 @@ __title__ = "FreeCAD Airplane Design - split a wing panel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import math
 
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
@@ -257,9 +258,9 @@ class CommandSplitPanel:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "panel.png"),
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Split_a_panel", "Insert a panel (cut the selected panel in two)"),
-            "ToolTip": "Cut the selected wing panel in the middle: one more panel, one "
-            "more rib, the wing keeps its shape; move the junction in the wing sketches",
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignSplitPanel", "Insert a panel (cut the selected panel in two)"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignSplitPanel", "Cut the selected wing panel in the middle: one more panel, one "
+            "more rib, the wing keeps its shape; move the junction in the wing sketches"),
         }
 
     def IsActive(self):

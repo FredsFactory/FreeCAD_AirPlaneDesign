@@ -16,6 +16,7 @@ __url__ = "https://fredsfactory.fr"
 import FreeCAD
 from PySide import QtCore, QtWidgets
 
+from airplanedesign.i18n import translate
 from airplanedesign.modules.airPlaneRib import ribProfile as RP
 from airplanedesign.modules.airPlaneRib.ribEditor import ProfilePanel
 
@@ -34,7 +35,7 @@ class WingEditor(QtWidgets.QDialog):
     def __init__(self, wing, parent=None):
         super().__init__(parent)
         self.wing = wing
-        self.setWindowTitle("Wing editor - %s" % wing.Label)
+        self.setWindowTitle(translate("WingEditor", "Wing editor - %s") % wing.Label)
         self.resize(700, 760)
         outer = QtWidgets.QVBoxLayout(self)
         self.summary = QtWidgets.QLabel("")
@@ -42,13 +43,13 @@ class WingEditor(QtWidgets.QDialog):
         outer.addWidget(self.summary)
         self.tabs = QtWidgets.QTabWidget()
         outer.addWidget(self.tabs, 1)
-        self.tabs.addTab(self._profilePage(), "Profile")
-        self.tabs.addTab(self._planformPage(), "Planform")
-        self.tabs.addTab(self._ribsPage(), "Ribs")
+        self.tabs.addTab(self._profilePage(), translate("WingEditor", "Profile"))
+        self.tabs.addTab(self._planformPage(), translate("WingEditor", "Planform"))
+        self.tabs.addTab(self._ribsPage(), translate("WingEditor", "Ribs"))
         self.structure = None
         self.structurePage = QtWidgets.QWidget()
         QtWidgets.QVBoxLayout(self.structurePage)
-        self.tabs.addTab(self.structurePage, "Structure")
+        self.tabs.addTab(self.structurePage, translate("WingEditor", "Structure"))
         self.tabs.currentChanged.connect(self._tabChanged)
         self.buttonBox = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
@@ -64,8 +65,8 @@ class WingEditor(QtWidgets.QDialog):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
         note = QtWidgets.QLabel(
-            "The profile below is given to every rib of the wing. The chords and positions of the ribs "
-            "follow the planform (next tab)."
+            translate("WingEditor", "The profile below is given to every rib of the wing. The chords and positions of the ribs "
+            "follow the planform (next tab).")
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -73,7 +74,7 @@ class WingEditor(QtWidgets.QDialog):
         self.initialSpec = RP.specOfRib(self.wing.RootRib)
         self.profile.loadSpec(self.initialSpec)
         self.profile.chordSpin.setEnabled(False)
-        self.profile.chordSpin.setToolTip("Set by the planform")
+        self.profile.chordSpin.setToolTip(translate("WingEditor", "Set by the planform"))
         self.profile.refresh()
         layout.addWidget(self.profile, 1)
         return page
@@ -82,20 +83,20 @@ class WingEditor(QtWidgets.QDialog):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
         self.shapeCombo = QtWidgets.QComboBox()
-        self.shapeCombo.addItem("Keep the current edges", KEEP)
+        self.shapeCombo.addItem(translate("WingEditor", "Keep the current edges"), KEEP)
         for key, label in PF.SHAPES.items():
-            self.shapeCombo.addItem(label, key)
-        layout.addWidget(QtWidgets.QLabel("Planform of the wing"))
+            self.shapeCombo.addItem(translate("Planform", label), key)
+        layout.addWidget(QtWidgets.QLabel(translate("WingEditor", "Planform of the wing")))
         layout.addWidget(self.shapeCombo)
         self.planformInfo = QtWidgets.QLabel("")
         self.planformInfo.setWordWrap(True)
         layout.addWidget(self.planformInfo)
         text = QtWidgets.QLabel(
-            "<b>Straight</b> joins the stations of the wing with lines (a classic trapezoidal wing). "
+            translate("WingEditor", "<b>Straight</b> joins the stations of the wing with lines (a classic trapezoidal wing). "
             "<b>Elliptic</b> redraws the leading and trailing edges as one ellipse through the root chord and the "
             "semi-span, cut at the stations of the panels; the other two keep one edge as it is. "
             "The leading and trailing edge sketches are rewritten (one undo step); the number of ribs of each panel is "
-            "kept: change it in the next tab."
+            "kept: change it in the next tab.")
         )
         text.setWordWrap(True)
         layout.addWidget(text)
@@ -103,18 +104,18 @@ class WingEditor(QtWidgets.QDialog):
         try:
             ys = PF.stations(self.wing)
             c0 = float(self.wing.RootRib.Chord)
-            self.planformInfo.setText("Root chord %.1f mm, semi-span %.1f mm, %d panel(s)." % (c0, ys[-1] - ys[0], len(self.wing.WingPanels)))
+            self.planformInfo.setText(translate("WingEditor", "Root chord %.1f mm, semi-span %.1f mm, %d panel(s).") % (c0, ys[-1] - ys[0], len(self.wing.WingPanels)))
         except Exception as exc:
-            self.planformInfo.setText("The planform cannot be changed: %s" % exc)
+            self.planformInfo.setText(translate("WingEditor", "The planform cannot be changed: %s") % exc)
             self.shapeCombo.setEnabled(False)
         return page
 
     def _ribsPage(self):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        layout.addWidget(QtWidgets.QLabel("Intermediate ribs of each panel (between its root rib and its tip rib)"))
+        layout.addWidget(QtWidgets.QLabel(translate("WingEditor", "Intermediate ribs of each panel (between its root rib and its tip rib)")))
         self.ribsTable = QtWidgets.QTableWidget(0, 3)
-        self.ribsTable.setHorizontalHeaderLabels(["Panel", "Span (mm)", "Intermediate ribs"])
+        self.ribsTable.setHorizontalHeaderLabels([translate("WingEditor", "Panel"), translate("WingEditor", "Span (mm)"), translate("WingEditor", "Intermediate ribs")])
         self.ribsTable.horizontalHeader().setStretchLastSection(True)
         self.ribsTable.verticalHeader().hide()
         self.ribSpins = []
@@ -138,7 +139,7 @@ class WingEditor(QtWidgets.QDialog):
         self.allSpin = QtWidgets.QSpinBox()
         self.allSpin.setRange(0, 200)
         self.allSpin.setValue(4)
-        self.allButton = QtWidgets.QPushButton("Same number for every panel")
+        self.allButton = QtWidgets.QPushButton(translate("WingEditor", "Same number for every panel"))
         self.allButton.clicked.connect(lambda: [s.setValue(self.allSpin.value()) for s in self.ribSpins])
         row.addWidget(self.allSpin)
         row.addWidget(self.allButton)
@@ -165,7 +166,7 @@ class WingEditor(QtWidgets.QDialog):
 
         ST.addStructureProperty(self.wing)
         layout = self.structurePage.layout()
-        note = QtWidgets.QLabel("Spars, wing key and combs cut the ribs. Changes on this tab apply at once (one undo step each).")
+        note = QtWidgets.QLabel(translate("WingEditor", "Spars, wing key and combs cut the ribs. Changes on this tab apply at once (one undo step each)."))
         note.setWordWrap(True)
         layout.addWidget(note)
         self.structure = StructurePanel(self.wing)
@@ -174,7 +175,7 @@ class WingEditor(QtWidgets.QDialog):
 
     def _updateTotal(self):
         total = sum(s.value() for s in self.ribSpins) + len(self.ribSpins) + 1
-        self.ribsTotal.setText("%d ribs in the wing, root and tip ribs included." % total)
+        self.ribsTotal.setText(translate("WingEditor", "%d ribs in the wing, root and tip ribs included.") % total)
 
     def refreshSummary(self):
         wing = self.wing
@@ -184,7 +185,7 @@ class WingEditor(QtWidgets.QDialog):
         except Exception:
             span = "?"
         self.summary.setText(
-            "%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s."
+            translate("WingEditor", "%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s.")
             % (wing.Label, len(wing.WingPanels), span, float(wing.RootRib.Chord), wing.RootRib.RibProfil)
         )
 
@@ -207,11 +208,11 @@ class WingEditor(QtWidgets.QDialog):
         problem = self.profile.error() if self.profileChanged() else None
         if problem:
             self.tabs.setCurrentIndex(0)
-            QtWidgets.QMessageBox.warning(self, "Wing editor", problem)
+            QtWidgets.QMessageBox.warning(self, translate("WingEditor", "Wing editor"), problem)
             return False
         try:
             if self.shape() != KEEP:
-                doc.openTransaction("Wing planform")
+                doc.openTransaction(translate("WingEditor", "Wing planform"))
                 try:
                     PF.applyPlanform(self.wing, self.shape())
                 except Exception:
@@ -221,7 +222,7 @@ class WingEditor(QtWidgets.QDialog):
                 self.shapeCombo.setCurrentIndex(0)
             changes = self.ribChanges()
             if changes:
-                doc.openTransaction("Ribs per panel")
+                doc.openTransaction(translate("WingEditor", "Ribs per panel"))
                 try:
                     for panel, count in changes:
                         panel.IntermediateRibs = count
@@ -235,7 +236,7 @@ class WingEditor(QtWidgets.QDialog):
                 RP.apply(self.wing.RootRib, self.profile.spec(), "wing", chord=False)
                 self.initialSpec = RP.specOfRib(self.wing.RootRib)
         except (ValueError, PF.PlanformError) as exc:
-            QtWidgets.QMessageBox.warning(self, "Wing editor", str(exc))
+            QtWidgets.QMessageBox.warning(self, translate("WingEditor", "Wing editor"), str(exc))
             return False
         FreeCAD.Console.PrintMessage("Wing editor: changes applied to %s\n" % self.wing.Label)
         self.refreshSummary()

@@ -23,6 +23,7 @@ __title__ = "FreeCAD airPlaneRib - rib command"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import freecad_imports
 
 # Import des modules FreeCAD avec autocomplétion
@@ -48,7 +49,7 @@ class CommandWingRib:
         iconpath = os.path.join(smWB_icons_path, "rib.svg")
         return {
             "Pixmap": iconpath,
-            "MenuText": QtCore.QT_TRANSLATE_NOOP("Create_a_Rib", "Create a Rib"),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWRib", "Create a Rib"),
         }
 
     def IsActive(self):
