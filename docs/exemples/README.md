@@ -11,7 +11,7 @@ All dimensions are in mm, for one half-wing (the semi-span is the sum of the pan
 
 | File | What it shows | Panels | Ribs | Semi-span | Profile | Structure |
 |---|---|---|---|---|---|---|
-| `01-trapezoidal-sport-wing.FCStd` | the classic trapezoidal wing: taper 250 → 80 mm, sweep, dihedral and washout (twist 0, -2, -4°) | 3 | 7 | 900 | NACA 2412 | a wing key (straight, 300 mm, with its sleeve) |
+| `01-trapezoidal-sport-wing.FCStd` | the classic trapezoidal wing: taper 250 → 80 mm, sweep, dihedral and washout (twist 0, -2, -4°) | 3 | 7 | 900 | NACA 2412 | a wing key (straight, 300 mm, with its sleeve) in ribs without thickness |
 | `02-elliptic-wing.FCStd` | the **Elliptical wing** tab: both edges on one ellipse (root chord 280, semi-span 900), six panels finer towards the tip, 3 ribs each, dihedral 60 mm, washout -2.5° | 6 | 26 | 900 | NACA 2213 | **2 spars** (a strip spar at 25 % of the chord, perpendicular to the root rib, and a tube spar that follows the leading edge), **2 combs** (behind the first, in front of the second), a wing key; 2 mm ribs |
 | `03-flying-wing-reflex.FCStd` | a swept flying wing: root chord 420, sweep 220 + 200 mm, washout -1.5° then -4°, a **reflexed** `.dat` profile (`ag40d-02r`) | 2 | 8 | 800 | AG40d-02r | **2 spars** (strip at 25 %, tube at 62 % of the local chord), **2 combs**, a wing key **inclined like the leading edge**; 2 mm ribs |
 | `04-polyhedral-glider.FCStd` | a high aspect ratio glider wing: five panels, **polyhedral** (the dihedral grows from 0 to 150 mm towards the tip), chord 160 → 55 mm | 5 | 17 | 1650 | NACA 4412 | a wing key (400 mm, 10 mm rod) |
@@ -21,7 +21,7 @@ Every file has a wing key. Wings 02, 03 and 05 have two spars and two or more co
 
 ## How they were made / Comment ils ont été faits
 
-`02`, `03` and `05` were made with the workbench itself, the normal way (driven through the MCP server): a new document, **Create a Plane**, the plane selected and **Wing Wizard** (the settings of the wizard filled in, then *Create*), the **rib editor** on the root rib (*thickness 2 mm*, polygon outline, *Apply to: the whole wing*), then the **Structure** tab of the wing editor (its buttons and its fields: spars, combs beside or around a spar, wing key). A picture of each, without the skin, is next to the file. `generate_examples.py` rebuilds equivalent documents by script.
+All five were made with the workbench itself, the normal way (driven through the MCP server): a new document, **Create a Plane**, the plane selected and **Wing Wizard** (the settings of the wizard filled in, then *Create*), then, for `02`, `03` and `05`, the **rib editor** on the root rib (*thickness 2 mm*, polygon outline, *Apply to: the whole wing*), and the **Structure** tab of the wing editor (its buttons and its fields: spars, combs beside or around a spar, wing key); `01` and `04` get their wing key from that tab. A picture of each is next to the file (without the skin for `02`, `03` and `05`, to show the structure). `generate_examples.py` rebuilds equivalent documents by script.
 
 ## Notes
 
