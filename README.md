@@ -48,7 +48,7 @@ The workbench follows FreeCAD's language setting (**Preferences → General → 
 
 ## Development and releases
 
-See the [changelog](CHANGELOG.md) for release notes, the [development tools](scripts/README.md) for testing and debugging, and the [improvement plan](docs/IMPROVEMENT_PLAN.md) for development ideas.
+See the [changelog](CHANGELOG.md) for release notes, the [development tools](scripts/README.md) for testing and debugging, the [improvement plan](docs/IMPROVEMENT_PLAN.md) for development history, and the [roadmap](docs/ROADMAP.md) for the planned versions (0.7 to 0.8.7).
 
 ## Feedback
 

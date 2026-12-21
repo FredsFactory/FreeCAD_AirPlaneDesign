@@ -1,6 +1,6 @@
 # AirPlaneDesign — Improvement Plan / Plan d'amélioration
 
-Status / Statut: **in progress / en cours** — updated as phases complete / mis à jour à chaque phase.
+Status / Statut: **phases 0–15 done; open: phase 8, rest of phase 4, 10.5, leftovers of 13 and 15 — checked against the code on 2026-12-21 (release 0.6.2)** / **phases 0–15 faites ; ouvertes : phase 8, reste de la 4, 10.5, restes des 13 et 15 — vérifié sur le code le 2026-12-21 (version 0.6.2)**. §2 and the phase table describe the state of 2026-12-18; the status tables and the execution log give the current state / le §2 et le tableau des phases décrivent l'état du 18/12 ; les tableaux d'état et le journal donnent l'état actuel. Next versions / versions suivantes : [ROADMAP.md](ROADMAP.md).
 Sources: static reviews by ECC agents `python-reviewer` and `architect` (nothing was run inside FreeCAD; findings are not all individually verified / revues statiques, rien n'a été exécuté dans FreeCAD).
 
 ---
@@ -10,7 +10,8 @@ Sources: static reviews by ECC agents `python-reviewer` and `architect` (nothing
 ## 1. Context
 FreeCAD workbench for parametric airplane design: Plane, Wing, WingPanel, Rib (NACA or `.dat` airfoils), Nacelle, XFoil analysis, CurvedShapes for solids. ~4,000 lines of business code (`App/modules`, `App/xfoil`).
 
-## 2. Key findings
+## 2. Initial findings (2026-12-18, historical)
+> **Status 2026-12-21:** almost everything below is resolved (see the execution log). Still open: XFoil on non-x86_64 / non-macOS platforms (phase 8), `onDocumentRestored` for Plane / Nacelle / SWPanel (phase 4), the `PROXY_URL` question (§4). `package.xml` now declares `freecadmin 26.0.0`, CurvedShapes and numpy. The `App/` package is now only an alias of `airplanedesign/`; the `App/modules`, `airPlaneWPanel.py:…` references below point to code that has since moved and been split.
 
 ### 2.1 Startup is fragile
 - `Initialize()` (InitGui.py) imports 7 modules with no `try/except`: one failure (CurvedShapes, `FreeCAD.Plot`, xfoil binary) stops registration of all following commands.
@@ -58,15 +59,37 @@ FreeCAD workbench for parametric airplane design: Plane, Wing, WingPanel, Rib (N
 | 9 | Wing edges in single sketches | One leading-edge, one trailing-edge and one path sketch per wing; panels read a `Segment` of them (see §5) | Medium–High |
 | 10 | Ribs per section | Number of intermediate ribs per panel (`IntermediateRibs`), a distribution that really works, stable rib objects, a command (see §6) | Medium |
 | 11 | Elliptical edges | Leading and trailing edges as elliptic arcs: tip policy, structure commands that accept curves, planform command / presets (see §7) | Medium–High |
-| 12 | Wing wizard clean-up and redesign | Remove the old creation command and code, rebuild the wizard on the current engine (one segment per panel, intermediate ribs, cavity) and give it an elliptical tab — **plan to validate: [WIZARD_PLAN.md](WIZARD_PLAN.md)** | Medium–High |
-| 13 | Profile editor and wing structure | A rib / profile editor with live preview and *apply to panel / wing*; spars, combs and a wing key that cut the ribs — **plan to validate: [STRUCTURE_PLAN.md](STRUCTURE_PLAN.md)** | High |
+| 12 | Wing wizard clean-up and redesign | Remove the old creation command and code, rebuild the wizard on the current engine (one segment per panel, intermediate ribs, cavity) and give it an elliptical tab — **plan: [WIZARD_PLAN.md](WIZARD_PLAN.md) — done** | Medium–High |
+| 13 | Profile editor and wing structure | A rib / profile editor with live preview and *apply to panel / wing*; spars, combs and a wing key that cut the ribs — **plan: [STRUCTURE_PLAN.md](STRUCTURE_PLAN.md) — done, leftovers in the status table** | High |
+
+**Status of the phases (2026-12-21, checked against the code).**
+
+| # | State | Remaining |
+|---|-------|-----------|
+| 0 Safety net | done | — |
+| 1 Hygiene | done | root shims kept on purpose (old documents) |
+| 2 Robust startup | done | — |
+| 3 Critical bugs | done | — |
+| 4 Persistence | mostly done | `onDocumentRestored` for Plane / Nacelle / SWPanel; round-trip test for them |
+| 5 Tests | done | — |
+| 6 Split | done | — |
+| 7 Rename `App` | done | alias kept for ≥1 release |
+| 8 Portability | **open** | `libxfoil.dylib` is x86_64 only: arm64 build or subprocess fallback (the error message is clear) |
+| 9 Single sketches | done | deleting a middle panel is refused; deleting the root rib / an edge sketch still crashes FreeCAD (no hook) |
+| 10 Ribs per section | done except 10.5 | airfoil blend between root and tip (optional) |
+| 11 Elliptical edges | done | — |
+| 12 Wizard | done | German / other languages not part of it |
+| 13 Rib editor and structure | done except leftovers | profile blend (N1), thumbnails / UIUC import / save as `.dat` (N2), `SlotOffset` not applied to the 3D model |
+| 14 Wing editor, spar height / orientation, examples | done | (not in the table above: see the log) |
+| 15 Localisation | French and English done | German, phase 3 (messages of `core/profile`, `wizardBuild`, planform, older panels), menu check after a restart |
 
 Target layout (phase 5–7): `core/` (pure Python), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
 ## 4. Open questions
-- Does `FreeCAD.Plot` still exist in FreeCAD v26?
-- Nacelle internals and the end of `airPlaneSWPanel.py` were not reviewed.
-- Was the `PROXY_URL` ever shared or committed elsewhere? Rotate if so.
+- ~~Does `FreeCAD.Plot` still exist in FreeCAD v26?~~ Yes (checked 2026-12-18).
+- Nacelle internals and the end of `airPlaneSWPanel.py` were not reviewed (the nacelle task panel crash was fixed, nothing more).
+- Was the `PROXY_URL` ever shared or committed elsewhere? Rotate if so. (`.env.local` is ignored and not tracked now; git history was not checked.)
+- XFoil on arm64 / Linux / Windows: build a library or add a subprocess fallback (phase 8)?
 
 ## 5. Phase 9 — Leading edge, trailing edge and path in single sketches (design, not implemented)
 
@@ -162,7 +185,8 @@ Wing
 ## 1. Contexte
 Workbench FreeCAD de conception paramétrique d'avion : Plane, Wing, WingPanel, Rib (profils NACA ou `.dat`), Nacelle, analyse XFoil, CurvedShapes pour les solides. ~4 000 lignes de code métier (`App/modules`, `App/xfoil`).
 
-## 2. Constats principaux
+## 2. Constats initiaux (18/12/2026, historique)
+> **Statut 21/12/2026 :** presque tout ce qui suit est résolu (voir le journal). Reste ouvert : XFoil hors x86_64 / macOS (phase 8), `onDocumentRestored` pour Plane / Nacelle / SWPanel (phase 4), la question du `PROXY_URL` (§4). `package.xml` déclare maintenant `freecadmin 26.0.0`, CurvedShapes et numpy. Le paquet `App/` n'est plus qu'un alias de `airplanedesign/` ; les références `App/modules`, `airPlaneWPanel.py:…` ci-dessous visent du code déplacé et découpé depuis.
 
 ### 2.1 Démarrage fragile
 - `Initialize()` (InitGui.py) importe 7 modules sans `try/except` : un échec (CurvedShapes, `FreeCAD.Plot`, binaire xfoil) coupe l'enregistrement de toutes les commandes suivantes.
@@ -210,15 +234,37 @@ Workbench FreeCAD de conception paramétrique d'avion : Plane, Wing, WingPanel, 
 | 9 | Bords dans des sketches uniques | Un sketch de bord d'attaque, un de bord de fuite et un de chemin par aile ; les panneaux lisent un `Segment` (voir §5) | Moyen–Élevé |
 | 10 | Nervures par tronçon | Nombre de nervures intermédiaires par panneau (`IntermediateRibs`), une répartition qui fonctionne vraiment, objets nervure stables, une commande (voir §6) | Moyen |
 | 11 | Bords elliptiques | Bords d'attaque et de fuite en arcs d'ellipse : politique de bout, commandes de structure acceptant les courbes, commande / préréglages de forme en plan (voir §7) | Moyen–Élevé |
-| 12 | Nettoyage et refonte de l'assistant d'aile | Supprimer l'ancienne commande de création et son code, reconstruire l'assistant sur le moteur actuel (un segment par panneau, nervures intermédiaires, cavité) et lui donner un onglet elliptique — **plan à valider : [WIZARD_PLAN.md](WIZARD_PLAN.md)** | Moyen–Élevé |
-| 13 | Éditeur de profils et structure de l'aile | Un éditeur de nervure / profil avec aperçu en direct et *appliquer au panneau / à l'aile* ; longerons, peignes et clé d'aile qui découpent les nervures — **plan à valider : [STRUCTURE_PLAN.md](STRUCTURE_PLAN.md)** | Élevé |
+| 12 | Nettoyage et refonte de l'assistant d'aile | Supprimer l'ancienne commande de création et son code, reconstruire l'assistant sur le moteur actuel (un segment par panneau, nervures intermédiaires, cavité) et lui donner un onglet elliptique — **plan : [WIZARD_PLAN.md](WIZARD_PLAN.md) — fait** | Moyen–Élevé |
+| 13 | Éditeur de profils et structure de l'aile | Un éditeur de nervure / profil avec aperçu en direct et *appliquer au panneau / à l'aile* ; longerons, peignes et clé d'aile qui découpent les nervures — **plan : [STRUCTURE_PLAN.md](STRUCTURE_PLAN.md) — fait, restes dans le tableau d'état** | Élevé |
+
+**État des phases (21/12/2026, vérifié sur le code).**
+
+| # | État | Reste |
+|---|------|-------|
+| 0 Filet de sécurité | fait | — |
+| 1 Hygiène | fait | shims racine conservés volontairement (anciens documents) |
+| 2 Démarrage robuste | fait | — |
+| 3 Bugs critiques | fait | — |
+| 4 Persistance | en grande partie | `onDocumentRestored` pour Plane / Nacelle / SWPanel ; test aller-retour |
+| 5 Tests | fait | — |
+| 6 Découpage | fait | — |
+| 7 Renommer `App` | fait | alias conservé ≥1 version |
+| 8 Portabilité | **ouverte** | `libxfoil.dylib` x86_64 seulement : build arm64 ou repli sous-processus (message d'erreur clair) |
+| 9 Sketches uniques | fait | suppression d'un panneau du milieu refusée ; supprimer la nervure racine / un sketch de bord plante encore FreeCAD (pas de hook) |
+| 10 Nervures par tronçon | fait sauf 10.5 | interpolation du profil emplanture → saumon (optionnel) |
+| 11 Bords elliptiques | fait | — |
+| 12 Assistant | fait | — |
+| 13 Éditeur de nervure et structure | fait sauf restes | mélange de profils (N1), miniatures / import UIUC / enregistrement `.dat` (N2), `SlotOffset` non appliqué au modèle 3D |
+| 14 Éditeur d'aile, hauteur / orientation des longerons, exemples | fait | (absente du tableau ci-dessus : voir le journal) |
+| 15 Localisation | français et anglais faits | allemand, phase 3 (messages de `core/profile`, `wizardBuild`, forme en plan, anciens panneaux), vérification des menus après redémarrage |
 
 Arborescence cible (phases 5–7) : `core/` (Python pur), `analysis/xfoil/`, `objects/`, `viewproviders/`, `taskpanels/`, `commands/`, `compat/` (shims), `dev/`, `tests/`, `docs/`.
 
 ## 4. Questions ouvertes
-- `FreeCAD.Plot` existe-t-il encore dans FreeCAD v26 ?
-- Les internes de la Nacelle et la fin de `airPlaneSWPanel.py` n'ont pas été relus.
-- Le `PROXY_URL` a-t-il déjà été partagé ou commité ailleurs ? À renouveler le cas échéant.
+- ~~`FreeCAD.Plot` existe-t-il encore dans FreeCAD v26 ?~~ Oui (vérifié le 18/12).
+- Les internes de la Nacelle et la fin de `airPlaneSWPanel.py` n'ont pas été relus (le plantage du panneau de la nacelle est corrigé, rien de plus).
+- Le `PROXY_URL` a-t-il déjà été partagé ou commité ailleurs ? À renouveler le cas échéant. (`.env.local` est ignoré et non suivi ; l'historique git n'a pas été vérifié.)
+- XFoil sur arm64 / Linux / Windows : construire une bibliothèque ou ajouter un repli sous-processus (phase 8) ?
 
 ## 5. Phase 9 — Bord d'attaque, bord de fuite et chemin dans des sketches uniques (conception, non implémentée)
 
@@ -408,3 +454,4 @@ Wing
 | 2026-12-21 | 15.2 user guide (EN and FR) brought up to date | done / fait | Maintainer: correct the user guide in French and English against the changes since the cleanup, with screenshots. The English guide (`docs/USER_GUIDE.md`, written that morning, still uncommitted) was kept where right (nacelles, cavity voids, reload) and rewritten for: the command list (toolbar and menu, checked against `live.py`), a five-step first wing, the plane, the wizard (columns, tabs, copy / paste, remembered settings), the step-by-step commands, the wing editor (four tabs), the rib creation dialog and the rib editor (apply to rib / panel / wing, thickness side), the structure, the example wings, the languages, and the documents of older releases (conversion to single sketches, removed commands, orientation default, the two root ribs of a wing with a dihedral). New `docs/USER_GUIDE.fr.md` with the command names of the French catalog and the English ones in brackets. All facts checked against the code (`Create/Add a wing`, `Create/Add a wing panel`, `N/A` cavity value, profile files); every link, image and anchor checked by a script (42 links each, none broken). Screenshots retaken from a scratch document: 8 English (`docs/images`, the structure panel and the wing editor tabs were out of date) and 8 French (`docs/images/fr`, with the French catalog loaded). Not done: German, French screenshots of the rib creation dialog and the other older panels (old images kept), a screenshot of the French menu (the menus are built at startup: restart FreeCAD in French first). / Guide utilisateur. |
 | 2026-12-21 | 15.3 double click on a wing does nothing (maintainer's report from another Mac) | fixed, verified / corrigé, vérifié | Reproduced with the repository's own old example documents, opened headless: the wing editor raises `AttributeError` on **every** one of them (`HawkerTempest*`, `Plane-example`): `RootRib` is empty on a wing of an older release and the editor used it unchecked; FreeCAD prints the exception in the report view only, so the user sees nothing. My own example wings (made with the current code) worked, which is why it was not seen. **Fix:** `ribProfile.wingRoot` (the root rib, or the lowest rib of a converted wing), `ribsOfWing` tolerant of panels without `Ribs`, `openWingEditor` (an older wing gets an explanation that names the wing and the conversion; any other exception is written to the report view and shown in a message box), `WingEditor` raises `OlderWing`; the view provider calls it; `Convert wing` reports unexpected errors. Conversion tried on the old examples: some convert (Hawker Tempest wing 1), others cannot (`wizard panels cannot be converted`, `no panel`, `path curves not contiguous`). `tests/freecad/headless_oldwings.py` (7 checks, wired into pytest, 83 tests): explanation for an old wing, editor opens on a converted one, a synthetic failure is reported. Real double-click path checked in the GUI (`setEdit` with a timer that records the modal widget): new wing opens the editor, old wing shows the message. **A regression of mine caught by that test** and fixed before the commit: an edit had removed the `class WingEditor` line. **Also found while testing:** (1) creating a `QApplication` in `freecadcmd` under a French locale breaks the geometry (decimal comma): the test resets `LC_NUMERIC` like FreeCAD's own interface does; (2) FreeCAD now loads our French catalog at startup, so the GUI checks that compare English texts failed: `i18n.use_source_language` (an environment variable, read at each call) lets the checks run in English without changing the language of FreeCAD. **Confirmed in the live session:** all 15 menu commands appear in French, so the catalog is loaded at startup and the command name is the right context. Not known: whether the other Mac's failure is exactly this (it needs its report view or the document used). / Double-clic sur une aile. |
 | 2026-12-21 | 15.4 same check for the ribs (maintainer's question) | verified, hardened / vérifié, renforcé | Asked whether the double-click problem was also fixed for ribs: it was **not checked**. Checked now: `RibEditor` opens on all 148 ribs of the 12 example documents (old ones included), so the data problem of the wing does not exist for ribs; but the rib's `setEdit` had the same weakness (no net: an unexpected exception reaches only the report view). Added `openRibEditor` (error shown in a message box and in the report view) used by the view provider, and a generic handler in `applyNow` of the rib editor and of the wing editor (a failure while applying was silent too). `headless_oldwings.py` now 10 checks (rib editor on old documents, error on opening, error on applying in both editors); real double click on a rib checked in the GUI, new and old documents. Not covered: the other task panels (plane, nacelle, cavity), which have their own dialogs. / Même vérification pour les nervures. |
+| 2026-12-21 | 0.6.2 + review of this plan | done / fait | Release 0.6.2: repository root cleaned (development tools moved to `scripts/`, nacelle geometry helper grouped with its module, duplicates and local files removed, root shims kept), startup error fixed (icon and Qt translation helper under FreeCAD's separate global / local namespaces), cavity example fixed. **Plan reviewed against the code:** §2 relabelled as historical, status tables added for both languages (phases 14 and 15 included), `package.xml` now `freecadmin 26.0.0` with CurvedShapes and numpy declared, §4 updated. Confirmed still open: XFoil (`libxfoil.dylib` x86_64 only, phase 8), `onDocumentRestored` of Plane / Nacelle / SWPanel (phase 4), 10.5, the leftovers of 13 and 15, the `PROXY_URL` history check. pytest not re-run for this review (not installed in the system Python). / Version 0.6.2 ; plan relu contre le code : §2 historique, tableaux d'état ajoutés, restes confirmés. |
