@@ -1,10 +1,18 @@
 # Changelog
 
-## 0.6.0 — 2026-12-21
+## 0.6.1 — 2026-12-21
 
 ### Fixed / Corrigé
 - **Same guarantee for ribs:** double-clicking a rib opens its editor on every rib of every example document (148 tried); if it ever cannot open, `openRibEditor` shows the error in a message box and in the report view; and an unexpected error while *applying* in the rib editor or the wing editor is now shown too (the dialog used to stay open without a word). / Même garantie pour les nervures et pour « Appliquer ».
 - **Double-clicking a wing did nothing on a wing made with an older release** (the old example documents `Plane-example`, `HawkerTempest`...): their `RootRib` is empty and their panels hold no rib list, the wing editor raised an exception that only reached the report view, so no dialog opened. Now the editor says why (and points to *Convert wing to single sketches*), opens on a converted wing (its lowest rib is its root: `ribProfile.wingRoot`, also used by the planform, the wing key, the orientation and the structure panel), and **any other error is shown in a message box** and written to the report view. `ribsOfWing` tolerates panels without a rib list; the convert command reports an unexpected error instead of a bare traceback. / Double-clic sur une aile d'une ancienne version : message au lieu de rien.
+
+### Changed / Modifié
+- **Translations and guides:** the French catalog has the messages of the editors; the user guides (English and French) explain what happens when you double-click a wing made with an older release. / Catalogue français et guides à jour.
+- **Development:** the GUI checks show the English source texts (`airplanedesign.i18n.use_source_language`, an environment variable) so that they give the same result when FreeCAD runs in French; `tests/freecad/headless_oldwings.py` covers the editors on the old example documents. / Les contrôles de l'interface passent aussi quand FreeCAD est en français.
+
+## 0.6.0 — 2026-12-21
+
+### Fixed / Corrigé
 - **The rib editor on the root rib of a wing** applied its profile to that rib only when the first panel has a dihedral (the flat root rib is then in no panel's list), and greyed out *The whole wing*. The root rib now reaches the whole wing and the choice is offered. Found while making the example wings the normal way. / Éditeur de nervure sur la nervure racine.
 - **Ribs with a thickness stopped the panels from being built** (skin area 0, "Creation of surface is not possible"): the panel lofted through the solid ribs. It now lofts through the profile of the rib whenever the rib has a thickness or a cut-out. / Nervures épaisses : la peau se construit.
 - **A first panel with a dihedral has two ribs on the root plane** (its own tilted root rib and the flat `RootRib`): spar and comb bodies lofted through both gave a degenerate solid (negative volume). They now keep one section per plane (`distinctRibs`, the panel's own rib). Found while making the example wings. / Corps de longeron dégénéré avec un premier panneau en dièdre.
