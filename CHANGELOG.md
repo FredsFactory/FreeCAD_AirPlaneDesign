@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-21 (in progress / en cours)
 
 ### Fixed / Corrigé
 - **Nacelles (Lyon, Hoerner, Duhamel) were an empty, invalid solid** with FreeCAD 26.3: the `Part::Revolution` feature fails when the profile touches the axis. The nacelle is now one object that revolves its own profile (`Face.revolve`, valid: 8.17 million mm³ for 800 x 150 mm); nacelles of older documents keep their layout (the `revolve` and `nacelleAngle` properties are added on load). / Les nacelles Lyon, Hoerner et Duhamel étaient un solide vide et invalide avec FreeCAD 26.3 ; elles sont maintenant valides.
