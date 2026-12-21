@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed / Modifié
+- **The CurvedShapes addon is no longer needed** (roadmap 7.3): the skin loft and the rib normal (`makeSurfaceSolid`, `makeFace`, `getNormal`) now live in `airplanedesign/modules/airPlaneWing/panelGeometry.py` (LGPL-2.1 notice kept), the dead `updateRib` is gone, the "addon missing" guards and the dependency in `package.xml` are removed. Wings, the wizard and the first panel of a new wing are built without it; the lofts are identical (same area and volume, checked against the addon). / L'addon CurvedShapes n'est plus nécessaire : la peau et la normale de nervure sont calculées par l'atelier lui-même.
+
 ### Development / Développement
 - **FreeCAD tests count in CI** (roadmap 7.0): scripts run in `freecadcmd` are judged on their exit code *and* an explicit marker; `REQUIRE_FREECAD=1` makes a missing FreeCAD a failure instead of a silent skip; a new CI job installs FreeCAD; `verify_all.py` no longer contains a local path. / Les tests FreeCAD comptent en CI : verdict sur code de retour et marqueur, garde `REQUIRE_FREECAD`, job CI avec FreeCAD, plus de chemin local dans `verify_all.py`.
 - **CI on Node 24:** `actions/checkout@v5`, `actions/setup-python@v6` and `conda-incubator/setup-miniconda@v4` replace the versions that run on the deprecated Node 20. / La CI passe sur Node 24 (versions d'actions à jour).

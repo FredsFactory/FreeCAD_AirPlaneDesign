@@ -30,8 +30,7 @@ All five were made with the workbench itself, the normal way (driven through the
 * `02`, `03` and `05` show their structure inside the skin: hide the panels (*Space* on `WingPanel0`, `WingPanel1`...) to see
   the ribs, spars, combs and key; `01` and `04` have only the key, which is inside the skin. The structure is in the folder of the
   wing in the tree; the *Structure* tab of the wing editor edits it.
-* They are all valid documents (every object recomputes without error); the surfaces of the panels
-  are lofted by the CurvedShapes addon, which must be installed.
+* They are all valid documents (every object recomputes without error).
 
 ## Regenerate them / Les régénérer
 

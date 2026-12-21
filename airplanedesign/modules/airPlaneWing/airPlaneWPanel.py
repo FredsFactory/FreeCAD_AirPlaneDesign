@@ -29,8 +29,6 @@ __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
 from .panelCommon import (  # noqa: F401
-    CurvedShapes,
-    _require_curvedshapes,
     epsilon,
     smWB_icons_path,
     translate,

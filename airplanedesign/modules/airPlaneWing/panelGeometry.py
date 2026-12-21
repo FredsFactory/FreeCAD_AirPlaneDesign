@@ -45,7 +45,7 @@ import CompoundTools.Explode
 
 import CompoundTools
 
-from .panelCommon import CurvedShapes, epsilon
+from .panelCommon import epsilon
 
 
 def scaleByBoundbox2(shape, boundbox, doScaleXYZ):
@@ -144,3 +144,124 @@ def orientedSegments(shape, near_point=None):
             oriented.append(flipped)
             cursor = first
     return oriented
+
+
+# ---------------------------------------------------------------------------
+# Skin and normal helpers.
+#
+# Taken from the CurvedShapes workbench (https://github.com/chbergmann/CurvedShapesWorkbench),
+# adapted for AirPlaneDesign (the addon is no longer a dependency).
+#   __author__ = "Christian Bergmann"
+#   __license__ = "LGPL 2.1"
+# ---------------------------------------------------------------------------
+
+
+def makeSurfaceSolid(ribs, solid, maxDegree=5, maxLoftSize=16):
+    """Loft a surface (or a closed solid) through the profile of every rib.
+
+    A loft over many sections is split into pieces of at most ``maxLoftSize``
+    ribs: OCCT gets slow and inaccurate on long lofts."""
+    surfaces = []
+
+    wiribs = []
+    for r in ribs:
+        if len(r.Wires) > 0:
+            wiribs += r.Wires
+        else:
+            try:
+                wiribs.append(Part.Wire(r.Edges))
+            except Exception:
+                FreeCAD.Console.PrintError(
+                    "AirPlaneDesign: cannot make a wire. Creation of surface is not possible!\n"
+                )
+                return
+
+    try:
+        # st: number of segments; si: ribs per full loft; sm: number of full lofts;
+        # s0: first rib of the final shorter piece(s); s1: where that final part is
+        # split in two when it is still longer than maxLoftSize.
+        st = len(wiribs) - 1
+        si = st
+        sm = 0
+        if maxLoftSize > 0:
+            sm = (st // maxLoftSize) - 1
+            si = maxLoftSize
+        s0 = sm * si
+        if s0 < 0:
+            s0 = 0
+        s2 = st - s0
+        s1 = s0
+        if s2 > maxLoftSize and maxLoftSize > 0:
+            s1 = s0 + (s2 // 2)
+        for s in range(0, sm):
+            loft = Part.makeLoft(wiribs[s * si : (s + 1) * si + 1], False, False, False, maxDegree)
+            surfaces += loft.Faces
+        if s1 > s0:
+            loft = Part.makeLoft(wiribs[s0 : s1 + 1], False, False, False, maxDegree)
+            surfaces += loft.Faces
+        loft = Part.makeLoft(wiribs[s1 : st + 1], False, False, False, maxDegree)
+        surfaces += loft.Faces
+    except Exception:
+        FreeCAD.Console.PrintError("AirPlaneDesign: creation of surface is not possible!\n")
+        return Part.makeCompound(wiribs)
+
+    if solid:
+        face1 = makeFace(ribs[0])
+        if face1:
+            surfaces.append(face1)
+        face2 = makeFace(ribs[len(ribs) - 1])
+        if face2:
+            surfaces.append(face2)
+
+        try:
+            shell = Part.makeShell(surfaces)
+            if face1 and face2:
+                try:
+                    return Part.makeSolid(shell)
+                except Exception:
+                    FreeCAD.Console.PrintError("AirPlaneDesign: creating solid failed!\n")
+
+        except Exception:
+            FreeCAD.Console.PrintError("AirPlaneDesign: creating shell failed!\n")
+
+    if len(surfaces) == 1:
+        return surfaces[0]
+    elif len(surfaces) > 1:
+        return Part.makeCompound(surfaces)
+
+
+def makeFace(rib):
+    """Planar face of a closed rib profile, or ``None`` (with a message)."""
+    if len(rib.Wires) == 1:
+        wire = rib.Wires[0]
+    else:
+        wire = Part.Wire(rib.Edges)
+
+    if wire.isClosed():
+        try:
+            return Part.makeFace(wire, "Part::FaceMakerSimple")
+        except Exception:
+            FreeCAD.Console.PrintError(
+                "AirPlaneDesign: cannot make a face from the base shape. Cannot draw solid\n"
+            )
+    else:
+        FreeCAD.Console.PrintError(
+            "AirPlaneDesign: the base shape is not closed. Cannot draw solid\n"
+        )
+
+    return None
+
+
+def getNormal(obj):
+    """Normal of the plane of a rib (or of any flat object)."""
+    if hasattr(obj, "Dir"):
+        return obj.Dir
+    else:
+        bbox = obj.Shape.BoundBox
+        if bbox.XLength < epsilon:
+            return Vector(1.0, 0.0, 0.0)
+        elif bbox.YLength < epsilon:
+            return Vector(0.0, 1.0, 0.0)
+        elif bbox.ZLength < epsilon:
+            return Vector(0.0, 0.0, 1.0)
+        return obj.Placement.Rotation.multVec(Vector(0, 0, 1))

@@ -211,7 +211,6 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     section) does not stop the build: the panel stays solid and the reason is
     appended to ``warnings`` (a list) and printed in the console.
     """
-    from .panelCommon import CurvedShapes
     from .wingCommand import createWingSkeleton
     from .wingObject import Wing
     from .wingViewProvider import ViewProviderWing
@@ -220,8 +219,6 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     rows = normalizeRows(rows)  # validated first: nothing is created for wrong input
     if planform is not None and planform not in SHAPES:
         raise WizardError("unknown planform %r" % (planform,))
-    if CurvedShapes is None:
-        raise WizardError("the 'CurvedShapes' addon is missing: the panels cannot be built")
     stations = stationsFromRows(rows)
 
     wing = doc.addObject("Part::FeaturePython", "Wing")
