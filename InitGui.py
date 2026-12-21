@@ -97,11 +97,16 @@ if DEV_MODE:
 # the one of its current language (fr; English is the language of the code and needs none)
 FreeCADGui.addLanguagePath(os.path.join(ROOT_DIR, "translations"))
 FreeCADGui.updateLocale()
+# FreeCAD runs InitGui.py with separate globals and locals: a name defined here is not visible inside the
+# methods below unless it is declared global (without this, the workbench does not load at all).
+global main_smWB_Icon  # lgtm[py/redundant-global-declaration]
 main_smWB_Icon = os.path.join(ICONS_DIR, "appicon.svg")
 
 
 # Qt translation handling
 def translate(context, text, disambig=None):
+    from PySide import QtCore  # local: module-level names are not visible here (see the note on globals above)
+
     return QtCore.QCoreApplication.translate(context, text, disambig)
 
 
