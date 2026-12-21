@@ -21,6 +21,8 @@ Rules for the code that uses it:
 
 __title__ = "AirPlaneDesign - translation"
 
+import os
+
 try:  # no Qt: the text is returned as it is
     from PySide import QtCore
 except ImportError:  # pragma: no cover - depends on the installation
@@ -28,6 +30,19 @@ except ImportError:  # pragma: no cover - depends on the installation
         from PySide6 import QtCore
     except ImportError:
         QtCore = None
+
+
+SOURCE_ONLY_ENV = "AIRPLANEDESIGN_SOURCE_LANG"
+
+
+def use_source_language(on=True):
+    """Show the English source texts whatever the language of FreeCAD. For the tests, which compare
+    texts, so that they give the same result on a machine where FreeCAD runs in French. It is an
+    environment variable, read at each call, so that it survives the reloading of the modules."""
+    if on:
+        os.environ[SOURCE_ONLY_ENV] = "1"
+    else:
+        os.environ.pop(SOURCE_ONLY_ENV, None)
 
 
 def QT_TRANSLATE_NOOP(context, text):
@@ -39,6 +54,6 @@ def translate(context, text, disambiguation=None, n=-1):
     """``text`` in the current language (English when there is no translation).
 
     ``n`` is the count for a text with ``%n`` (plural forms)."""
-    if QtCore is None or QtCore.QCoreApplication.instance() is None:
+    if os.environ.get(SOURCE_ONLY_ENV) or QtCore is None or QtCore.QCoreApplication.instance() is None:
         return text.replace("%n", str(n)) if n >= 0 else text
     return QtCore.QCoreApplication.translate(context, text, disambiguation, n)

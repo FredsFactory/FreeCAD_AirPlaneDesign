@@ -139,7 +139,9 @@ class StructurePanel(QtWidgets.QWidget):
 
     def _defaults(self):
         ribs = ribsOfWing(self.wing)
-        chord = float(self.wing.RootRib.Chord)
+        from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+
+        chord = float(wingRoot(self.wing).Chord)
         return chord, max(r.Placement.Base.y for r in ribs)
 
     def add(self, key):

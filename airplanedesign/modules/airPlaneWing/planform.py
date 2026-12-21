@@ -101,9 +101,18 @@ def _rewrite(sketch, pieces):
     sketch.recompute()
 
 
+def _root(wing):
+    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+
+    root = wingRoot(wing)
+    if root is None:
+        raise PlanformError("%s has no rib list: it was made with an older release (convert it first)" % wing.Label)
+    return root
+
+
 def stations(wing):
     """Spans (global Y) of the root rib and of the end of every path segment."""
-    root = wing.RootRib.Placement.Base
+    root = _root(wing).Placement.Base
     segments = orientedSegments(wing.PathSketch.Shape, root)
     if not segments:
         raise PlanformError("%s has an empty path" % wing.Label)
@@ -136,7 +145,7 @@ def applyPlanform(wing, shape, ribs=None):
     y_root, span = ys[0], ys[-1] - ys[0]
     if span <= 1e-6:
         raise PlanformError("the path of %s has no span" % wing.Label)
-    c0 = float(wing.RootRib.Chord)
+    c0 = float(_root(wing).Chord)
     x_le0, x_te0 = _crossing_x(le, y_root), _crossing_x(te, y_root)
     chord0 = x_te0 - x_le0 if abs(x_te0 - x_le0) > 1e-6 else c0
     V = FreeCAD.Vector

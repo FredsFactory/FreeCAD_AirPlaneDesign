@@ -178,6 +178,7 @@ L'atelier suit la langue de FreeCAD (**Préférences → Général → Langue**)
 ## Documents faits avec une version plus ancienne
 
 - Une aile faite **avant la version à croquis uniques** (un croquis par panneau) ne peut plus recevoir de panneaux : lancez une fois **Convertir l'aile en croquis uniques** depuis le menu. Les anciennes commandes de création d'aile et leur boîte ont été supprimées ; l'assistant d'aile les remplace.
+- **Double-cliquer sur une aile faite avec une version plus ancienne** (panneaux sans liste de nervures, comme dans les anciens documents `Plane-example` et `HawkerTempest`) ne peut pas ouvrir l'éditeur d'aile : un message l'explique et renvoie à la conversion. Une aile convertie s'ouvre normalement. Certaines très anciennes ailes ne peuvent pas être converties ; chacune de leurs nervures reste modifiable par un double-clic. Si l'éditeur échoue pour une autre raison, la boîte de message affiche l'erreur et les détails sont dans la vue Rapport.
 - Les anciennes nervures, ailes et éléments de structure continuent de fonctionner. Un longeron ou un peigne fait avant que l'orientation soit au choix s'ouvre en orientation *corde*, comme avant ; un nouveau est *perpendiculaire* à la nervure d'emplanture sauf choix contraire.
 - Quand le premier panneau d'une aile a un dièdre, ce panneau a sa propre nervure d'emplanture inclinée à côté de la nervure d'emplanture plate de l'aile : les deux figurent dans l'arbre.
 

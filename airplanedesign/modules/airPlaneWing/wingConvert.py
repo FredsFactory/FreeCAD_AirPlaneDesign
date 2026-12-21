@@ -208,6 +208,9 @@ class CommandConvertWing:
         except ConversionError as exc:
             FreeCAD.Console.PrintError("Convert wing: %s\n" % exc)
             return
+        except Exception as exc:  # a sketch that does not match its ribs: say so instead of a bare traceback
+            FreeCAD.Console.PrintError("Convert wing: %s cannot be converted (%s)\n" % (wing.Label, exc))
+            return
         FreeCAD.Console.PrintMessage(
             "Convert wing: %s now holds %s. The old sketches (%s) are hidden: "
             "delete them when you are done.\n" % (wing.Label, ", ".join(created), ", ".join(old))

@@ -8,6 +8,16 @@ from airplanedesign.core import profile as core
 SCOPES = ("rib", "panel", "wing")
 
 
+def wingRoot(wing):
+    """The root rib of ``wing``. A wing converted from an older release has an empty ``RootRib``:
+    its lowest rib is used. ``None`` for a wing whose panels hold no rib list (older release)."""
+    root = getattr(wing, "RootRib", None)
+    if root is not None:
+        return root
+    ribs = [r for p in wing.WingPanels for r in (getattr(p, "Ribs", None) or [])]
+    return min(ribs, key=lambda r: r.Placement.Base.y) if ribs else None
+
+
 def specOfRib(rib):
     """The profile settings of ``rib`` as a ``core.profile`` spec (+ ``chord``)."""
     naca = rib.NacaProfil != ""

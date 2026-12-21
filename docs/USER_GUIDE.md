@@ -178,6 +178,7 @@ The workbench follows FreeCAD's language (**Preferences → General → Language
 ## Documents made with an older release
 
 - A wing made **before the single-sketch release** (one sketch per panel) cannot be extended with panels any more: run **Convert wing to single sketches** from the menu once. The old wing creation commands and their dialog were removed; the Wing wizard replaces them.
+- **Double-clicking a wing made with an older release** (the panels hold no rib list, as in the old `Plane-example` and `HawkerTempest` documents) cannot open the wing editor: a message says so and points to the conversion. A wing that was converted opens normally. Some very old wings cannot be converted; each of their ribs can still be edited by double-clicking it. If the editor ever fails for another reason, the message box shows the error and the details are in the report view.
 - Older ribs, wings and structure elements keep working. A spar or a comb made before the orientation could be chosen opens in the *chord* orientation, as it was; a new one is *perpendicular* to the root rib unless you choose otherwise.
 - When a wing has a dihedral on its first panel, that panel has its own tilted root rib next to the flat root rib of the wing: both are listed in the tree.
 

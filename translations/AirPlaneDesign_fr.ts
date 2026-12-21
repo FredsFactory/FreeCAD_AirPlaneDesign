@@ -1135,38 +1135,38 @@
         <translation>Sélectionnez un élément dans la liste pour modifier ses paramètres ; chaque changement est une étape d'annulation.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="147"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="149"/>
         <source>Add structure</source>
         <translation>Ajouter de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="159"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="161"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="169"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="159"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="161"/>
         <source>Select a spar in the list first: the comb stands beside it.</source>
         <translation>Sélectionnez d'abord un longeron dans la liste : le peigne se place à côté de lui.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="169"/>
         <source>Select a strip spar in the list first: the two combs (under and over) enclose it.</source>
         <translation>Sélectionnez d'abord un longeron plat dans la liste : les deux peignes (dessous et dessus) l'entourent.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="185"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="187"/>
         <source>Remove structure</source>
         <translation>Supprimer de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="240"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="242"/>
         <source>Structure - %s</source>
         <translation>Structure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="277"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="279"/>
         <source>Wing structure: select a wing</source>
         <translation>Structure d'aile : sélectionnez une aile</translation>
     </message>
@@ -1174,118 +1174,129 @@
 <context>
     <name>WingEditor</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="38"/>
-        <source>Wing editor - %s</source>
-        <translation>Éditeur d'aile - %s</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="46"/>
-        <source>Profile</source>
-        <translation>Profil</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="47"/>
-        <source>Planform</source>
-        <translation>Forme en plan</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="48"/>
-        <source>Ribs</source>
-        <translation>Nervures</translation>
-    </message>
-    <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="52"/>
-        <source>Structure</source>
-        <translation>Structure</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="68"/>
-        <source>The profile below is given to every rib of the wing. The chords and positions of the ribs follow the planform (next tab).</source>
-        <translation>Le profil ci-dessous est donné à toutes les nervures de l'aile. Les cordes et positions des nervures suivent la forme en plan (onglet suivant).</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="77"/>
-        <source>Set by the planform</source>
-        <translation>Fixée par la forme en plan</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="86"/>
-        <source>Keep the current edges</source>
-        <translation>Garder les bords actuels</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="89"/>
-        <source>Planform of the wing</source>
-        <translation>Forme en plan de l'aile</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="95"/>
-        <source>&lt;b&gt;Straight&lt;/b&gt; joins the stations of the wing with lines (a classic trapezoidal wing). &lt;b&gt;Elliptic&lt;/b&gt; redraws the leading and trailing edges as one ellipse through the root chord and the semi-span, cut at the stations of the panels; the other two keep one edge as it is. The leading and trailing edge sketches are rewritten (one undo step); the number of ribs of each panel is kept: change it in the next tab.</source>
-        <translation>&lt;b&gt;Droite&lt;/b&gt; relie les stations de l'aile par des lignes (une aile trapézoïdale classique). &lt;b&gt;Elliptique&lt;/b&gt; redessine les bords d'attaque et de fuite comme une seule ellipse passant par la corde à l'emplanture et la demi-envergure, coupée aux stations des panneaux ; les deux autres gardent un bord tel quel. Les croquis des bords d'attaque et de fuite sont réécrits (une étape d'annulation) ; le nombre de nervures de chaque panneau est conservé : changez-le dans l'onglet suivant.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="107"/>
-        <source>Root chord %.1f mm, semi-span %.1f mm, %d panel(s).</source>
-        <translation>Corde à l'emplanture %.1f mm, demi-envergure %.1f mm, %d panneau(x).</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="109"/>
-        <source>The planform cannot be changed: %s</source>
-        <translation>La forme en plan ne peut pas être changée : %s</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="116"/>
-        <source>Intermediate ribs of each panel (between its root rib and its tip rib)</source>
-        <translation>Nervures intermédiaires de chaque panneau (entre sa nervure d'emplanture et sa nervure de bout)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="118"/>
-        <source>Panel</source>
-        <translation>Panneau</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="118"/>
-        <source>Span (mm)</source>
-        <translation>Envergure (mm)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="118"/>
-        <source>Intermediate ribs</source>
-        <translation>Nervures intermédiaires</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="142"/>
-        <source>Same number for every panel</source>
-        <translation>Même nombre pour tous les panneaux</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="169"/>
-        <source>Spars, wing key and combs cut the ribs. Changes on this tab apply at once (one undo step each).</source>
-        <translation>Longerons, clé d'aile et peignes découpent les nervures. Les changements de cet onglet s'appliquent immédiatement (une étape d'annulation chacun).</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="178"/>
-        <source>%d ribs in the wing, root and tip ribs included.</source>
-        <translation>%d nervures dans l'aile, emplanture et bout compris.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="188"/>
-        <source>%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s.</source>
-        <translation>%s : %d panneau(x), demi-envergure %s, corde à l'emplanture %.0f mm, profil %s.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="211"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="239"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="251"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="279"/>
         <source>Wing editor</source>
         <translation>Éditeur d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="215"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="63"/>
+        <source>%s was made with an older release (one sketch per panel, no rib list): the wing editor cannot open it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted); you can still edit each rib by double-clicking it.</source>
+        <translation>%s a été faite avec une version plus ancienne (un croquis par panneau, pas de liste de nervures) : l'éditeur d'aile ne peut pas l'ouvrir. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne peuvent pas être converties) ; vous pouvez toujours modifier chaque nervure par un double-clic.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="68"/>
+        <source>The wing editor could not open %s: %s (details in the report view)</source>
+        <translation>L'éditeur d'aile n'a pas pu ouvrir %s : %s (détails dans la vue Rapport)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="78"/>
+        <source>Wing editor - %s</source>
+        <translation>Éditeur d'aile - %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="86"/>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="87"/>
+        <source>Planform</source>
+        <translation>Forme en plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="88"/>
+        <source>Ribs</source>
+        <translation>Nervures</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="92"/>
+        <source>Structure</source>
+        <translation>Structure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="108"/>
+        <source>The profile below is given to every rib of the wing. The chords and positions of the ribs follow the planform (next tab).</source>
+        <translation>Le profil ci-dessous est donné à toutes les nervures de l'aile. Les cordes et positions des nervures suivent la forme en plan (onglet suivant).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="117"/>
+        <source>Set by the planform</source>
+        <translation>Fixée par la forme en plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="126"/>
+        <source>Keep the current edges</source>
+        <translation>Garder les bords actuels</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="129"/>
+        <source>Planform of the wing</source>
+        <translation>Forme en plan de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="135"/>
+        <source>&lt;b&gt;Straight&lt;/b&gt; joins the stations of the wing with lines (a classic trapezoidal wing). &lt;b&gt;Elliptic&lt;/b&gt; redraws the leading and trailing edges as one ellipse through the root chord and the semi-span, cut at the stations of the panels; the other two keep one edge as it is. The leading and trailing edge sketches are rewritten (one undo step); the number of ribs of each panel is kept: change it in the next tab.</source>
+        <translation>&lt;b&gt;Droite&lt;/b&gt; relie les stations de l'aile par des lignes (une aile trapézoïdale classique). &lt;b&gt;Elliptique&lt;/b&gt; redessine les bords d'attaque et de fuite comme une seule ellipse passant par la corde à l'emplanture et la demi-envergure, coupée aux stations des panneaux ; les deux autres gardent un bord tel quel. Les croquis des bords d'attaque et de fuite sont réécrits (une étape d'annulation) ; le nombre de nervures de chaque panneau est conservé : changez-le dans l'onglet suivant.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="147"/>
+        <source>Root chord %.1f mm, semi-span %.1f mm, %d panel(s).</source>
+        <translation>Corde à l'emplanture %.1f mm, demi-envergure %.1f mm, %d panneau(x).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="149"/>
+        <source>The planform cannot be changed: %s</source>
+        <translation>La forme en plan ne peut pas être changée : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="156"/>
+        <source>Intermediate ribs of each panel (between its root rib and its tip rib)</source>
+        <translation>Nervures intermédiaires de chaque panneau (entre sa nervure d'emplanture et sa nervure de bout)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="158"/>
+        <source>Panel</source>
+        <translation>Panneau</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="158"/>
+        <source>Span (mm)</source>
+        <translation>Envergure (mm)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="158"/>
+        <source>Intermediate ribs</source>
+        <translation>Nervures intermédiaires</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="182"/>
+        <source>Same number for every panel</source>
+        <translation>Même nombre pour tous les panneaux</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="209"/>
+        <source>Spars, wing key and combs cut the ribs. Changes on this tab apply at once (one undo step each).</source>
+        <translation>Longerons, clé d'aile et peignes découpent les nervures. Les changements de cet onglet s'appliquent immédiatement (une étape d'annulation chacun).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="218"/>
+        <source>%d ribs in the wing, root and tip ribs included.</source>
+        <translation>%d nervures dans l'aile, emplanture et bout compris.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="228"/>
+        <source>%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s.</source>
+        <translation>%s : %d panneau(x), demi-envergure %s, corde à l'emplanture %.0f mm, profil %s.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="255"/>
         <source>Wing planform</source>
         <translation>Forme en plan de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="225"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="265"/>
         <source>Ribs per panel</source>
         <translation>Nervures par panneau</translation>
     </message>
@@ -1586,7 +1597,7 @@
 <context>
     <name>airPlaneDesignEllipticWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="231"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="240"/>
         <source>New elliptic wing</source>
         <translation>Nouvelle aile elliptique</translation>
     </message>
@@ -1610,12 +1621,12 @@
 <context>
     <name>airPlaneDesignPlanform</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="187"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="196"/>
         <source>Planform shape...</source>
         <translation>Forme en plan...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="188"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="197"/>
         <source>Give the selected wing a straight or an elliptic leading / trailing edge (chord c0*sqrt(1-(y/b)^2)); the edges are rewritten in the wing sketches</source>
         <translation>Donner à l'aile sélectionnée un bord d'attaque / de fuite droit ou elliptique (corde c0*sqrt(1-(y/b)^2)) ; les bords sont réécrits dans les croquis de l'aile</translation>
     </message>
@@ -1662,12 +1673,12 @@
 <context>
     <name>airPlaneDesignStructure</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="264"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="266"/>
         <source>Wing structure...</source>
         <translation>Structure de l'aile...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="265"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="267"/>
         <source>Add or remove spars, the wing key and combs of the selected wing; they cut the ribs</source>
         <translation>Ajouter ou supprimer les longerons, la clé d'aile et les peignes de l'aile sélectionnée ; ils découpent les nervures</translation>
     </message>

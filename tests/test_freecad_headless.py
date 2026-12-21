@@ -105,3 +105,13 @@ def test_structure_elements_cut_the_ribs():
     assert "ALL OK" in result.stdout, "\n".join(
         line for line in result.stdout.splitlines() if line.startswith("FAIL")
     )
+
+
+@needs_freecad
+def test_the_wing_editor_never_fails_silently_on_older_wings():
+    """tests/freecad/headless_oldwings.py: a double click on a wing of an older release explains why the
+    editor cannot open (or opens it on a converted wing); any other error is reported, not swallowed."""
+    script = os.path.join(os.path.dirname(__file__), "freecad", "headless_oldwings.py")
+    result = subprocess.run([FREECADCMD, script], capture_output=True, text=True, timeout=600)
+    assert result.returncode == 0, result.stdout[-1200:] + result.stderr[-800:]
+    assert "ALL OK" in result.stdout, "\n".join(line for line in result.stdout.splitlines() if line.startswith("FAIL"))

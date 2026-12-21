@@ -31,10 +31,50 @@ def panelSpan(panel):
     return (max(ys) - min(ys)) if ys else 0.0
 
 
+class OlderWing(Exception):
+    """The wing was made with an older release: its panels hold no rib list, the editor cannot work on it."""
+
+    def __init__(self, wing):
+        super().__init__(wing.Label)
+        self.wing = wing
+
+
+def openWingEditor(wing, parent=None, report=None):
+    """Open the wing editor on ``wing`` and wait for it. What cannot be opened is **said**, never
+    silently ignored: an older wing gets an explanation and the conversion is offered, any other
+    error is shown in a message box (and written to the report view). ``report(title, text)`` replaces
+    the message box (tests)."""
+    import traceback
+
+    import FreeCAD
+
+    def say(text, critical=False):
+        title = translate("WingEditor", "Wing editor")
+        if report is not None:
+            report(title, text)
+        elif critical:
+            QtWidgets.QMessageBox.critical(parent, title, text)
+        else:
+            QtWidgets.QMessageBox.information(parent, title, text)
+
+    try:
+        WingEditor(wing, parent).exec_()
+    except OlderWing:
+        say(translate("WingEditor", "%s was made with an older release (one sketch per panel, no rib list): the wing editor cannot open it. "
+                      "Use the menu Air Plane Design > Convert wing to single sketches (some very old wings cannot be converted); "
+                      "you can still edit each rib by double-clicking it.") % wing.Label)
+    except Exception as exc:
+        FreeCAD.Console.PrintError("Wing editor: %s\n%s\n" % (exc, traceback.format_exc()))
+        say(translate("WingEditor", "The wing editor could not open %s: %s (details in the report view)") % (wing.Label, exc), critical=True)
+
+
 class WingEditor(QtWidgets.QDialog):
     def __init__(self, wing, parent=None):
         super().__init__(parent)
         self.wing = wing
+        self.root = RP.wingRoot(wing)  # the wing's root rib (the lowest rib of a converted wing)
+        if self.root is None:
+            raise OlderWing(wing)
         self.setWindowTitle(translate("WingEditor", "Wing editor - %s") % wing.Label)
         self.resize(700, 760)
         outer = QtWidgets.QVBoxLayout(self)
@@ -71,7 +111,7 @@ class WingEditor(QtWidgets.QDialog):
         note.setWordWrap(True)
         layout.addWidget(note)
         self.profile = ProfilePanel()
-        self.initialSpec = RP.specOfRib(self.wing.RootRib)
+        self.initialSpec = RP.specOfRib(self.root)
         self.profile.loadSpec(self.initialSpec)
         self.profile.chordSpin.setEnabled(False)
         self.profile.chordSpin.setToolTip(translate("WingEditor", "Set by the planform"))
@@ -103,7 +143,7 @@ class WingEditor(QtWidgets.QDialog):
         layout.addStretch(1)
         try:
             ys = PF.stations(self.wing)
-            c0 = float(self.wing.RootRib.Chord)
+            c0 = float(self.root.Chord)
             self.planformInfo.setText(translate("WingEditor", "Root chord %.1f mm, semi-span %.1f mm, %d panel(s).") % (c0, ys[-1] - ys[0], len(self.wing.WingPanels)))
         except Exception as exc:
             self.planformInfo.setText(translate("WingEditor", "The planform cannot be changed: %s") % exc)
@@ -186,7 +226,7 @@ class WingEditor(QtWidgets.QDialog):
             span = "?"
         self.summary.setText(
             translate("WingEditor", "%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s.")
-            % (wing.Label, len(wing.WingPanels), span, float(wing.RootRib.Chord), wing.RootRib.RibProfil)
+            % (wing.Label, len(wing.WingPanels), span, float(self.root.Chord), self.root.RibProfil)
         )
 
     # ------------------------------------------------------------------ what changed
@@ -233,8 +273,8 @@ class WingEditor(QtWidgets.QDialog):
                 doc.commitTransaction()
                 self.initialRibs = [s.value() for s in self.ribSpins]
             if self.profileChanged():
-                RP.apply(self.wing.RootRib, self.profile.spec(), "wing", chord=False)
-                self.initialSpec = RP.specOfRib(self.wing.RootRib)
+                RP.apply(self.root, self.profile.spec(), "wing", chord=False)
+                self.initialSpec = RP.specOfRib(self.root)
         except (ValueError, PF.PlanformError) as exc:
             QtWidgets.QMessageBox.warning(self, translate("WingEditor", "Wing editor"), str(exc))
             return False
