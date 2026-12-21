@@ -246,7 +246,7 @@ def ribsOfWing(wing):
     if root is not None:
         found.append(root)
     for panel in wing.WingPanels:
-        for rib in panel.Ribs:
+        for rib in getattr(panel, "Ribs", None) or []:  # an older panel holds no rib list
             if rib not in found:
                 found.append(rib)
     return found

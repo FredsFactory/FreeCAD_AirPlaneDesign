@@ -11,6 +11,9 @@ Prints one line per check and a final PASS/FAIL.
 import contextlib, glob, io, json, os, re, sys, tempfile, zipfile
 import FreeCAD
 
+# The checks compare texts: show the English source texts even when FreeCAD runs in French (check 30 turns this off)
+os.environ["AIRPLANEDESIGN_SOURCE_LANG"] = "1"
+
 BASE = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
 PURGE = ("App", "airplanedesign", "airPlanePlane", "airPlaneRib", "airPlaneWing", "airPlaneWPanel", "airPlanePanel")
 results = []
@@ -1108,6 +1111,7 @@ with quiet():
     try:
         for label, install in (("en", False), ("fr", True)):
             if install:
+                os.environ.pop("AIRPLANEDESIGN_SOURCE_LANG", None)  # now the catalog must be seen
                 _Qc4.QCoreApplication.installTranslator(translator)
             out = english if label == "en" else french
             wz = _WD2.WizardDialog(store=nostore)
@@ -1130,6 +1134,7 @@ with quiet():
             we.close()
     finally:
         _Qc4.QCoreApplication.removeTranslator(translator)
+        os.environ["AIRPLANEDESIGN_SOURCE_LANG"] = "1"
     wz = _WD2.WizardDialog(store=nostore); back = wz.tabs.tabText(0); wz.close()
     FreeCAD.closeDocument(d.Name)
 check("localisation: the French catalog loads; without it the dialogs are in English; with it the wizard, rib editor, wing editor and structure panel are in French (tabs, buttons, table header, list, field label, enumeration labels), a value picked in French is stored in English, and the English comes back when the catalog is removed",

@@ -118,7 +118,9 @@ def _leadingEdgeSlope(wing):
     """Shift of the leading edge in X per mm of span at the root (the first panel is straight)."""
     from .spar import ribsOfWing
 
-    root = wing.RootRib.Placement.Base
+    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+
+    root = wingRoot(wing).Placement.Base
     ahead = sorted((r.Placement.Base for r in ribsOfWing(wing) if r.Placement.Base.y > root.y + 1e-6), key=lambda p: p.y)
     return (ahead[0].x - root.x) / (ahead[0].y - root.y) if ahead else 0.0
 
@@ -130,8 +132,10 @@ def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length
     Returns the key."""
     from .spar import _mean_line_z, ribsOfWing
 
+    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+
     doc = wing.Document
-    root = wing.RootRib
+    root = wingRoot(wing)
     chord = float(root.Chord)
     fraction = chord_position / 100.0
     zc = _mean_line_z(root.Coordinates, fraction) * chord if len(root.Coordinates) else 0.0
