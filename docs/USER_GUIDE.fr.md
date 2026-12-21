@@ -31,7 +31,7 @@ Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils e
 | **Créer / ajouter un panneau d'aile** (*Create/Add a wing panel*) | Ajoute un panneau en bout de l'aile sélectionnée. |
 | **Créer une nervure** (*Create a Rib*) | Crée une nervure seule à partir d'un fichier `.dat` ou d'un code NACA. |
 | **Assistant d'aile** (*Wing wizard*) | Crée toute une aile à partir d'une table de panneaux, avec un aperçu. |
-| **Créer une nacelle**, **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
+| **Créer une nacelle** (menu *Air Plane Design > Autres* ; aussi dans la barre d'outils), **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
 | *Convertir l'aile en croquis uniques* | Met à jour une aile faite avec une version plus ancienne. |
 | *Insérer un panneau (couper le panneau sélectionné en deux)* | Coupe le panneau sélectionné en deux, avec une nervure de plus à la coupure. |
 | *Nervures par section...* | Fixe le nombre de nervures des panneaux sélectionnés (ou de chaque panneau de l'aile sélectionnée). |

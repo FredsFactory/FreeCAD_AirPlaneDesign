@@ -4,46 +4,62 @@
 <context>
     <name>AirPlaneDesign</name>
     <message>
-        <location filename="../InitGui.py" line="170"/>
-        <location filename="../InitGui.py" line="176"/>
+        <location filename="../InitGui.py" line="171"/>
+        <location filename="../InitGui.py" line="179"/>
+        <location filename="../InitGui.py" line="187"/>
         <source>Air Plane Design</source>
         <translation>Air Plane Design</translation>
     </message>
     <message>
-        <location filename="../InitGui.py" line="197"/>
-        <location filename="../InitGui.py" line="200"/>
+        <location filename="../InitGui.py" line="208"/>
+        <location filename="../InitGui.py" line="211"/>
         <source>Development</source>
         <translation>Développement</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/live.py" line="46"/>
+        <source>Others</source>
+        <translation>Autres</translation>
     </message>
 </context>
 <context>
     <name>App::Property</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="37"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="51"/>
         <source>Length</source>
         <translation>Longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="43"/>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="49"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="57"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="63"/>
         <source>Diameter</source>
         <translation>Diamètre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="55"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="69"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="61"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="75"/>
         <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="161"/>
         <source>use Spline</source>
         <translation>Utiliser une spline</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="67"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="81"/>
         <source>Number of Points</source>
         <translation>Nombre de points</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="92"/>
+        <source>The object is the revolved solid, not only its profile</source>
+        <translation>L'objet est le solide de révolution, pas seulement son profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="101"/>
+        <source>Angle of revolution (degrees)</source>
+        <translation>Angle de révolution (degrés)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="35"/>
@@ -1739,7 +1755,7 @@
 <context>
     <name>draft</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleTaskPanel.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleTaskPanel.py" line="81"/>
         <location filename="../airplanedesign/modules/airPlanePlane/planeTaskPanel.py" line="73"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>

@@ -21,14 +21,13 @@ __title__ = "FreeCAD Airplane Design - nacelleTaskPanel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .nacelleCommon import FreeCAD, FreeCADGui, QtGui, apWB_ui_file  # noqa: F401
+from .nacelleCommon import FreeCAD, FreeCADGui, QtGui, apWB_ui_file, formType, setFormType  # noqa: F401
 
 
 class NacelleTaskPanel:
     """A TaskPanel for the Nacelle"""
 
     def __init__(self, vobj):
-        print("init NacelleTaskPanel")
         self.obj = vobj
         self.form = FreeCADGui.PySideUic.loadUi(apWB_ui_file)
         self.update(vobj)
@@ -46,33 +45,37 @@ class NacelleTaskPanel:
 
     def update(self, vobj):
         "fills the dialog with nacelle properties"
-        print("update")
-        self.form.sbLength.setValue(vobj.Object.nacelleLength)
-        self.form.sbDiameter.setValue(vobj.Object.nacelleDiameter)
-        if vobj.Object.nacelleType == "Lyon":
-            self.form.rbLyon.setChecked(True)
-        else:
-            if vobj.Object.nacelleType == "EllipseCos":
-                self.form.rbLyon.setChecked(True)
-            else:
-                if vobj.Object.nacelleType == "Duhamel":
-                    self.form.rbLyon.setChecked(True)
-                else:  #  vobj.Object.nacelleType = "NACA"
-                    self.form.rbLyon.setChecked(True)
-        self.form.sbXMaxRel.setValue(vobj.Object.nacelleXMaxRel)
-        # self.form.sbAngle.setValue(vobj.Object.nacelleLength)
-        self.form.sbNbPoints.setValue(vobj.Object.nbPoints)
-        self.form.cbSpline.setChecked(vobj.Object.useSpline)
+        nacelle = vobj.Object
+        self.form.sbLength.setValue(nacelle.nacelleLength)
+        self.form.sbDiameter.setValue(nacelle.nacelleDiameter)
+        setFormType(self.form, nacelle.nacelleType)
+        self.form.sbXMaxRel.setValue(nacelle.nacelleXMaxRel)
+        if "nacelleAngle" in nacelle.PropertiesList:
+            self.form.sbAngle.setValue(nacelle.nacelleAngle)
+        self.form.sbNbPoints.setValue(nacelle.nbPoints)
+        self.form.cbSpline.setChecked(nacelle.useSpline)
 
     def accept(self):
-        """Update properties of nacelle"""
-        print("accept")
+        """Apply the dialog to the nacelle (it used to ignore every field), then recompute."""
         fp = self.obj.Object
-
-        FreeCAD.ActiveDocument.recompute()
+        doc = fp.Document
+        nacelle_type, x_max = formType(self.form)
+        doc.openTransaction("Edit nacelle")
+        try:
+            fp.nacelleLength = self.form.sbLength.value()
+            fp.nacelleDiameter = self.form.sbDiameter.value()
+            fp.nacelleType = nacelle_type
+            if nacelle_type == "EllipseCos":
+                fp.nacelleXMaxRel = x_max
+            fp.nbPoints = self.form.sbNbPoints.value()
+            fp.useSpline = self.form.cbSpline.isChecked()
+            if "nacelleAngle" in fp.PropertiesList:
+                fp.nacelleAngle = self.form.sbAngle.value()
+        finally:
+            doc.commitTransaction()
+        doc.recompute()
         FreeCADGui.ActiveDocument.resetEdit()
         return True
 
     def retranslateUi(self, TaskPanel):
         self.addButton.setText(QtGui.QApplication.translate("draft", "Update", None))
-        print("")

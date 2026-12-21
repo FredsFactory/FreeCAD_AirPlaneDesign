@@ -21,14 +21,28 @@ __title__ = "FreeCAD Airplane Design - nacelleObject"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .nacelleCommon import Part, QtCore, debugMsg, libAeroShapes  # noqa: F401
+from .nacelleCommon import FreeCAD, Part, QtCore, debugMsg, libAeroShapes  # noqa: F401
 
 
 class Nacelle:
     def __init__(
-        self, obj, _length, _diameter, _nType, _XMaxRel, _nbPoints, _useSpline=True
+        self,
+        obj,
+        _length,
+        _diameter,
+        _nType,
+        _XMaxRel,
+        _nbPoints,
+        _useSpline=True,
+        _revolve=False,
+        _angle=360.0,
     ):
-        """Nacelle properties"""
+        """Nacelle properties.
+
+        ``_revolve``: the object is the revolved solid itself (new nacelles). False is
+        the older layout: the object is only the half profile, revolved by a
+        ``Part::Revolution`` (which FreeCAD 26.3 makes invalid when the profile touches
+        the axis, see ``execute``)."""
         obj.Proxy = self
         obj.addProperty(
             "App::PropertyLength",
@@ -66,6 +80,30 @@ class Nacelle:
             "nacelle",
             QtCore.QT_TRANSLATE_NOOP("App::Property", "Number of Points"),
         ).nbPoints = _nbPoints
+        self._addRevolveProperties(obj, _revolve, _angle)
+
+    @staticmethod
+    def _addRevolveProperties(obj, revolve=False, angle=360.0):
+        if "revolve" not in obj.PropertiesList:
+            obj.addProperty(
+                "App::PropertyBool",
+                "revolve",
+                "nacelle",
+                QtCore.QT_TRANSLATE_NOOP(
+                    "App::Property", "The object is the revolved solid, not only its profile"
+                ),
+            ).revolve = bool(revolve)
+        if "nacelleAngle" not in obj.PropertiesList:
+            obj.addProperty(
+                "App::PropertyFloat",
+                "nacelleAngle",
+                "nacelle",
+                QtCore.QT_TRANSLATE_NOOP("App::Property", "Angle of revolution (degrees)"),
+            ).nacelleAngle = float(angle)
+
+    def onDocumentRestored(self, fp):
+        """Documents saved before the properties above existed keep their layout."""
+        self._addRevolveProperties(fp, revolve=False)
 
     def onChanged(self, fp, prop):
         """Do something when a property has changed"""
@@ -99,12 +137,21 @@ class Nacelle:
         if fp.useSpline:
             spline = Part.BSplineCurve()
             spline.interpolate(coords)
-            wire = Part.Wire([spline.toShape(), Part.makeLine(coords[0], coords[-1])])
+            outline = spline.toShape()
         else:
-            wire = Part.Wire([coords.toShape(), Part.makeLine(coords[0], coords[-1])])
+            outline = Part.makePolygon(list(coords))
+        wire = Part.Wire([outline, Part.makeLine(coords[0], coords[-1])])
 
         face = Part.Face(wire)
-        fp.Shape = face
+        if getattr(fp, "revolve", False):
+            # Revolved here, not by a Part::Revolution: with FreeCAD 26.3 that feature
+            # returns an invalid solid of volume 0 when the profile touches the axis
+            # (Lyon, Hoerner and Duhamel do), whereas Face.revolve is valid.
+            fp.Shape = face.revolve(
+                FreeCAD.Vector(0, 0, 0), FreeCAD.Vector(1, 0, 0), float(fp.nacelleAngle)
+            )
+        else:
+            fp.Shape = face
 
 
 # fp.Placement=FreeCAD.Placement(FreeCAD.Vector(0,0,0),FreeCAD.Rotation(FreeCAD.Vector(fp.Placement.Rotation.Axis.x,fp.Placement.Rotation.Axis.y,fp.Placement.Rotation.Axis.z),fp.Placement.Rotation.Angle))

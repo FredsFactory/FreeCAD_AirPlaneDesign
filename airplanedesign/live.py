@@ -18,6 +18,8 @@ the new object code.
 import importlib
 import sys
 
+from airplanedesign.i18n import QT_TRANSLATE_NOOP
+
 # (module, command) in toolbar order; InitGui builds the toolbar from this list
 COMMAND_MODULES = [
     ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
@@ -37,6 +39,32 @@ COMMAND_MODULES = [
         "airPlaneDesignCavity",
     ),
 ]
+
+# Sub-menus of the "Air Plane Design" menu: (name, commands). The commands of a sub-menu leave
+# the main menu (they stay in the toolbar).
+MENU_SUBMENUS = [
+    (QT_TRANSLATE_NOOP("AirPlaneDesign", "Others"), ["airPlaneDesignNacelle"]),
+]
+
+
+def menu_layout(toolbar_commands, menu_only_commands, loaded=None):
+    """The menu as ``(main_commands, [(submenu_name, commands), ...])``.
+
+    ``toolbar_commands`` and ``menu_only_commands`` are the commands that loaded, in order; a
+    command listed in ``MENU_SUBMENUS`` is moved to its sub-menu. Sub-menus left empty (their
+    commands failed to load) are dropped. ``loaded`` is only a filter for the sub-menu commands
+    (default: the commands given)."""
+    available = list(toolbar_commands) + list(menu_only_commands)
+    present = set(available if loaded is None else loaded)
+    moved = {c for _name, commands in MENU_SUBMENUS for c in commands}
+    main = [c for c in available if c not in moved]
+    submenus = []
+    for name, commands in MENU_SUBMENUS:
+        shown = [c for c in commands if c in present]
+        if shown:
+            submenus.append((name, shown))
+    return main, submenus
+
 
 # commands that are in the menu only (not in the toolbar)
 MENU_MODULES = [
