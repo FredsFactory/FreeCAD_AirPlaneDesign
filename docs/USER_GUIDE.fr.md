@@ -105,6 +105,8 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un panneau**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux panneaux, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
+**Supprimer un panneau.** Sélectionnez-le et supprimez-le. Un panneau du milieu (ou le premier) est fusionné dans le suivant : le panneau suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le panneau de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un panneau sont protégées : supprimez plutôt le panneau, ou annulez.
+
 ## Nervures et profils
 
 ### Créer une nervure

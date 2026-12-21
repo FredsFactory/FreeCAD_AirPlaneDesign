@@ -39,6 +39,26 @@ from airplanedesign.paths import ICONS_DIR as smWB_icons_path
 from .ribEditor import RibEditor, openRibEditor  # noqa: F401
 
 
+def ribHolder(rib):
+    """What a rib belongs to as a structural rib, as ``(object, reason)``, or None.
+
+    The root rib of a wing, the root rib (``Base``) of a panel and the first and last rib of a
+    panel are what the wing is built from: deleting one by hand leaves a panel without a root. An
+    intermediate rib, or a rib that belongs to nothing, can be deleted (the panel offers it back
+    when it is rebuilt)."""
+    for other in rib.InList:
+        names = other.PropertiesList
+        if "WingPanels" in names and getattr(other, "RootRib", None) is rib:
+            return other, "the root rib of the wing %s" % other.Label
+        if "Hullcurves" in names:
+            if getattr(other, "Base", None) is rib:
+                return other, "the root rib of the panel %s" % other.Label
+            ribs = list(getattr(other, "Ribs", None) or [])
+            if rib in ribs and rib in (ribs[0], ribs[-1]):
+                return other, "a root or tip rib of the panel %s" % other.Label
+    return None
+
+
 class ViewProviderWingRib:
     def __init__(self, obj):
         """Set this object to the proxy object of the actual view provider"""
@@ -74,6 +94,17 @@ class ViewProviderWingRib:
         """When restoring the serialized object from document we have the chance to set some internals here.\
             Since no data were serialized nothing needs to be done here."""
         return None
+
+    def onDelete(self, feature, subelements):
+        """Refuse to delete a rib the wing is built from (see ``ribHolder``)."""
+        holder = ribHolder(feature.Object)
+        if holder is None:
+            return True
+        FreeCAD.Console.PrintError(
+            "%s is %s: it was not deleted. Delete the panel instead, or undo.\n"
+            % (feature.Object.Label, holder[1])
+        )
+        return False
 
     def setEdit(self, vobj, mode):
         """Double click: the rib editor (a dialog; it applies and closes by itself)."""

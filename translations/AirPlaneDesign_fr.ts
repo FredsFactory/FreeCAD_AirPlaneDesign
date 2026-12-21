@@ -273,12 +273,12 @@
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="703"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="722"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
         <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="718"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="737"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
         <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
     </message>
@@ -1666,12 +1666,12 @@
 <context>
     <name>airPlaneDesignRebuildSketches</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="177"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="186"/>
         <source>Rebuild wing path and edges</source>
         <translation>Reconstruire le chemin et les bords de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="178"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="187"/>
         <source>Check that the path, leading edge and trailing edge sketches hold one segment per panel, and rebuild from the ribs what was deleted or does not match</source>
         <translation>Vérifier que les croquis du chemin, du bord d'attaque et du bord de fuite contiennent un segment par panneau, et reconstruire à partir des nervures ce qui a été supprimé ou ne correspond pas</translation>
     </message>
@@ -1692,12 +1692,12 @@
 <context>
     <name>airPlaneDesignSplitPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="261"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="399"/>
         <source>Insert a panel (cut the selected panel in two)</source>
         <translation>Insérer un panneau (couper le panneau sélectionné en deux)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="262"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="400"/>
         <source>Cut the selected wing panel in the middle: one more panel, one more rib, the wing keeps its shape; move the junction in the wing sketches</source>
         <translation>Couper en deux le panneau d'aile sélectionné : un panneau et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
     </message>

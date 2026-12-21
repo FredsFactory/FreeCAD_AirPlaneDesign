@@ -1,8 +1,8 @@
 """Run with ``freecadcmd`` (a separate process: the crash this guards against
 kills FreeCAD). Builds a wing panel, then removes it the way the GUI does:
 view provider ``onDelete`` (= ``Proxy.prepareDelete``) first, ``removeObject``
-second. Prints ``REMOVED OK`` on success; without ``prepareDelete`` FreeCAD
-26.3 segfaults (exit code 139) -- set ``SKIP_PREPARE=1`` to see it.
+second. Prints ``REMOVED OK`` on success. Before roadmap step 7.4, skipping ``prepareDelete`` made
+FreeCAD 26.3 segfault (exit code 139); set ``SKIP_PREPARE=1`` to check that it no longer does.
 """
 import os
 import sys

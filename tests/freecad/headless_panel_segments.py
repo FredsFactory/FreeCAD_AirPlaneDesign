@@ -66,7 +66,7 @@ def remove(doc, panel):
 doc, wing = new_wing(3)
 check("3 panels: 3 segments in each sketch, 4 ribs", segments(wing) == [3, 3, 3] and len(ribs(doc)) == 4, (segments(wing), ribs(doc)))
 p0, p1, p2 = wing.WingPanels
-check("a middle panel is refused (delete from the tip)", remove(doc, p1) is False and len(wing.WingPanels) == 3)
+# (a middle panel is no longer refused: the next panel absorbs its span, see headless_panel_merge.py)
 ok = remove(doc, p2)
 check("tip panel removed with its segment and its tip rib",
       ok and len(wing.WingPanels) == 2 and segments(wing) == [2, 2, 2] and len(ribs(doc)) == 3,
