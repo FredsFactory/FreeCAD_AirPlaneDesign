@@ -36,7 +36,6 @@ from .wingCommon import (  # noqa: F401
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 import Sketcher
 
-from .panelCommon import CurvedShapes
 from .wingViewProvider import ViewProviderWing
 from .wingObject import Wing
 from .wpanelCommand import buildSegmentPanel
@@ -178,13 +177,7 @@ class CommandWing:
                 base.Group = b
 
         # First panel = segment 0 of the three sketches: root rib + tip rib.
-        if CurvedShapes is not None:
-            buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
-        else:
-            FreeCAD.Console.PrintWarning(
-                "Wing: the 'CurvedShapes' addon is missing, the first panel was "
-                "not created (use the wing wizard or install CurvedShapes).\n"
-            )
+        buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
         FreeCAD.ActiveDocument.recompute()  # leave every new object up to date
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(obj)

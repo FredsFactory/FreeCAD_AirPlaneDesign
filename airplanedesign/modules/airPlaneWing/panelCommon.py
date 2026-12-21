@@ -45,37 +45,8 @@ import CompoundTools.Explode
 
 import CompoundTools
 
-# CurvedShapes est un addon externe. Son absence ne doit pas empêcher le
-# workbench de se charger : les commandes qui en dépendent le signalent
-# à l'utilisation (voir _require_curvedshapes).
-try:
-    import CurvedShapes
-
-    epsilon = CurvedShapes.epsilon
-except ImportError:
-    CurvedShapes = None
-    epsilon = 1e-6  # valeur de repli, inutilisée tant que l'addon est absent
-
-def _require_curvedshapes():
-    """Return True if CurvedShapes is available, else tell the user and
-    open the Addon Manager."""
-    if CurvedShapes is not None:
-        return True
-    FreeCAD.Console.PrintError(
-        "AirPlaneDesign: the 'CurvedShapes' addon is required for wing panels.\n"
-    )
-    if FreeCAD.GuiUp:
-        msg_box = QtGui.QMessageBox()
-        msg_box.setIcon(QtGui.QMessageBox.Critical)
-        msg_box.setWindowTitle("Dependency Error")
-        msg_box.setText("The 'CurvedShapes' module is required but not found.")
-        msg_box.setInformativeText(
-            "Please install the 'CurvedShapes' addon to continue."
-        )
-        msg_box.setStandardButtons(QtGui.QMessageBox.Ok)
-        msg_box.exec_()
-        FreeCADGui.runCommand("Std_AddonMgr", 0)
-    return False
+# Tolerance of the geometry helpers (the value the CurvedShapes addon used to provide).
+epsilon = 1e-7
 
 
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path  # noqa: F401

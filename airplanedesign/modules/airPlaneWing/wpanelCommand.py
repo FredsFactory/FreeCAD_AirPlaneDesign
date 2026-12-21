@@ -47,7 +47,7 @@ import CompoundTools.Explode
 
 import CompoundTools
 
-from .panelCommon import CurvedShapes, _require_curvedshapes, smWB_icons_path
+from .panelCommon import smWB_icons_path
 from .panelGeometry import orientedSegments
 from .wpanelObject import WingPanel
 from .wpanelViewProvider import ViewProviderPanel
@@ -212,8 +212,6 @@ class CommandWPanel:
         wing = selection[0].Object if len(selection) == 1 else None
         if wing is None or not hasattr(wing, "WingPanels"):
             FreeCAD.Console.PrintError("Wing panel: select a Wing, then click\n")
-            return
-        if not _require_curvedshapes():
             return
         last = wing.WingPanels[-1] if wing.WingPanels else None
         if not _hasSketches(wing):

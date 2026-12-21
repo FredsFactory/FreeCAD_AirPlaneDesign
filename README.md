@@ -17,13 +17,13 @@ The Airplane Design Workbench is an external [FreeCAD](https://www.freecad.org/)
 ## Requirements
 
 - FreeCAD 26.0 or newer (tested on FreeCAD 26.3).
-- The [CurvedShapes workbench](https://github.com/chbergmann/CurvedShapesWorkbench) and Python's NumPy package.
+- Python's NumPy package (the CurvedShapes addon is no longer needed).
 - The Plot workbench is optional and used for XFoil plotting. The bundled XFoil library is x86_64 only and is unavailable on Apple Silicon.
 
 ## Installation
 
 1. In FreeCAD, open **Tools → Addon manager**.
-2. Install **AirplaneDesign** and **CurvedShapes**. Install **Plot** as well if you need XFoil plotting.
+2. Install **AirplaneDesign**. Install **Plot** as well if you need XFoil plotting.
 3. Ensure NumPy is available to FreeCAD's Python environment, then restart FreeCAD and select **Airplane Design** from the workbench selector.
 
 See the [FreeCAD Addon Manager documentation](https://github.com/FreeCAD/FreeCAD-addons#installing) for more information.

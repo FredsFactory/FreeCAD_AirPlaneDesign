@@ -46,8 +46,14 @@ import CompoundTools.Explode
 import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
-from .panelCommon import CurvedShapes, epsilon, translate
-from .panelGeometry import distribute, orientedSegments, scaleByBoundbox2
+from .panelCommon import epsilon, translate
+from .panelGeometry import (
+    distribute,
+    getNormal,
+    makeSurfaceSolid,
+    orientedSegments,
+    scaleByBoundbox2,
+)
 
 #################################################
 #
@@ -338,7 +344,6 @@ class WingPanel:
     def createRib(self, obj, chord, posvec, direction, rotaxis, angle):
         # basebbox = obj.RootRib.Shape.BoundBox,basepl = obj.RootRib.Placement, print("Create Rib new release")
 
-        # bbox = CurvedShapes.boundbox_from_intersect(obj.Hullcurves, posvec, direction, self.doScaleXYZ)
         FreeCAD.Console.PrintMessage("------------ createRib ------------\n")
         # if not bbox:
         #      FreeCAD.Console.PrintMessage("------------ not bbox ------------\n")
@@ -400,27 +405,6 @@ class WingPanel:
         if _rib.ViewObject is not None:
             ViewProviderWingRib(_rib.ViewObject)
         return _rib
-
-    def updateRib(self, obj, chord, posvec, direction, rotaxis, angle, item):
-        # (self, obj, posvec,rotaxis, angle,item):
-        # basebbox = obj.RootRib.Shape.BoundBox
-        # basepl = obj.RootRib.Placement
-        # print("makeRib nouvelle version")
-        bbox = CurvedShapes.boundbox_from_intersect(
-            obj.Hullcurves, posvec, obj.Axis, self.doScaleXYZ
-        )
-        if not bbox:
-            return None
-        x, y, z, scalex, scaley, scalez = scaleByBoundbox2(
-            obj.Base.Shape, bbox, self.doScaleXYZsum
-        )
-        obj.Ribs[item].Chord = scalex
-        # WingRib(_rib,"/Users/fredericnivoix/Library/Preferences/FreeCAD/Mod/AirPlaneDesign/wingribprofil/naca/naca2412.dat",False,0,scalex,0,0,0,0,0,0)
-        # ViewProviderWingRib(_rib.ViewObject)
-        obj.Ribs[item].Placement.Base.x = x
-        obj.Ribs[item].Placement.Base.y = y
-        obj.Ribs[item].Placement.Base.z = z
-        # return obj.Ribs[item]
 
     # ---- chained panels: the root rib is the tip rib of the previous panel,
     # shared, or a rib of its own --------------------------------------------
@@ -647,7 +631,7 @@ class WingPanel:
         for i in obj.Ribs:
             a.append(self._skinSection(i))
 
-        obj.Shape = CurvedShapes.makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
+        obj.Shape = makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 
     def makeRibs(self, obj, update):
         """Create the panel ribs (or keep the existing ones) and the panel shape."""
@@ -811,7 +795,7 @@ class WingPanel:
         was set up (the Base rib itself may be moved and rotated later)."""
         normal = FreeCAD.Vector(obj.Axis)
         if normal.Length < 1e-9:
-            normal = CurvedShapes.getNormal(obj.Base)
+            normal = getNormal(obj.Base)
         return normal
 
     def _ribPlan(self, obj):
@@ -1190,12 +1174,6 @@ class WingPanel:
     def execute(self, prop, update=True):
         if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
             return  # the panel is being removed / the wing is being restructured
-        if CurvedShapes is None:
-            FreeCAD.Console.PrintError(
-                "AirPlaneDesign: 'CurvedShapes' addon missing, "
-                "cannot recompute the wing panel.\n"
-            )
-            return
         if not hasattr(prop, "Ribs"):
             # Object saved by an old release whose WingPanel had another
             # property set (RootRib/TipRib...). Keep its stored shape.
@@ -1221,7 +1199,7 @@ class WingPanel:
             update = True
 
         if prop.Base and prop.Axis == Vector(0.0, 0.0, 0.0):
-            prop.Axis = CurvedShapes.getNormal(prop.Base)
+            prop.Axis = getNormal(prop.Base)
             return
 
         self.doScaleXYZ = []
