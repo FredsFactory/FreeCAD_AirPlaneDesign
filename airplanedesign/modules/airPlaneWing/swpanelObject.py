@@ -21,7 +21,27 @@ __title__ = "FreeCAD Airplane Design - swpanelObject"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.propertyutil import ensure_properties
+
 from .swpanelCommon import FreeCAD, Part, QtCore  # noqa: F401
+
+
+# (type, name, group, doc[, default]): declared once, added by __init__ and again by
+# onDocumentRestored (the links stay empty, the others take their default).
+PROPERTIES = [
+    ("App::PropertyLink", "RootRib", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Root Rib of the panel")),
+    ("App::PropertyLink", "TipRib", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Rib of the panel")),
+    ("App::PropertyLink", "LeadingEdge", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Select the leading edge of the panal, line or Spline")),
+    ("App::PropertyLink", "TrailingEdge", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Select the trailing edge of the panel, line or Spline")),
+    ("App::PropertyLength", "TipChord", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Chord"), 100),
+    ("App::PropertyLength", "RootChord", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Root Chord"), 200),
+    ("App::PropertyLength", "PanelLength", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"), 100),
+    ("App::PropertyAngle", "TipTwist", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Twist"), 0),
+    ("App::PropertyAngle", "Dihedral", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Dihedral"), 0),
+    ("App::PropertyBool", "Solid", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Solid"), True),
+    ("App::PropertyBool", "Surface", "WingPanel", QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"), False),
+    ("App::PropertyBool", "Structure", "Design", QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"), False),
+]
 
 
 class WingSPanel:
@@ -36,98 +56,20 @@ class WingSPanel:
         _tipTwist=0,
         _dihedral=0,
     ):
-        # _parent,_NberOfPanel,_panelInput,_rootChord,_tipChord,_panelLength,_tipTwist,_dihedral):
         """Add some custom properties to our box feature"""
         obj.Proxy = self
-        # obj.addProperty("App::PropertyLink","Base","WingPanel",QtCore.QT_TRANSLATE_NOOP("App::Property","Tip Rib of the panel")).Base=_rootRib#
-        obj.addProperty(
-            "App::PropertyLink",
-            "RootRib",
-            "Rib",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Root Rib of the panel"),
-        ).RootRib = _rootRib  # .rootRib-_rootRib
-        obj.addProperty(
-            "App::PropertyLink",
-            "TipRib",
-            "Rib",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Rib of the panel"),
-        ).TipRib = _tipRib  # .tipRib-_tipRib
+        ensure_properties(obj, PROPERTIES)
+        obj.RootRib = _rootRib
+        obj.TipRib = _tipRib
+        obj.TipChord = _tipChord
+        obj.RootChord = _rootChord
+        obj.PanelLength = _panelLength
+        obj.TipTwist = _tipTwist
+        obj.Dihedral = _dihedral
 
-        # leadingEdge : bord d'attaque
-        obj.addProperty(
-            "App::PropertyLink",
-            "LeadingEdge",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP(
-                "App::Property", "Select the leading edge of the panal, line or Spline"
-            ),
-        )
-        # trailing edge : bord de fuite
-        obj.addProperty(
-            "App::PropertyLink",
-            "TrailingEdge",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP(
-                "App::Property", "Select the trailing edge of the panel, line or Spline"
-            ),
-        )
-
-        obj.addProperty(
-            "App::PropertyLength",
-            "TipChord",
-            "Rib",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Chord"),
-        ).TipChord = _tipChord
-        obj.addProperty(
-            "App::PropertyLength",
-            "RootChord",
-            "Rib",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Root Chord"),
-        ).RootChord = _rootChord
-
-        obj.addProperty(
-            "App::PropertyLength",
-            "PanelLength",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),
-        ).PanelLength = _panelLength
-        obj.addProperty(
-            "App::PropertyAngle",
-            "TipTwist",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip Twist"),
-        ).TipTwist = _tipTwist
-        obj.addProperty(
-            "App::PropertyAngle",
-            "Dihedral",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Dihedral"),
-        ).Dihedral = _dihedral
-        # obj.addProperty("App::PropertyLinkList","Ribs","WingPanel",QtCore.QT_TRANSLATE_NOOP("App::Property","list of ribs")).Ribs=[]
-
-        obj.addProperty(
-            "App::PropertyBool",
-            "Solid",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Solid"),
-        ).Solid = True  #
-        obj.addProperty(
-            "App::PropertyBool",
-            "Surface",
-            "WingPanel",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
-        ).Surface = False
-        obj.addProperty(
-            "App::PropertyBool",
-            "Structure",
-            "Design",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Surface"),
-        ).Structure = False
-
-        # ribs=[]
-        # ribs.append(obj.RootRib)
-        # ribs.append(obj.TipRib)
-        # FreeCAD.ActiveDocument.recompute()
+    def onDocumentRestored(self, obj):
+        """A document saved by an older release gets the properties added since."""
+        ensure_properties(obj, PROPERTIES)
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""
@@ -136,7 +78,7 @@ class WingSPanel:
     def execute(self, obj):
         """Do something when doing a recomputation, this method is mandatory"""
         if not obj.Structure:
-            if obj.RootRib:
+            if obj.RootRib and obj.TipRib:
 
                 # obj.RootRib.Placement.Rotation.Axis.x=1
                 # obj.RootRib.Placement.Rotation.Axis.y=0
@@ -158,8 +100,9 @@ class WingSPanel:
                 ribsWires = []
                 ribsWires.append(obj.RootRib.Shape.OuterWire)
                 ribsWires.append(obj.TipRib.Shape.OuterWire)
-                obj.RootRib.ViewObject.hide()
-                obj.TipRib.ViewObject.hide()
+                for rib in (obj.RootRib, obj.TipRib):
+                    if rib.ViewObject is not None:  # no view without the interface
+                        rib.ViewObject.hide()
                 obj.Shape = Part.makeLoft(ribsWires, obj.Solid, False)
             else:
                 print("Wing Panel : structure, not implemented yet")

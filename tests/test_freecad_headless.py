@@ -78,3 +78,12 @@ def test_cavity_example_exports_a_freecad_document_and_step(tmp_path):
     for extension in ("FCStd", "step"):
         artifact = tmp_path / f"cavity-void-example.{extension}"
         assert artifact.is_file() and artifact.stat().st_size > 0, output
+
+
+@needs_freecad
+def test_documents_of_older_releases_open_and_get_their_missing_properties():
+    """tests/freecad/headless_restore.py (roadmap 7.2): every example makes a save / reload round
+    trip with identical volumes and no invalid object; ``Plane``, ``WingSPanel`` and the old
+    ``WPanel`` saved without one of their properties get it back on load."""
+    assert_passes(run_script(FREECAD_DIR / "headless_restore.py", timeout=900))
+
