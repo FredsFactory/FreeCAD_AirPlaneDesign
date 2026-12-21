@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed / Corrigé
+- **Nacelles (Lyon, Hoerner, Duhamel) were an empty, invalid solid** with FreeCAD 26.3: the `Part::Revolution` feature fails when the profile touches the axis. The nacelle is now one object that revolves its own profile (`Face.revolve`, valid: 8.17 million mm³ for 800 x 150 mm); nacelles of older documents keep their layout (the `revolve` and `nacelleAngle` properties are added on load). / Les nacelles Lyon, Hoerner et Duhamel étaient un solide vide et invalide avec FreeCAD 26.3 ; elles sont maintenant valides.
+- **Nacelle dialog:** it showed *Lyon* for every type and its *OK* applied nothing; it now shows the type of the nacelle and applies length, diameter, type, points, polygon / spline and angle in one undo step. **Cancelling the *Create a nacelle* dialog no longer calls `quit()`.** The polygon variant (no spline) no longer fails, and the debug messages printed at every property change are off. / Panneau de la nacelle : affiche le bon type, applique les valeurs ; annuler ne quitte plus.
+- **Cavity:** the four `tests/testCavity*.py` scripts failed on a stale gate ("import purity": FreeCAD 26.3 already has `FreeCADGui` in `sys.modules` when `freecadcmd` starts); the gate now checks what the import *adds*. The cavity code itself was fine (29 gates out of 29). / Cavité : le contrôle de pureté était périmé, le code était correct.
+
 ### Changed / Modifié
 - **The CurvedShapes addon is no longer needed** (roadmap 7.3): the skin loft and the rib normal (`makeSurfaceSolid`, `makeFace`, `getNormal`) now live in `airplanedesign/modules/airPlaneWing/panelGeometry.py` (LGPL-2.1 notice kept), the dead `updateRib` is gone, the "addon missing" guards and the dependency in `package.xml` are removed. Wings, the wizard and the first panel of a new wing are built without it; the lofts are identical (same area and volume, checked against the addon). / L'addon CurvedShapes n'est plus nécessaire : la peau et la normale de nervure sont calculées par l'atelier lui-même.
 

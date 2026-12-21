@@ -22,7 +22,7 @@ __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP
-from .nacelleCommon import FreeCAD, FreeCADGui, QtCore, QtUiTools, apWB_icon_png, apWB_ui_file  # noqa: F401
+from .nacelleCommon import FreeCAD, FreeCADGui, QtCore, QtUiTools, apWB_icon_png, apWB_ui_file, formType  # noqa: F401
 from .nacelleObject import Nacelle
 from .nacelleViewProvider import ViewProviderskNacelle
 
@@ -43,45 +43,28 @@ class CommandNacelle:
         loader = QtUiTools.QUiLoader()
         self.form = loader.load(apWB_ui_file)
         if not self.form.exec_():
-            quit()
+            return  # cancelled: nothing is created (this used to call quit())
 
         doc = FreeCAD.ActiveDocument
-        sk = doc.addObject("Part::FeaturePython", "skNacelle")  # sketch
-        nacelle = doc.addObject("Part::Revolution", "Nacelle")  # volume
-        nacelle.Source = sk
-        nacelle.Axis = (1, 0, 0)
-        nacelle.Base = (0, 0, 0)
-        nacelle.Angle = self.form.sbAngle.value()
-        nacelle.Solid = False
-        nacelle.AxisLink = None
-        nacelle.Symmetric = False
+        nType, XMaxRel = formType(self.form)
 
-        XMaxRel = 0
-        if self.form.rbLyon.isChecked():
-            nType = "Lyon"
-        else:
-            if self.form.rbHoerner.isChecked():
-                nType = "EllipseCos"
-                XMaxRel = self.form.sbXMaxRel.value()
-            else:
-                if self.form.rbDuhamel.isChecked():
-                    nType = "Duhamel"
-                else:
-                    nType = "NACA"
-
+        # One object: the revolved solid (see Nacelle.execute for why not a Part::Revolution).
+        nacelle = doc.addObject("Part::FeaturePython", "Nacelle")
         Nacelle(
-            sk,
+            nacelle,
             self.form.sbLength.value(),
             self.form.sbDiameter.value(),
             nType,
             XMaxRel,
             self.form.sbNbPoints.value(),
             self.form.cbSpline.isChecked(),
+            True,
+            self.form.sbAngle.value(),
         )
 
-        # display
-        ViewProviderskNacelle(sk.ViewObject)
-        sk.Visibility = False
+        # display (no view without the interface)
+        if nacelle.ViewObject is not None:
+            ViewProviderskNacelle(nacelle.ViewObject)
         FreeCAD.ActiveDocument.recompute()
 
 

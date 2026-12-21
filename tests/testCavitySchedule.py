@@ -43,11 +43,16 @@ except AttributeError:
 # uninstalled checkout: the workbench root is the parent of tests/
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# GUI modules already loaded before the module under test is imported: FreeCAD 26.3's
+# freecadcmd registers FreeCADGui at start-up, so the check is on what the import ADDS.
+_GUI_NAMES = ('PySide', 'FreeCADGui')
+_GUI_BEFORE = {m for m in _GUI_NAMES if m in sys.modules}
+
 import airplanedesign.modules.airPlaneCavity.airPlaneCavityDoc as airPlaneCavityDoc
 
 # captured right after importing the module under test, before any other
 # workbench import can muddy sys.modules
-PURITY_OK = ('PySide' not in sys.modules and 'FreeCADGui' not in sys.modules)
+PURITY_OK = not ({m for m in _GUI_NAMES if m in sys.modules} - _GUI_BEFORE)
 
 import FreeCAD
 
