@@ -223,6 +223,24 @@ class ProfilePanel(QtWidgets.QWidget):
 
 
 
+def openRibEditor(rib, parent=None, report=None):
+    """Open the rib editor on ``rib`` and wait for it. An error is **shown** (a message box and the report
+    view), never left to the report view alone: the user must not double click and see nothing.
+    ``report(title, text)`` replaces the message box (tests)."""
+    import traceback
+
+    try:
+        RibEditor(rib, parent).exec_()
+    except Exception as exc:
+        FreeCAD.Console.PrintError("Rib editor: %s\n%s\n" % (exc, traceback.format_exc()))
+        title = translate("RibEditor", "Rib editor")
+        text = translate("RibEditor", "The rib editor could not open %s: %s (details in the report view)") % (rib.Label, exc)
+        if report is not None:
+            report(title, text)
+        else:
+            QtWidgets.QMessageBox.critical(parent, title, text)
+
+
 class RibEditor(QtWidgets.QDialog):
     """Edit the profile of ``rib``. *OK* / *Apply* apply the settings to the ribs
     chosen under *Apply to*; *Cancel* closes without touching anything."""
@@ -323,6 +341,12 @@ class RibEditor(QtWidgets.QDialog):
             changed = RP.apply(self.rib, self.spec(), self.scope())
         except ValueError as exc:
             QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Rib editor"), str(exc))
+            return False
+        except Exception as exc:  # not a wrong setting: say so, never leave the dialog silent
+            import traceback
+
+            FreeCAD.Console.PrintError("Rib editor: %s\n%s\n" % (exc, traceback.format_exc()))
+            QtWidgets.QMessageBox.critical(self, translate("RibEditor", "Rib editor"), translate("RibEditor", "The profile could not be applied: %s (details in the report view)") % exc)
             return False
         FreeCAD.Console.PrintMessage("Rib editor: profile applied to %d rib(s)\n" % len(changed))
         return True

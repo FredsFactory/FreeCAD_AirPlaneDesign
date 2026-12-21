@@ -793,55 +793,66 @@
         <translation>Épaisseur %.1f %% à %.0f %% de la corde · cambrure %.1f %% à %.0f %% · %d points · %.1f mm d'épaisseur à cette corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="233"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="236"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="338"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="343"/>
+        <source>Rib editor</source>
+        <translation>Éditeur de nervure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="237"/>
+        <source>The rib editor could not open %s: %s (details in the report view)</source>
+        <translation>L'éditeur de nervure n'a pas pu ouvrir %s : %s (détails dans la vue Rapport)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="251"/>
         <source>Rib editor - %s</source>
         <translation>Éditeur de nervure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="243"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="261"/>
         <source>Apply to</source>
         <translation>Appliquer à</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="247"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="265"/>
         <source>This rib</source>
         <translation>Cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="248"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="266"/>
         <source>All the ribs of its panel</source>
         <translation>Toutes les nervures de son panneau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="249"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="267"/>
         <source>The whole wing</source>
         <translation>Toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="260"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="278"/>
         <source>XFoil...</source>
         <translation>XFoil...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="284"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="302"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du panneau : appliquez-le au panneau ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="288"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="306"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="294"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="312"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="320"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="325"/>
-        <source>Rib editor</source>
-        <translation>Éditeur de nervure</translation>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="349"/>
+        <source>The profile could not be applied: %s (details in the report view)</source>
+        <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>
 </context>
 <context>
@@ -1299,6 +1310,11 @@
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="265"/>
         <source>Ribs per panel</source>
         <translation>Nervures par panneau</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="285"/>
+        <source>The changes could not be applied: %s (details in the report view)</source>
+        <translation>Les changements n'ont pas pu être appliqués : %s (détails dans la vue Rapport)</translation>
     </message>
 </context>
 <context>

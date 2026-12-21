@@ -278,6 +278,12 @@ class WingEditor(QtWidgets.QDialog):
         except (ValueError, PF.PlanformError) as exc:
             QtWidgets.QMessageBox.warning(self, translate("WingEditor", "Wing editor"), str(exc))
             return False
+        except Exception as exc:  # not a wrong setting: say so, never leave the dialog silent
+            import traceback
+
+            FreeCAD.Console.PrintError("Wing editor: %s\n%s\n" % (exc, traceback.format_exc()))
+            QtWidgets.QMessageBox.critical(self, translate("WingEditor", "Wing editor"), translate("WingEditor", "The changes could not be applied: %s (details in the report view)") % exc)
+            return False
         FreeCAD.Console.PrintMessage("Wing editor: changes applied to %s\n" % self.wing.Label)
         self.refreshSummary()
         return True

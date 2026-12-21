@@ -89,6 +89,58 @@ try:
         WE.WingEditor = original
     check("an unexpected error in the editor is reported with its message (not swallowed)", len(said) == 1 and "synthetic failure" in said[0] and new.Label in said[0], said)
     FreeCAD.closeDocument(doc.Name)
+    # ------------------------------------------------------------ the rib editor: same guarantee
+    import airplanedesign.modules.airPlaneRib.ribEditor as RE
+
+    opened = failed = 0
+    for name in ("Plane-example.FCStd", "HawkerTempest.FCStd", "Wing-example.FCStd", "Ribs-example.FCStd"):
+        d = FreeCAD.openDocument(os.path.join(ROOT, "examples", name))
+        for rib in [o for o in d.Objects if hasattr(o, "Proxy") and type(o.Proxy).__name__ in ("WingRib", "Rib")]:
+            try:
+                RE.RibEditor(rib).close()
+                opened += 1
+            except Exception:
+                failed += 1
+        FreeCAD.closeDocument(d.Name)
+    check("the rib editor opens on every rib of the old example documents", opened > 40 and failed == 0, (opened, failed))
+    doc = FreeCAD.newDocument("ribboom")
+    wing = WB.buildWing(doc, [{"span": 300, "root_chord": 200, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+    doc.recompute()
+    rib = SP.ribsOfWing(wing)[1]
+    original_rib_editor = RE.RibEditor
+
+    class BrokenRib(original_rib_editor):
+        def __init__(self, *a, **k):
+            raise RuntimeError("synthetic rib failure")
+
+    RE.RibEditor = BrokenRib
+    said = []
+    try:
+        RE.openRibEditor(rib, None, report=lambda title, text: said.append(text))
+    finally:
+        RE.RibEditor = original_rib_editor
+    check("an error opening the rib editor is reported with its message", len(said) == 1 and "synthetic rib failure" in said[0] and rib.Label in said[0], said)
+
+    # an unexpected error while applying is shown, in both editors
+    shown = []
+    real_critical = QtWidgets.QMessageBox.critical
+    QtWidgets.QMessageBox.critical = staticmethod(lambda parent, title, text: shown.append(text))
+    real_apply = RP.apply
+    RP.apply = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("synthetic apply failure"))
+    try:
+        rib_editor = RE.RibEditor(rib)
+        rib_editor.thicknessSpin.setValue(3.0)
+        rib_result = rib_editor.applyNow()
+        wing_editor = WE.WingEditor(wing)
+        wing_editor.profile.nacaEdit.setText("4412")
+        wing_result = wing_editor.applyNow()
+        rib_editor.close(); wing_editor.close()
+    finally:
+        RP.apply = real_apply
+        QtWidgets.QMessageBox.critical = real_critical
+    check("an unexpected error while applying is shown by the rib editor and by the wing editor (they return False)",
+          rib_result is False and wing_result is False and len(shown) == 2 and all("synthetic apply failure" in t for t in shown), (rib_result, wing_result, shown))
+    FreeCAD.closeDocument(doc.Name)
 except BaseException:
     traceback.print_exc()
     print("FAILED: exception", flush=True)

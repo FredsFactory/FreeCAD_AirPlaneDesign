@@ -36,7 +36,7 @@ except ImportError:
 from PySide import QtCore
 from PySide import QtGui
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path
-from .ribEditor import RibEditor
+from .ribEditor import RibEditor, openRibEditor  # noqa: F401
 
 
 class ViewProviderWingRib:
@@ -77,8 +77,7 @@ class ViewProviderWingRib:
 
     def setEdit(self, vobj, mode):
         """Double click: the rib editor (a dialog; it applies and closes by itself)."""
-        editor = RibEditor(vobj.Object, FreeCADGui.getMainWindow())
-        editor.exec_()
+        openRibEditor(vobj.Object, FreeCADGui.getMainWindow())  # shows the error if it cannot open
         FreeCADGui.ActiveDocument.resetEdit()
         return True
 
