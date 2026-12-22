@@ -136,3 +136,11 @@ def test_the_gui_scenario_fails_on_a_wrong_thickness_and_on_a_wrong_object_name(
     assert verdict(wrong_value) is not None and "typed" in (wrong_value.stdout or "")
     wrong_name = run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300, APD_SCN_WIDGET="nosuchSpin")
     assert verdict(wrong_name) is not None and "FAIL the rib editor opens" in (wrong_name.stdout or "")
+
+
+@needs_freecad
+def test_a_lifting_surface_can_live_in_a_moved_and_rotated_part():
+    """tests/freecad/spike_wing_in_part.py (roadmap 8.0.0, docs/SPIKE_8.0.0_LOCAL_FRAME.md): a wing with ribs, a spar,
+    a comb and a cavity, wrapped in an App::Part, keeps its volumes and its local placements when the Part is moved
+    and rotated; save / reload and undo; two wings of a real example share no object."""
+    assert_passes(run_script(FREECAD_DIR / "spike_wing_in_part.py", timeout=600))
