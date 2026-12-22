@@ -753,162 +753,162 @@
 <context>
     <name>RibEditor</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="43"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="152"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="50"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="163"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="52"/>
         <source>NACA</source>
         <translation>NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="46"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="53"/>
         <source>File (.dat)</source>
         <translation>Fichier (.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="50"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="57"/>
         <source>2412 or 23012</source>
         <translation>2412 ou 23012</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="60"/>
         <source> points / surface</source>
         <translation> points / surface</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="54"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="61"/>
         <source>Finite trailing edge</source>
         <translation>Bord de fuite d'épaisseur finie</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="67"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="74"/>
         <source>Search the profiles shipped with the workbench and the ones you saved</source>
         <translation>Chercher parmi les profils de l'atelier et ceux que vous avez enregistrés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="79"/>
         <source>Save as .dat...</source>
         <translation>Enregistrer en .dat...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="73"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="80"/>
         <source>Save the profile shown here as a .dat file, to use it on other ribs or in other documents</source>
         <translation>Enregistre le profil affiché dans un fichier .dat, pour l'utiliser sur d'autres nervures ou dans d'autres documents</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="90"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="97"/>
         <source>Draw the outline as B-splines</source>
         <translation>Dessiner le contour en B-splines</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="91"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="98"/>
         <source>One spline per side (upper / lower)</source>
         <translation>Une spline par côté (extrados / intrados)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="92"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="99"/>
         <source>Chord</source>
         <translation>Corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="93"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="100"/>
         <source>Thickness</source>
         <translation>Épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="94"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="101"/>
         <source>Thickness side</source>
         <translation>Côté de l'épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="152"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="170"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="163"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="181"/>
         <source>Profiles (*.dat)</source>
         <translation>Profils (*.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="165"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="179"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="176"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="190"/>
         <source>Save as .dat</source>
         <translation>Enregistrer en .dat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="170"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="181"/>
         <source>Save the profile</source>
         <translation>Enregistrer le profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="222"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="233"/>
         <source>Thickness %.1f %% at %.0f %% of the chord · camber %.1f %% at %.0f %% · %d points · %.1f mm thick at this chord</source>
         <translation>Épaisseur %.1f %% à %.0f %% de la corde · cambrure %.1f %% à %.0f %% · %d points · %.1f mm d'épaisseur à cette corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="271"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="376"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="381"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="286"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="404"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="272"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="287"/>
         <source>The rib editor could not open %s: %s (details in the report view)</source>
         <translation>L'éditeur de nervure n'a pas pu ouvrir %s : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="286"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="301"/>
         <source>Rib editor - %s</source>
         <translation>Éditeur de nervure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="296"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="311"/>
         <source>Apply to</source>
         <translation>Appliquer à</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="300"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="315"/>
         <source>This rib</source>
         <translation>Cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="301"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="316"/>
         <source>All the ribs of its panel</source>
         <translation>Toutes les nervures de son panneau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="302"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="317"/>
         <source>The whole wing</source>
         <translation>Toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="313"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="328"/>
         <source>XFoil...</source>
         <translation>XFoil...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="336"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="359"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du panneau : appliquez-le au panneau ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="340"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="363"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
         <translation>La nervure racine et la nervure de bout du panneau ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="344"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="367"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="350"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="373"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="387"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="410"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>

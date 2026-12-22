@@ -6,7 +6,7 @@ installs FreeCAD): then a missing FreeCAD fails the run. Each script is judged o
 exit code *and* its marker, see ``freecad_runner.py``."""
 from pathlib import Path
 
-from freecad_runner import assert_passes, needs_freecad, run_script
+from freecad_runner import assert_passes, needs_freecad, run_script, verdict
 
 FREECAD_DIR = Path(__file__).resolve().parent / "freecad"
 
@@ -113,3 +113,26 @@ def test_the_rib_editor_saves_the_profile_shown_as_a_dat_file():
     handled; the profile list finds the saved files."""
     assert_passes(run_script(FREECAD_DIR / "headless_save_dat.py", timeout=300))
 
+
+
+@needs_freecad
+def test_the_automation_facade_answers_in_json_and_refuses_wrong_requests():
+    """tests/freecad/headless_automation.py (roadmap 7.10): create_wing / list_panels / set_rib_thickness /
+    apply_planform / check_wing on real documents; one undo; a wrong request is {"ok": false}, never an exception."""
+    assert_passes(run_script(FREECAD_DIR / "headless_automation.py", timeout=300))
+
+
+@needs_freecad
+def test_the_gui_scenario_rib_thickness_passes():
+    """tests/freecad/scenarios/rib_thickness.py (roadmap 7.10): the rib editor driven by objectName and real
+    clicks: thickness 2.5 mm on one rib, Apply, the rib and the wing are right, one undo restores everything."""
+    assert_passes(run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300))
+
+
+@needs_freecad
+def test_the_gui_scenario_fails_on_a_wrong_thickness_and_on_a_wrong_object_name():
+    """The scenario must be able to fail: it is no verdict otherwise (roadmap 7.10)."""
+    wrong_value = run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300, APD_SCN_EXPECT="3.5")
+    assert verdict(wrong_value) is not None and "typed" in (wrong_value.stdout or "")
+    wrong_name = run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300, APD_SCN_WIDGET="nosuchSpin")
+    assert verdict(wrong_name) is not None and "FAIL the rib editor opens" in (wrong_name.stdout or "")

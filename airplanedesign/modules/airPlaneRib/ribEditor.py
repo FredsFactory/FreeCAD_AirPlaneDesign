@@ -29,6 +29,13 @@ def bundledProfiles():
     return sorted(found, key=lambda t: t[0].lower())
 
 
+# The widgets of the profile panel and of the rib editor that scenarios and tests find by ``objectName``.
+OBJECT_NAMES = (
+    "nacaRadio", "datRadio", "nacaEdit", "pointsSpin", "finiteBox", "datEdit", "browseButton", "searchEdit",
+    "profileList", "saveButton", "chordSpin", "thicknessSpin", "sideCombo", "splineBox", "splitBox", "readout",
+)
+
+
 class ProfilePanel(QtWidgets.QWidget):
     """The profile settings and their preview: source (NACA code or .dat file), chord,
     thickness, spline options, drawing and read-out. Shared by the rib editor and the
@@ -108,6 +115,10 @@ class ProfilePanel(QtWidgets.QWidget):
 
         self._profiles = bundledProfiles()
         self._fillList("")
+        # stable names for the tests and the automation (the texts change with the language)
+        for name in OBJECT_NAMES:
+            getattr(self, name).setObjectName(name)
+        self.setObjectName("profilePanel")
         self._wire()
 
     def loadSpec(self, spec):
@@ -265,7 +276,11 @@ def openRibEditor(rib, parent=None, report=None):
     import traceback
 
     try:
-        RibEditor(rib, parent).exec_()
+        editor = RibEditor(rib, parent)
+        try:
+            editor.exec_()
+        finally:
+            editor.deleteLater()  # a child of the main window: without this every double click leaves one behind
     except Exception as exc:
         FreeCAD.Console.PrintError("Rib editor: %s\n%s\n" % (exc, traceback.format_exc()))
         title = translate("RibEditor", "Rib editor")
@@ -313,6 +328,14 @@ class RibEditor(QtWidgets.QDialog):
         self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
         outer.addWidget(self.buttonBox)
 
+        self.setObjectName("ribEditor")
+        self.banner.setObjectName("ribBanner")
+        for key, button in self.scopeButtons.items():
+            button.setObjectName("scope" + key.capitalize())  # scopeRib, scopePanel, scopeWing
+        for standard, name in ((QtWidgets.QDialogButtonBox.Ok, "okButton"), (QtWidgets.QDialogButtonBox.Apply, "applyButton"),
+                               (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
+            self.buttonBox.button(standard).setObjectName(name)
+        self.xfoilButton.setObjectName("xfoilButton")
         self._load()
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
