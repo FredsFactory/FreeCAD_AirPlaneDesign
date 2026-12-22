@@ -97,3 +97,11 @@ def test_a_panel_in_the_middle_can_be_removed_and_deleted_links_do_not_raise():
     reported instead of raising, the rib view provider keeps the structural ribs."""
     assert_passes(run_script(FREECAD_DIR / "headless_panel_merge.py", timeout=900))
 
+
+@needs_freecad
+def test_the_ribs_between_the_root_and_the_tip_blend_their_profiles():
+    """tests/freecad/headless_profile_blend.py (roadmap 7.5): equal airfoils change nothing, different ones
+    blend (NACA 2412 -> 4412 gives 3 % at the middle), edits follow, the exact profile comes back, also for
+    a .dat file; save / reload; chained panels; Distribution."""
+    assert_passes(run_script(FREECAD_DIR / "headless_profile_blend.py", timeout=600))
+

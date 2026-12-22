@@ -135,6 +135,7 @@ L'atelier fournit des profils dans [`wingribprofil`](../wingribprofil/), dont l'
 - **Dessiner le contour en B-splines**, **Une spline par côté** : la façon de dessiner le contour.
 - Le dessin montre la corde, la ligne de cambrure et l'épaisseur maximale ; la ligne en dessous donne l'épaisseur, la cambrure et leurs positions.
 - **Appliquer à** : cette nervure, toutes les nervures de son panneau, ou toute l'aile, en une seule étape d'annulation. Un réglage faux est refusé par un message et laisse la nervure comme elle était.
+- **Profils différents à l'emplanture et au bout** : appliquez un autre profil à la *seule nervure de bout* (portée *cette nervure*, par exemple NACA 4412 sur une aile NACA 2412). Les nervures entre les deux prennent un profil mélangé entre les deux, en proportion de leur position, et la peau passe en douceur d'un profil à l'autre. Leur éditeur le dit : modifiez la nervure racine ou la nervure de bout, pas celles du milieu. Appliquez de nouveau le même profil aux deux bouts et les nervures du milieu retrouvent exactement ce profil.
 - **XFoil...** ouvre l'analyse XFoil du profil (indisponible sur Apple Silicon).
 
 Donnez une épaisseur aux nervures (par exemple 2 mm, appliquée à toute l'aile) avant d'ajouter de la structure : les encoches n'ont de sens que dans une plaque.

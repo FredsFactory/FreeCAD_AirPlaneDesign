@@ -37,7 +37,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="75"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="161"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="206"/>
         <source>use Spline</source>
         <translation>Utiliser une spline</translation>
     </message>
@@ -82,53 +82,73 @@
         <translation>Liste des ailes</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="126"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="69"/>
+        <source>Root rib of the panel: this rib takes a profile blended between it and the tip rib</source>
+        <translation>Nervure racine du panneau : cette nervure prend un profil mélangé entre elle et la nervure de bout</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="70"/>
+        <source>Tip rib of the panel: this rib takes a profile blended between the root rib and it</source>
+        <translation>Nervure de bout du panneau : cette nervure prend un profil mélangé entre la nervure racine et elle</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="71"/>
+        <source>Where this rib stands between the root rib (0) and the tip rib (1)</source>
+        <translation>Position de cette nervure entre la nervure racine (0) et la nervure de bout (1)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="72"/>
+        <source>The coordinates of this rib come from the blend of two profiles</source>
+        <translation>Les coordonnées de cette nervure viennent du mélange de deux profils</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="171"/>
         <source>Profil type</source>
         <translation>Type de profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="133"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="140"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="178"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="185"/>
         <source>Naca Profil</source>
         <translation>Profil NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="147"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="192"/>
         <source>Naca Number of Points</source>
         <translation>Nombre de points NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="153"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="198"/>
         <source>Use a finite thickness at TE</source>
         <translation>Utiliser une épaisseur finie au bord de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="212"/>
         <source>split spline in lower and upper side</source>
         <translation>Scinder la spline entre intrados et extrados</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="175"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="220"/>
         <source>Chord</source>
         <translation>Corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="226"/>
         <source>Thickness</source>
         <translation>Épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="187"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="232"/>
         <source>Structure elements (spar, wing key, comb...) that cut this rib</source>
         <translation>Éléments de structure (longeron, clé d'aile, peigne...) qui découpent cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="196"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="241"/>
         <source>Side of the rib plane the thickness is extruded to</source>
         <translation>Côté du plan de la nervure vers lequel l'épaisseur est extrudée</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="206"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="251"/>
         <source>Wing Key (unused: see the WingKey structure element)</source>
         <translation>Clé d'aile (inutilisée : voir l'élément de structure WingKey)</translation>
     </message>
@@ -268,12 +288,12 @@
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="726"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="760"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
         <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="741"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="775"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
         <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
     </message>
@@ -805,8 +825,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="236"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="338"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="343"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="341"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="346"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
@@ -846,22 +866,27 @@
         <translation>XFoil...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="302"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="301"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du panneau : appliquez-le au panneau ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="306"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="305"/>
+        <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
+        <translation>La nervure racine et la nervure de bout du panneau ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="309"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="312"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="315"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="349"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="352"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>

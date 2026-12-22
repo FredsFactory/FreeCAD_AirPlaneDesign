@@ -298,10 +298,13 @@ class RibEditor(QtWidgets.QDialog):
         panels = RP.panelsOf(self.rib)
         if panels:
             names = ", ".join(p.Label for p in panels)
-            self.banner.setText(
-                translate("RibEditor", "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
+            text = translate("RibEditor", "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
                 "Its profile is the profile of the panel: apply it to the panel or to the whole wing.") % names
-            )
+            if getattr(self.rib, "Blended", False):
+                # the profile of a rib between the root and the tip rib comes from those two ribs
+                text += " " + translate("RibEditor", "The root rib and the tip rib of the panel have different airfoils: the profile of this rib is "
+                    "blended between theirs, change those two ribs.")
+            self.banner.setText(text)
             self.panel.chordSpin.setEnabled(False)
             self.panel.chordSpin.setToolTip(translate("RibEditor", "Set by the wing"))
             self.scopeButtons["panel"].setChecked(True)
