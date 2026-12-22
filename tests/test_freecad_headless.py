@@ -105,3 +105,11 @@ def test_the_ribs_between_the_root_and_the_tip_blend_their_profiles():
     a .dat file; save / reload; chained panels; Distribution."""
     assert_passes(run_script(FREECAD_DIR / "headless_profile_blend.py", timeout=600))
 
+
+@needs_freecad
+def test_the_rib_editor_saves_the_profile_shown_as_a_dat_file():
+    """tests/freecad/headless_save_dat.py (roadmap 7.6): *Save as .dat...* writes a Selig file that reads
+    back to the same points and can be used on a rib; cancel, a wrong profile and an unwritable place are
+    handled; the profile list finds the saved files."""
+    assert_passes(run_script(FREECAD_DIR / "headless_save_dat.py", timeout=300))
+

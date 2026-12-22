@@ -12,18 +12,20 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import profile as core
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
-from airplanedesign.paths import PROFILE_DIR
+from airplanedesign.core.airfoil_dat import write_dat_file
+from airplanedesign.paths import PROFILE_DIR, user_profile_dir
 
 from . import ribProfile as RP
 
 
 def bundledProfiles():
-    """``[(label, path), ...]`` of the .dat files shipped with the workbench."""
+    """``[(label, path), ...]`` of the .dat files shipped with the workbench and of the ones the user saved."""
     found = []
-    for folder, _dirs, files in os.walk(PROFILE_DIR):
-        for name in files:
-            if name.lower().endswith(".dat"):
-                found.append((os.path.splitext(name)[0], os.path.join(folder, name)))
+    for root in (PROFILE_DIR, user_profile_dir()):
+        for folder, _dirs, files in os.walk(root):
+            for name in files:
+                if name.lower().endswith(".dat"):
+                    found.append((os.path.splitext(name)[0], os.path.join(folder, name)))
     return sorted(found, key=lambda t: t[0].lower())
 
 
@@ -62,11 +64,14 @@ class ProfilePanel(QtWidgets.QWidget):
         dat_row.addWidget(self.browseButton)
         grid.addLayout(dat_row, 1, 1)
         self.searchEdit = QtWidgets.QLineEdit()
-        self.searchEdit.setPlaceholderText(translate("RibEditor", "Search the profiles shipped with the workbench"))
+        self.searchEdit.setPlaceholderText(translate("RibEditor", "Search the profiles shipped with the workbench and the ones you saved"))
         self.profileList = QtWidgets.QListWidget()
         self.profileList.setMaximumHeight(110)
         grid.addWidget(self.searchEdit, 2, 0, 1, 2)
         grid.addWidget(self.profileList, 3, 0, 1, 2)
+        self.saveButton = QtWidgets.QPushButton(translate("RibEditor", "Save as .dat..."))
+        self.saveButton.setToolTip(translate("RibEditor", "Save the profile shown here as a .dat file, to use it on other ribs or in other documents"))
+        grid.addWidget(self.saveButton, 4, 0, 1, 2)
         outer.addWidget(box)
 
         # ---- rib settings
@@ -136,6 +141,7 @@ class ProfilePanel(QtWidgets.QWidget):
         self.searchEdit.textChanged.connect(self._fillList)
         self.profileList.itemClicked.connect(self._pick)
         self.browseButton.clicked.connect(self.browse)
+        self.saveButton.clicked.connect(self.saveDat)
 
     def _pick(self, item):
         self.datRadio.setChecked(True)
@@ -147,6 +153,35 @@ class ProfilePanel(QtWidgets.QWidget):
         if name:
             self.datRadio.setChecked(True)
             self.datEdit.setText(name)
+
+    def saveDat(self):
+        """Save the profile shown here as a ``.dat`` file (Selig format, unit chord). The file goes to the
+        folder of the user's profiles by default, which the profile list searches; a wrong profile or an
+        unwritable place is reported, nothing is half written."""
+        spec = self.spec()
+        try:
+            points = core.points(spec)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Save as .dat"), str(exc))
+            return None
+        name = core.profile_name(spec)
+        start = os.path.join(user_profile_dir(), name.replace(" ", "-").lower() + ".dat")
+        path, _filter = QtWidgets.QFileDialog.getSaveFileName(
+            self, translate("RibEditor", "Save the profile"), start, translate("RibEditor", "Profiles (*.dat)")
+        )
+        if not path:
+            return None
+        if not path.lower().endswith(".dat"):
+            path += ".dat"
+        try:
+            write_dat_file(path, name, points)
+        except OSError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Save as .dat"), "%s: %s" % (path, exc))
+            return None
+        FreeCAD.Console.PrintMessage("Profile %s saved to %s\n" % (name, path))
+        self._profiles = bundledProfiles()
+        self._fillList(self.searchEdit.text())
+        return path
 
     def spec(self):
         """The settings in the dialog, as a ``core.profile`` spec (+ ``chord``)."""

@@ -68,6 +68,13 @@ def points(spec):
     return [tuple(p) for p in pts]
 
 
+def profile_name(spec):
+    """A name for the profile of ``spec``: ``NACA 2412`` or the name of the ``.dat`` file."""
+    if spec.get("source") == "naca":
+        return "NACA " + str(spec.get("naca", "")).strip()
+    return os.path.splitext(os.path.basename(str(spec.get("dat", ""))))[0] or "profile"
+
+
 def _interp(xs, zs, x):
     """Linear interpolation of z at x on an ascending ``xs``."""
     if x <= xs[0]:

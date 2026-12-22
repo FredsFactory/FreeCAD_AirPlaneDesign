@@ -51,3 +51,32 @@ def read_dat_file(filename):
         return parse_dat_lines(lines)
     except ValueError as exc:
         raise ValueError("%s: %s" % (filename, exc)) from None
+
+
+def format_dat(name, points):
+    """Text of a Selig ``.dat`` file: the name on the first line, then one ``x z`` row per point.
+
+    ``points``: ``(x, z)`` in unit chord, trailing edge -> upper surface -> leading edge -> lower
+    surface -> trailing edge (what ``core.profile.points`` returns). Six decimals, the precision the
+    files shipped with the workbench have. ``ValueError`` for fewer than 3 points."""
+    points = [(float(x), float(z)) for x, z in points]
+    if len(points) < 3:
+        raise ValueError("a profile needs at least 3 points (got %d)" % len(points))
+    title = " ".join(str(name).split()) or "profile"
+    rows = ["%10.6f %10.6f" % (x, z) for x, z in points]
+    return "\n".join([title] + rows) + "\n"
+
+
+def write_dat_file(filename, name, points):
+    """Write ``points`` to ``filename`` as a Selig ``.dat`` file (the folder is created if needed)
+    and return ``filename``. Reading it back with :func:`read_dat_file` gives the same points to
+    within 5e-7."""
+    import os
+
+    text = format_dat(name, points)
+    folder = os.path.dirname(os.path.abspath(filename))
+    os.makedirs(folder, exist_ok=True)
+    with open(filename, "w", encoding="utf-8", newline="\n") as afile:
+        afile.write(text)
+    return filename
+
