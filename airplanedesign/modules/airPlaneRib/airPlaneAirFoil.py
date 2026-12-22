@@ -29,6 +29,7 @@
 import FreeCAD, FreeCADGui, Part, re
 from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
+from PySide import QtCore
 
 
 if FreeCAD.GuiUp:
