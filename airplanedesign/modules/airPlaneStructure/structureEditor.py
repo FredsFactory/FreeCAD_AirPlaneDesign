@@ -58,7 +58,7 @@ SPECS = {
         ("LowerRef", QT_TRANSLATE_NOOP("StructureFields", "Bottom edge follows")), ("LowerOffset", QT_TRANSLATE_NOOP("StructureFields", "Bottom edge offset")),
         ("UpperRef", QT_TRANSLATE_NOOP("StructureFields", "Top edge follows")), ("UpperOffset", QT_TRANSLATE_NOOP("StructureFields", "Top edge offset")),
         ("Side", QT_TRANSLATE_NOOP("StructureFields", "Slots open on")), ("SlotDepth", QT_TRANSLATE_NOOP("StructureFields", "Slot depth (0 = half of the web)")),
-        ("SlotWidth", QT_TRANSLATE_NOOP("StructureFields", "Slot width (0 = as wide as each rib)")), ("SlotOffset", QT_TRANSLATE_NOOP("StructureFields", "Slot offset (cutting fit, not drawn yet)")),
+        ("SlotWidth", QT_TRANSLATE_NOOP("StructureFields", "Slot width (0 = as wide as each rib)")), ("SlotOffset", QT_TRANSLATE_NOOP("StructureFields", "Slot offset (extra width on each side, for the fit)")), ("ApplySlotOffset", QT_TRANSLATE_NOOP("StructureFields", "Apply the slot offset to the 3D model")),
         ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
         ("SplitAt", QT_TRANSLATE_NOOP("StructureFields", "Cut the comb at (span, mm)")), ("Teeth", QT_TRANSLATE_NOOP("StructureFields", "Join the parts with teeth")),
         ("TeethCount", QT_TRANSLATE_NOOP("StructureFields", "Number of teeth")), ("TeethDepth", QT_TRANSLATE_NOOP("StructureFields", "Tooth depth (0 = half of the web)")),

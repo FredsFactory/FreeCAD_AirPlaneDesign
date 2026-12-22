@@ -1,6 +1,6 @@
 # Profile editor and wing structure (spars, combs, wing key) — phase 13 — plan to validate
 
-*Status (2026-12-21): implemented — steps 13.0 to 13.7 and the follow-ups 14.x are done (see the execution log of [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md)); leftovers: profile blend, thumbnails / UIUC import / save as `.dat`, `SlotOffset` in the 3D model. The text below is the original plan. Branch: `feature/structure-and-profile-editor` (created from the tip of `feature/rib-sections-and-elliptic-edges`, so it contains phases 10–12). English first, version française plus bas.*
+*Status (2026-12-21): implemented — steps 13.0 to 13.7 and the follow-ups 14.x are done (see the execution log of [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md)); leftovers: profile blend, thumbnails / UIUC import (the profile blend, save as `.dat` and `SlotOffset` in the 3D model are done: roadmap 7.5, 7.6 and 7.8). The text below is the original plan. Branch: `feature/structure-and-profile-editor` (created from the tip of `feature/rib-sections-and-elliptic-edges`, so it contains phases 10–12). English first, version française plus bas.*
 
 ## 1. What exists today (inventory, checked in the code)
 

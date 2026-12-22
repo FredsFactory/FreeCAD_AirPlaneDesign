@@ -57,7 +57,8 @@ class WingComb:
         obj.UpperRef = upper[0]
         obj.addProperty("App::PropertyDistance", "UpperOffset", "Comb", "Top edge: inside the upper surface (contour, mm) or above the mean line (meanline, mm)").UpperOffset = upper[1]
         obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm); 0 = the thickness of each rib").SlotWidth = slot_width
-        obj.addProperty("App::PropertyLength", "SlotOffset", "Comb", "Extra width cut on each side of a slot for the fit of the parts when they are cut (mm). Stored for the cutting drawings; not applied to the 3D model yet").SlotOffset = slot_offset
+        obj.addProperty("App::PropertyLength", "SlotOffset", "Comb", "Extra width on each side of a slot, and on each side of the notch of a rib, for the fit of the parts when they are cut (mm). Used by the 3D model only when ApplySlotOffset is on").SlotOffset = slot_offset
+        obj.addProperty("App::PropertyBool", "ApplySlotOffset", "Comb", "Apply SlotOffset to the 3D model: every slot of the comb and every notch of a rib is widened by it on each side. Off: the model is the nominal one").ApplySlotOffset = False
         obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the web (mm); 0 = half of the web height").SlotDepth = slot_depth
         obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Edge the slots open on (the ribs are notched from the other one)")
         obj.Side = list(SIDES)
@@ -71,6 +72,8 @@ class WingComb:
         OR.addOrientationProperties(obj, orientation, position, root_x)
 
     def onDocumentRestored(self, obj):
+        if "ApplySlotOffset" not in obj.PropertiesList:  # a comb saved before the offset could be applied
+            obj.addProperty("App::PropertyBool", "ApplySlotOffset", "Comb", "Apply SlotOffset to the 3D model: every slot of the comb and every notch of a rib is widened by it on each side. Off: the model is the nominal one").ApplySlotOffset = False
         if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
             _addSparProperties(obj)
         OR.addLegacyOrientation(obj)  # a comb saved before the orientation could be chosen: a % of the chord
@@ -141,6 +144,16 @@ class WingComb:
         width = float(obj.SlotWidth)
         return width if width > 0 else float(rib.Thickness)
 
+    @staticmethod
+    def fit(obj):
+        """Extra width on each side of a slot and of a notch: ``SlotOffset`` when ``ApplySlotOffset`` is on,
+        else 0 (the nominal model)."""
+        return float(obj.SlotOffset) if getattr(obj, "ApplySlotOffset", False) else 0.0
+
+    def cutWidth(self, obj, rib):
+        """Width of the slot as it is cut in the web: the nominal ``slotWidth`` plus the fit on each side."""
+        return self.slotWidth(obj, rib) + 2.0 * self.fit(obj)
+
     def _slot(self, obj, z0, z1):
         """Depth of the slots for a web between ``z0`` and ``z1``."""
         depth = float(obj.SlotDepth)
@@ -158,7 +171,7 @@ class WingComb:
             lo -= OUTSIDE  # the web reaches the lower surface: the notch opens onto it
         if obj.UpperRef == "contour" and float(obj.UpperOffset) <= 0 and obj.Side == "bottom":
             hi += OUTSIDE
-        w = float(obj.Width) / 2.0 + c
+        w = float(obj.Width) / 2.0 + c + self.fit(obj)
         pts = [FreeCAD.Vector(cx - w, 0, lo - c), FreeCAD.Vector(cx + w, 0, lo - c), FreeCAD.Vector(cx + w, 0, hi + c), FreeCAD.Vector(cx - w, 0, hi + c)]
         return [Part.Face(Part.makePolygon(pts + [pts[0]]))]
 
@@ -183,7 +196,7 @@ class WingComb:
 
         bounds = []
         for k, rib in enumerate(ribs):
-            half = self.slotWidth(obj, rib) / 2.0
+            half = self.cutWidth(obj, rib) / 2.0
             centre = thicknessOffset(rib) + float(rib.Thickness) / 2.0
             start, end = centre - half, centre + half
             if k == 0:
@@ -191,6 +204,17 @@ class WingComb:
             elif k == len(ribs) - 1:
                 start, end = min(0.0, start), min(0.0, end)
             bounds.append((start, end))
+
+        for k in range(len(ribs) - 1):
+            # the web between two slots must not be of negative length: wide slots on close ribs would
+            # give an invalid loft, so say it
+            normal = ribs[k].Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+            distance = (ribs[k + 1].Placement.Base - ribs[k].Placement.Base).dot(normal)
+            if distance + bounds[k + 1][0] - bounds[k][1] <= 1e-6:
+                raise ValueError(
+                    "the slots of %s and %s overlap (ribs %.2f mm apart, slots %.2f and %.2f mm wide): reduce the slot width or the slot offset"
+                    % (ribs[k].Label, ribs[k + 1].Label, distance, self.cutWidth(obj, ribs[k]), self.cutWidth(obj, ribs[k + 1]))
+                )
 
         for k, rib in enumerate(ribs):
             _cx, z0, z1 = self._frame(obj, rib)

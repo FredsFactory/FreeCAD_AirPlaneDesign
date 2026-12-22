@@ -1087,8 +1087,13 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="61"/>
-        <source>Slot offset (cutting fit, not drawn yet)</source>
-        <translation>Décalage des fentes (ajustement de découpe, pas encore dessiné)</translation>
+        <source>Slot offset (extra width on each side, for the fit)</source>
+        <translation>Jeu des fentes (largeur en plus de chaque côté, pour l'ajustement)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="61"/>
+        <source>Apply the slot offset to the 3D model</source>
+        <translation>Appliquer le jeu des fentes au modèle 3D</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="63"/>
