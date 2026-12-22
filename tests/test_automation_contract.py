@@ -1,0 +1,58 @@
+"""The automation facade is a contract (roadmap 7.10): scenarios and skills depend on these names, parameters and
+results. A change here is a change of ``API_VERSION`` (and of the skills), never an accident of a refactoring.
+No FreeCAD needed: the module imports it lazily."""
+import ast
+import inspect
+import json
+import pathlib
+import re
+
+from airplanedesign import automation as A
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+CONTRACT = {
+    "create_wing": "(spec, document=None)",
+    "list_panels": "(wing, document=None)",
+    "set_rib_thickness": "(rib, mm, scope='rib', side=None, document=None)",
+    "apply_planform": "(wing, shape, ribs=None, document=None)",
+    "check_wing": "(wing, document=None)",
+}
+
+
+def test_the_public_functions_and_their_parameters_are_pinned():
+    assert A.API_VERSION == 1
+    assert sorted(A.__all__) == sorted(list(CONTRACT) + ["API_VERSION"])
+    for name, signature in CONTRACT.items():
+        assert str(inspect.signature(getattr(A, name))) == signature, name
+
+
+def test_the_facade_has_no_qt_and_imports_freecad_only_when_called():
+    tree = ast.parse((ROOT / "airplanedesign" / "automation.py").read_text())
+    top = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    names = " ".join(ast.dump(n) for n in top)
+    assert "FreeCAD" not in names and "PySide" not in names
+    assert "PySide" not in (ROOT / "airplanedesign" / "automation.py").read_text()
+
+
+def test_a_request_without_freecad_is_refused_in_json_not_raised():
+    for answer in (A.list_panels("Wing"), A.set_rib_thickness("Rib", 1.0), A.check_wing("Wing"), A.apply_planform("Wing", "elliptic"), A.create_wing({})):
+        assert answer["ok"] is False and isinstance(answer["error"], str)
+        json.dumps(answer)
+
+
+def test_scenarios_and_skills_call_only_the_facade():
+    """A scenario reaches the workbench through ``airplanedesign.automation`` (state) and ``driver`` (interface),
+    nothing else; a skill names only the facade."""
+    for script in (ROOT / "tests" / "freecad" / "scenarios").glob("*.py"):
+        if script.name == "driver.py":
+            continue
+        for node in ast.walk(ast.parse(script.read_text())):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("airplanedesign"):
+                assert node.module == "airplanedesign" and [a.name for a in node.names] == ["automation"], (script.name, node.module)
+            if isinstance(node, ast.Import):
+                assert not any(a.name.startswith("airplanedesign") for a in node.names), script.name
+    for skill in (ROOT / "skills").glob("*/SKILL.md"):
+        text = skill.read_text()
+        assert not re.search(r"airplanedesign\.modules", text), skill
+        assert text.startswith("---\nname: " + skill.parent.name + "\n"), skill

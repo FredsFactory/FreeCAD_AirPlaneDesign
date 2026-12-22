@@ -135,6 +135,8 @@ The workbench includes profiles in [`wingribprofil`](../wingribprofil/), includi
 - **Draw the outline as B-splines**, **One spline per side**: how the outline is drawn.
 - The drawing shows the chord, the camber line and the maximum thickness; the line below it gives the thickness, the camber and their positions.
 - **Apply to**: this rib, all the ribs of its panel, or the whole wing, in one undo step. A wrong setting is refused with a message and leaves the rib as it was.
+- **Different airfoils at the root and at the tip**: apply another profile to the *tip rib only* (scope *this rib*, for instance NACA 4412 on a NACA 2412 wing). The ribs between them take a profile blended between the two, in proportion to where they stand, and the skin lofts smoothly from one airfoil to the other. Their editor says so: change the root rib or the tip rib, not the ones between. Apply the same airfoil to both ends again and the ribs between get back exactly that airfoil.
+- **Save as .dat...** writes the profile shown (NACA or `.dat`) to a file, in the Selig format: use it to keep a NACA profile as a file, to share it, or to start from it. The editor proposes your own profiles folder (`AirPlaneDesign/profiles` in FreeCAD's user data folder, which an update of the workbench does not touch), and its search list shows the profiles you saved next to the ones shipped with the workbench.
 - **XFoil...** opens the XFoil analysis of the profile (not available on Apple Silicon).
 
 Give the ribs a thickness (for instance 2 mm, applied to the whole wing) before adding wing structure: the notches only make sense in a plate.

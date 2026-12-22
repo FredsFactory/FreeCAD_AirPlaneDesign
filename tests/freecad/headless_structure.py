@@ -465,8 +465,48 @@ try:
     check("ribs of different thickness sit in their slots with no overlap", fit < 1e-6 and body.Shape.isValid(), fit)
     volume = body.Shape.Volume
     c.SlotOffset = 0.4; doc.recompute()
-    check("SlotOffset is stored (0.4 mm) but does not change the 3D model yet", abs(float(c.SlotOffset) - 0.4) < 1e-9 and abs(body.Shape.Volume - volume) < 1e-9, (body.Shape.Volume, volume))
+    check("SlotOffset alone (the switch to the 3D model is off): stored, and the model is the nominal one",
+          abs(float(c.SlotOffset) - 0.4) < 1e-9 and c.ApplySlotOffset is False and abs(body.Shape.Volume - volume) < 1e-9, (body.Shape.Volume, volume))
+    inner = ribs[1:-1]
+    notch_nominal = {r.Name: c.Proxy.ribSection(c, r)[0].BoundBox.XLength for r in inner}
+    c.ApplySlotOffset = True; doc.recompute()
+    probes = []
+    for r in inner:
+        cx, z0, z1 = c.Proxy._frame(c, r)
+        centre = thicknessOffset(r) + float(r.Thickness) / 2.0
+        t = float(r.Thickness)
+        at = lambda dy: r.Placement.multVec(FreeCAD.Vector(cx, centre + dy, z0 + 1.0))
+        probes.append((inside(at(t / 2.0 + 0.2)), inside(at(t / 2.0 + 0.6))))
+    check("ApplySlotOffset on (0.4 mm): the slot is 0.8 mm wider, empty 0.2 mm beyond the rib face, material at 0.6 mm",
+          all(p == (False, True) for p in probes), probes)
+    widths = [c.Proxy.ribSection(c, r)[0].BoundBox.XLength - notch_nominal[r.Name] for r in inner]
+    check("the notch of each rib is 0.8 mm wider too", all(abs(w - 0.8) < 1e-6 for w in widths), widths)
+    removed = volume - body.Shape.Volume
+    expected = (3 * 0.8 + 2 * 0.4) * float(c.Width) * float(c.SlotDepth)  # three slots 0.8 wider, the two end slots 0.4 wider (one side)
+    check("the volume removed from the comb is the extra width of the slots times the web and the depth",
+          abs(removed - expected) < 0.02 * expected and body.Shape.isValid(), (removed, expected))
+    fit = max(sum(sol.common(r.Shape).Volume for sol in body.Shape.Solids) for r in ribs)
+    check("the ribs still sit in the wider slots with no overlap", fit < 1e-6, fit)
+    c.SlotOffset = 80.0
+    refused = None
+    try:
+        c.Proxy.pieces(c, list(body.Ribs))
+    except ValueError as exc:
+        refused = str(exc)
+    check("an offset too big for the rib spacing is refused with a message that says what to reduce", refused is not None and "reduce" in refused, refused)
+    c.SlotOffset = 0.4; doc.recompute()
+    check("back to 0.4 mm the comb is valid again", body.Shape.isValid() and abs((volume - body.Shape.Volume) - expected) < 0.02 * expected, body.Shape.Volume)
+    import tempfile
+    c.removeProperty("ApplySlotOffset")
+    path_old = os.path.join(tempfile.mkdtemp(), "old-comb.FCStd")
+    doc.saveAs(path_old)
     FreeCAD.closeDocument(doc.Name)
+    older = FreeCAD.openDocument(path_old)
+    older.recompute()
+    c2 = [o for o in older.Objects if type(getattr(o, "Proxy", None)).__name__ == "WingComb"][0]
+    check("a comb saved before the switch existed gets it back, off, and keeps its nominal model",
+          "ApplySlotOffset" in c2.PropertiesList and c2.ApplySlotOffset is False and not [o.Name for o in older.Objects if "Invalid" in o.State], c2.PropertiesList)
+    FreeCAD.closeDocument(older.Name)
     # ------------------------------------------------------------ a long comb cut in parts, with teeth
     doc = new_doc("split")
     wing = WB.buildWing(doc, [{"span": 600, "root_chord": 250, "tip_chord": 200, "ribs": 5}], profile="NACA 2412")

@@ -1,0 +1,148 @@
+"""Automation facade (roadmap 7.10): stable, versioned functions for scripts, scenarios and AI clients.
+
+* **No Qt, no GUI**: everything here also runs in ``freecadcmd``.
+* **Names in, JSON out**: documents and objects are designated by name (strings); every function returns
+  a plain ``dict`` that ``json.dumps`` accepts, with ``"ok"`` true or false. A wrong request returns
+  ``{"ok": False, "error": "..."}``, it does not raise; nothing is half applied.
+* **Stable**: scenarios and skills call only this module, never the internal ones, so that a refactoring
+  or the reshaped interface of 0.8.1 does not break them. ``tests/test_automation_contract.py`` pins the
+  names, the parameters and the keys of the results; change ``API_VERSION`` when one of them changes.
+
+``model_quantities(plane)`` will join them with the fuselage (0.8.7)."""
+
+API_VERSION = 1
+
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing"]
+
+
+def _fail(message):
+    return {"ok": False, "error": str(message)}
+
+
+def _document(name):
+    import FreeCAD
+
+    if name:
+        doc = FreeCAD.listDocuments().get(name)
+        if doc is None:
+            raise LookupError("no document named %r" % name)
+        return doc
+    if FreeCAD.ActiveDocument is None:
+        raise LookupError("no active document")
+    return FreeCAD.ActiveDocument
+
+
+def _wing(doc, name):
+    obj = doc.getObject(name)
+    if obj is None or "WingPanels" not in obj.PropertiesList:
+        raise LookupError("%r is not a wing of %s" % (name, doc.Name))
+    return obj
+
+
+def _rib(doc, name):
+    obj = doc.getObject(name)
+    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "WingRib":
+        raise LookupError("%r is not a rib of %s" % (name, doc.Name))
+    return obj
+
+
+def _invalid(doc):
+    return [o.Name for o in doc.Objects if "Invalid" in o.State]
+
+
+def create_wing(spec, document=None):
+    """Build a wing. ``spec``: ``{"rows": [{"span", "root_chord", "tip_chord", "ribs", ...}, ...],
+    "profile": "NACA 2412" (or the path of a .dat), "planform": None | "elliptic" | "elliptic_te" |
+    "elliptic_le"}``; ``document`` is the name of an open document (default: the active one, or a new one
+    named ``document`` is created when it is not open and ``spec`` has a ``"new_document"`` true).
+
+    Returns ``{"ok", "document", "wing", "panels": [names], "invalid": [names]}``."""
+    try:
+        import FreeCAD
+
+        from airplanedesign.modules.airPlaneWing import wizardBuild as WB
+
+        if not isinstance(spec, dict) or not spec.get("rows"):
+            return _fail("spec needs a non-empty 'rows' list")
+        if document and document not in FreeCAD.listDocuments() and spec.get("new_document"):
+            doc = FreeCAD.newDocument(document)
+        else:
+            doc = _document(document)
+        wing = WB.buildWing(doc, spec["rows"], profile=spec.get("profile"), planform=spec.get("planform"), name=spec.get("name"))
+        doc.recompute()
+        return {"ok": True, "document": doc.Name, "wing": wing.Name, "panels": [p.Name for p in wing.WingPanels], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
+        return _fail("%s: %s" % (type(exc).__name__, exc))
+
+
+def list_panels(wing, document=None):
+    """The panels of ``wing`` and their ribs: ``{"ok", "wing", "panels": [{"name", "label", "ribs":
+    [{"name", "label", "chord", "thickness", "profile"}]}]}``; a panel of an older format (no ``Ribs``) has an
+    empty list and ``"legacy": true``."""
+    try:
+        doc = _document(document)
+        w = _wing(doc, wing)
+        panels = []
+        for p in w.WingPanels:
+            if "Ribs" not in p.PropertiesList:  # a panel of an older format: say so, do not fail
+                panels.append({"name": p.Name, "label": p.Label, "ribs": [], "legacy": True})
+                continue
+            ribs = [{"name": r.Name, "label": r.Label, "chord": round(float(r.Chord), 6), "thickness": round(float(r.Thickness), 6),
+                     "profile": r.NacaProfil or str(r.RibProfil)} for r in p.Ribs]
+            panels.append({"name": p.Name, "label": p.Label, "ribs": ribs})
+        return {"ok": True, "wing": w.Name, "panels": panels}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_rib_thickness(rib, mm, scope="rib", side=None, document=None):
+    """Give ``rib`` (and, by ``scope``: ``rib`` | ``panel`` | ``wing``, the ribs of its panel or wing) a
+    thickness of ``mm`` (0 = a plain surface), as ONE undo step. ``side``: ``+Y`` | ``centered`` | ``-Y``
+    | None (kept). Returns ``{"ok", "changed": [rib names], "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneRib import ribProfile as RP
+
+        doc = _document(document)
+        r = _rib(doc, rib)
+        if scope not in RP.SCOPES:
+            return _fail("scope must be one of %s" % ", ".join(RP.SCOPES))
+        spec = RP.specOfRib(r)
+        spec["thickness"] = float(mm)
+        if side is not None:
+            spec["thickness_side"] = side
+        changed = RP.apply(r, spec, scope, chord=False)
+        doc.recompute()
+        return {"ok": True, "changed": [c.Name for c in changed], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def apply_planform(wing, shape, ribs=None, document=None):
+    """Redraw the leading / trailing edge of ``wing`` as ``shape`` (``straight``, ``elliptic``,
+    ``elliptic_te``, ``elliptic_le``), with ``ribs`` ribs per panel when given. Returns ``{"ok",
+    "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import planform as PF
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        if shape not in PF.SHAPES:
+            return _fail("shape must be one of %s" % ", ".join(PF.SHAPES))
+        PF.applyPlanform(w, shape, ribs)
+        doc.recompute()
+        return {"ok": True, "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def check_wing(wing, document=None):
+    """The problems ``wingRepair.checkWing`` finds: ``{"ok", "problems": [{"property", "message"}], "invalid":
+    [names]}`` (``ok`` is true when the check ran; ``problems`` empty means a healthy wing)."""
+    try:
+        from airplanedesign.modules.airPlaneWing import wingRepair as WR
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        return {"ok": True, "problems": [{"property": str(a), "message": str(b)} for a, b in WR.checkWing(w)], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)

@@ -674,7 +674,41 @@ class WingPanel:
             )
             if not update:
                 obj.Ribs = ribs  # before the loft, which reads obj.Ribs
+            self._blendProfiles(obj, ribs)
             self.wingpshape(obj)
+
+    def _blendProfiles(self, obj, ribs):
+        """Make every intermediate rib follow the profile of the root rib and of the tip rib.
+
+        A rib between them gets links to both and its position between them (``BlendFraction``,
+        the same fraction as its station along the panel, so it follows ``Distribution``): its
+        profile is then blended between theirs, and stays exactly the profile of the panel when the
+        two ends are the same airfoil. Because the links are always there, editing the profile of
+        the root or of the tip rib reshapes the ribs between them at the next recompute.
+
+        Only panels of the single-sketch wings (``Segment`` >= 0): the ribs of older documents are
+        left as they were. A value is written only when it changes (an unchanged write would touch
+        the rib and the document would never settle)."""
+        if int(getattr(obj, "Segment", -1)) < 0 or len(ribs) < 3:
+            return
+        root, tip = ribs[0], ribs[-1]
+        for index in range(1, len(ribs) - 1):
+            rib = ribs[index]
+            if "BlendRoot" not in rib.PropertiesList:
+                continue
+            fraction = round(self._ribFraction(obj, index), 9)
+            changed = False
+            if rib.BlendRoot is not root:
+                rib.BlendRoot = root
+                changed = True
+            if rib.BlendTip is not tip:
+                rib.BlendTip = tip
+                changed = True
+            if abs(float(rib.BlendFraction) - fraction) > 1e-9:
+                rib.BlendFraction = fraction
+                changed = True
+            if changed:
+                rib.recompute()
 
     @staticmethod
     def _ribPathLength(obj, index, length):

@@ -35,7 +35,9 @@ except ImportError:
 
 from PySide import QtCore
 from PySide import QtGui
+from airplanedesign.core.blend import blend_profiles, same_profile
 from airplanedesign.paths import resolve_profile_path
+from airplanedesign.propertyutil import ensure_properties
 from .airPlaneAirFoil import process
 from .airPlaneAirFoilNaca import generateNaca
 
@@ -59,10 +61,53 @@ def thicknessOffset(rib):
     return {"centered": -0.5, "-Y": -1.0}.get(side, 0.0) * float(rib.Thickness)
 
 
-def profileFace(fp):
+# A rib that stands between the root rib and the tip rib of a panel takes a profile blended between
+# theirs (see ``blendedCoordinates``): the three links tell where it stands, ``Blended`` remembers
+# that its coordinates come from the blend, so that they are read again from the profile when the
+# two ends become the same airfoil.
+BLEND_PROPERTIES = [
+    ("App::PropertyLink", "BlendRoot", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Root rib of the panel: this rib takes a profile blended between it and the tip rib")),
+    ("App::PropertyLink", "BlendTip", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Tip rib of the panel: this rib takes a profile blended between the root rib and it")),
+    ("App::PropertyFloat", "BlendFraction", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "Where this rib stands between the root rib (0) and the tip rib (1)"), 0.0),
+    ("App::PropertyBool", "Blended", "Rib", QtCore.QT_TRANSLATE_NOOP("App::Property", "The coordinates of this rib come from the blend of two profiles"), False),
+]
+
+
+def blendedCoordinates(fp):
+    """Unit-chord coordinates of ``fp`` blended between its ``BlendRoot`` and ``BlendTip`` ribs, or
+    None when it is not blended: no links, an end without coordinates yet, the same airfoil at both
+    ends (the rib then keeps its own profile, exactly), or a profile that cannot be blended."""
+    if "BlendRoot" not in fp.PropertiesList:
+        return None
+    root, tip = fp.BlendRoot, fp.BlendTip
+    if root is None or tip is None or root is fp or tip is fp:
+        return None
+    a = [(v.x, v.z) for v in root.Coordinates]
+    b = [(v.x, v.z) for v in tip.Coordinates]
+    if not a or not b or same_profile(a, b):
+        return None
+    try:
+        mixed = blend_profiles(a, b, float(fp.BlendFraction))
+    except ValueError:
+        return None
+    return [Vector(x, 0, z) for x, z in mixed]
+
+
+def profileFace(fp, blended=None):
     """The uncut profile of a rib (a face in the wing's coordinates) and its coordinates, from
     its profile settings, chord and placement. The rib cuts structure elements out of this
-    face; the skin of a panel is lofted through it, not through the cut rib."""
+    face; the skin of a panel is lofted through it, not through the cut rib.
+
+    ``blended``: the blended coordinates of the rib (computed when not given): they replace its
+    own profile."""
+    if blended is None:
+        blended = blendedCoordinates(fp)
+    if blended:
+        return process(
+            fp.RibProfil, fp.Chord, fp.Placement.Base.x, fp.Placement.Base.y, fp.Placement.Base.z,
+            fp.Placement.Rotation.Axis.x, fp.Placement.Rotation.Axis.y, fp.Placement.Rotation.Axis.z,
+            math.degrees(fp.Placement.Rotation.Angle), fp.useSpline, fp.splitSpline, blended,
+        )
     if fp.NacaProfil == "":
         return process(
             fp.RibProfil,
@@ -211,6 +256,7 @@ class WingRib:
             "Rib",
             "Vector list that defines the airfoil's geometry",
         ).Coordinates = []
+        ensure_properties(obj, BLEND_PROPERTIES)
 
         obj.Placement = FreeCAD.Placement(
             FreeCAD.Vector(_x, _y, _z),
@@ -235,6 +281,7 @@ class WingRib:
     def onDocumentRestored(self, fp):
         """Re-attach the proxy and add properties missing from old documents."""
         fp.Proxy = self
+        ensure_properties(fp, BLEND_PROPERTIES)
         if "Cutouts" not in fp.PropertiesList:
             fp.addProperty("App::PropertyLinkList", "Cutouts", "Rib", "Structure elements that cut this rib")
         if "ThicknessSide" not in fp.PropertiesList:
@@ -297,7 +344,12 @@ class WingRib:
         #   Do something when doing a recomputation, this method is mandatory
         # print("--------  Rib execute  --------")
 
-        face, fp.Coordinates = profileFace(fp)
+        blended = blendedCoordinates(fp)
+        if blended is None and fp.Blended:
+            fp.Coordinates = []  # the rib has its own profile again: read it again
+        if fp.Blended != (blended is not None):
+            fp.Blended = blended is not None
+        face, fp.Coordinates = profileFace(fp, blended)
         # FreeCAD.Console.PrintMessage("After Rib generation\n")
         # Xfoil
         fp.Placement = FreeCAD.Placement(

@@ -18,6 +18,18 @@ ICONS_DIR = os.path.join(RESOURCES_DIR, "icons")
 PROFILE_DIR = os.path.join(ROOT_DIR, "wingribprofil")
 
 
+def user_profile_dir():
+    """Folder of the airfoils the user saves (``Save as .dat``): outside the workbench folder, which an
+    update replaces. FreeCAD's user data folder when FreeCAD is there, ``~/.airplanedesign`` otherwise."""
+    try:
+        import FreeCAD
+
+        base = FreeCAD.getUserAppDataDir()
+    except ImportError:
+        base = os.path.join(os.path.expanduser("~"), ".airplanedesign")
+    return os.path.join(base, "AirPlaneDesign", "profiles")
+
+
 def ui_path(name):
     """Return the absolute path of a Qt Designer file in ``resources/``."""
     return os.path.join(RESOURCES_DIR, name)
@@ -34,7 +46,8 @@ def resolve_profile_path(path):
     if not path or os.path.isfile(path):
         return path
     name = os.path.basename(path)
-    for folder, _dirs, files in os.walk(PROFILE_DIR):
-        if name in files:
-            return os.path.join(folder, name)
+    for root in (PROFILE_DIR, user_profile_dir()):  # the shipped profiles, then the ones the user saved
+        for folder, _dirs, files in os.walk(root):
+            if name in files:
+                return os.path.join(folder, name)
     return path

@@ -12,19 +12,28 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import profile as core
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
-from airplanedesign.paths import PROFILE_DIR
+from airplanedesign.core.airfoil_dat import write_dat_file
+from airplanedesign.paths import PROFILE_DIR, user_profile_dir
 
 from . import ribProfile as RP
 
 
 def bundledProfiles():
-    """``[(label, path), ...]`` of the .dat files shipped with the workbench."""
+    """``[(label, path), ...]`` of the .dat files shipped with the workbench and of the ones the user saved."""
     found = []
-    for folder, _dirs, files in os.walk(PROFILE_DIR):
-        for name in files:
-            if name.lower().endswith(".dat"):
-                found.append((os.path.splitext(name)[0], os.path.join(folder, name)))
+    for root in (PROFILE_DIR, user_profile_dir()):
+        for folder, _dirs, files in os.walk(root):
+            for name in files:
+                if name.lower().endswith(".dat"):
+                    found.append((os.path.splitext(name)[0], os.path.join(folder, name)))
     return sorted(found, key=lambda t: t[0].lower())
+
+
+# The widgets of the profile panel and of the rib editor that scenarios and tests find by ``objectName``.
+OBJECT_NAMES = (
+    "nacaRadio", "datRadio", "nacaEdit", "pointsSpin", "finiteBox", "datEdit", "browseButton", "searchEdit",
+    "profileList", "saveButton", "chordSpin", "thicknessSpin", "sideCombo", "splineBox", "splitBox", "readout",
+)
 
 
 class ProfilePanel(QtWidgets.QWidget):
@@ -62,11 +71,14 @@ class ProfilePanel(QtWidgets.QWidget):
         dat_row.addWidget(self.browseButton)
         grid.addLayout(dat_row, 1, 1)
         self.searchEdit = QtWidgets.QLineEdit()
-        self.searchEdit.setPlaceholderText(translate("RibEditor", "Search the profiles shipped with the workbench"))
+        self.searchEdit.setPlaceholderText(translate("RibEditor", "Search the profiles shipped with the workbench and the ones you saved"))
         self.profileList = QtWidgets.QListWidget()
         self.profileList.setMaximumHeight(110)
         grid.addWidget(self.searchEdit, 2, 0, 1, 2)
         grid.addWidget(self.profileList, 3, 0, 1, 2)
+        self.saveButton = QtWidgets.QPushButton(translate("RibEditor", "Save as .dat..."))
+        self.saveButton.setToolTip(translate("RibEditor", "Save the profile shown here as a .dat file, to use it on other ribs or in other documents"))
+        grid.addWidget(self.saveButton, 4, 0, 1, 2)
         outer.addWidget(box)
 
         # ---- rib settings
@@ -103,6 +115,10 @@ class ProfilePanel(QtWidgets.QWidget):
 
         self._profiles = bundledProfiles()
         self._fillList("")
+        # stable names for the tests and the automation (the texts change with the language)
+        for name in OBJECT_NAMES:
+            getattr(self, name).setObjectName(name)
+        self.setObjectName("profilePanel")
         self._wire()
 
     def loadSpec(self, spec):
@@ -136,6 +152,7 @@ class ProfilePanel(QtWidgets.QWidget):
         self.searchEdit.textChanged.connect(self._fillList)
         self.profileList.itemClicked.connect(self._pick)
         self.browseButton.clicked.connect(self.browse)
+        self.saveButton.clicked.connect(self.saveDat)
 
     def _pick(self, item):
         self.datRadio.setChecked(True)
@@ -147,6 +164,35 @@ class ProfilePanel(QtWidgets.QWidget):
         if name:
             self.datRadio.setChecked(True)
             self.datEdit.setText(name)
+
+    def saveDat(self):
+        """Save the profile shown here as a ``.dat`` file (Selig format, unit chord). The file goes to the
+        folder of the user's profiles by default, which the profile list searches; a wrong profile or an
+        unwritable place is reported, nothing is half written."""
+        spec = self.spec()
+        try:
+            points = core.points(spec)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Save as .dat"), str(exc))
+            return None
+        name = core.profile_name(spec)
+        start = os.path.join(user_profile_dir(), name.replace(" ", "-").lower() + ".dat")
+        path, _filter = QtWidgets.QFileDialog.getSaveFileName(
+            self, translate("RibEditor", "Save the profile"), start, translate("RibEditor", "Profiles (*.dat)")
+        )
+        if not path:
+            return None
+        if not path.lower().endswith(".dat"):
+            path += ".dat"
+        try:
+            write_dat_file(path, name, points)
+        except OSError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Save as .dat"), "%s: %s" % (path, exc))
+            return None
+        FreeCAD.Console.PrintMessage("Profile %s saved to %s\n" % (name, path))
+        self._profiles = bundledProfiles()
+        self._fillList(self.searchEdit.text())
+        return path
 
     def spec(self):
         """The settings in the dialog, as a ``core.profile`` spec (+ ``chord``)."""
@@ -230,7 +276,11 @@ def openRibEditor(rib, parent=None, report=None):
     import traceback
 
     try:
-        RibEditor(rib, parent).exec_()
+        editor = RibEditor(rib, parent)
+        try:
+            editor.exec_()
+        finally:
+            editor.deleteLater()  # a child of the main window: without this every double click leaves one behind
     except Exception as exc:
         FreeCAD.Console.PrintError("Rib editor: %s\n%s\n" % (exc, traceback.format_exc()))
         title = translate("RibEditor", "Rib editor")
@@ -278,6 +328,14 @@ class RibEditor(QtWidgets.QDialog):
         self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
         outer.addWidget(self.buttonBox)
 
+        self.setObjectName("ribEditor")
+        self.banner.setObjectName("ribBanner")
+        for key, button in self.scopeButtons.items():
+            button.setObjectName("scope" + key.capitalize())  # scopeRib, scopePanel, scopeWing
+        for standard, name in ((QtWidgets.QDialogButtonBox.Ok, "okButton"), (QtWidgets.QDialogButtonBox.Apply, "applyButton"),
+                               (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
+            self.buttonBox.button(standard).setObjectName(name)
+        self.xfoilButton.setObjectName("xfoilButton")
         self._load()
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
@@ -298,10 +356,13 @@ class RibEditor(QtWidgets.QDialog):
         panels = RP.panelsOf(self.rib)
         if panels:
             names = ", ".join(p.Label for p in panels)
-            self.banner.setText(
-                translate("RibEditor", "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
+            text = translate("RibEditor", "This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). "
                 "Its profile is the profile of the panel: apply it to the panel or to the whole wing.") % names
-            )
+            if getattr(self.rib, "Blended", False):
+                # the profile of a rib between the root and the tip rib comes from those two ribs
+                text += " " + translate("RibEditor", "The root rib and the tip rib of the panel have different airfoils: the profile of this rib is "
+                    "blended between theirs, change those two ribs.")
+            self.banner.setText(text)
             self.panel.chordSpin.setEnabled(False)
             self.panel.chordSpin.setToolTip(translate("RibEditor", "Set by the wing"))
             self.scopeButtons["panel"].setChecked(True)
