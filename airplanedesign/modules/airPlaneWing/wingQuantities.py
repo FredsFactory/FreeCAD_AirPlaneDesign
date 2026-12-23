@@ -2,8 +2,10 @@
 ``airplanedesign.core.surface`` (pure Python, tested against analytic references).
 
 A rib is a station: its span position is the Y of its placement, its chord the ``Chord`` property, its leading edge
-the X of its placement. The areas are **projected** on the XY plane of the wing's own frame (dihedral and twist do
-not change them). Nothing is written in the document."""
+the X of its placement. The span position is the **projected** Y (the dihedral of the wizard is a height gained, it does
+not change Y: the quantities do not depend on it). The chord is the **length of the chord line of the rib**: the twist is
+not projected, so the area is slightly above the strictly projected one (measured: +0.04 % for 3 degrees of twist at the
+tip, +0.45 % for 10 degrees). Nothing is written in the document."""
 
 __title__ = "FreeCAD Airplane Design - wing quantities"
 

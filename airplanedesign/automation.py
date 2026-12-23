@@ -152,7 +152,8 @@ def wing_quantities(wing, symmetric=True, document=None):
     """Planform quantities of ``wing`` (added in 0.8.0, ``API_VERSION`` unchanged: nothing existing moved): ``{"ok",
     "quantities": {"span", "semi_span", "area", "aspect_ratio", "root_chord", "tip_chord", "taper", "mean_chord",
     "mac", "mac_y", "mac_x_le", "symmetric"}}`` in mm and mm2. The wing is a half-surface mirrored when
-    ``symmetric`` (the default); areas are projected on the plane of the wing. Nothing is written in the document."""
+    ``symmetric`` (the default); the span is the projected Y (dihedral does not change it) and the chord the length of the rib's chord line (twist is
+    not projected: +0.45 % of area for 10 degrees of twist at the tip). Nothing is written in the document."""
     try:
         from airplanedesign.modules.airPlaneWing import wingQuantities as WQ
 

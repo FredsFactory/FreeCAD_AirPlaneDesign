@@ -60,6 +60,28 @@ qe = A.wing_quantities(wide["wing"], symmetric=False, document="q")["quantities"
 exact = math.pi * 250 * 600 / 4
 check("an elliptic planform with 21 ribs: half area within 0.5 percent of pi c0 s / 4 (%.3f %%)" % (100 * (qe["area"] / exact - 1)), abs(qe["area"] / exact - 1) < 5e-3, (qe["area"], exact))
 
+V = FreeCAD.Vector
+
+
+def projected_area(w):
+    """Independent truth from the 3D ribs: the chord lines (leading edge to trailing edge) projected on XY."""
+    seen = {r.Name: r for p in w.WingPanels for r in p.Ribs}
+    ribs = sorted(seen.values(), key=lambda r: r.Placement.Base.y)
+    wid = [abs(r.Placement.multVec(V(float(r.Chord), 0, 0)).x - r.Placement.Base.x) for r in ribs]
+    return sum((b.Placement.Base.y - a.Placement.Base.y) * (wa + wb) / 2 for a, b, wa, wb in zip(ribs, ribs[1:], wid, wid[1:]))
+
+
+for label, extra, tolerance in (("flat", {}, 1e-9), ("dihedral 100 mm (a height gained: Y does not change)", {"dihedral": 100}, 1e-9),
+                                ("twist 3 degrees at the tip", {"twist": 3}, 1e-3), ("twist 10 degrees at the tip", {"twist": 10}, 5e-3),
+                                ("dihedral 150 + twist 5 + sweep 40", {"dihedral": 150, "twist": 5, "sweep": 40}, 2e-3)):
+    row = {"span": 500, "root_chord": 200, "tip_chord": 120, "ribs": 4, **extra}
+    w = WB.buildWing(doc, [row], profile="NACA 2412", name="Dih")
+    doc.recompute()
+    area = A.wing_quantities(w.Name, symmetric=False, document="q")["quantities"]["area"]
+    truth = projected_area(w)
+    check("%s: the area is within %.2g of the strictly projected area of the 3D ribs (%.4f %%)" % (label, tolerance, 100 * (area / truth - 1)),
+          abs(area / truth - 1) <= tolerance and area >= truth - 1e-6, (area, truth))
+
 bad = A.wing_quantities("nope", document="q")
 check("an unknown wing is refused with a message", bad["ok"] is False and bad["error"], bad)
 
