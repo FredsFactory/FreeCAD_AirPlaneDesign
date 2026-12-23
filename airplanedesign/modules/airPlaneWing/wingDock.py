@@ -203,8 +203,8 @@ class WingDock(QtWidgets.QDockWidget):
         detail.addWidget(self.status)
         split.addWidget(self.detailBox)
         split.setStretchFactor(0, 1)  # extra room goes to the panel's tabs, not to the list
-        split.setStretchFactor(1, 6)
-        split.setSizes([LIST_WIDTH, 5 * LIST_WIDTH])
+        split.setStretchFactor(1, 4)
+        split.setSizes([LIST_WIDTH, 4 * LIST_WIDTH])
         outer.addWidget(split, 1)
         self.setWidget(body)
         self.setMinimumWidth(460)
