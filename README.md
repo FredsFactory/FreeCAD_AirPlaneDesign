@@ -38,6 +38,7 @@ See the [FreeCAD Addon Manager documentation](https://github.com/FreeCAD/FreeCAD
 See the [user guide](docs/USER_GUIDE.md) for ribs, profiles, cavity voids and development tools. More examples and tutorials:
 
 - [Wing wizard tutorial](docs/WIZARD_TUTORIAL.md)
+- [Wing panel tutorial](docs/WING_PANEL_TUTORIAL.md)
 - [Wing structure tutorial](docs/STRUCTURE_TUTORIAL.md)
 - [Five example wings](docs/exemples/README.md)
 - [Additional FreeCAD examples](examples/)
