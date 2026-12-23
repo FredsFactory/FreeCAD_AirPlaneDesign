@@ -199,6 +199,19 @@ check("another wing drops the structure panel and builds a new one for it (the t
 FreeCAD.closeDocument(other.Name)
 done(doc, dock)
 
+# ---------------------------------------------------------------- a deletion and a change of selection together (what the tree does): the dock shows the deletion
+doc, wing, dock, selected = setup("deleted")
+panel2 = list(wing.WingPanels)[1]
+gone = panel2.Ribs[1]
+before_rows = len(dock.ribRows)
+dock.scheduleSelection()  # the tree empties its selection ...
+doc.removeObject(gone.Name)  # ... while the rib is deleted (the document observer asks for a refresh)
+settle()
+panel2 = list(doc.getObject(wing.Name).WingPanels)[1]
+check("the rib deleted in the tree disappears from the dock's list at once (the selection update does not hide the refresh)", dock.ribRows == [r.Name for r in panel2.Ribs] and len(dock.ribRows) == before_rows - 1 and dock.ribList.count() == len(dock.ribRows), (before_rows, dock.ribRows, [r.Name for r in panel2.Ribs]))
+check("nothing is left pending", not dock._pending, dock._pending)
+done(doc, dock)
+
 # ---------------------------------------------------------------- the colours follow the theme on screen (the dark FreeCAD theme is a style sheet, not the palette)
 from PySide import QtGui
 from airplanedesign import theme

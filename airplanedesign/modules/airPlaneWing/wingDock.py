@@ -103,7 +103,7 @@ class WingDock(QtWidgets.QDockWidget):
         self.editable = (True, None)  # whether the geometry fields can be edited (straight edges), and why not
         self._syncing = False
         self._loading = False  # the widgets are being filled from the model: their signals are not edits
-        self._pending = None  # "selection" | "refresh" | "reselect": the coalesced work waiting for the event loop
+        self._pending = set()  # {"selection", "refresh", "reselect"}: the coalesced work waiting for the event loop (all of it runs: none hides another)
         self._step = None  # the open undo step of a gesture on a field
         self._ribLoading = False
         self._stepField = None
@@ -642,11 +642,9 @@ class WingDock(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------------ scheduled work (observers)
     def _schedule(self, what):
-        order = {"refresh": 0, "reselect": 1, "selection": 2}
-        if self._pending is None:
+        if not self._pending:
             QtCore.QTimer.singleShot(0, self._run)
-        if self._pending is None or order[what] > order[self._pending]:
-            self._pending = what
+        self._pending.add(what)
 
     def scheduleSelection(self):
         if not self._syncing and self.isVisible():
@@ -657,12 +655,12 @@ class WingDock(QtWidgets.QDockWidget):
             self._schedule("reselect" if reselect else "refresh")
 
     def _run(self):
-        what, self._pending = self._pending, None
+        what, self._pending = self._pending, set()
         try:
-            if what == "selection":
+            if "selection" in what:
                 self.followSelection()
-            elif what:
-                self.refresh(reselect=what == "reselect")
+            if what:  # a deletion and a change of selection arrive together (the tree empties the selection): both must be shown
+                self.refresh(reselect="reselect" in what)
         except Exception:  # noqa: BLE001 - an observer must never raise into FreeCAD
             FreeCAD.Console.PrintError("Wing panel: %s\n" % traceback.format_exc())
 
