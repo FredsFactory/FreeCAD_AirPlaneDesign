@@ -130,6 +130,20 @@ def test_the_gui_scenario_rib_thickness_passes():
 
 
 @needs_freecad
+def test_wpanel_restore_and_degenerate_skins():
+    """tests/freecad/headless_wpanel_restore.py: save / reload, missing-property
+    migration, NACA / .dat root propagation, degenerate skin guards."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wpanel_restore.py", timeout=300))
+
+
+@needs_freecad
+def test_wpanel_tip_twist_is_absolute_and_updates_in_place():
+    """tests/freecad/headless_wpanel_twist.py: TipTwist runs from the previous
+    panel's TipTwist to its own, via _updateRibs (same rib objects)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wpanel_twist.py", timeout=300))
+
+
+@needs_freecad
 def test_the_gui_scenario_fails_on_a_wrong_thickness_and_on_a_wrong_object_name():
     """The scenario must be able to fail: it is no verdict otherwise (roadmap 7.10)."""
     wrong_value = run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300, APD_SCN_EXPECT="3.5")
