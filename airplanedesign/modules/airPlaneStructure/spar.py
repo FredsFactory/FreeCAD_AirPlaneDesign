@@ -252,9 +252,13 @@ def ribsOfWing(wing):
     return found
 
 
-def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end_chord=30.0, width=6.0,
-             height=4.0, wall=0.0, clearance=0.0, name="WingSpar", z_mode="meanline", z_offset=0.0,
-             orientation=None):
+DEFAULT_SPAR_SIZE = 5.0  # mm: a new strip spar is a square of 5 x 5 mm
+DEFAULT_SPAR_ORIENTATION = "chord"  # what a new spar gets (roadmap: structure defaults)
+
+
+def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end_chord=30.0, width=DEFAULT_SPAR_SIZE,
+             height=DEFAULT_SPAR_SIZE, wall=0.0, clearance=0.0, name="WingSpar", z_mode="meanline", z_offset=0.0,
+             orientation=DEFAULT_SPAR_ORIENTATION):
     """Create a spar on ``wing`` between the spans ``y_start`` and ``y_end`` (the whole
     wing by default): the definition, its body, and ``Cutouts`` on every rib in range.
     Returns the definition."""

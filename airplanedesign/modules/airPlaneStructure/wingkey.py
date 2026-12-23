@@ -1,6 +1,6 @@
 """The wing key (clé d'aile): the rod that joins the two half-wings, with the sleeve
 it is fixed in. It runs along the span from the root, straight (global Y, perpendicular to
-the root rib) or inclined like the leading edge (``Orientation``), cuts a
+the root rib), inclined like the leading edge, or following a fixed percentage of the local chord (``Orientation``), cuts a
 hole along that axis in every rib it crosses (sleeve diameter where the sleeve is, rod
 diameter beyond), and has its own solid. It links no rib: the ribs list it in
 ``Cutouts`` and ask it for their hole, so there is no dependency cycle."""
@@ -13,21 +13,28 @@ import Part
 from .view import attachView
 
 
-KEY_ORIENTATIONS = ("perpendicular", "leading_edge")
+KEY_ORIENTATIONS = ("perpendicular", "leading_edge", "chord")
+DEFAULT_KEY_ORIENTATION = "chord"  # what a new key gets (roadmap: structure defaults)
+DEFAULT_KEY_DIAMETER = 5.0  # mm
 
 
-def _addOrientation(obj, orientation="perpendicular", slope=0.0):
-    obj.addProperty("App::PropertyEnumeration", "Orientation", "WingKey", "perpendicular: straight along the span, perpendicular to the root rib; leading_edge: inclined like the leading edge (SlopeX)")
+def _addOrientation(obj, orientation="perpendicular", slope=0.0, chord_position=30.0):
+    obj.addProperty("App::PropertyEnumeration", "Orientation", "WingKey", "perpendicular: straight along the span, perpendicular to the root rib; leading_edge: inclined like the leading edge (SlopeX); chord: a straight line through the same percentage of the local chord at the root and at the end of the key (ChordPosition)")
     obj.Orientation = list(KEY_ORIENTATIONS)
     obj.Orientation = orientation
     obj.addProperty("App::PropertyFloat", "SlopeX", "WingKey", "leading_edge: shift of the key in X per mm of span (the slope of the leading edge at the root)").SlopeX = slope
+    _addChordPosition(obj, chord_position)
+
+
+def _addChordPosition(obj, chord_position=30.0):
+    obj.addProperty("App::PropertyFloat", "ChordPosition", "WingKey", "chord: position of the axis of the key along the chord, in percent of the local chord (the root chord at the root of the key)").ChordPosition = chord_position
 
 
 class WingKey:
     """Proxy of the ``WingKey`` object."""
 
-    def __init__(self, obj, x=0.0, z=0.0, y_start=0.0, length=300.0, diameter=8.0,
-                 sleeve_length=100.0, sleeve_diameter=10.0, clearance=0.2, orientation="perpendicular", slope=0.0):
+    def __init__(self, obj, x=0.0, z=0.0, y_start=0.0, length=300.0, diameter=DEFAULT_KEY_DIAMETER,
+                 sleeve_length=100.0, sleeve_diameter=7.0, clearance=0.2, orientation="perpendicular", slope=0.0, chord_position=30.0):
         obj.Proxy = self
         for name, value, doc in (
             ("X", x, "Axis of the key: position along the chord (global X, mm)"),
@@ -41,24 +48,54 @@ class WingKey:
         ):
             obj.addProperty("App::PropertyLength", name, "WingKey", doc)
             setattr(obj, name, value)
-        _addOrientation(obj, orientation, slope)
+        _addOrientation(obj, orientation, slope, chord_position)
 
     def onDocumentRestored(self, obj):
         if "Orientation" not in obj.PropertiesList:  # a key saved before the orientation could be chosen: straight
             _addOrientation(obj)
+        elif "ChordPosition" not in obj.PropertiesList:  # saved before the chord orientation existed
+            _addChordPosition(obj)
 
     @staticmethod
     def axisOf(obj):
         """``(unit direction, factor)``: the direction of the key and the length along it that
         makes ``Length`` the extent along the span (Y)."""
-        slope = float(getattr(obj, "SlopeX", 0.0)) if getattr(obj, "Orientation", "perpendicular") == "leading_edge" else 0.0
+        mode = getattr(obj, "Orientation", "perpendicular")
+        slope = float(getattr(obj, "SlopeX", 0.0)) if mode == "leading_edge" else ((WingKey.chordLine(obj) or (0.0, 0.0))[1] if mode == "chord" else 0.0)
         factor = (1.0 + slope * slope) ** 0.5
         return FreeCAD.Vector(slope / factor, 1.0 / factor, 0), factor
+
+    @staticmethod
+    def chordLine(obj):
+        """``(x at the root end of the key, shift in X per mm of span)`` of the straight line through ``ChordPosition``
+        percent of the chord of the first and of the last rib the key crosses (the ribs list the key in their ``Cutouts``,
+        so they are its ``InList``). ``None`` with fewer than two ribs."""
+        ribs = sorted((o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "WingRib" and obj.Proxy.covers(obj, o.Placement.Base.y)),
+                      key=lambda r: r.Placement.Base.y)
+        if len(ribs) < 2:
+            return None
+        fraction = float(getattr(obj, "ChordPosition", 30.0)) / 100.0
+        a, b = (r.Placement.multVec(FreeCAD.Vector(fraction * float(r.Chord), 0, 0)) for r in (ribs[0], ribs[-1]))
+        if abs(b.y - a.y) < 1e-9:
+            return None
+        slope = (b.x - a.x) / (b.y - a.y)
+        return a.x + slope * (float(obj.YStart) - a.y), slope
+
+    @staticmethod
+    def baseOf(obj):
+        """The point of the axis at the root end of the key. In ``chord`` orientation its X is the ``ChordPosition`` point of
+        the first rib (so that editing ``ChordPosition`` moves the whole axis), else the ``X`` property."""
+        x = float(obj.X)
+        if getattr(obj, "Orientation", "perpendicular") == "chord":
+            line = WingKey.chordLine(obj)
+            if line is not None:
+                x = line[0]
+        return FreeCAD.Vector(x, float(obj.YStart), float(obj.Z))
 
     def execute(self, obj):
         d, y0 = float(obj.Diameter), float(obj.YStart)
         axis, factor = self.axisOf(obj)
-        base = FreeCAD.Vector(float(obj.X), y0, float(obj.Z))
+        base = self.baseOf(obj)
         parts = [Part.makeCylinder(d / 2.0, float(obj.Length) * factor, base, axis)]
         sleeve = float(obj.SleeveLength) * factor
         if sleeve > 0 and float(obj.SleeveDiameter) > d:
@@ -73,7 +110,7 @@ class WingKey:
         """The rod and sleeve clearances in the rib's own frame, along the key axis."""
         diameter = float(obj.Diameter)
         clearance = float(obj.Clearance)
-        base = FreeCAD.Vector(float(obj.X), float(obj.YStart), float(obj.Z))
+        base = self.baseOf(obj)
         axis, factor = self.axisOf(obj)
         sizes = [(diameter, float(obj.Length) * factor)]
         sleeve = float(obj.SleeveDiameter)
@@ -125,8 +162,8 @@ def _leadingEdgeSlope(wing):
     return (ahead[0].x - root.x) / (ahead[0].y - root.y) if ahead else 0.0
 
 
-def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length=100.0,
-            sleeve_diameter=10.0, clearance=0.2, name="WingKey", orientation="perpendicular"):
+def makeKey(wing, chord_position=30.0, diameter=DEFAULT_KEY_DIAMETER, length=300.0, sleeve_length=100.0,
+            sleeve_diameter=7.0, clearance=0.2, name="WingKey", orientation=DEFAULT_KEY_ORIENTATION):
     """Create a wing key on the root of ``wing``: its axis at ``chord_position`` (% of the
     root chord) on the mean line of the root profile; it cuts the ribs it crosses.
     Returns the key."""
@@ -144,7 +181,7 @@ def makeKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length
     key = doc.addObject("Part::FeaturePython", name)
     attachView(key)
     WingKey(key, axis.x, axis.z, root.Placement.Base.y, length, diameter, sleeve_length, sleeve_diameter, clearance,
-            orientation, _leadingEdgeSlope(wing))
+            orientation, _leadingEdgeSlope(wing), chord_position)
     for rib in ribsOfWing(wing):
         if key.Proxy.covers(key, rib.Placement.Base.y):
             rib.Cutouts = list(rib.Cutouts) + [key]

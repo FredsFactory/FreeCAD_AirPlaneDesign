@@ -43,7 +43,8 @@ SPECS = {
         ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
     ],
     "WingKey": [
-        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("SlopeX", QT_TRANSLATE_NOOP("StructureFields", "Slope of the leading edge (X per mm of span)")),
+        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position of the axis (%, orientation chord)")),
+        ("SlopeX", QT_TRANSLATE_NOOP("StructureFields", "Slope of the leading edge (X per mm of span)")),
         ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("Length", QT_TRANSLATE_NOOP("StructureFields", "Length")), ("Diameter", QT_TRANSLATE_NOOP("StructureFields", "Rod diameter")),
         ("SleeveLength", QT_TRANSLATE_NOOP("StructureFields", "Sleeve length (0 = none)")), ("SleeveDiameter", QT_TRANSLATE_NOOP("StructureFields", "Sleeve diameter")),
         ("X", QT_TRANSLATE_NOOP("StructureFields", "Axis position along the chord (global X)")), ("Z", QT_TRANSLATE_NOOP("StructureFields", "Axis height (global Z)")), ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
@@ -149,11 +150,11 @@ class StructurePanel(QtWidgets.QWidget):
         self.wing.Document.openTransaction(translate("StructurePanel", "Add structure"))
         try:
             if key == "strip":
-                ST.addSpar(self.wing, "strip", start_chord=30.0, end_chord=30.0, width=0.03 * chord, height=0.02 * chord)
+                ST.addSpar(self.wing, "strip", start_chord=30.0, end_chord=30.0)  # a square 5 x 5 mm, following the chord
             elif key == "tube":
-                ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)
+                ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)  # following the chord
             elif key == "key":
-                ST.addKey(self.wing, chord_position=30.0, diameter=0.04 * chord, length=0.3 * span, sleeve_length=0.1 * span, sleeve_diameter=0.05 * chord)
+                ST.addKey(self.wing, chord_position=30.0, length=0.3 * span, sleeve_length=0.1 * span)  # 5 mm rod, following the chord
             elif key in ("front", "rear"):
                 spar = self.selected()
                 if spar is None or type(spar.Proxy).__name__ != "WingSpar":
