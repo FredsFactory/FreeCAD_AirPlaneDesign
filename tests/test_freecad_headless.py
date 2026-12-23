@@ -167,3 +167,11 @@ def test_a_lifting_surface_has_a_role_and_an_old_document_is_a_wing():
     """tests/freecad/headless_wing_role.py (roadmap 8.0.1a): Wing.Role (wing / stabiliser / fin), buildWing(role=),
     the facade, the migration of a document saved before the property, and the example documents unchanged."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_role.py", timeout=600))
+
+
+@needs_freecad
+def test_a_lifting_surface_can_be_put_in_a_frame_of_its_own():
+    """tests/freecad/headless_wing_frame.py (roadmap 8.0.1b): wrapWing puts a wing, its ribs, structure and cavity
+    outputs in an App::Part without changing a shape, in one undo step; moving the frame leaves the local geometry;
+    old cavity outputs are linked from their label; wings that cannot be framed are refused; the examples; the facade."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_frame.py", timeout=900))

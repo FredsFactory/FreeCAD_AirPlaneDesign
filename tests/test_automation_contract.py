@@ -20,6 +20,8 @@ CONTRACT = {
     "wing_quantities": "(wing, symmetric=True, document=None)",  # added in 0.8.0, API_VERSION unchanged
     "set_root_incidence": "(wing, degrees, document=None)",  # added in 0.8.0
     "set_wing_role": "(wing, role, document=None)",  # added in 0.8.0
+    "wrap_wing_in_frame": "(wing, document=None)",  # added in 0.8.0
+    "set_frame_placement": "(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=0.0, document=None)",  # added in 0.8.0
 }
 
 

@@ -38,6 +38,7 @@ Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils e
 | *Forme en plan...* | Donne à l'aile sélectionnée des bords d'attaque et de fuite droits ou elliptiques. |
 | *Nouvelle aile elliptique* | Crée une aile de forme en plan elliptique. |
 | *Reconstruire le chemin et les bords de l'aile* | Vérifie les croquis de l'aile et reconstruit ce qui a été supprimé ou ne correspond pas. |
+| *Mettre l'aile dans son propre repère* | Met l'aile sélectionnée et tout ce qui lui appartient (nervures, tronçons, structure, cavité) dans un conteneur à elle, pour déplacer et tourner la surface d'un bloc (déplacer ce conteneur : son *Placement*). Rien ne bouge au moment de l'opération, et *Annuler* la défait. Une aile qui partage des objets avec une autre, ou une ancienne aile dont les tronçons n'ont pas de nervures, est refusée avec la raison. |
 | *Structure de l'aile...* | Ouvre les longerons, la clé d'aile et les peignes de l'aile sélectionnée. |
 | *Reload AirPlaneDesign code* | Pour le développement, voir la fin de ce guide. |
 

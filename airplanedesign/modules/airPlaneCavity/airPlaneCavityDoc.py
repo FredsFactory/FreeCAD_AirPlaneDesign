@@ -218,7 +218,7 @@ def panelSchedule(panel):
                      % (panel.Label, panel.TypeId))
 
 
-def addCavityObjects(doc, outer, void, shell, label_prefix=None):
+def addCavityObjects(doc, outer, void, shell, label_prefix=None, panel=None):
     """
     Create the three cavity Part::Features with the canonical lifecycle
     defaults; returns them in order (HollowShell, CavityVoid, OuterSkin).
@@ -231,7 +231,8 @@ def addCavityObjects(doc, outer, void, shell, label_prefix=None):
 
     label_prefix qualifies the labels for multi-panel builds (e.g.
     "HollowShell (WingPanel001)") so per-panel objects stay distinguishable;
-    None keeps the plain demo labels.  ViewObject writes are guarded so
+    None keeps the plain demo labels.  ``panel``: the panel the shapes were cut from, kept as the ``Panel`` link of
+    each output (the closure of a wing needs it, 8.0.1b).  ViewObject writes are guarded so
     this stays headless-safe.
     """
     suffix = " (%s)" % label_prefix if label_prefix else ""
@@ -246,6 +247,9 @@ def addCavityObjects(doc, outer, void, shell, label_prefix=None):
         obj = doc.addObject("Part::Feature", name)
         obj.Label = label
         obj.Shape = shape
+        if panel is not None:  # the only link of these frozen shapes to their wing: what puts them in its frame (8.0.1b)
+            obj.addProperty("App::PropertyLink", "Panel", "Cavity", "The panel this cavity output was cut from")
+            obj.Panel = panel
         obj.Visibility = visible
         if obj.ViewObject:  # headless-safe
             obj.ViewObject.ShapeColor = color
@@ -288,7 +292,7 @@ def addCavityToPanel(doc, panel, wall, nPts=41):
                          "column for a solid panel" % panel.Label)
     shell = outer.cut(void)
     return addCavityObjects(doc, outer, void, shell,
-                            label_prefix=panel.Label)
+                            label_prefix=panel.Label, panel=panel)
 
 
 # wizard "Cavity wall" table cell (mm implicit, like the sibling columns)

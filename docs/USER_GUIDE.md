@@ -38,6 +38,7 @@ The **Air Plane Design** menu holds every command; the toolbar has the first sev
 | *Planform shape...* | Gives the selected wing straight or elliptic leading and trailing edges. |
 | *New elliptic wing* | Creates a wing with an elliptic planform. |
 | *Rebuild wing path and edges* | Checks the wing sketches and rebuilds what was deleted or does not match. |
+| *Put the wing in its own frame* | Puts the selected wing and everything that belongs to it (ribs, panels, structure, cavity) in a container of its own, so that the surface can be moved and rotated as a whole (move that container: its *Placement*). Nothing moves when you do it, and *Undo* takes it back. A wing that shares objects with another, or an older wing whose panels hold no ribs, is refused with the reason. |
 | *Wing structure...* | Opens the spars, wing key and combs of the selected wing. |
 | *Reload AirPlaneDesign code* | For development, see the end of this guide. |
 

@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement"]
 
 
 def _fail(message):
@@ -46,6 +46,12 @@ def _rib(doc, name):
     return obj
 
 
+def _frame_of(wing):
+    from airplanedesign.modules.airPlaneWing import wingFrame
+
+    return wingFrame.frameOf(wing)
+
+
 def _invalid(doc):
     return [o.Name for o in doc.Objects if "Invalid" in o.State]
 
@@ -76,7 +82,8 @@ def create_wing(spec, document=None):
 
 
 def list_panels(wing, document=None):
-    """The panels of ``wing`` and their ribs: ``{"ok", "wing", "role", "panels": [{"name", "label", "ribs":
+    """The panels of ``wing`` and their ribs: ``{"ok", "wing", "role", "frame" (the name of its App::Part or None),
+    "panels": [{"name", "label", "ribs":
     [{"name", "label", "chord", "thickness", "profile"}]}]}``; a panel of an older format (no ``Ribs``) has an
     empty list and ``"legacy": true``."""
     try:
@@ -90,7 +97,8 @@ def list_panels(wing, document=None):
             ribs = [{"name": r.Name, "label": r.Label, "chord": round(float(r.Chord), 6), "thickness": round(float(r.Thickness), 6),
                      "profile": r.NacaProfil or str(r.RibProfil)} for r in p.Ribs]
             panels.append({"name": p.Name, "label": p.Label, "ribs": ribs})
-        return {"ok": True, "wing": w.Name, "role": str(w.Role), "panels": panels}
+        frame = _frame_of(w)
+        return {"ok": True, "wing": w.Name, "role": str(w.Role), "frame": frame.Name if frame is not None else None, "panels": panels}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -207,5 +215,50 @@ def set_wing_role(wing, role, document=None):
             doc.commitTransaction()
         doc.recompute()
         return {"ok": True, "wing": w.Name, "role": str(w.Role)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def wrap_wing_in_frame(wing, document=None):
+    """Put ``wing`` and everything that belongs to it in a container (an ``App::Part``) of its own, as ONE undo step
+    (added in 0.8.0, ``API_VERSION`` unchanged). Nothing moves. A wing that cannot be framed (an older format, shared
+    objects, already in another container) is refused with the reason and left as it is. Returns ``{"ok", "wing",
+    "frame", "members", "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import wingFrame
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        part = wingFrame.wrapWing(w)
+        return {"ok": True, "wing": w.Name, "frame": part.Name, "members": len(part.Group), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_frame_placement(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=0.0, document=None):
+    """Move and rotate the frame of ``wing``: ``position`` (x, y, z in mm), then a rotation of ``angle`` degrees about
+    ``axis`` (added in 0.8.0, ``API_VERSION`` unchanged), as ONE undo step. The wing must be in a frame
+    (``wrap_wing_in_frame``). Returns ``{"ok", "frame", "position", "axis", "angle"}``."""
+    try:
+        import FreeCAD
+
+        from airplanedesign.modules.airPlaneWing import wingFrame
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        part = wingFrame.frameOf(w)
+        if part is None:
+            return _fail("%s has no frame: use wrap_wing_in_frame first" % w.Label)
+        pos = [float(v) for v in position]
+        ax = [float(v) for v in axis]
+        if len(pos) != 3 or len(ax) != 3 or not any(ax):
+            return _fail("position and axis need three numbers each, the axis not null")
+        doc.openTransaction("Wing frame placement")
+        try:
+            part.Placement = FreeCAD.Placement(FreeCAD.Vector(*pos), FreeCAD.Rotation(FreeCAD.Vector(*ax), float(angle)))
+        finally:
+            doc.commitTransaction()
+        doc.recompute()
+        return {"ok": True, "frame": part.Name, "position": pos, "axis": ax, "angle": float(angle), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

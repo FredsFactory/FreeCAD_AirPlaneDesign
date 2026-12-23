@@ -1797,6 +1797,19 @@
     </message>
 </context>
 <context>
+    <name>airPlaneDesignWingFrame</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="171"/>
+        <source>Put the wing in its own frame</source>
+        <translation>Mettre l'aile dans son propre repère</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="172"/>
+        <source>Put the wing and everything that belongs to it (ribs, panels, structure, cavity) in a container of its own, so that the surface can be moved and rotated as a whole. Nothing moves when it is done; Undo takes it back</source>
+        <translation>Met l'aile et tout ce qui lui appartient (nervures, tronçons, structure, cavité) dans un conteneur à elle, pour pouvoir déplacer et tourner la surface d'un bloc. Rien ne bouge au moment de l'opération ; Annuler la défait</translation>
+    </message>
+</context>
+<context>
     <name>airPlaneDesignWingPanel</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="202"/>

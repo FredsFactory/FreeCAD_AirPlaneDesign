@@ -94,6 +94,10 @@ MENU_MODULES = [
         "airPlaneDesignRebuildSketches",
     ),
     (
+        "airplanedesign.modules.airPlaneWing.wingFrame",
+        "airPlaneDesignWingFrame",
+    ),
+    (
         "airplanedesign.modules.airPlaneStructure.structureEditor",
         "airPlaneDesignStructure",
     ),
