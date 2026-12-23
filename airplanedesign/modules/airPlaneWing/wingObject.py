@@ -24,6 +24,9 @@ __url__ = "https://fredsfactory.fr"
 from .wingCommon import FreeCAD, Part, QtCore, Units  # noqa: F401
 
 
+ROLES = ("wing", "stabiliser", "fin")  # what the surface is for; a document without a role holds a wing
+
+
 class Wing:
     def __init__(self, obj, _wPanels):
         # _parent,_NberOfPanel,_panelInput,_rootChord,_tipChord,_panelLength,_tipTwist,_dihedral):
@@ -50,7 +53,7 @@ class Wing:
             "App::PropertyLength",
             "WingLength",
             "Wing",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),  # not computed: see wingQuantities.py
         )
         obj.addProperty(
             "App::PropertyLength",
@@ -84,9 +87,49 @@ class Wing:
         ).Structure = False
         self._addRootRib(obj)
         self._addSketchLinks(obj)
+        self._addRole(obj)
+        self._addSymmetry(obj)
+
+    @staticmethod
+    def _addSymmetry(obj, symmetric=True, show_mirror=False):
+        """``Symmetric``: the surface is the half that is modelled and its mirror image about the root plane (the span of
+        the formulas is then the TOTAL span, twice the modelled one); a fin is not. ``ShowMirror``: compute that mirror
+        image as the shape of the ``Wing`` (off by default: nothing changes in an existing document). Roadmap 8.0.2."""
+        obj.addProperty(
+            "App::PropertyBool",
+            "Symmetric",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "The surface is the modelled half and its mirror image about the root plane: the span and the area of the quantities are the total ones"),
+        ).Symmetric = symmetric
+        obj.addProperty(
+            "App::PropertyBool",
+            "ShowMirror",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Show the mirror image of the half-surface (computed, not stored) as the shape of the wing"),
+        ).ShowMirror = show_mirror
+
+    @staticmethod
+    def _addRole(obj, role="wing"):
+        """``Role``: *wing*, *stabiliser* (horizontal tail) or *fin* (vertical tail). Roadmap 8.0.1a: it only NAMES the
+        surface for now, nothing in the geometry reads it (the frame of a fin comes with 8.0.1b)."""
+        obj.addProperty(
+            "App::PropertyEnumeration",
+            "Role",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "What the surface is: wing, stabiliser (horizontal tail) or fin (vertical tail)"),
+        )
+        obj.Role = list(ROLES)
+        obj.Role = role
 
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
+        if "Role" not in obj.PropertiesList:
+            self._addRole(obj)  # migration: a wing saved before 8.0.1a is a wing
+        if "Symmetric" not in obj.PropertiesList:
+            self._addSymmetry(obj)  # migration: a half-wing, mirror not shown: nothing changes
+        from .wingMirror import wanted
+
+        self._mirrored = wanted(obj)  # a mirror saved with the document is ours: it can be cleared when switched off
         if "RootRib" not in obj.PropertiesList:
             self._addRootRib(obj)
         self._addSketchLinks(obj)
@@ -121,23 +164,6 @@ class Wing:
             ),
         )
 
-    def getWingLength(self, obj):
-        wlength = Units.Quantity(0.0, 1)  # create a quantity Length 0.0 mm
-        for panel in obj.WingPanels:
-            wlength = wlength + (panel.PanelLength)
-        obj.WingLength = wlength
-
-    def getRootChoord(self, obj):
-        # return the Root Choord of the Wing
-        print(obj.WingPanels[0].RootRib)
-        obj.WingRootChoord = obj.WingPanels[0].RootRib
-
-    def getTipChoord(self, obj):
-        # return the Tip Choord of the Wing
-        for panel in obj.WingPanels:
-            tipRib = panel.TipRib
-        obj.WingTipChoord = tipRib
-
     def wingshape(self, obj):
         FreeCAD.Console.PrintMessage("Wing Panel: " + str(0) + "\n")
 
@@ -162,6 +188,10 @@ class Wing:
     def execute(self, obj):
         """Do something when doing a recomputation, this method is mandatory"""
         FreeCAD.Console.PrintLog("Recompute Python Wing feature\n")
+        from .wingMirror import updateMirror
+
+        # the shape of the wing is the mirror image of the panels when asked for; a shape stored by an older release is left alone
+        self._mirrored = updateMirror(obj, getattr(self, "_mirrored", False))
         # panelShape=[]
         if len(obj.WingPanels) > 1:
             print("wingpanel execute")
@@ -174,4 +204,3 @@ class Wing:
             # obj.Shape=obj.WingPanels[0].Shape
             print("wing execute multi-panels")
 
-        # self.getWingLength(obj)

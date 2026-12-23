@@ -227,6 +227,8 @@ class WingPanel:
         ).Items = items
         self._addIntermediateRibs(obj, items)
         self._addMinTipChord(obj)
+        self._addRootIncidence(obj)
+        self._addRibThickness(obj)
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -278,6 +280,9 @@ class WingPanel:
             return
         if getattr(self, "_deleting", False) or getattr(self, "_suspended", False):
             return  # the panel is being removed / converted: no rebuild
+        if prop == "RibThickness":
+            self._applyRibThickness(obj)  # no rebuild: only the thickness of its ribs
+            return
         FreeCAD.Console.PrintMessage(
             "******* onChanged routine *********************\n"
             + " Change property: "
@@ -388,9 +393,11 @@ class WingPanel:
             )
 
         else:
+            # a NACA rib: the code is ``NacaProfil``; ``RibProfil`` of a root rib made by a script can be empty (and the
+            # new rib would then have no profile at all and an invalid shape): forward the code
             WingRib(
                 _rib,
-                obj.Base.RibProfil,
+                obj.Base.NacaProfil,
                 True,
                 obj.Base.NacaNbrPoint,
                 chord,
@@ -674,8 +681,18 @@ class WingPanel:
             )
             if not update:
                 obj.Ribs = ribs  # before the loft, which reads obj.Ribs
+                self._applyRibThickness(obj)
+                self._adoptInFrame(obj)
             self._blendProfiles(obj, ribs)
             self.wingpshape(obj)
+
+    def _adoptInFrame(self, obj):
+        """The ribs just created belong to the frame of the wing, if it has one (roadmap 8.0.1c)."""
+        from .wingFrame import frameOf, syncFrame
+
+        wing = self._wingOf(obj)
+        if wing is not None and frameOf(wing) is not None:
+            syncFrame(wing)
 
     def _blendProfiles(self, obj, ribs):
         """Make every intermediate rib follow the profile of the root rib and of the tip rib.
@@ -779,6 +796,66 @@ class WingPanel:
             ),
         ).MinTipChord = 0
 
+    @staticmethod
+    def _addRibThickness(obj, value=0.0):
+        """``RibThickness``: the thickness of the ribs of THIS panel (mm, 0 = flat profiles). It is set per panel, never for the
+        whole wing, and it is applied again every time the ribs are rebuilt (they used to come back flat)."""
+        obj.addProperty(
+            "App::PropertyLength",
+            "RibThickness",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Thickness of the ribs of this panel, mm (0 = flat profiles). The junction rib shared with the previous panel keeps the thickness of the previous panel",
+            ),
+        ).RibThickness = value
+
+    def _previousOf(self, obj):
+        """The panel before ``obj`` in its wing (None for the first one)."""
+        previous = getattr(obj, "PreviousPanel", None) if "PreviousPanel" in obj.PropertiesList else None
+        if previous is None:
+            wing = self._wingOf(obj)
+            panels = list(wing.WingPanels) if wing is not None else []
+            if obj in panels and panels.index(obj) > 0:
+                previous = panels[panels.index(obj) - 1]
+        return previous
+
+    def ownedRibs(self, obj):
+        """The ribs whose thickness is the ``RibThickness`` of ``obj``: all of its ribs, except its root rib when it is the
+        tip rib of the previous panel (that rib belongs to the panel that comes first, from the root)."""
+        ribs = list(obj.Ribs)
+        previous = self._previousOf(obj)
+        if previous is not None and ribs and "Ribs" in previous.PropertiesList and previous.Ribs and ribs[0] is previous.Ribs[-1]:
+            ribs = ribs[1:]
+        return ribs
+
+    def _applyRibThickness(self, obj):
+        """Give the ribs of the panel their thickness (written only when it changes)."""
+        if "RibThickness" not in obj.PropertiesList:
+            return
+        value = float(obj.RibThickness)
+        for rib in self.ownedRibs(obj):
+            try:
+                if abs(float(rib.Thickness) - value) > 1e-9:
+                    rib.Thickness = value
+            except ReferenceError:
+                pass  # a rib that is being deleted
+
+    @staticmethod
+    def _addRootIncidence(obj):
+        """``RootIncidence``: angle (degrees, nose up) of the root rib of the wing, read by the FIRST panel only (the
+        next ones start from the tip twist of the previous panel, so a junction rib has one angle). Twists are
+        absolute angles: the washout of the wing is ``TipTwist`` minus this incidence."""
+        obj.addProperty(
+            "App::PropertyAngle",
+            "RootIncidence",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Incidence of the root rib of the wing, degrees, nose up (first panel only)",
+            ),
+        ).RootIncidence = 0
+
     def _minChord(self, obj, chords):
         """Chord floor in mm: ``MinTipChord``, or 1 % of the root chord of the
         wing (at least 1 mm) when it is 0. Taken from the wing and not from this
@@ -816,6 +893,19 @@ class WingPanel:
         """Add properties introduced after the first release to old documents."""
         if "MinTipChord" not in obj.PropertiesList and "Items" in obj.PropertiesList:
             self._addMinTipChord(obj)
+        if "RootIncidence" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addRootIncidence(obj)
+        if "RibThickness" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            # a panel saved before the thickness was set per panel: it starts from the thickness its ribs have, nothing changes
+            self._suspended = True
+            try:
+                self._addRibThickness(obj)
+                owned = self.ownedRibs(obj) if "Ribs" in obj.PropertiesList else []
+                first = next((float(r.Thickness) for r in owned if float(getattr(r, "Thickness", 0.0)) != 0.0), 0.0)
+                if "RibThickness" in obj.PropertiesList:
+                    obj.RibThickness = first
+            finally:
+                self._suspended = False
         if "IntermediateRibs" not in obj.PropertiesList and "Items" in obj.PropertiesList:
             self._addIntermediateRibs(obj, obj.Items)
         if "Segment" not in obj.PropertiesList:
@@ -905,15 +995,12 @@ class WingPanel:
 
     def _rootTwist(self, obj):
         """Twist (degrees) at the root rib of the panel: the tip twist of the
-        previous panel (0 for the first one), so that a shared junction rib has
-        one twist for both panels."""
-        previous = getattr(obj, "PreviousPanel", None) if "PreviousPanel" in obj.PropertiesList else None
+        previous panel, so that a shared junction rib has one twist for both
+        panels; for the first panel, its ``RootIncidence`` (0 by default)."""
+        previous = self._previousOf(obj)
         if previous is None:
-            wing = self._wingOf(obj)
-            panels = list(wing.WingPanels) if wing is not None else []
-            if obj in panels and panels.index(obj) > 0:
-                previous = panels[panels.index(obj) - 1]
-        if previous is None or "TipTwist" not in previous.PropertiesList:
+            return float(obj.RootIncidence) if "RootIncidence" in obj.PropertiesList else 0.0
+        if "TipTwist" not in previous.PropertiesList:
             return 0.0
         return float(previous.TipTwist)
 

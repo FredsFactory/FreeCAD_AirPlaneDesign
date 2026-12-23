@@ -25,6 +25,7 @@ A *row* describes one panel, root to tip:
     twist       absolute twist at the tip, degrees, positive = nose up
     ribs        ribs between the root rib and the tip rib of the panel
     cavity      wall thickness (mm) of a cavity in the panel; None = solid
+    rib_thickness  optional: thickness (mm) of the ribs of this panel (0 = flat profiles); set per panel, never for the wing
 
 The wing is built in the current architecture: a root rib, the path, leading edge
 and trailing edge sketches with one segment per panel, one panel per row reading
@@ -63,6 +64,14 @@ def _number(row, key, index, default=None):
         raise WizardError("panel %d: %s is not a number (%r)" % (index + 1, key, value))
     if not math.isfinite(value):
         raise WizardError("panel %d: %s is not finite" % (index + 1, key))
+    return value
+
+
+def _thickness(row, index):
+    """``rib_thickness`` of a row (optional, mm, 0 = flat profiles): the thickness of the ribs of THAT panel."""
+    value = _number(row, "rib_thickness", index, 0.0)
+    if not 0.0 <= value <= 50.0:
+        raise WizardError("panel %d: the thickness of the ribs must be between 0 and 50 mm" % (index + 1))
     return value
 
 
@@ -107,6 +116,7 @@ def normalizeRows(rows):
                 "twist": twist,
                 "ribs": int(ribs),
                 "cavity": cavity,
+                "rib_thickness": _thickness(row, i),
             }
         )
         chord = tip
@@ -187,8 +197,16 @@ def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal",
 
 
 def planformArea(rows):
-    """Half-wing planform area (mm^2) of the trapezoids between the stations."""
-    return sum(0.5 * (r["root_chord"] + r["tip_chord"]) * r["span"] for r in normalizeRows(rows))
+    """Half-wing planform area (mm^2) of the trapezoids between the stations (``core.surface``)."""
+    from airplanedesign.core.surface import surface_quantities
+
+    stations, y = [], 0.0
+    for k, r in enumerate(normalizeRows(rows)):
+        if k == 0:
+            stations.append((0.0, r["root_chord"]))
+        y += r["span"]
+        stations.append((y, r["tip_chord"]))
+    return surface_quantities(stations, symmetric=False)["area"]
 
 
 def _attach(wing, base):
@@ -201,7 +219,7 @@ def _attach(wing, base):
         base.Group = list(base.Group or []) + [wing]
 
 
-def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None):
+def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None, role=None, frame=False):
     """Build the wing described by ``rows`` in ``doc`` and return it.
 
     ``planform``: None (the edges are the polylines through the stations) or one
@@ -209,11 +227,16 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     wing is hung on. Raises ``WizardError`` before touching the document if the
     rows are wrong. A cavity the geometry cannot take (a wall too thick for the
     section) does not stop the build: the panel stays solid and the reason is
-    appended to ``warnings`` (a list) and printed in the console.
+    appended to ``warnings`` (a list) and printed in the console. ``role``: None (a wing) or one of
+    ``wingObject.ROLES`` (*wing*, *stabiliser*, *fin*); it only names the surface for now. ``frame``: put the new wing in
+    a frame of its own (``wingFrame.wrapWing``, nothing moves) once it is built.
     """
     from .wingCommand import createWingSkeleton
-    from .wingObject import Wing
+    from .wingObject import ROLES, Wing
     from .wingViewProvider import ViewProviderWing
+
+    if role is not None and role not in ROLES:
+        raise WizardError("the role must be one of %s" % ", ".join(ROLES))
     from .wpanelCommand import buildSegmentPanel
 
     rows = normalizeRows(rows)  # validated first: nothing is created for wrong input
@@ -223,6 +246,9 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
 
     wing = doc.addObject("Part::FeaturePython", "Wing")
     Wing(wing, [])
+    if role is not None:
+        wing.Role = role  # validated above, before the document was touched
+        wing.Symmetric = role != "fin"  # a fin is one surface, a wing and a stabiliser are a half and its mirror image
     if wing.ViewObject is not None:
         ViewProviderWing(wing.ViewObject)
     if name:
@@ -234,6 +260,9 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
         panel = buildSegmentPanel(wing, index, items=row["ribs"] + 2)
         if abs(row["twist"]) > 1e-9:
             panel.TipTwist = row["twist"]
+            doc.recompute()
+        if row["rib_thickness"] > 0:
+            panel.RibThickness = row["rib_thickness"]  # its ribs follow, and keep it when they are rebuilt
             doc.recompute()
         panels.append(panel)
     if planform is not None:
@@ -254,4 +283,8 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
                 if warnings is not None:
                     warnings.append(message)
     doc.recompute()
+    if frame:
+        from .wingFrame import wrapWing
+
+        wrapWing(wing)
     return wing

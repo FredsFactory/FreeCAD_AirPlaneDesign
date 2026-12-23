@@ -200,6 +200,9 @@ def splitPanel(panel, fraction=0.5):
             root = own_root
         else:
             root = previous.Ribs[-1]
+        # the twist at the cut: the twists are absolute angles interpolated from the root of the panel to its tip, so the
+        # junction rib keeps the angle it had (the new panel would otherwise end at 0 and the root half lose its twist)
+        root_twist = panel.Proxy._rootTwist(panel)
         new = doc.addObject("Part::FeaturePython", "WingPanel%d" % segment)
         WingPanel(
             new, root, wing.PathSketch, None, wing.LeadingEdgeSketch, wing.TrailingEdgeSketch,
@@ -209,6 +212,11 @@ def splitPanel(panel, fraction=0.5):
             ViewProviderPanel(new.ViewObject)
         new.Proxy._suspended = True
         new.Axis = panel.Axis
+        if previous is None and "RootIncidence" in panel.PropertiesList and "RootIncidence" in new.PropertiesList:
+            new.RootIncidence = panel.RootIncidence  # the new panel is now the first one: it takes the incidence
+            panel.RootIncidence = 0
+        if "TipTwist" in panel.PropertiesList and "TipTwist" in new.PropertiesList:
+            new.TipTwist = root_twist + (float(panel.TipTwist) - root_twist) * fraction
         if previous is not None:
             new.Proxy.addChainProperties(new, previous)
             if own_root is not None:
@@ -242,6 +250,9 @@ def splitPanel(panel, fraction=0.5):
     if old_tip is not None:
         panel.Proxy._keptRibs = list(getattr(panel.Proxy, "_keptRibs", [])) + [old_tip]
     panel.Proxy.execute(panel, False)
+    from .wingFrame import syncFrame
+
+    syncFrame(wing)  # the new panel and its ribs go in the frame of the wing, if it has one
     doc.recompute()
     if new.Ribs:
         new.Ribs[-1].Label = "WingTipRib%03d" % segment
@@ -355,6 +366,8 @@ def mergePanelIntoNext(panel):
             following.Base = start
         if "PreviousPanel" in following.PropertiesList:
             following.PreviousPanel = previous
+        if previous is None and "RootIncidence" in panel.PropertiesList and "RootIncidence" in following.PropertiesList:
+            following.RootIncidence = panel.RootIncidence  # the next panel becomes the first: it keeps the incidence
         following.Ribs = [r for r in following.Ribs if r is not old_tip]
         for p in panels:
             if int(p.Segment) > segment:

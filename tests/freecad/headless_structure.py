@@ -192,7 +192,7 @@ try:
     doc.recompute()
     ribs = SP.ribsOfWing(wing)
     before = {r.Name: r.Shape.Area for r in ribs}
-    key = WK.makeKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0, clearance=0.2)
+    key = WK.makeKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0, clearance=0.2, orientation="perpendicular")
     doc.recompute()
     removed = {round(r.Placement.Base.y): round(before[r.Name] - r.Shape.Area, 2) for r in ribs}
     check("the key cuts a round hole in each rib it crosses: sleeve hole at the root (r 5.2), rod hole beyond (r 4.2); the ribs past its length are untouched",
@@ -294,7 +294,7 @@ try:
     ribs0 = SP.ribsOfWing(wing)
     plain = {r.Name: r.Shape.Area for r in ribs0}
     spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
-    key = ST.addKey(wing, chord_position=15.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0)
+    key = ST.addKey(wing, chord_position=15.0, diameter=8.0, length=250.0, sleeve_length=80.0, sleeve_diameter=10.0, orientation="perpendicular")
     comb = ST.addComb(wing, chord=60.0, orientation="chord")
     doc.recompute()
     kinds = sorted(type(o.Proxy).__name__ for o in wing.StructureElements)
@@ -409,7 +409,7 @@ try:
     doc.recompute()
     ST.addStructureProperty(wing)
     spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="chord")
-    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=60.0, sleeve_diameter=10.0)
+    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=250.0, sleeve_length=60.0, sleeve_diameter=10.0, orientation="perpendicular")
     pair = ST.addCombsAroundSpar(wing, spar)
     doc.recompute()
     PF.applyPlanform(wing, "elliptic", ribs=4)
@@ -507,6 +507,28 @@ try:
     check("a comb saved before the switch existed gets it back, off, and keeps its nominal model",
           "ApplySlotOffset" in c2.PropertiesList and c2.ApplySlotOffset is False and not [o.Name for o in older.Objects if "Invalid" in o.State], c2.PropertiesList)
     FreeCAD.closeDocument(older.Name)
+    # ------------------------------------------------------------ the default depth of a slot: a third of the web
+    doc = new_doc("thirdslot")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False
+        r.Thickness = 2.0
+    c = ST.addComb(wing, chord=50.0, lower=("meanline", -3.0), upper=("meanline", 3.0), side="bottom", orientation="chord")  # no SlotDepth: the default
+    doc.recompute()
+    inner = ribs[1]
+    cx, z0, z1 = c.Proxy._frame(c, inner)
+    slot = c.Proxy._slot(c, z0, z1)
+    notch = c.Proxy.ribSection(c, inner)[0].BoundBox
+    check("the default slot is a third of the height of the web (6 mm web: 2 mm slot), SlotDepth stays 0", float(c.SlotDepth) == 0.0 and abs(slot - (z1 - z0) / 3.0) < 1e-9 and abs((z1 - z0) - 6.0) < 1e-6, (slot, z1 - z0))
+    check("the rib is notched over the other two thirds (4 mm): slot + notch = the web", abs(notch.ZLength - 4.0) < 1e-6 and abs(slot + notch.ZLength - (z1 - z0)) < 1e-6, notch.ZLength)
+    body = ST.bodyOf(wing, c)
+    check("the comb is one valid solid with the default slots and the ribs fit with no overlap", body.Shape.isValid() and max(sum(sol.common(r.Shape).Volume for sol in body.Shape.Solids) for r in ribs) < 1e-6 and invalid(doc) == [], invalid(doc))
+    c.SlotDepth = 3.0
+    doc.recompute()
+    check("a value given in SlotDepth still wins (3 mm: half of the 6 mm web)", abs(c.Proxy._slot(c, z0, z1) - 3.0) < 1e-9)
+    FreeCAD.closeDocument(doc.Name)
     # ------------------------------------------------------------ a long comb cut in parts, with teeth
     doc = new_doc("split")
     wing = WB.buildWing(doc, [{"span": 600, "root_chord": 250, "tip_chord": 200, "ribs": 5}], profile="NACA 2412")
@@ -686,8 +708,8 @@ try:
     ribs = SP.ribsOfWing(wing)
     ST.addStructureProperty(wing)
     gx = lambda rib, lx: rib.Placement.multVec(FreeCAD.Vector(lx, 0, 0)).x
-    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
-    check("the default orientation of a new spar is perpendicular to the root rib, at 30 % of the root chord behind its leading edge",
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="perpendicular")
+    check("a spar made perpendicular stands perpendicular to the root rib, at 30 % of the root chord behind its leading edge",
           spar.Orientation == "perpendicular" and abs(float(spar.Position) - 75.0) < 1e-9 and abs(float(spar.RootX) - wing.RootRib.Placement.Base.x) < 1e-9, (spar.Orientation, float(spar.Position)))
     doc.recompute()
     xs = [round(gx(r, spar.Proxy.localX(spar, r)), 6) for r in ribs]
@@ -702,7 +724,7 @@ try:
     check("whichever the orientation the ribs and the body stay valid", invalid(doc) == [] and ST.bodyOf(wing, spar).Shape.isValid() and not ST.bodyOf(wing, spar).Shape.isNull(), invalid(doc))
     spar.Orientation = "perpendicular"; doc.recompute()
     ST.remove(wing, spar)
-    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0, width=6.0, height=4.0, orientation="perpendicular")
     pair = ST.addCombsAroundSpar(wing, spar)
     front = ST.addCombBesideSpar(wing, spar, "front", width=2.0)
     doc.recompute()
@@ -720,9 +742,9 @@ try:
     check("a comb copied the orientation of its spar when it was made (perpendicular): unlinked it keeps that, at the same X on every rib (root X + 75 - 4)",
           len(set(own)) == 1 and abs(own[0] - (wing.RootRib.Placement.Base.x + 71.0)) < 1e-6, own)
     # the key
-    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length=60.0, sleeve_diameter=10.0)
+    key = ST.addKey(wing, chord_position=30.0, diameter=8.0, length=300.0, sleeve_length=60.0, sleeve_diameter=10.0, orientation="perpendicular")
     doc.recompute()
-    check("a new key is perpendicular by default and records the slope of the leading edge", key.Orientation == "perpendicular" and abs(key.SlopeX - 60.0 / (ribs[1].Placement.Base.y)) < 5.0, (key.Orientation, key.SlopeX))
+    check("a key made perpendicular is perpendicular and records the slope of the leading edge", key.Orientation == "perpendicular" and abs(key.SlopeX - 60.0 / (ribs[1].Placement.Base.y)) < 5.0, (key.Orientation, key.SlopeX))
     def key_centres():
         out = []
         for r in ribs:
@@ -741,6 +763,32 @@ try:
           ok and abs(tilted[-1][0] - tilted[0][0]) > 1.0 and invalid(doc) == [] and key.Shape.isValid(), (tilted, expected_slope))
     box = key.Shape.BoundBox
     check("the leading_edge key keeps its length along the span (Y extent 300 mm, plus the radius of the end caps)", abs((box.YMax - box.YMin) - 300.0) < 2.0, box.YLength)
+    # the chord orientation of the key: the axis follows the same percentage of the local chord
+    key.Orientation = "chord"; key.ChordPosition = 30.0; doc.recompute()
+    covered = [r for r in ribs if key.Proxy.covers(key, r.Placement.Base.y)]
+    holes = [(r, r.Placement.multVec(key.Proxy.ribSection(key, r)[0].CenterOfMass)) for r in covered]
+    pct = [round((h.x - r.Placement.Base.x) / float(r.Chord), 4) for r, h in holes]
+    check("chord key: in every rib it crosses the hole is at 30 %% of the local chord of THAT rib (%d ribs)" % len(holes), len(holes) >= 3 and all(abs(v - 0.3) < 2e-3 for v in pct), pct)
+    check("chord key: the axis is a straight line (X moves by the same amount per mm of span), valid, ribs valid", invalid(doc) == [] and key.Shape.isValid()
+          and len({round((h.x - holes[0][1].x) / (h.y - holes[0][1].y), 4) for _r, h in holes[1:]}) == 1, [(round(h.x, 3), round(h.y, 3)) for _r, h in holes])
+    check("chord key: X of the axis at the root is the 30 % point of the root chord", abs(float(key.X) - gx(ribs[0], 0.3 * float(ribs[0].Chord))) < 1e-6, float(key.X))
+    key.ChordPosition = 50.0; doc.recompute()
+    moved = [round((r.Placement.multVec(key.Proxy.ribSection(key, r)[0].CenterOfMass).x - r.Placement.Base.x) / float(r.Chord), 3) for r in covered]
+    check("chord key: ChordPosition 50 %% moves the whole axis: the holes are at half the local chord of every rib it crosses", all(abs(v - 0.5) < 3e-3 for v in moved) and invalid(doc) == [], moved)
+    key.ChordPosition = 30.0; doc.recompute()
+    old_key = ST.addKey(wing, chord_position=30.0, name="OldKey", orientation="leading_edge")
+    old_key.removeProperty("ChordPosition")  # a key saved before the chord orientation existed
+    old_key.Proxy.onDocumentRestored(old_key)
+    check("a key saved before the chord orientation gets its ChordPosition back (30 %), still leading_edge", "ChordPosition" in old_key.PropertiesList and abs(old_key.ChordPosition - 30.0) < 1e-9 and old_key.Orientation == "leading_edge")
+    ST.remove(wing, old_key)
+    # the defaults of what is created: a square 5 x 5 mm spar and a 5 mm key, both following the chord
+    new_spar = ST.addSpar(wing, "strip", name="DefaultSpar")
+    new_key = ST.addKey(wing, name="DefaultKey")
+    doc.recompute()
+    check("a new strip spar is a square of 5 x 5 mm that follows the chord", float(new_spar.Width) == 5.0 and float(new_spar.Height) == 5.0 and new_spar.Orientation == "chord", (float(new_spar.Width), float(new_spar.Height), new_spar.Orientation))
+    check("a new key is a 5 mm rod that follows the chord, and nothing is invalid", float(new_key.Diameter) == 5.0 and new_key.Orientation == "chord" and invalid(doc) == [], (float(new_key.Diameter), new_key.Orientation, invalid(doc)))
+    ST.remove(wing, new_spar)
+    ST.remove(wing, new_key)
     # a spar saved before the orientation could be chosen
     old = ST.addSpar(wing, "strip", start_chord=55.0, end_chord=55.0, width=6.0, height=4.0, name="Old")
     for prop in ("Orientation", "Position", "RootX"):

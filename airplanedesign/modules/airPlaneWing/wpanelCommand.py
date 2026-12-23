@@ -92,6 +92,9 @@ def buildSegmentPanel(wing, segment=0, items=None):
         panel.Proxy.addChainProperties(panel, previous)
         panel.Axis = previous.Axis
     wing.WingPanels = list(wing.WingPanels) + [panel]
+    from .wingFrame import syncFrame
+
+    syncFrame(wing)  # the panel and its ribs go in the frame of the wing, if it has one
     doc.recompute()
     if panel.Ribs:
         panel.Ribs[-1].Label = "WingTipRib" + ("%03d" % segment if segment else "")

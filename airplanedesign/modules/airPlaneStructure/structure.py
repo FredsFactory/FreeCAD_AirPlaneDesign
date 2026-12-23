@@ -45,6 +45,9 @@ def bodyOf(wing, definition):
 def _register(wing, *objects):
     addStructureProperty(wing)
     wing.StructureElements = list(wing.StructureElements) + [o for o in objects if o is not None and o not in wing.StructureElements]
+    from airplanedesign.modules.airPlaneWing.wingFrame import syncFrame
+
+    syncFrame(wing)  # the element and its body go in the frame of the wing, if it has one (roadmap 8.0.1c)
 
 
 def addSpar(wing, kind="strip", **kw):

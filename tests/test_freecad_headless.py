@@ -136,3 +136,97 @@ def test_the_gui_scenario_fails_on_a_wrong_thickness_and_on_a_wrong_object_name(
     assert verdict(wrong_value) is not None and "typed" in (wrong_value.stdout or "")
     wrong_name = run_script(FREECAD_DIR / "scenarios" / "rib_thickness.py", timeout=300, APD_SCN_WIDGET="nosuchSpin")
     assert verdict(wrong_name) is not None and "FAIL the rib editor opens" in (wrong_name.stdout or "")
+
+
+@needs_freecad
+def test_a_lifting_surface_can_live_in_a_moved_and_rotated_part():
+    """tests/freecad/spike_wing_in_part.py (roadmap 8.0.0, docs/SPIKE_8.0.0_LOCAL_FRAME.md): a wing with ribs, a spar,
+    a comb and a cavity, wrapped in an App::Part, keeps its volumes and its local placements when the Part is moved
+    and rotated; save / reload and undo; two wings of a real example share no object."""
+    assert_passes(run_script(FREECAD_DIR / "spike_wing_in_part.py", timeout=600))
+
+
+@needs_freecad
+def test_the_planform_quantities_of_a_built_wing_are_those_of_its_rows():
+    """tests/freecad/headless_wing_quantities.py (roadmap 8.0.6): area, span, taper, aspect ratio and MAC read from
+    the ribs of a built wing equal the analytic values of its rows; the elliptic planform is within 0.5 percent of
+    pi c0 s / 4; older wings and wings along another axis are refused with a message."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_quantities.py", timeout=300))
+
+
+@needs_freecad
+def test_the_root_incidence_sets_the_angle_of_the_root_rib_and_survives_split_merge_undo_reload():
+    """tests/freecad/headless_root_incidence.py (roadmap 8.0.3): RootIncidence of the first panel sets the angle of the
+    root rib, the ribs between interpolate to TipTwist, the next panels are untouched; undo / redo, save / reload,
+    an old document, split and merge of the first panel, the facade function."""
+    assert_passes(run_script(FREECAD_DIR / "headless_root_incidence.py", timeout=300))
+
+
+@needs_freecad
+def test_a_lifting_surface_has_a_role_and_an_old_document_is_a_wing():
+    """tests/freecad/headless_wing_role.py (roadmap 8.0.1a): Wing.Role (wing / stabiliser / fin), buildWing(role=),
+    the facade, the migration of a document saved before the property, and the example documents unchanged."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_role.py", timeout=600))
+
+
+@needs_freecad
+def test_a_lifting_surface_can_be_put_in_a_frame_of_its_own():
+    """tests/freecad/headless_wing_frame.py (roadmap 8.0.1b): wrapWing puts a wing, its ribs, structure and cavity
+    outputs in an App::Part without changing a shape, in one undo step; moving the frame leaves the local geometry;
+    old cavity outputs are linked from their label; wings that cannot be framed are refused; the examples; the facade."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_frame.py", timeout=900))
+
+
+@needs_freecad
+def test_every_command_puts_what_it_creates_in_the_frame_of_the_wing():
+    """tests/freecad/headless_commands_in_frame.py (roadmap 8.0.1c): the same operation on twin wings, one in the global
+    frame and one in a moved and rotated frame: append / cut / merge a panel, planform, ribs per section, incidence and
+    twist, rib editor, spar, comb, key, cavity, rebuilt sketches, converted older wing, the wizard with a frame."""
+    assert_passes(run_script(FREECAD_DIR / "headless_commands_in_frame.py", timeout=1200))
+
+
+@needs_freecad
+def test_the_gui_scenario_wing_frame_passes():
+    """tests/freecad/scenarios/wing_frame.py (roadmap 8.0.1c): frame a wing with the menu command, move it, edit a rib in
+    the rib editor, three Undo and three Redo, every step checked on the ribs."""
+    assert_passes(run_script(FREECAD_DIR / "scenarios" / "wing_frame.py", timeout=300))
+
+
+@needs_freecad
+def test_a_surface_is_a_half_and_its_computed_mirror():
+    """tests/freecad/headless_wing_symmetry.py (roadmap 8.0.2): Symmetric / ShowMirror, the computed mirror of the panels
+    (its volume is the volume of the half, it follows every change, also in a moved frame), the total span and area of the
+    quantities, a whole elliptic wing, old documents and the examples unchanged, undo, the facade."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_symmetry.py", timeout=900))
+
+
+@needs_freecad
+def test_the_tail_example_has_the_analytic_positions_and_chords():
+    """tests/freecad/headless_tail_example.py (roadmap 8.0.4): a main wing, a fin and a stabiliser (T-tail and conventional
+    tail) built without an interface: position and chord of every rib, roles, symmetry, frames, quantities, the computed
+    mirror, and examples/Tail-example.FCStd identical to a fresh build."""
+    assert_passes(run_script(FREECAD_DIR / "headless_tail_example.py", timeout=900))
+
+
+@needs_freecad
+def test_the_data_of_a_plane_is_kept_and_described():
+    """tests/freecad/headless_plane_data.py (roadmap 8.0.5, docs/DECISION_8.0.5_PLANE_DATA.md): every Plane of the examples
+    opens, recomputes, saves and reloads with its fuselage reference dimensions, views file, wings and group; a plane saved
+    without the properties gets them back; describe_plane reads them (and refuses what is not a plane)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_plane_data.py", timeout=600))
+
+
+@needs_freecad
+def test_the_gui_scenario_tail_example_runs_without_an_interface_for_what_does_not_need_one():
+    """tests/freecad/scenarios/tail_example.py (roadmap 8.0.5): the example opens, its plane and surfaces are as described, the
+    rib editor of a rib of the vertical fin applies and one undo restores it (the views of the objects and the task panel of the
+    plane are checked only with an interface: see the real-GUI run in the plan)."""
+    assert_passes(run_script(FREECAD_DIR / "scenarios" / "tail_example.py", timeout=300))
+
+
+@needs_freecad
+def test_the_thickness_of_the_ribs_is_set_per_panel_and_not_for_the_whole_wing():
+    """tests/freecad/headless_panel_thickness.py: RibThickness per panel (kept when the ribs are rebuilt, the junction rib
+    belongs to the panel before it), the rib editor scopes, the wing editor's thickness per panel, the facade, the wizard
+    row key, old documents and the examples unchanged."""
+    assert_passes(run_script(FREECAD_DIR / "headless_panel_thickness.py", timeout=900))

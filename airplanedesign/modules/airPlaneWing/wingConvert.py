@@ -179,6 +179,9 @@ def convertWingToSketches(wing):
     for sketch in old_sketches:
         if sketch is not None and sketch.ViewObject is not None:
             sketch.ViewObject.Visibility = False
+    from .wingFrame import syncFrame
+
+    syncFrame(wing)  # the three new sketches go in the frame of the wing, if it has one
     doc.recompute()
     return [names[k] for k in ("path", "leading", "trailing")], [s.Label for s in dict.fromkeys(old_sketches) if s is not None]
 

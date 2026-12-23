@@ -97,10 +97,22 @@ def _set(obj, name, value):
         setattr(obj, name, value)
 
 
+def owningPanel(rib):
+    """The panel whose ``RibThickness`` the thickness of ``rib`` follows: the first one, from the root, that lists it (a
+    junction rib belongs to the panel before it), or None for a rib that is in no panel."""
+    panels = panelsOf(rib)
+    owners = [p for p in panels if "RibThickness" in p.PropertiesList and rib in p.Proxy.ownedRibs(p)]
+    return owners[0] if owners else None
+
+
 def apply(rib, spec, scope="rib", chord=True):
     """Apply the profile settings of ``spec`` to the ribs ``scope`` designates and
     recompute; one undo step. The chord is applied only to this rib, only when no
     panel owns it (``chord=False`` to leave it alone). Returns the ribs changed.
+
+    **The thickness is set per panel, never for the whole wing**: ``scope`` ``rib`` gives it to that rib alone (until the ribs
+    of its panel are rebuilt), ``panel`` makes it the ``RibThickness`` of the panel that owns the rib (its ribs get it, and keep it
+    when they are rebuilt), ``wing`` leaves the thickness and its side alone.
     Raises ``ValueError`` (nothing is touched) if ``spec`` is wrong."""
     problem = core.validate(spec)
     if problem:
@@ -120,8 +132,15 @@ def apply(rib, spec, scope="rib", chord=True):
                 _set(r, "RibProfil", spec["dat"])
             _set(r, "useSpline", bool(spec["use_spline"]))
             _set(r, "splitSpline", bool(spec["split_spline"]))
-            _set(r, "Thickness", float(spec["thickness"]))
-            _set(r, "ThicknessSide", spec["thickness_side"])
+            if scope == "rib":
+                _set(r, "Thickness", float(spec["thickness"]))
+            if scope != "wing":
+                _set(r, "ThicknessSide", spec["thickness_side"])
+        if scope == "panel":
+            owner = owningPanel(rib)
+            if owner is not None:
+                _set(owner, "RibThickness", float(spec["thickness"]))
+                owner.Proxy._applyRibThickness(owner)  # also when the panel already had that value and an individual rib did not
         if chord and scope == "rib" and not generated(rib) and spec.get("chord"):
             _set(rib, "Chord", float(spec["chord"]))
         doc.recompute()

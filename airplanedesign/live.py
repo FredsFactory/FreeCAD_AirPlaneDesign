@@ -94,6 +94,10 @@ MENU_MODULES = [
         "airPlaneDesignRebuildSketches",
     ),
     (
+        "airplanedesign.modules.airPlaneWing.wingFrame",
+        "airPlaneDesignWingFrame",
+    ),
+    (
         "airplanedesign.modules.airPlaneStructure.structureEditor",
         "airPlaneDesignStructure",
     ),
@@ -155,8 +159,14 @@ def purge_modules():
     for name in list(sys.modules):
         root = name.split(".")[0]
         if (root == "airplanedesign" and name not in _KEEP) or root in _ALIASES:
-            del sys.modules[name]
+            module = sys.modules.pop(name)
             gone.append(name)
+            # the parent package keeps the module as an attribute: ``from airplanedesign import automation`` would
+            # still return the OLD module after the purge (found while checking 8.0.1a in the GUI)
+            parent_name, _dot, child = name.rpartition(".")
+            parent = sys.modules.get(parent_name)
+            if parent is not None and getattr(parent, child, None) is module:
+                delattr(parent, child)
     importlib.invalidate_caches()
     return gone
 
