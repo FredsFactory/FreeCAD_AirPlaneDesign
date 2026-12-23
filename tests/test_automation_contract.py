@@ -17,6 +17,7 @@ CONTRACT = {
     "set_rib_thickness": "(rib, mm, scope='rib', side=None, document=None)",
     "apply_planform": "(wing, shape, ribs=None, document=None)",
     "check_wing": "(wing, document=None)",
+    "wing_quantities": "(wing, symmetric=True, document=None)",  # added in 0.8.0, API_VERSION unchanged
 }
 
 

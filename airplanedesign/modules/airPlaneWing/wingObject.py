@@ -50,7 +50,7 @@ class Wing:
             "App::PropertyLength",
             "WingLength",
             "Wing",
-            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Panel Length"),  # not computed: see wingQuantities.py
         )
         obj.addProperty(
             "App::PropertyLength",
@@ -121,23 +121,6 @@ class Wing:
             ),
         )
 
-    def getWingLength(self, obj):
-        wlength = Units.Quantity(0.0, 1)  # create a quantity Length 0.0 mm
-        for panel in obj.WingPanels:
-            wlength = wlength + (panel.PanelLength)
-        obj.WingLength = wlength
-
-    def getRootChoord(self, obj):
-        # return the Root Choord of the Wing
-        print(obj.WingPanels[0].RootRib)
-        obj.WingRootChoord = obj.WingPanels[0].RootRib
-
-    def getTipChoord(self, obj):
-        # return the Tip Choord of the Wing
-        for panel in obj.WingPanels:
-            tipRib = panel.TipRib
-        obj.WingTipChoord = tipRib
-
     def wingshape(self, obj):
         FreeCAD.Console.PrintMessage("Wing Panel: " + str(0) + "\n")
 
@@ -174,4 +157,3 @@ class Wing:
             # obj.Shape=obj.WingPanels[0].Shape
             print("wing execute multi-panels")
 
-        # self.getWingLength(obj)

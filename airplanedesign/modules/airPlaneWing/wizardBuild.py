@@ -187,8 +187,16 @@ def ellipticRows(root_chord, semi_span, panels, shape="elliptic", split="equal",
 
 
 def planformArea(rows):
-    """Half-wing planform area (mm^2) of the trapezoids between the stations."""
-    return sum(0.5 * (r["root_chord"] + r["tip_chord"]) * r["span"] for r in normalizeRows(rows))
+    """Half-wing planform area (mm^2) of the trapezoids between the stations (``core.surface``)."""
+    from airplanedesign.core.surface import surface_quantities
+
+    stations, y = [], 0.0
+    for k, r in enumerate(normalizeRows(rows)):
+        if k == 0:
+            stations.append((0.0, r["root_chord"]))
+        y += r["span"]
+        stations.append((y, r["tip_chord"]))
+    return surface_quantities(stations, symmetric=False)["area"]
 
 
 def _attach(wing, base):

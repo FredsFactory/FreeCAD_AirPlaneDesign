@@ -144,3 +144,11 @@ def test_a_lifting_surface_can_live_in_a_moved_and_rotated_part():
     a comb and a cavity, wrapped in an App::Part, keeps its volumes and its local placements when the Part is moved
     and rotated; save / reload and undo; two wings of a real example share no object."""
     assert_passes(run_script(FREECAD_DIR / "spike_wing_in_part.py", timeout=600))
+
+
+@needs_freecad
+def test_the_planform_quantities_of_a_built_wing_are_those_of_its_rows():
+    """tests/freecad/headless_wing_quantities.py (roadmap 8.0.6): area, span, taper, aspect ratio and MAC read from
+    the ribs of a built wing equal the analytic values of its rows; the elliptic planform is within 0.5 percent of
+    pi c0 s / 4; older wings and wings along another axis are refused with a message."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_quantities.py", timeout=300))

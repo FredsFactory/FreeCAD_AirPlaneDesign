@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities"]
 
 
 def _fail(message):
@@ -144,5 +144,20 @@ def check_wing(wing, document=None):
         doc = _document(document)
         w = _wing(doc, wing)
         return {"ok": True, "problems": [{"property": str(a), "message": str(b)} for a, b in WR.checkWing(w)], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def wing_quantities(wing, symmetric=True, document=None):
+    """Planform quantities of ``wing`` (added in 0.8.0, ``API_VERSION`` unchanged: nothing existing moved): ``{"ok",
+    "quantities": {"span", "semi_span", "area", "aspect_ratio", "root_chord", "tip_chord", "taper", "mean_chord",
+    "mac", "mac_y", "mac_x_le", "symmetric"}}`` in mm and mm2. The wing is a half-surface mirrored when
+    ``symmetric`` (the default); areas are projected on the plane of the wing. Nothing is written in the document."""
+    try:
+        from airplanedesign.modules.airPlaneWing import wingQuantities as WQ
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=bool(symmetric))}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
