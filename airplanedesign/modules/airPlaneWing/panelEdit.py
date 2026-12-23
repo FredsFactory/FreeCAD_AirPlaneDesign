@@ -216,3 +216,41 @@ def setField(wing, panel, field, value, whole=False):
         else:
             raise PanelEditError("unknown field %r" % field)
     return changed
+
+
+def duplicatePanel(wing, panel):
+    """Add at the tip of ``wing`` a panel with the numbers of ``panel`` (span, tip chord, sweep, dihedral, twist, ribs, thickness; its root chord is
+    the tip chord of the last panel, shared). ONE undo step. Returns the new panel."""
+    from airplanedesign.undo import undoStep
+
+    from .wpanelCommand import PanelError, addPanel
+
+    values = geometryOf(wing, panel)
+    keep = {"twist": float(panel.TipTwist), "ribs": int(panel.IntermediateRibs), "thickness": float(panel.RibThickness)}
+    with undoStep(wing.Document, translate("UndoStep", "Duplicate a panel")):
+        try:
+            new = addPanel(wing)
+        except PanelError as exc:
+            raise PanelEditError(str(exc))
+        for field in ("span", "tip_chord", "sweep", "dihedral"):
+            setGeometry(wing, new, field, values[field])
+        for field, value in keep.items():
+            setField(wing, new, field, value)
+    return new
+
+
+def deletePanel(wing, panel):
+    """Remove ``panel`` from ``wing`` as the Delete key does (the next panel absorbs its span; from the tip, its segment goes), as ONE undo
+    step. A wing keeps at least one panel. Returns the panel that remains in its place (the next one, or the previous one at the tip)."""
+    from airplanedesign.undo import undoStep
+
+    panels = list(wing.WingPanels)
+    i = index(wing, panel)
+    if len(panels) < 2:
+        raise PanelEditError(translate("PanelEdit", "a wing keeps at least one panel"))
+    heir = panels[i + 1] if i + 1 < len(panels) else panels[i - 1]
+    with undoStep(wing.Document, translate("UndoStep", "Delete a panel")):
+        if not panel.Proxy.prepareRemoval(panel):
+            raise PanelEditError(translate("PanelEdit", "%s cannot be removed (see the report view)") % panel.Label)
+        wing.Document.removeObject(panel.Name)
+    return heir

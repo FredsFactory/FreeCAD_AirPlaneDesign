@@ -1,0 +1,167 @@
+"""Real-GUI scenario (roadmap 8.1.4): editing a wing panel from the dock in the real interface.
+
+Run it INSIDE a FreeCAD with its interface, on a dedicated instance (never your working session), for example through the MCP bridge:
+``exec(compile(open(path).read(), path, "exec"), {"__name__": "scenario"})`` in ``execute_python`` (it can take over 30 s: read the rest with
+``get_output_page``). It cannot run in ``freecadcmd``: it uses the registered command, the tree selection, the double click (``setEdit``), the real
+widgets of the dock and the ``Std_Undo`` / ``Std_Redo`` commands (the buttons).
+
+* the *Wing panel* command shows the dock; a tree selection of a panel highlights it; a double click on the wing opens it on that wing;
+* a field edited in the real widget changes the model; the gesture is committed (Enter): ONE undo entry; the Undo button gives the document back
+  and the dock shows the old value; Redo again;
+* Escape aborts; *apply to the whole wing*; Insert and Delete; every Undo checked with fingerprints.
+
+Only creates and closes documents named ``APD_SCN_*``. Prints ``RESULT {json}`` and ``ALL OK`` / ``FAILED``."""
+import json
+import os
+import sys
+
+import FreeCAD
+import FreeCADGui
+from PySide import QtCore, QtGui, QtWidgets
+
+ROOT = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+try:
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+except NameError:  # exec() from the MCP bridge: no __file__
+    pass
+for path in (ROOT, os.path.join(ROOT, "tests", "freecad")):
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+import undo_fingerprint as UF
+from airplanedesign import automation as A
+from airplanedesign.modules.airPlaneWing import panelEdit as PE
+
+results, failures = [], []
+
+
+def check(name, ok, detail=""):
+    results.append({"check": name, "ok": bool(ok), "detail": str(detail) if not ok else ""})
+    print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def pump():
+    for _ in range(4):
+        QtCore.QCoreApplication.sendPostedEvents(None, 0)
+        QtWidgets.QApplication.processEvents()
+
+
+ROWS = [
+    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2},
+    {"span": 300, "root_chord": 200, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1},
+    {"span": 200, "root_chord": 150, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0},
+]
+
+
+def button(name):
+    FreeCADGui.setActiveDocument(doc.Name)
+    FreeCADGui.runCommand(name, 0)
+    pump()
+
+
+def span(i):
+    w = doc.getObject(wing_name)
+    return PE.geometryOf(w, list(w.WingPanels)[i])["span"]
+
+
+try:
+    import airplanedesign.modules.airPlaneWing.wingDock as WD
+
+    doc = FreeCAD.newDocument("APD_SCN_dock_edit")
+    doc.UndoMode = 1
+    FreeCADGui.setActiveDocument(doc.Name)
+    made = A.create_wing({"rows": ROWS}, document=doc.Name)
+    doc.recompute()
+    wing_name = made["wing"]
+    wing = doc.getObject(wing_name)
+
+    # ------------------------------------------------------------ show, select
+    WD.shutdown()  # start from no dock: the command toggles, and a reload may have left one open
+    pump()
+    FreeCADGui.runCommand("airPlaneDesignWingDock", 0)
+    pump()
+    dock = WD.current()
+    check("the Wing panel command shows the dock", dock is not None and dock.isVisible())
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(list(wing.WingPanels)[1])
+    pump()
+    check("a tree selection of panel 2 highlights it and fills the fields", dock.list.currentRow() == 1 and abs(dock.edits["span"].value() - 300) < 1e-6, (dock.list.currentRow(), dock.edits["span"].value()))
+
+    # ------------------------------------------------------------ an edit in the real widget
+    fp0, n0 = UF.fingerprint(doc), doc.UndoCount
+    dock.edits["span"].setValue(350)
+    for v in range(351, 356):  # an arrow held
+        dock.edits["span"].setValue(v)
+    dock.edits["span"].editingFinished.emit()
+    pump()
+    check("six changes of the span, one Enter: ONE undo entry and the span is 355", doc.UndoCount - n0 == 1 and abs(span(1) - 355) < 1e-3, (doc.UndoCount - n0, span(1)))
+    fp1 = UF.fingerprint(doc)
+    check("nothing is invalid", not fp1["invalid"], fp1["invalid"])
+    FreeCADGui.setActiveDocument(doc.Name)
+    FreeCADGui.runCommand("Std_Undo", 0)
+    pump()
+    check("the Undo button gives the document back", not UF.diff(fp0, UF.fingerprint(doc)), UF.diff(fp0, UF.fingerprint(doc)))
+    check("and the dock shows 300 again", abs(dock.edits["span"].value() - 300) < 1e-6, dock.edits["span"].value())
+    FreeCADGui.setActiveDocument(doc.Name)
+    FreeCADGui.runCommand("Std_Redo", 0)
+    pump()
+    check("the Redo button takes it forward again; the dock shows 355", not UF.diff(fp1, UF.fingerprint(doc)) and abs(dock.edits["span"].value() - 355) < 1e-6, dock.edits["span"].value())
+
+    # ------------------------------------------------------------ Escape aborts
+    fp2, n2 = UF.fingerprint(doc), doc.UndoCount
+    dock.edits["tip_chord"].setValue(120)
+    dock.keyPressEvent(QtGui.QKeyEvent(QtCore.QEvent.KeyPress, QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier))
+    pump()
+    check("Escape aborts the gesture: nothing changed, no entry", doc.UndoCount == n2 and not UF.diff(fp2, UF.fingerprint(doc)), (doc.UndoCount - n2, UF.diff(fp2, UF.fingerprint(doc))))
+
+    # ------------------------------------------------------------ the whole wing, the profile
+    n3 = doc.UndoCount
+    dock.whole.setChecked(True)
+    dock.edits["twist"].setValue(-3.0)
+    dock.edits["twist"].editingFinished.emit()
+    dock.whole.setChecked(False)
+    pump()
+    twists = [round(float(p.TipTwist), 3) for p in doc.getObject(wing_name).WingPanels]
+    check("apply to the whole wing: the twist is -3 on every panel, ONE entry", twists == [-3.0, -3.0, -3.0] and doc.UndoCount - n3 == 1, (twists, doc.UndoCount - n3))
+    dock.edits["profile"].setText("4415")
+    dock.edits["profile"].editingFinished.emit()
+    pump()
+    p2 = list(doc.getObject(wing_name).WingPanels)[1]
+    check("a NACA code gives every rib of the panel that profile", all(r.NacaProfil == "4415" for r in p2.Ribs), [r.NacaProfil for r in p2.Ribs])
+
+    # ------------------------------------------------------------ insert, delete
+    for key, count in (("insert", 4), ("delete", 3)):
+        fpb, nb = UF.fingerprint(doc), doc.UndoCount
+        dock.buttons[key].click()
+        pump()
+        check("%s: ONE entry, %d panels, nothing invalid" % (key, count), doc.UndoCount - nb == 1 and len(list(doc.getObject(wing_name).WingPanels)) == count and not UF.fingerprint(doc)["invalid"], (doc.UndoCount - nb, len(list(doc.getObject(wing_name).WingPanels))))
+        fpa = UF.fingerprint(doc)
+        FreeCADGui.setActiveDocument(doc.Name)
+        FreeCADGui.runCommand("Std_Undo", 0)
+        pump()
+        check("%s: the Undo button restores the document" % key, not UF.diff(fpb, UF.fingerprint(doc)), UF.diff(fpb, UF.fingerprint(doc)))
+        FreeCADGui.setActiveDocument(doc.Name)
+        FreeCADGui.runCommand("Std_Redo", 0)
+        pump()
+        check("%s: the Redo button takes it forward again" % key, not UF.diff(fpa, UF.fingerprint(doc)), UF.diff(fpa, UF.fingerprint(doc)))
+
+    # ------------------------------------------------------------ a double click on the wing
+    dock.hide()
+    pump()
+    FreeCADGui.getDocument(doc.Name).setEdit(wing_name)
+    pump()
+    shown = WD.current()
+    check("a double click on the wing (setEdit) opens the dock on that wing", shown is not None and shown.isVisible() and shown.wing is not None and shown.wing.Name == wing_name, shown.wing if shown else None)
+    FreeCADGui.getDocument(doc.Name).resetEdit()
+    pump()
+    FreeCAD.closeDocument(doc.Name)
+    pump()
+except Exception:  # noqa: BLE001
+    import traceback
+
+    check("the scenario runs to its end", False, traceback.format_exc())
+
+print("RESULT " + json.dumps(results))
+print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)

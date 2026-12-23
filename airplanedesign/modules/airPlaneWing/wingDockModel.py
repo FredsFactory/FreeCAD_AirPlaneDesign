@@ -29,7 +29,7 @@ def profileName(value):
     """A readable profile name: the NACA code as ``NACA 2412``, a ``.dat`` file by its name without folder and extension."""
     text = str(value or "").strip()
     stem = os.path.splitext(os.path.basename(text))[0] if (os.sep in text or "/" in text or text.lower().endswith(".dat")) else text
-    match = re.fullmatch(r"(?i)naca[\s_-]*(\d{4,5})", stem)
+    match = re.fullmatch(r"(?i)(?:naca[\s_-]*)?(\d{4,5})", stem)  # a code stored with or without the word NACA
     return "NACA %s" % match.group(1) if match else stem
 
 

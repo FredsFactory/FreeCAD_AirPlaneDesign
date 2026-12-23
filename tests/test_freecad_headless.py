@@ -259,3 +259,10 @@ def test_one_wing_panel_is_edited_by_its_numbers_in_one_undo_step():
     """tests/freecad/headless_panel_edit.py: chords, span, sweep, dihedral, twist, ribs, thickness and NACA profile of ONE panel (what follows
     rigidly, what moves only the junction), apply to the whole wing, refused values, curved edges, one undo entry per edit."""
     assert_passes(run_script(FREECAD_DIR / "headless_panel_edit.py", timeout=900))
+
+
+@needs_freecad
+def test_the_wing_dock_edits_a_panel_in_one_undo_step_per_gesture():
+    """tests/freecad/headless_wing_dock_edit.py: a field of the dock changes the model, one gesture is ONE undo step (committed on Enter / focus
+    out / idle), Escape, hiding and another document abort it, apply to the whole wing, the profile, Insert / Duplicate / Delete, an elliptic wing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_edit.py", timeout=900))

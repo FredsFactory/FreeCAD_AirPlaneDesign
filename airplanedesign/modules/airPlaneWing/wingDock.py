@@ -1,14 +1,16 @@
-"""The dockable wing panel (roadmap 8.1.3, skeleton): the panels of a wing on the left, the selected one on the right, bound to
-the tree selection, and it stays open beside the tree and the 3D view (the editors are modal dialogs).
+"""The dockable wing panel (roadmap 8.1.3 / 8.1.4): the panels of a wing on the left, the selected one on the right with its numbers to
+edit, bound to the tree selection, and it stays open beside the tree and the 3D view (the editors are modal dialogs).
 
-**Read-only for now**: the per-panel editing is 8.1.4, and the double click still opens the editors (the old wing editor stays one
-release as a fallback). What this step settles is the part that is hard to get right later:
-
-* **the selection, both ways**: selecting a wing, a panel, a rib or a structure element in the tree shows that wing and highlights
-  the panel; a click in the list selects the panel in the tree;
-* **a document observer**: a deleted object, a closed document, another active document, a recompute (the values change);
-* **``live.reload()``**: the dock keeps its classes, so ``shutdown()`` closes it before the modules are purged and ``showDock()``
-  opens it again (see ``airplanedesign/live.py``);
+* **the selection, both ways**: selecting a wing, a panel, a rib or a structure element in the tree shows that wing and highlights the
+  panel; a click in the list selects the panel in the tree;
+* **editing** (8.1.4): root and tip chord, span, sweep, dihedral, twist, intermediate ribs, rib thickness and NACA profile of the selected
+  panel, with *apply to the whole wing*; *Insert*, *Duplicate*, *Delete* a panel. The model is ``panelEdit.py``;
+* **one edit = one undo step** (``airplanedesign/undo.py``, ``docs/SPIKE_8.1.4_UNDO.md``): a gesture on a field (arrows, wheel, typing then
+  Enter) holds ONE transaction open, recomputing at each change, and commits on Enter, when the field loses the focus, or after 1.5 s without a
+  change (a transaction is never left open while the user does something else); it is **aborted** on Escape, when the dock is hidden, and
+  when the wing or the document changes;
+* **a document observer**: a deleted object, a closed document, another active document, a recompute, an Undo or a Redo redraw the values;
+* **``live.reload()``**: ``shutdown()`` closes the dock before the modules are purged and ``showDock()`` opens it again;
 * **an older wing** (no rib list in its panels) is shown with a message and the way to convert it, never a crash.
 
 FreeCAD calls its observers in the middle of a transaction or a recompute: they only **schedule** a refresh on the Qt event loop."""
@@ -23,11 +25,14 @@ from PySide import QtCore, QtWidgets
 
 from airplanedesign import selection as SEL
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import Step
 
+from . import panelEdit as PE
 from . import wingDockModel as M
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path
 
 OBJECT_NAME = "AirPlaneDesignWingDock"
+IDLE_COMMIT_MS = 1500  # a preview step left open this long without a change is committed
 
 
 def _selectedObjects():
@@ -74,6 +79,17 @@ class _Watcher:
     def slotRecomputedDocument(self, doc):
         self.dock.scheduleRefresh()
 
+    def slotUndoDocument(self, doc):
+        self.dock.scheduleRefresh()
+
+    def slotRedoDocument(self, doc):
+        self.dock.scheduleRefresh()
+
+
+UNITS = {"root_chord": " mm", "tip_chord": " mm", "span": " mm", "sweep": " mm", "dihedral": " mm", "twist": " °", "thickness": " mm"}
+DECIMALS = {"root_chord": 1, "tip_chord": 1, "span": 1, "sweep": 1, "dihedral": 1, "twist": 2, "thickness": 2}
+STEPS = {"root_chord": 1.0, "tip_chord": 1.0, "span": 5.0, "sweep": 1.0, "dihedral": 1.0, "twist": 0.5, "thickness": 0.1}
+
 
 class WingDock(QtWidgets.QDockWidget):
     def __init__(self, parent=None):
@@ -81,10 +97,17 @@ class WingDock(QtWidgets.QDockWidget):
         self.setObjectName(OBJECT_NAME)
         self.wing = None
         self.rows = []
+        self.editable = (True, None)  # whether the geometry fields can be edited (straight edges), and why not
         self._syncing = False
+        self._loading = False  # the widgets are being filled from the model: their signals are not edits
         self._pending = None  # "selection" | "refresh" | "reselect": the coalesced work waiting for the event loop
+        self._step = None  # the open undo step of a gesture on a field
+        self._stepField = None
         self.selectInTree = _selectInTree  # replaced by the tests
         self.selectedObjects = _selectedObjects
+        self._idle = QtCore.QTimer(self)
+        self._idle.setSingleShot(True)
+        self._idle.timeout.connect(self._commitPreview)
 
         body = QtWidgets.QWidget()
         outer = QtWidgets.QVBoxLayout(body)
@@ -95,35 +118,85 @@ class WingDock(QtWidgets.QDockWidget):
         outer.addWidget(self.header)
         outer.addWidget(self.message)
         split = QtWidgets.QHBoxLayout()
+
+        left = QtWidgets.QVBoxLayout()
         self.list = QtWidgets.QListWidget()
         self.list.setObjectName("wingDockPanels")
         self.list.setMinimumWidth(170)
         self.list.currentRowChanged.connect(self._onRow)
-        split.addWidget(self.list, 2)
-        self.detailBox = QtWidgets.QGroupBox("")
-        form = QtWidgets.QFormLayout(self.detailBox)
-        self.values = {}
-        for key, text in (
-            ("root_chord", QT_TRANSLATE_NOOP("WingDock", "Root chord")),
-            ("tip_chord", QT_TRANSLATE_NOOP("WingDock", "Tip chord")),
-            ("span", QT_TRANSLATE_NOOP("WingDock", "Span")),
-            ("profile", QT_TRANSLATE_NOOP("WingDock", "Profile")),
-            ("ribs", QT_TRANSLATE_NOOP("WingDock", "Intermediate ribs")),
-            ("thickness", QT_TRANSLATE_NOOP("WingDock", "Rib thickness")),
+        left.addWidget(self.list, 1)
+        buttons = QtWidgets.QHBoxLayout()
+        self.buttons = {}
+        for key, text, tip in (
+            ("insert", QT_TRANSLATE_NOOP("WingDock", "Insert"), QT_TRANSLATE_NOOP("WingDock", "Cut the selected panel in two (one more panel and rib; the wing keeps its shape)")),
+            ("duplicate", QT_TRANSLATE_NOOP("WingDock", "Duplicate"), QT_TRANSLATE_NOOP("WingDock", "Add at the tip a panel with the numbers of the selected one")),
+            ("delete", QT_TRANSLATE_NOOP("WingDock", "Delete"), QT_TRANSLATE_NOOP("WingDock", "Remove the selected panel (the next one absorbs its span)")),
         ):
-            label = QtWidgets.QLabel("")
-            label.setObjectName("wingDock_" + key)
-            label.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-            self.values[key] = label
-            form.addRow(translate("WingDock", text), label)
+            button = QtWidgets.QPushButton(translate("WingDock", text))
+            button.setObjectName("wingDock_" + key)
+            button.setToolTip(translate("WingDock", tip))
+            button.clicked.connect(lambda _checked=False, k=key: self._panelButton(k))
+            self.buttons[key] = button
+            buttons.addWidget(button)
+        left.addLayout(buttons)
+        split.addLayout(left, 2)
+
+        self.detailBox = QtWidgets.QGroupBox("")
+        detail = QtWidgets.QVBoxLayout(self.detailBox)
+        form = QtWidgets.QFormLayout()
+        self.edits = {}
+        for field in PE.GEOMETRY + ("twist", "ribs", "thickness", "profile"):
+            widget = self._makeEdit(field)
+            widget.setObjectName("wingDockEdit_" + field)
+            self.edits[field] = widget
+            form.addRow(translate("PanelEdit", PE.LABELS[field]), widget)
+        detail.addLayout(form)
+        self.whole = QtWidgets.QCheckBox(translate("WingDock", "Apply to the whole wing"))
+        self.whole.setObjectName("wingDockWhole")
+        self.whole.setToolTip(translate("WingDock", "Off: only the selected panel changes. On: every panel of the wing gets the value you enter"))
+        detail.addWidget(self.whole)
+        self.status = QtWidgets.QLabel("")
+        self.status.setWordWrap(True)
+        self.status.setStyleSheet("color: #b00020")
+        detail.addWidget(self.status)
         split.addWidget(self.detailBox, 3)
         outer.addLayout(split, 1)
         self.setWidget(body)
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(460)
         self.showNothing()
 
+    def _makeEdit(self, field):
+        if field == "profile":
+            widget = QtWidgets.QLineEdit()
+            widget.setPlaceholderText("NACA 2412")
+            widget.editingFinished.connect(self._onProfile)
+            return widget
+        low, high = PE.LIMITS[field]
+        if field == "ribs":
+            widget = QtWidgets.QSpinBox()
+            widget.setRange(int(low), int(high))
+        else:
+            widget = QtWidgets.QDoubleSpinBox()
+            widget.setRange(low, high)
+            widget.setDecimals(DECIMALS[field])
+            widget.setSingleStep(STEPS[field])
+            widget.setSuffix(UNITS[field])
+        widget.setKeyboardTracking(False)  # typing is applied on Enter / focus out, arrows and wheel at each step
+        widget.valueChanged.connect(lambda value, f=field: self._onChange(f, value))
+        widget.editingFinished.connect(self._commitPreview)
+        return widget
+
     # ------------------------------------------------------------------ what is shown
+    def _clearValues(self):
+        self._loading = True
+        for field, widget in self.edits.items():
+            widget.blockSignals(True)
+            widget.clear() if field == "profile" else widget.setValue(widget.minimum())
+            widget.blockSignals(False)
+        self._loading = False
+
     def showNothing(self, text=None):
+        self._abortPreview()
         self.wing = None
         self.rows = []
         self._syncing = True
@@ -131,15 +204,20 @@ class WingDock(QtWidgets.QDockWidget):
         self._syncing = False
         self.header.setText("")
         self.message.setText(text if text is not None else translate("WingDock", "Select a wing, a wing panel or a rib to see its panels."))
+        self.status.setText("")
         self.detailBox.setTitle("")
-        for label in self.values.values():
-            label.setText("")
+        self._clearValues()
         self.detailBox.setEnabled(False)
+        for button in self.buttons.values():
+            button.setEnabled(False)
 
     def setWing(self, wing, panel=None):
         """Show ``wing``; ``panel`` (a panel object of that wing) is highlighted, else the current one stays."""
+        if wing is not self.wing:
+            self._commitPreview()
         keep = panel.Name if panel is not None else self._currentName()
         self.wing = wing
+        self.status.setText("")
         if not M.isReadable(wing):
             self.rows = []
             self._syncing = True
@@ -151,10 +229,12 @@ class WingDock(QtWidgets.QDockWidget):
                           "Use the menu Air Plane Design > Convert wing to single sketches (some very old wings cannot be converted).") % wing.Label
             )
             self.detailBox.setTitle("")
-            for label in self.values.values():
-                label.setText("")
+            self._clearValues()
             self.detailBox.setEnabled(False)
+            for button in self.buttons.values():
+                button.setEnabled(False)
             return
+        self.editable = PE.editableGeometry(wing)
         self.rows = M.summaries(wing)
         self.header.setText("%s · %s" % (wing.Label, translate("WingDock", "%d panel(s)") % len(self.rows)))
         self.message.setText("")
@@ -165,34 +245,180 @@ class WingDock(QtWidgets.QDockWidget):
         names = [r["name"] for r in self.rows]
         self.list.setCurrentRow(names.index(keep) if keep in names else 0)
         self._syncing = False
+        for key in ("insert", "duplicate"):
+            self.buttons[key].setEnabled(True)
+        self.buttons["delete"].setEnabled(len(self.rows) > 1)
         self._showRow(self.list.currentRow())
+
+    def _update(self, skip=None):
+        """Redraw from the model without rebuilding the list when the panels are the same (so the selection and the focus stay)."""
+        wing = self.wing
+        if wing is None or not M.isAlive(wing):
+            return
+        if not M.isReadable(wing) or [r["name"] for r in M.summaries(wing)] != [r["name"] for r in self.rows]:
+            self.setWing(wing)
+            return
+        self.rows = M.summaries(wing)
+        self.header.setText("%s · %s" % (wing.Label, translate("WingDock", "%d panel(s)") % len(self.rows)))
+        for i, row in enumerate(self.rows):
+            self.list.item(i).setText(M.title(row))
+        self._showRow(self.list.currentRow(), skip=skip)
 
     def _currentName(self):
         i = self.list.currentRow()
         return self.rows[i]["name"] if 0 <= i < len(self.rows) else None
 
-    def _showRow(self, i):
+    def _showRow(self, i, skip=None):
         if not 0 <= i < len(self.rows):
             self.detailBox.setEnabled(False)
             return
         row = self.rows[i]
+        panel = self.wing.Document.getObject(row["name"])
+        ok, why = self.editable
+        geometry = PE.geometryOf(self.wing, panel) if ok else {}
+        values = dict(geometry, twist=float(panel.TipTwist), ribs=int(panel.IntermediateRibs), thickness=float(panel.RibThickness), profile=row["profile"])
         self.detailBox.setEnabled(True)
         self.detailBox.setTitle("%d · %s" % (row["index"], row["label"]))
-        self.values["root_chord"].setText("%.1f mm" % row["root_chord"])
-        self.values["tip_chord"].setText("%.1f mm" % row["tip_chord"])
-        self.values["span"].setText("%.1f mm" % row["span"])
-        self.values["profile"].setText(row["profile"])
-        self.values["ribs"].setText(str(row["ribs"]))
-        self.values["thickness"].setText("%.2f mm" % row["thickness"] if row["thickness"] else translate("WingDock", "none (flat profiles)"))
+        self._loading = True
+        for field, widget in self.edits.items():
+            if field == skip:
+                continue
+            widget.blockSignals(True)
+            if field in values:
+                widget.setText(str(values[field])) if field == "profile" else widget.setValue(values[field])
+            widget.blockSignals(False)
+            if field in PE.GEOMETRY:
+                enabled = ok and not (field == "root_chord" and i != 0)
+                widget.setEnabled(enabled)
+                widget.setToolTip(translate("PanelEdit", "the root chord of a panel is the tip chord of the one before it: edit that one") if ok and field == "root_chord" and i != 0 else (why or ""))
+        self._loading = False
+        self.buttons["delete"].setEnabled(len(self.rows) > 1)
 
     def currentPanel(self):
         name = self._currentName()
         return self.wing.Document.getObject(name) if self.wing is not None and name else None
 
+    # ------------------------------------------------------------------ editing: one gesture = one undo step
+    def _say(self, text):
+        self.status.setText(text)
+
+    def _onChange(self, field, value):
+        """A field changed (an arrow, the wheel, Enter after typing): apply it inside the gesture's open undo step."""
+        if self._loading or self.wing is None or not M.isAlive(self.wing):
+            return
+        panel = self.currentPanel()
+        if panel is None:
+            return
+        try:
+            if self._step is not None and self._stepField != field:
+                self._commitPreview()
+            if self._step is None:
+                self._step = Step(self.wing.Document, translate("WingDock", "Edit panel: %s") % translate("PanelEdit", PE.LABELS[field]))
+                self._step.begin()
+                self._stepField = field
+            PE.setField(self.wing, panel, field, value, whole=self.whole.isChecked())
+            self._step.refresh()
+            self._say("")
+            self._idle.start(IDLE_COMMIT_MS)
+            self._update(skip=field)
+        except PE.PanelEditError as exc:
+            self._abortPreview()
+            self._say(str(exc))
+        except Exception as exc:  # noqa: BLE001 - say it, never raise into Qt
+            FreeCAD.Console.PrintError("Wing panel: %s\n" % traceback.format_exc())
+            self._abortPreview()
+            self._say(str(exc))
+
+    def _onProfile(self):
+        """The profile field: one step on Enter / focus out (no preview, a NACA code is only valid once complete)."""
+        if self._loading or self.wing is None or not M.isAlive(self.wing):
+            return
+        panel = self.currentPanel()
+        text = self.edits["profile"].text().strip()
+        if panel is None or not text or M.profileName(text) == PE.profileOf(panel):
+            return
+        from airplanedesign.undo import undoStep
+
+        try:
+            with undoStep(self.wing.Document, translate("WingDock", "Edit panel: %s") % translate("PanelEdit", PE.LABELS["profile"])):
+                PE.setField(self.wing, panel, "profile", text, whole=self.whole.isChecked())
+            self._say("")
+        except PE.PanelEditError as exc:
+            self._say(str(exc))
+        except Exception as exc:  # noqa: BLE001
+            FreeCAD.Console.PrintError("Wing panel: %s\n" % traceback.format_exc())
+            self._say(str(exc))
+        self._update()
+
+    def _commitPreview(self):
+        """End the gesture: recompute and commit the open step (a no-op when none is open)."""
+        self._idle.stop()
+        step, self._step, self._stepField = self._step, None, None
+        if step is None:
+            return
+        try:
+            step.commit()
+        except Exception as exc:  # noqa: BLE001 - the step aborted itself
+            self._say(str(exc))
+        self._update()
+
+    def _abortPreview(self):
+        """Take back the open step (Escape, hiding, another wing or document): the model is as before the gesture."""
+        self._idle.stop()
+        step, self._step, self._stepField = self._step, None, None
+        if step is not None:
+            step.abort()
+            if self.wing is not None and not M.isAlive(self.wing):
+                doc = FreeCAD.getDocument(step.doc.Name) if step.doc.Name in FreeCAD.listDocuments() else None
+                self.wing = doc.getObject(self.wing.Name) if doc is not None and doc.getObject(self.wing.Name) is not None else None
+            if self.wing is not None:
+                self._update()
+
+    def keyPressEvent(self, event):
+        if event.key() == QtCore.Qt.Key_Escape and self._step is not None:
+            self._abortPreview()
+            self._say(translate("WingDock", "Edit cancelled"))
+            return
+        super().keyPressEvent(event)
+
+    def hideEvent(self, event):
+        self._abortPreview()
+        super().hideEvent(event)
+
+    def _panelButton(self, key):
+        """Insert, Duplicate, Delete: each is ONE undo step (the functions open it)."""
+        if self.wing is None or not M.isAlive(self.wing):
+            return
+        self._commitPreview()
+        panel = self.currentPanel()
+        if panel is None:
+            return
+        from .panelSplit import SplitError, insertPanel
+
+        try:
+            if key == "insert":
+                target = insertPanel(panel)
+            elif key == "duplicate":
+                target = PE.duplicatePanel(self.wing, panel)
+            else:
+                target = PE.deletePanel(self.wing, panel)
+            self._say("")
+        except (PE.PanelEditError, SplitError) as exc:
+            self._say(str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001
+            FreeCAD.Console.PrintError("Wing panel: %s\n" % traceback.format_exc())
+            self._say(str(exc))
+            return
+        self.setWing(self.wing, target)
+        self.selectInTree(target)
+
     # ------------------------------------------------------------------ the selection, both ways
     def _onRow(self, i):
         """A click in the list selects the panel in the tree."""
-        self._showRow(i)
+        self._commitPreview()
+        if self.wing is not None and self.rows:
+            self._showRow(i)
         if self._syncing or not 0 <= i < len(self.rows) or self.wing is None:
             return
         panel = self.wing.Document.getObject(self.rows[i]["name"])
@@ -219,11 +445,15 @@ class WingDock(QtWidgets.QDockWidget):
         self.setWing(wing) if wing is not None else self.showNothing()
 
     def refresh(self, reselect=False):
-        """After a deletion, a recompute or a change of document: drop what no longer exists, redraw the values."""
-        if self.wing is not None and (not M.isAlive(self.wing) or (reselect and self.wing.Document is not FreeCAD.ActiveDocument)):
-            self.showNothing()  # deleted, or another document became active: follow that one
+        """After a deletion, a recompute, an Undo or a change of document: drop what no longer exists, redraw the values."""
+        if reselect and self._step is not None:
+            self._abortPreview()  # another document became active: the gesture is over
+        if self.wing is not None and not M.isAlive(self.wing):
+            self.showNothing()
+        elif self.wing is not None and reselect and self.wing.Document is not FreeCAD.ActiveDocument:
+            self.showNothing()  # another document became active: follow that one
         elif self.wing is not None:
-            self.setWing(self.wing)
+            self._update()
         if reselect or self.wing is None:
             self.followSelection([])
 
@@ -302,6 +532,10 @@ def shutdown():
     if dock is None:
         return False
     was = dock.isVisible()
+    try:
+        dock._abortPreview()
+    except Exception:  # noqa: BLE001 - a dock in a bad state must still be removed
+        pass
     for remove in (lambda: FreeCADGui.Selection.removeObserver(watcher), lambda: FreeCAD.removeDocumentObserver(watcher)):
         try:
             remove()

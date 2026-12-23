@@ -201,6 +201,55 @@ for i in range(3):
 edit("span 250 on the whole wing", doc, w, "span", 0, 250, whole=True, want=want, undo_check=False)
 FreeCAD.closeDocument(doc.Name)
 
+# ---------------------------------------------------------------- duplicate and delete a panel
+doc, w = fresh("dup")
+want = expected(ROWS) + [dict(expected(ROWS)[1], root_chord=80)]  # a copy of panel 2 after panel 3 (its root chord is panel 3's tip chord, 80)
+fp0, n0 = UF.fingerprint(doc), doc.UndoCount
+new = PE.duplicatePanel(doc.getObject(w), list(doc.getObject(w).WingPanels)[1])
+check("duplicate: ONE undo entry and a fourth panel", doc.UndoCount - n0 == 1 and len(list(doc.getObject(w).WingPanels)) == 4, (doc.UndoCount - n0, len(list(doc.getObject(w).WingPanels))))
+got = numbers(doc, w)
+check("duplicate: the copy has the span, tip chord, sweep and dihedral of panel 2 (root chord = tip of panel 3)", same(got, want), [{k: round(v, 3) for k, v in g.items()} for g in got])
+fp1 = UF.fingerprint(doc)
+copy = list(doc.getObject(w).WingPanels)[3]
+check("duplicate: it also has its twist, ribs and thickness", round(copy.TipTwist, 3) == -2.0 and int(copy.IntermediateRibs) == 1 and not fp1["invalid"], (copy.TipTwist, copy.IntermediateRibs))
+doc.undo()
+check("duplicate: one Undo restores the document", not UF.diff(fp0, UF.fingerprint(doc)), UF.diff(fp0, UF.fingerprint(doc)))
+doc.redo()
+check("duplicate: one Redo takes it forward again", not UF.diff(fp1, UF.fingerprint(doc)), UF.diff(fp1, UF.fingerprint(doc)))
+FreeCAD.closeDocument(doc.Name)
+
+doc, w = fresh("del")
+fp0, n0 = UF.fingerprint(doc), doc.UndoCount
+heir = PE.deletePanel(doc.getObject(w), list(doc.getObject(w).WingPanels)[1])
+fp1 = UF.fingerprint(doc)
+check("delete a middle panel: ONE undo entry, two panels left, the next one absorbs its span", doc.UndoCount - n0 == 1 and len(list(doc.getObject(w).WingPanels)) == 2
+      and near(numbers(doc, w)[1]["span"], 500, 1e-3), (doc.UndoCount - n0, numbers(doc, w)))
+check("delete: nothing invalid", not fp1["invalid"], fp1["invalid"])
+for _ in range(2):  # Undo, Redo, Undo, Redo: the sequence that crashed FreeCAD in 7.4.1
+    doc.undo()
+    ok_u = not UF.diff(fp0, UF.fingerprint(doc))
+    doc.redo()
+    ok_r = not UF.diff(fp1, UF.fingerprint(doc))
+    check("delete: Undo then Redo restore the states", ok_u and ok_r, (ok_u, ok_r))
+FreeCAD.closeDocument(doc.Name)
+
+doc, w = fresh("deltip")
+PE.deletePanel(doc.getObject(w), list(doc.getObject(w).WingPanels)[2])
+check("delete the tip panel: two panels left", len(list(doc.getObject(w).WingPanels)) == 2 and same(numbers(doc, w), expected(ROWS)[:2]), numbers(doc, w))
+only = FreeCAD.newDocument("APD_PE_only")
+only.UndoMode = 1
+FreeCAD.setActiveDocument(only.Name)
+one = A.create_wing({"rows": ROWS[:1]}, document=only.Name)
+only.recompute()
+try:
+    PE.deletePanel(only.getObject(one["wing"]), list(only.getObject(one["wing"]).WingPanels)[0])
+    raised = None
+except PE.PanelEditError as exc:
+    raised = exc
+check("a wing keeps at least one panel", raised is not None and len(list(only.getObject(one["wing"]).WingPanels)) == 1, raised)
+FreeCAD.closeDocument(only.Name)
+FreeCAD.closeDocument(doc.Name)
+
 # ---------------------------------------------------------------- an elliptic wing: curved edges
 doc, w = fresh("elliptic")
 PF.changePlanform(doc.getObject(w), "elliptic", 2)

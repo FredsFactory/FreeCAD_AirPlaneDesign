@@ -35,8 +35,8 @@ class CommandEditWing:
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing2.png"),
             "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignEditWing", "Edit the wing..."),
-            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignEditWing", "Open the wing editor on the selected wing, or on the wing that holds the selected panel, "
-                                         "rib or structure element; with nothing selected, on the only wing of the document"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignEditWing", "Open the wing editor (the older dialog, kept for one release: the Wing panel replaces it) on the selected wing, or on the wing that "
+                                         "holds the selected panel, rib or structure element; with nothing selected, on the only wing of the document"),
         }
 
     def _wing(self):

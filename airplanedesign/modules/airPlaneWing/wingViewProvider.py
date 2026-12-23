@@ -66,7 +66,14 @@ class ViewProviderWing:
         return None
 
     def setEdit(self, vobj, mode):
-        """Double click: the wing editor (profile, planform, ribs per panel), a dialog that applies and closes by itself."""
-        openWingEditor(vobj.Object, FreeCADGui.getMainWindow())  # says why when it cannot open
+        """Double click: the wing panel (dock) on this wing; for a wing it cannot show (an older release) the old wing editor, which says why
+        it cannot open it and offers the conversion. The old editor stays one release as a fallback: the menu command *Edit the wing...*."""
+        from . import wingDock, wingDockModel
+
+        wing = vobj.Object
+        if wingDockModel.isReadable(wing):
+            wingDock.showDock().followSelection([wing])
+        else:
+            openWingEditor(wing, FreeCADGui.getMainWindow())  # says why when it cannot open
         FreeCADGui.ActiveDocument.resetEdit()
         return True

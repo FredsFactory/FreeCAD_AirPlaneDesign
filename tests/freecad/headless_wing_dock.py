@@ -83,8 +83,8 @@ spans = [abs(p["ribs"][-1]["position"][1] - p["ribs"][0]["position"][1]) for p i
 check("the span of each panel is the distance between its root and tip rib along Y (as the facade reports them)", all(abs(r["span"] - s) < 1e-3 for r, s in zip(dock.rows, spans)), (spans, [r["span"] for r in dock.rows]))
 check("the intermediate ribs are the wizard's (%s)" % [w["ribs"] for w in ROWS], [r["ribs"] for r in dock.rows] == [w["ribs"] for w in ROWS], [r["ribs"] for r in dock.rows])
 check("the profile is a readable name, not a file path", [r["profile"] for r in dock.rows] == ["NACA 2412"] * len(ROWS), [r["profile"] for r in dock.rows])
-check("profile names: a NACA code, a .dat path, a free text", (M.profileName("/a/b/naca4415.dat"), M.profileName("NACA2412"), M.profileName("naca 23012"), M.profileName("/x/clarky.dat"), M.profileName("MyFoil"), M.profileName("")) == ("NACA 4415", "NACA 2412", "NACA 23012", "clarky", "MyFoil", ""))
-check("the panel detail shows the numbers", dock.values["root_chord"].text() == "%.1f mm" % ROWS[0]["root_chord"] and dock.detailBox.isEnabled(), dock.values["root_chord"].text())
+check("profile names: a NACA code, a .dat path, a free text", (M.profileName("/a/b/naca4415.dat"), M.profileName("NACA2412"), M.profileName("naca 23012"), M.profileName("/x/clarky.dat"), M.profileName("MyFoil"), M.profileName(""), M.profileName("4415")) == ("NACA 4415", "NACA 2412", "NACA 23012", "clarky", "MyFoil", "", "NACA 4415"))
+check("the panel detail shows the numbers (root chord, sweep, dihedral from the sketches)", abs(dock.edits["root_chord"].value() - ROWS[0]["root_chord"]) < 1e-6 and abs(dock.edits["sweep"].value() - ROWS[0]["sweep"]) < 1e-6 and dock.detailBox.isEnabled(), dock.edits["root_chord"].value())
 
 # ---------------------------------------------------------------- the selection, tree -> dock
 p2 = panels[1]
