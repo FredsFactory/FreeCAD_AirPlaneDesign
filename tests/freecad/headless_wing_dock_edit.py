@@ -98,6 +98,20 @@ def span_of(doc, wing, i):
     return PE.geometryOf(w, list(w.WingPanels)[i])["span"]
 
 
+# ---------------------------------------------------------------- the split between the list of panels and the panel's tabs
+doc, wing, dock = setup("split")
+dock.resize(560, 620)
+settle()
+lw, dw = dock.list.width(), dock.detailBox.width()
+check("the list of panels is narrow, the panel's tabs get the room (list <= 190 px, tabs at least 2.5 times wider)", lw <= 190 and dw >= 2.5 * lw, (lw, dw))
+check("the boundary is a splitter handle between two parts that cannot be collapsed", dock.splitter.count() == 2 and not dock.splitter.childrenCollapsible())
+dock.splitter.setSizes([260, 300])
+settle()
+check("moving the handle gives the list more room", dock.list.width() > lw + 60, (lw, dock.list.width()))
+check("the three buttons are one under the other in the list's column (same x, increasing y)", len({dock.buttons[k].geometry().x() for k in ("insert", "duplicate", "delete")}) == 1
+      and dock.buttons["insert"].geometry().y() < dock.buttons["duplicate"].geometry().y() < dock.buttons["delete"].geometry().y(), [dock.buttons[k].geometry() for k in ("insert", "duplicate", "delete")])
+done(doc, dock)
+
 # ---------------------------------------------------------------- one gesture = one undo step
 doc, wing, dock = setup("gesture")
 check("the dock shows panel 2 with its numbers", dock.list.currentRow() == 1 and abs(dock.edits["span"].value() - 300) < 1e-6 and abs(dock.edits["tip_chord"].value() - 150) < 1e-6)

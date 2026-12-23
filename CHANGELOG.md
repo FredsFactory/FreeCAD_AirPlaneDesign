@@ -3,6 +3,7 @@
 ## Unreleased — 0.8.1 (UI reshape, in progress / en cours)
 
 ### Changed / Modifié
+- **Wing panel: the list of panels is narrow** (maintainer's request): the boundary between the list of panels and the panel's tabs is a **splitter handle** you can move; the list starts at 150 px (minimum 110) and the tabs get the rest; the Insert, Duplicate and Delete buttons are one under the other so the list column can stay narrow. / Panneau Aile : la liste des tronçons est étroite, séparateur déplaçable.
 - **Structure panel layout** (maintainer's request, 8.1.5): the buttons are in **one column on the right**, one above the other, with **short texts** (*Strip spar*, *Tube spar*, *Wing key*, *Comb*, *Combs around*, *Comb in front*, *Comb behind*, *Remove*) and the full sentence as the **tooltip**; the preview draws the **root section above the tip section** (labelled) instead of side by side; the big children (list, parameters, preview) no longer impose their size, and the **Ribs tab keeps its form (with the profile preview, 430 x 740 px) in a scroll area**, so the Wing panel no longer asks for 756 x 1009 px (now about 532 x 554) and does not grow when a tab is shown. Same panel in the Structure dialog and in the wing editor. / Panneau de structure : boutons en colonne à droite, textes courts + infobulle, emplanture au-dessus du saumon, le panneau ne grandit plus.
 
 ### Added / Ajouté

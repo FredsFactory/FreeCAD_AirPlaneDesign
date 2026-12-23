@@ -32,6 +32,8 @@ from . import wingDockModel as M
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path
 
 OBJECT_NAME = "AirPlaneDesignWingDock"
+LIST_WIDTH = 150  # the list of panels is this wide to start with (the handle moves it); its minimum
+LIST_MIN_WIDTH = 110
 IDLE_COMMIT_MS = 1500  # a preview step left open this long without a change is committed
 
 
@@ -118,15 +120,21 @@ class WingDock(QtWidgets.QDockWidget):
         self.message.setWordWrap(True)
         outer.addWidget(self.header)
         outer.addWidget(self.message)
-        split = QtWidgets.QHBoxLayout()
+        # the list of panels on the left, the panel's tabs on the right, with a handle to move the boundary (the list is narrow by default)
+        split = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+        split.setObjectName("wingDockSplitter")
+        split.setChildrenCollapsible(False)
+        self.splitter = split
+        leftWidget = QtWidgets.QWidget()
 
-        left = QtWidgets.QVBoxLayout()
+        left = QtWidgets.QVBoxLayout(leftWidget)
+        left.setContentsMargins(0, 0, 4, 0)
         self.list = QtWidgets.QListWidget()
         self.list.setObjectName("wingDockPanels")
-        self.list.setMinimumWidth(170)
+        self.list.setMinimumWidth(LIST_MIN_WIDTH)
         self.list.currentRowChanged.connect(self._onRow)
         left.addWidget(self.list, 1)
-        buttons = QtWidgets.QHBoxLayout()
+        buttons = QtWidgets.QVBoxLayout()  # one under the other: the list column can stay narrow
         self.buttons = {}
         for key, text, tip in (
             ("insert", QT_TRANSLATE_NOOP("WingDock", "Insert"), QT_TRANSLATE_NOOP("WingDock", "Cut the selected panel in two (one more panel and rib; the wing keeps its shape)")),
@@ -140,7 +148,7 @@ class WingDock(QtWidgets.QDockWidget):
             self.buttons[key] = button
             buttons.addWidget(button)
         left.addLayout(buttons)
-        split.addLayout(left, 2)
+        split.addWidget(leftWidget)
 
         self.detailBox = QtWidgets.QGroupBox("")
         detail = QtWidgets.QVBoxLayout(self.detailBox)
@@ -193,8 +201,11 @@ class WingDock(QtWidgets.QDockWidget):
         self.status.setWordWrap(True)
         self.status.setStyleSheet("color: #b00020")
         detail.addWidget(self.status)
-        split.addWidget(self.detailBox, 3)
-        outer.addLayout(split, 1)
+        split.addWidget(self.detailBox)
+        split.setStretchFactor(0, 1)  # extra room goes to the panel's tabs, not to the list
+        split.setStretchFactor(1, 6)
+        split.setSizes([LIST_WIDTH, 5 * LIST_WIDTH])
+        outer.addWidget(split, 1)
         self.setWidget(body)
         self.setMinimumWidth(460)
         self.showNothing()
