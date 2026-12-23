@@ -147,6 +147,49 @@ try:
         pump()
         check("%s: the Redo button takes it forward again" % key, not UF.diff(fpa, UF.fingerprint(doc)), UF.diff(fpa, UF.fingerprint(doc)))
 
+    # ------------------------------------------------------------ the Ribs tab (8.1.5): a double click on a rib, a profile applied, Undo
+    import airplanedesign.modules.airPlaneStructure.structure as ST
+
+    rib = list(doc.getObject(wing_name).WingPanels)[1].Ribs[1]
+    FreeCADGui.getDocument(doc.Name).setEdit(rib.Name)
+    pump()
+    shown = WD.current()
+    check("a double click on a rib of a wing opens the dock on the Ribs tab, on that rib", shown is not None and shown.isVisible() and shown.tabs.currentWidget() is shown.ribsTab and shown.ribForm is not None and shown.ribForm.rib.Name == rib.Name,
+          (shown.tabs.currentIndex() if shown else None, shown.ribForm.rib.Name if shown and shown.ribForm else None))
+    FreeCADGui.getDocument(doc.Name).resetEdit()
+    pump()
+    dock = shown
+    check("each rib of the panel has a thumbnail", dock.ribList.count() >= 2 and all(not dock.ribList.item(i).icon().isNull() for i in range(dock.ribList.count())),
+          [(dock.ribList.item(i).text(), dock.ribList.item(i).icon().isNull()) for i in range(dock.ribList.count())])
+    before = rib.NacaProfil
+    fpr, nr = UF.fingerprint(doc), doc.UndoCount
+    dock.ribForm.panel.nacaRadio.setChecked(True)
+    dock.ribForm.panel.nacaEdit.setText("4412")
+    dock.ribForm.scopeButtons["rib"].setChecked(True)
+    dock.ribForm.applyButton.click()
+    pump()
+    check("Apply in the Ribs tab: that rib is NACA 4412, ONE undo entry", doc.getObject(rib.Name).NacaProfil == "4412" and doc.UndoCount - nr == 1, (doc.getObject(rib.Name).NacaProfil, doc.UndoCount - nr))
+    FreeCADGui.setActiveDocument(doc.Name)
+    FreeCADGui.runCommand("Std_Undo", 0)
+    pump()
+    check("the Undo button gives the profile back", doc.getObject(rib.Name).NacaProfil == before and not UF.diff(fpr, UF.fingerprint(doc)), (doc.getObject(rib.Name).NacaProfil, UF.diff(fpr, UF.fingerprint(doc))))
+
+    # ------------------------------------------------------------ the Structure tab: a spar in one step, undone by the button
+    dock.tabs.setCurrentWidget(dock.structureTab)
+    pump()
+    wing_now = doc.getObject(wing_name)
+    count0, fps, ns = len(ST.elements(wing_now)), UF.fingerprint(doc), doc.UndoCount
+    dock.structurePanel.buttons["strip"].click()
+    pump()
+    check("Add a strip spar in the Structure tab: one more element, ONE undo entry, nothing invalid", len(ST.elements(doc.getObject(wing_name))) == count0 + 1 and doc.UndoCount - ns == 1 and not UF.fingerprint(doc)["invalid"],
+          (count0, len(ST.elements(doc.getObject(wing_name))), doc.UndoCount - ns))
+    FreeCADGui.setActiveDocument(doc.Name)
+    FreeCADGui.runCommand("Std_Undo", 0)
+    pump()
+    check("the Undo button takes the spar away and the structure list follows", not UF.diff(fps, UF.fingerprint(doc)) and dock.structurePanel.list.count() == count0, (UF.diff(fps, UF.fingerprint(doc)), dock.structurePanel.list.count()))
+    dock.tabs.setCurrentIndex(0)
+    pump()
+
     # ------------------------------------------------------------ a double click on the wing
     dock.hide()
     pump()

@@ -266,3 +266,10 @@ def test_the_wing_dock_edits_a_panel_in_one_undo_step_per_gesture():
     """tests/freecad/headless_wing_dock_edit.py: a field of the dock changes the model, one gesture is ONE undo step (committed on Enter / focus
     out / idle), Escape, hiding and another document abort it, apply to the whole wing, the profile, Insert / Duplicate / Delete, an elliptic wing."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_edit.py", timeout=900))
+
+
+@needs_freecad
+def test_the_ribs_and_the_structure_are_views_of_the_wing_panel():
+    """tests/freecad/headless_wing_dock_ribs.py: the ribs list with thumbnails, the shared RibForm (this rib / its panel / the whole wing, one undo
+    step), the structure tab (a spar in one step, Undo, another wing), and the rib editor dialog being the same form."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_ribs.py", timeout=900))

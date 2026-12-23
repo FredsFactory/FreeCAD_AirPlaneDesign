@@ -102,6 +102,7 @@ class WingDock(QtWidgets.QDockWidget):
         self._loading = False  # the widgets are being filled from the model: their signals are not edits
         self._pending = None  # "selection" | "refresh" | "reselect": the coalesced work waiting for the event loop
         self._step = None  # the open undo step of a gesture on a field
+        self._ribLoading = False
         self._stepField = None
         self.selectInTree = _selectInTree  # replaced by the tests
         self.selectedObjects = _selectedObjects
@@ -143,6 +144,10 @@ class WingDock(QtWidgets.QDockWidget):
 
         self.detailBox = QtWidgets.QGroupBox("")
         detail = QtWidgets.QVBoxLayout(self.detailBox)
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.setObjectName("wingDockTabs")
+        panelTab = QtWidgets.QWidget()
+        panelLayout = QtWidgets.QVBoxLayout(panelTab)
         form = QtWidgets.QFormLayout()
         self.edits = {}
         for field in PE.GEOMETRY + ("twist", "ribs", "thickness", "profile"):
@@ -150,11 +155,35 @@ class WingDock(QtWidgets.QDockWidget):
             widget.setObjectName("wingDockEdit_" + field)
             self.edits[field] = widget
             form.addRow(translate("PanelEdit", PE.LABELS[field]), widget)
-        detail.addLayout(form)
+        panelLayout.addLayout(form)
         self.whole = QtWidgets.QCheckBox(translate("WingDock", "Apply to the whole wing"))
         self.whole.setObjectName("wingDockWhole")
         self.whole.setToolTip(translate("WingDock", "Off: only the selected panel changes. On: every panel of the wing gets the value you enter"))
-        detail.addWidget(self.whole)
+        panelLayout.addWidget(self.whole)
+        panelLayout.addStretch(1)
+        self.tabs.addTab(panelTab, translate("WingDock", "Panel"))
+
+        # the ribs of the panel (the rib editor, as a view of the panel) and the structure of the wing (the structure editor): since 8.1.5
+        self.ribsTab = QtWidgets.QWidget()
+        ribsLayout = QtWidgets.QVBoxLayout(self.ribsTab)
+        self.ribList = QtWidgets.QListWidget()
+        self.ribList.setObjectName("wingDockRibs")
+        self.ribList.setMaximumHeight(120)
+        self.ribList.setIconSize(QtCore.QSize(56, 22))
+        self.ribList.currentRowChanged.connect(self._onRib)
+        ribsLayout.addWidget(self.ribList)
+        self.ribForm = None  # a RibForm, made when the first rib is shown
+        self.ribFormLayout = QtWidgets.QVBoxLayout()
+        ribsLayout.addLayout(self.ribFormLayout, 1)
+        self.ribRows = []
+        self.tabs.addTab(self.ribsTab, translate("WingDock", "Ribs"))
+        self.structureTab = QtWidgets.QWidget()
+        self.structureLayout = QtWidgets.QVBoxLayout(self.structureTab)
+        self.structurePanel = None  # a StructurePanel, made when the tab is shown for a wing
+        self._structureWing = None
+        self.tabs.addTab(self.structureTab, translate("WingDock", "Structure"))
+        self.tabs.currentChanged.connect(self._tabChanged)
+        detail.addWidget(self.tabs, 1)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         self.status.setStyleSheet("color: #b00020")
@@ -207,9 +236,19 @@ class WingDock(QtWidgets.QDockWidget):
         self.status.setText("")
         self.detailBox.setTitle("")
         self._clearValues()
+        self._clearRibsAndStructure()
         self.detailBox.setEnabled(False)
         for button in self.buttons.values():
             button.setEnabled(False)
+
+    def _clearRibsAndStructure(self):
+        self._ribLoading = True
+        self.ribList.clear()
+        self._ribLoading = False
+        self.ribRows = []
+        if self.ribForm is not None:
+            self.ribForm.setVisible(False)
+        self._dropStructure()
 
     def setWing(self, wing, panel=None):
         """Show ``wing``; ``panel`` (a panel object of that wing) is highlighted, else the current one stays."""
@@ -230,10 +269,13 @@ class WingDock(QtWidgets.QDockWidget):
             )
             self.detailBox.setTitle("")
             self._clearValues()
+            self._clearRibsAndStructure()
             self.detailBox.setEnabled(False)
             for button in self.buttons.values():
                 button.setEnabled(False)
             return
+        if wing is not self._structureWing:
+            self._dropStructure()
         self.editable = PE.editableGeometry(wing)
         self.rows = M.summaries(wing)
         self.header.setText("%s · %s" % (wing.Label, translate("WingDock", "%d panel(s)") % len(self.rows)))
@@ -293,10 +335,126 @@ class WingDock(QtWidgets.QDockWidget):
                 widget.setToolTip(translate("PanelEdit", "the root chord of a panel is the tip chord of the one before it: edit that one") if ok and field == "root_chord" and i != 0 else (why or ""))
         self._loading = False
         self.buttons["delete"].setEnabled(len(self.rows) > 1)
+        self._updateRibs()
+        if self.tabs.currentWidget() is self.structureTab:
+            self._ensureStructure()
 
     def currentPanel(self):
         name = self._currentName()
         return self.wing.Document.getObject(name) if self.wing is not None and name else None
+
+    # ------------------------------------------------------------------ the ribs and the structure (8.1.5)
+    def _currentRibName(self):
+        i = self.ribList.currentRow()
+        return self.ribRows[i] if 0 <= i < len(self.ribRows) else None
+
+    def currentRib(self):
+        name = self._currentRibName()
+        return self.wing.Document.getObject(name) if self.wing is not None and name else None
+
+    def _ribText(self, rib):
+        return "%s · %.1f mm · %s" % (rib.Label, float(rib.Chord), M.profileOf(rib))
+
+    def _updateRibs(self, keep=None):
+        """The ribs of the selected panel, each with a thumbnail of its airfoil; the list is kept (and the form with what is being typed) when the
+        ribs are the same."""
+        from airplanedesign.modules.airPlaneRib import ribEditor as RE
+
+        panel = self.currentPanel()
+        ribs = list(panel.Ribs) if panel is not None and "Ribs" in panel.PropertiesList else []
+        names = [r.Name for r in ribs]
+        keep = keep or self._currentRibName()
+        if names == self.ribRows:
+            for i, rib in enumerate(ribs):
+                self.ribList.item(i).setText(self._ribText(rib))
+                icon = RE.profileIcon(rib)
+                if icon is not None:
+                    self.ribList.item(i).setIcon(icon)
+            return
+        self._ribLoading = True
+        self.ribList.clear()
+        for rib in ribs:
+            item = QtWidgets.QListWidgetItem(self._ribText(rib))
+            icon = RE.profileIcon(rib)
+            if icon is not None:
+                item.setIcon(icon)
+            self.ribList.addItem(item)
+        self.ribRows = names
+        self.ribList.setCurrentRow(names.index(keep) if keep in names else (0 if names else -1))
+        self._ribLoading = False
+        self._showRib(self.ribList.currentRow())
+
+    def _showRib(self, i):
+        rib = self.wing.Document.getObject(self.ribRows[i]) if self.wing is not None and 0 <= i < len(self.ribRows) else None
+        if rib is None:
+            if self.ribForm is not None:
+                self.ribForm.setVisible(False)
+            return
+        if self.ribForm is None:
+            from airplanedesign.modules.airPlaneRib.ribEditor import RibForm
+
+            self.ribForm = RibForm(rib, buttons=True)
+            self.ribForm.setObjectName("wingDockRibForm")
+            self.ribFormLayout.addWidget(self.ribForm)
+            self.ribForm.applyButton.clicked.connect(self._afterRibApply)  # after the form's own applyNow (one undo step)
+        else:
+            self.ribForm.setRib(rib)
+        self.ribForm.setVisible(True)
+
+    def _onRib(self, i):
+        """A click in the list of ribs shows that rib in the form and selects it in the tree."""
+        if self._ribLoading:
+            return
+        self._commitPreview()
+        self._showRib(i)
+        rib = self.currentRib()
+        if rib is not None and not self._syncing:
+            self._syncing = True
+            try:
+                self.selectInTree(rib)
+            finally:
+                self._syncing = False
+
+    def _afterRibApply(self):
+        self._update()
+
+    def showRib(self, rib):
+        """Show ``rib`` in the *Ribs* tab (the tree selected it, or the rib was double clicked)."""
+        if rib.Name not in self.ribRows:
+            return
+        self._ribLoading = True
+        self.ribList.setCurrentRow(self.ribRows.index(rib.Name))
+        self._ribLoading = False
+        self._showRib(self.ribList.currentRow())
+        self.tabs.setCurrentWidget(self.ribsTab)
+
+    def _dropStructure(self):
+        if self.structurePanel is not None:
+            self.structureLayout.removeWidget(self.structurePanel)
+            self.structurePanel.deleteLater()
+        self.structurePanel = None
+        self._structureWing = None
+
+    def _ensureStructure(self):
+        """The *Structure* tab holds the structure editor's own widget, built for the wing when the tab is shown."""
+        if self.wing is None or not M.isAlive(self.wing) or not M.isReadable(self.wing):
+            return
+        if self.structurePanel is not None and self._structureWing is self.wing:
+            self.structurePanel.refresh()
+            return
+        self._dropStructure()
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.modules.airPlaneStructure.structureEditor import StructurePanel
+
+        ST.addStructureProperty(self.wing)
+        self.structurePanel = StructurePanel(self.wing)
+        self.structureLayout.addWidget(self.structurePanel)
+        self._structureWing = self.wing
+
+    def _tabChanged(self, i):
+        self._commitPreview()
+        if self.tabs.widget(i) is self.structureTab:
+            self._ensureStructure()
 
     # ------------------------------------------------------------------ editing: one gesture = one undo step
     def _say(self, text):
@@ -437,6 +595,9 @@ class WingDock(QtWidgets.QDockWidget):
             wing, _reason = SEL.wingFor(objects)
             if wing is not None:
                 self.setWing(wing, M.panelOf(objects, wing))
+                rib = next((o for o in objects if SEL.isRib(o)), None)
+                if rib is not None:
+                    self.showRib(rib)
             return
         if self.wing is not None and M.isAlive(self.wing):
             return

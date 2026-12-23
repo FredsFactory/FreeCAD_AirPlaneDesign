@@ -107,8 +107,17 @@ class ViewProviderWingRib:
         return False
 
     def setEdit(self, vobj, mode):
-        """Double click: the rib editor (a dialog; it applies and closes by itself)."""
-        openRibEditor(vobj.Object, FreeCADGui.getMainWindow())  # shows the error if it cannot open
+        """Double click: the wing panel (dock), on the *Ribs* tab, for a rib of a wing it can show; for a loose rib, or a wing it cannot show (an
+        older release), the rib editor dialog (it applies and closes by itself). The dialog also stays one release as *Edit the rib...*."""
+        from airplanedesign import selection as SEL
+        from airplanedesign.modules.airPlaneWing import wingDock, wingDockModel
+
+        rib = vobj.Object
+        wing = SEL.wingOf(rib)
+        if wing is not None and wingDockModel.isReadable(wing):
+            wingDock.showDock().followSelection([rib])
+        else:
+            openRibEditor(rib, FreeCADGui.getMainWindow())  # shows the error if it cannot open
         FreeCADGui.ActiveDocument.resetEdit()
         return True
 

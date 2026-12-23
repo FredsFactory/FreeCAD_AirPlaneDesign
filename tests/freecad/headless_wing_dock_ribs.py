@@ -1,0 +1,189 @@
+"""Run with ``freecadcmd`` (separate process). Roadmap step 8.1.5: the ribs and the structure inside the wing panel (the dock), offscreen Qt.
+
+The rib editor and the structure editor become views of the same panel: the dock's *Ribs* tab is a list of the ribs of the selected panel, each
+with a thumbnail of its airfoil, and the ``RibForm`` the rib editor dialog is made of; its *Structure* tab is the ``StructurePanel`` of the structure
+editor. Checked here:
+
+* the ribs list: the ribs of the selected panel with their chord and profile, thumbnails that draw; a rib selected in the tree is shown in the
+  form, in the *Ribs* tab; a click in the list selects the rib in the tree;
+* the form applies a profile to *this rib*, *its panel* or *the whole wing* as ONE undo step, the list and the thumbnails follow, one Undo gives
+  it back;
+* the *Structure* tab is built for the wing when shown, adds a spar as ONE undo step, follows an Undo, and is dropped when another wing is shown;
+* the rib editor dialog is the same form (its attributes and object names are unchanged).
+
+Prints ``ALL OK``."""
+import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import FreeCAD
+import FreeCADGui
+
+if not hasattr(FreeCADGui, "addLanguagePath"):
+    FreeCADGui.addLanguagePath = lambda *a, **k: None
+
+from PySide import QtCore, QtWidgets
+
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+import locale
+
+locale.setlocale(locale.LC_NUMERIC, "C")
+
+import undo_fingerprint as UF
+import airplanedesign.modules.airPlaneRib.ribEditor as RE
+import airplanedesign.modules.airPlaneStructure.structure as ST
+import airplanedesign.modules.airPlaneWing.wingDock as WD
+from airplanedesign import automation as A
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def settle():
+    for _ in range(4):
+        QtCore.QCoreApplication.sendPostedEvents(None, 0)
+        app.processEvents()
+
+
+ROWS = [
+    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2},
+    {"span": 300, "root_chord": 200, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1},
+    {"span": 200, "root_chord": 150, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0},
+]
+
+
+def setup(tag):
+    doc = FreeCAD.newDocument("APD_DR_" + tag)
+    doc.UndoMode = 1
+    FreeCAD.setActiveDocument(doc.Name)
+    made = A.create_wing({"rows": ROWS}, document=doc.Name)
+    doc.recompute()
+    dock = WD.WingDock()
+    selected = []
+    dock.selectInTree = lambda obj: selected.append(obj.Name)
+    dock._watcher = WD._Watcher(dock)
+    FreeCAD.addDocumentObserver(dock._watcher)
+    dock.show()
+    wing = doc.getObject(made["wing"])
+    dock.followSelection([list(wing.WingPanels)[1]])
+    settle()
+    return doc, wing, dock, selected
+
+
+def done(doc, dock):
+    FreeCAD.removeDocumentObserver(dock._watcher)
+    dock.hide()
+    dock.deleteLater()
+    FreeCAD.closeDocument(doc.Name)
+    settle()
+
+
+def profiles(doc, names):
+    return [doc.getObject(n).NacaProfil for n in names]
+
+
+# ---------------------------------------------------------------- the ribs list
+doc, wing, dock, selected = setup("list")
+panel2 = list(wing.WingPanels)[1]
+rib_names = [r.Name for r in panel2.Ribs]
+check("the Ribs tab lists the %d ribs of panel 2, each with its chord" % len(rib_names), dock.ribRows == rib_names and all("mm" in dock.ribList.item(i).text() for i in range(len(rib_names))),
+      (dock.ribRows, [dock.ribList.item(i).text() for i in range(dock.ribList.count())]))
+check("each rib has a thumbnail of its airfoil", all(not dock.ribList.item(i).icon().isNull() for i in range(dock.ribList.count())))
+check("the form is on the first rib", dock.ribForm is not None and dock.ribForm.rib.Name == rib_names[0])
+junction = panel2.Ribs[1]
+dock.followSelection([junction])
+settle()
+check("a rib selected in the tree is shown in the Ribs tab, in the form", dock.tabs.currentWidget() is dock.ribsTab and dock.currentRib().Name == junction.Name and dock.ribForm.rib.Name == junction.Name,
+      (dock.currentRib().Name if dock.currentRib() else None, dock.ribForm.rib.Name))
+check("its banner says the rib belongs to the panel", "belongs to" in dock.ribForm.banner.text(), dock.ribForm.banner.text())
+selected.clear()
+dock.ribList.setCurrentRow(2)
+check("a click in the list of ribs selects that rib in the tree, once", selected == [rib_names[2]] and dock.ribForm.rib.Name == rib_names[2], (selected, dock.ribForm.rib.Name))
+check("the thumbnail function draws a rib", RE.profileIcon(panel2.Ribs[0]) is not None)
+done(doc, dock)
+
+# ---------------------------------------------------------------- apply a profile from the form
+doc, wing, dock, selected = setup("apply")
+panel2 = list(wing.WingPanels)[1]
+rib_names = [r.Name for r in panel2.Ribs]
+all_names = [r.Name for p in wing.WingPanels for r in p.Ribs]
+before = profiles(doc, rib_names)
+dock.ribList.setCurrentRow(1)
+form = dock.ribForm
+form.panel.nacaRadio.setChecked(True)
+form.panel.nacaEdit.setText("4412")
+form.scopeButtons["rib"].setChecked(True)
+fp0, n0 = UF.fingerprint(doc), doc.UndoCount
+form.applyButton.click()
+settle()
+after = profiles(doc, rib_names)
+check("scope this rib: only the middle rib of panel 2 is NACA 4412", after[1] == "4412" and after[0] == before[0] and after[2] == before[2], (before, after))
+check("... as ONE undo entry", doc.UndoCount - n0 == 1, doc.UndoCount - n0)
+check("... and the list shows the new profile", "NACA 4412" in dock.ribList.item(1).text(), dock.ribList.item(1).text())
+doc.undo()
+settle()
+check("one Undo gives the profile back and the list follows", profiles(doc, rib_names) == before and "4412" not in dock.ribList.item(1).text() and not UF.diff(fp0, UF.fingerprint(doc)), (profiles(doc, rib_names), dock.ribList.item(1).text()))
+doc.redo()
+settle()
+
+form.scopeButtons["panel"].setChecked(True)
+form.panel.nacaEdit.setText("23012")
+n1 = doc.UndoCount
+form.applyButton.click()
+settle()
+check("scope its panel: every rib of panel 2 is NACA 23012, in ONE entry", all(p == "23012" for p in profiles(doc, rib_names)) and doc.UndoCount - n1 == 1, (profiles(doc, rib_names), doc.UndoCount - n1))
+form.scopeButtons["wing"].setChecked(True)
+form.panel.nacaEdit.setText("2412")
+n2 = doc.UndoCount
+form.applyButton.click()
+settle()
+check("scope the whole wing: every rib of the wing is NACA 2412, in ONE entry", all(p == "2412" for p in profiles(doc, all_names)) and doc.UndoCount - n2 == 1, (profiles(doc, all_names), doc.UndoCount - n2))
+done(doc, dock)
+
+# ---------------------------------------------------------------- the structure tab
+doc, wing, dock, selected = setup("structure")
+check("the Structure panel is not built before the tab is shown", dock.structurePanel is None)
+dock.tabs.setCurrentWidget(dock.structureTab)
+settle()
+check("showing the Structure tab builds the structure panel for the wing", dock.structurePanel is not None and dock.structurePanel.wing is wing)
+fp0, n0, count0 = UF.fingerprint(doc), doc.UndoCount, len(ST.elements(doc.getObject(wing.Name)))
+dock.structurePanel.buttons["strip"].click()
+settle()
+check("Add a strip spar: one more element, ONE undo entry", len(ST.elements(doc.getObject(wing.Name))) == count0 + 1 and doc.UndoCount - n0 == 1, (count0, len(ST.elements(doc.getObject(wing.Name))), doc.UndoCount - n0))
+check("... and nothing is invalid", not UF.fingerprint(doc)["invalid"], UF.fingerprint(doc)["invalid"])
+doc.undo()
+settle()
+check("one Undo takes the spar away and the panel's list follows", not UF.diff(fp0, UF.fingerprint(doc)) and dock.structurePanel.list.count() == count0, (UF.diff(fp0, UF.fingerprint(doc)), dock.structurePanel.list.count()))
+other = FreeCAD.newDocument("APD_DR_other")
+other.UndoMode = 1
+FreeCAD.setActiveDocument(other.Name)
+made2 = A.create_wing({"rows": ROWS[:1]}, document=other.Name)
+other.recompute()
+dock.setWing(other.getObject(made2["wing"]))
+settle()
+check("another wing drops the structure panel and builds a new one for it (the tab is still the Structure tab)", dock.structurePanel is not None and dock.structurePanel.wing.Document is other, dock.structurePanel)
+FreeCAD.closeDocument(other.Name)
+done(doc, dock)
+
+# ---------------------------------------------------------------- the dialog is the same form
+doc, wing, dock, selected = setup("dialog")
+rib = list(wing.WingPanels)[0].Ribs[1]
+editor = RE.RibEditor(rib)
+check("the rib editor dialog is a RibForm with the same attributes and object names",
+      isinstance(editor.form, RE.RibForm) and set(editor.scopeButtons) == {"rib", "panel", "wing"} and editor.findChild(QtWidgets.QPushButton, "okButton") is not None
+      and editor.findChild(QtWidgets.QPushButton, "applyButton") is not None and editor.findChild(QtWidgets.QRadioButton, "scopeRib") is not None and editor.nacaEdit is editor.panel.nacaEdit and "belongs to" in editor.banner.text())
+editor.close()
+editor.deleteLater()
+done(doc, dock)
+
+print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
+os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

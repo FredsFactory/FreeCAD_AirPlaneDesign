@@ -65,8 +65,8 @@ class CommandEditRib:
         return {
             "Pixmap": os.path.join(smWB_icons_path, "rib.svg"),
             "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignEditRib", "Edit the rib..."),
-            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignEditRib", "Open the rib editor on the selected rib: its profile, chord and thickness, for this rib, "
-                                         "the ribs of its panel or the whole wing"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignEditRib", "Open the rib editor (the older dialog, kept for one release: the Ribs tab of the Wing panel replaces it) on the selected rib: its profile, chord and "
+                                         "thickness, for this rib, the ribs of its panel or the whole wing"),
         }
 
     def IsActive(self):

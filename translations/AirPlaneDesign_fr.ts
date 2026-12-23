@@ -757,7 +757,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="139"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="293"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="335"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
@@ -998,76 +998,82 @@
         <translation>Épaisseur %.1f %% à %.0f %% de la corde · cambrure %.1f %% à %.0f %% · %d points · %.1f mm d'épaisseur à cette corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="286"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="409"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="414"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="311"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="441"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="446"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="287"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="312"/>
         <source>The rib editor could not open %s: %s (details in the report view)</source>
         <translation>L'éditeur de nervure n'a pas pu ouvrir %s : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="301"/>
-        <source>Rib editor - %s</source>
-        <translation>Éditeur de nervure - %s</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="311"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="337"/>
         <source>Apply to</source>
         <translation>Appliquer à</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="315"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="341"/>
         <source>This rib</source>
         <translation>Cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="316"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="342"/>
         <source>All the ribs of its panel</source>
         <translation>Toutes les nervures de son tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="317"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="343"/>
         <source>The whole wing</source>
         <translation>Toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="328"/>
-        <source>XFoil...</source>
-        <translation>XFoil...</translation>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="353"/>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="362"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="394"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du tronçon : appliquez-le au tronçon ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="366"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="398"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
         <translation>La nervure racine et la nervure de bout du tronçon ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="370"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="402"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="376"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="408"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="393"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="425"/>
         <source>The thickness is set per panel (or for one rib), not for the whole wing: choose "This rib" or "All the ribs of its panel"</source>
         <translation>L'épaisseur se règle par tronçon (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son tronçon »</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="420"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="452"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="471"/>
+        <source>Rib editor - %s</source>
+        <translation>Éditeur de nervure - %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="479"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="354"/>
+        <source>XFoil...</source>
+        <translation>XFoil...</translation>
     </message>
 </context>
 <context>
@@ -1483,69 +1489,84 @@
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
         <source>Insert</source>
         <translation>Insérer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
         <source>Cut the selected panel in two (one more panel and rib; the wing keeps its shape)</source>
         <translation>Couper le tronçon sélectionné en deux (un tronçon et une nervure de plus ; l'aile garde sa forme)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
         <source>Add at the tip a panel with the numbers of the selected one</source>
         <translation>Ajouter en bout un tronçon avec les valeurs du tronçon sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="134"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="134"/>
         <source>Remove the selected panel (the next one absorbs its span)</source>
         <translation>Supprimer le tronçon sélectionné (le suivant absorbe son envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="154"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="159"/>
         <source>Apply to the whole wing</source>
         <translation>Appliquer à toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="156"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="161"/>
         <source>Off: only the selected panel changes. On: every panel of the wing gets the value you enter</source>
         <translation>Décoché : seul le tronçon sélectionné change. Coché : chaque tronçon de l'aile reçoit la valeur saisie</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="206"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="164"/>
+        <source>Panel</source>
+        <translation>Tronçon</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="179"/>
+        <source>Ribs</source>
+        <translation>Nervures</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="184"/>
+        <source>Structure</source>
+        <translation>Structure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="235"/>
         <source>Select a wing, a wing panel or a rib to see its panels.</source>
         <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="228"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="267"/>
         <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
         <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="239"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="262"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="281"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="304"/>
         <source>%d panel(s)</source>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="316"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="343"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="474"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="501"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="380"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="538"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -2027,8 +2048,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/editCommands.py" line="68"/>
-        <source>Open the rib editor on the selected rib: its profile, chord and thickness, for this rib, the ribs of its panel or the whole wing</source>
-        <translation>Ouvre l'éditeur de la nervure sélectionnée : profil, corde et épaisseur, pour cette nervure, celles de son tronçon ou toute l'aile</translation>
+        <source>Open the rib editor (the older dialog, kept for one release: the Ribs tab of the Wing panel replaces it) on the selected rib: its profile, chord and thickness, for this rib, the ribs of its panel or the whole wing</source>
+        <translation>Ouvre l'éditeur de nervure (l'ancienne boîte de dialogue, gardée une version : l'onglet Nervures du panneau Aile la remplace) sur la nervure sélectionnée : son profil, sa corde et son épaisseur, pour cette nervure, celles de son tronçon ou toute l'aile</translation>
     </message>
 </context>
 <context>
@@ -2152,12 +2173,12 @@
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="561"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="722"/>
         <source>Wing panel</source>
         <translation>Panneau Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="562"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="723"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>
