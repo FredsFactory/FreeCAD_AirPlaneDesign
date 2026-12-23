@@ -44,6 +44,20 @@ def test_purge_keeps_the_registry_and_drops_the_rest():
     import airplanedesign.core.naca  # re-importable from the files  # noqa: F401,F811
 
 
+def test_purge_also_forgets_the_attribute_the_parent_package_keeps():
+    """``from airplanedesign import automation`` reads the attribute of the package, not ``sys.modules``: a purge that
+    left it would hand back the old module after a reload."""
+    import airplanedesign
+    from airplanedesign import automation as old  # noqa: F401
+
+    assert hasattr(airplanedesign, "automation")
+    live.purge_modules()
+    assert not hasattr(airplanedesign, "automation")
+    from airplanedesign import automation as fresh
+
+    assert fresh is sys.modules["airplanedesign.automation"]
+
+
 def test_command_module_list_matches_the_toolbar():
     names = [c for _m, c in live.COMMAND_MODULES]
     assert names[0] == "airPlaneDesignPlane" and len(names) == len(set(names)) == 7

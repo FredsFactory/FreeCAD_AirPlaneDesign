@@ -209,7 +209,7 @@ def _attach(wing, base):
         base.Group = list(base.Group or []) + [wing]
 
 
-def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None):
+def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None, role=None):
     """Build the wing described by ``rows`` in ``doc`` and return it.
 
     ``planform``: None (the edges are the polylines through the stations) or one
@@ -217,11 +217,15 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     wing is hung on. Raises ``WizardError`` before touching the document if the
     rows are wrong. A cavity the geometry cannot take (a wall too thick for the
     section) does not stop the build: the panel stays solid and the reason is
-    appended to ``warnings`` (a list) and printed in the console.
+    appended to ``warnings`` (a list) and printed in the console. ``role``: None (a wing) or one of
+    ``wingObject.ROLES`` (*wing*, *stabiliser*, *fin*); it only names the surface for now.
     """
     from .wingCommand import createWingSkeleton
-    from .wingObject import Wing
+    from .wingObject import ROLES, Wing
     from .wingViewProvider import ViewProviderWing
+
+    if role is not None and role not in ROLES:
+        raise WizardError("the role must be one of %s" % ", ".join(ROLES))
     from .wpanelCommand import buildSegmentPanel
 
     rows = normalizeRows(rows)  # validated first: nothing is created for wrong input
@@ -231,6 +235,8 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
 
     wing = doc.addObject("Part::FeaturePython", "Wing")
     Wing(wing, [])
+    if role is not None:
+        wing.Role = role  # validated above, before the document was touched
     if wing.ViewObject is not None:
         ViewProviderWing(wing.ViewObject)
     if name:

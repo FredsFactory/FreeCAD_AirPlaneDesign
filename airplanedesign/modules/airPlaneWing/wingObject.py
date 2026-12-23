@@ -24,6 +24,9 @@ __url__ = "https://fredsfactory.fr"
 from .wingCommon import FreeCAD, Part, QtCore, Units  # noqa: F401
 
 
+ROLES = ("wing", "stabiliser", "fin")  # what the surface is for; a document without a role holds a wing
+
+
 class Wing:
     def __init__(self, obj, _wPanels):
         # _parent,_NberOfPanel,_panelInput,_rootChord,_tipChord,_panelLength,_tipTwist,_dihedral):
@@ -84,9 +87,25 @@ class Wing:
         ).Structure = False
         self._addRootRib(obj)
         self._addSketchLinks(obj)
+        self._addRole(obj)
+
+    @staticmethod
+    def _addRole(obj, role="wing"):
+        """``Role``: *wing*, *stabiliser* (horizontal tail) or *fin* (vertical tail). Roadmap 8.0.1a: it only NAMES the
+        surface for now, nothing in the geometry reads it (the frame of a fin comes with 8.0.1b)."""
+        obj.addProperty(
+            "App::PropertyEnumeration",
+            "Role",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "What the surface is: wing, stabiliser (horizontal tail) or fin (vertical tail)"),
+        )
+        obj.Role = list(ROLES)
+        obj.Role = role
 
     def onDocumentRestored(self, obj):
         """Add properties introduced after the first release to old documents."""
+        if "Role" not in obj.PropertiesList:
+            self._addRole(obj)  # migration: a wing saved before 8.0.1a is a wing
         if "RootRib" not in obj.PropertiesList:
             self._addRootRib(obj)
         self._addSketchLinks(obj)

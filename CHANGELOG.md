@@ -3,10 +3,12 @@
 ## Unreleased — 0.8.0 (in progress / en cours)
 
 ### Added / Ajouté
+- **Role of a lifting surface** (roadmap 8.0.1a): `Wing.Role` is *wing* (default), *stabiliser* or *fin*; documents saved before get *wing* when opened; nothing in the geometry changes yet (7 examples checked). `create_wing(role=)`, `set_wing_role` in the automation facade. / Rôle d'une surface portante : aile, stabilisateur ou dérive.
 - **Root incidence** (roadmap 8.0.3): the first panel of a wing has a `RootIncidence` property (degrees, nose up) that sets the angle of the root rib; the ribs between interpolate to the tip twist. `automation.set_root_incidence` sets it. / Incidence à l'emplanture, réglable sur le premier tronçon.
 - **Planform quantities of a lifting surface** (roadmap 8.0.6): `airplanedesign/core/surface.py` (area, span, aspect ratio, taper, mean aerodynamic chord and its position; exact for the polyline between stations; no FreeCAD), `automation.wing_quantities` for a built wing, and the wizard's area now uses it; three dead methods of `Wing` removed. / Grandeurs d'une surface portante.
 
 ### Fixed / Corrigé
+- **Reload code** (menu command) now also forgets the module attribute kept by the package, so a facade or any module imported with `from airplanedesign import x` is really refreshed. / « Recharger le code » rafraîchit vraiment les modules importés par `from airplanedesign import x`.
 - Splitting a twisted panel no longer drops the twist of its root half (the new panel ended at 0 degrees). / La découpe d'un tronçon vrillé garde son vrillage.
 
 ### Development / Développement

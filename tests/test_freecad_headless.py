@@ -160,3 +160,10 @@ def test_the_root_incidence_sets_the_angle_of_the_root_rib_and_survives_split_me
     root rib, the ribs between interpolate to TipTwist, the next panels are untouched; undo / redo, save / reload,
     an old document, split and merge of the first panel, the facade function."""
     assert_passes(run_script(FREECAD_DIR / "headless_root_incidence.py", timeout=300))
+
+
+@needs_freecad
+def test_a_lifting_surface_has_a_role_and_an_old_document_is_a_wing():
+    """tests/freecad/headless_wing_role.py (roadmap 8.0.1a): Wing.Role (wing / stabiliser / fin), buildWing(role=),
+    the facade, the migration of a document saved before the property, and the example documents unchanged."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_role.py", timeout=600))

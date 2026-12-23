@@ -205,7 +205,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="38"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="56"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="154"/>
         <source>Panel Length</source>
         <translation>Longueur du panneau</translation>
@@ -224,7 +224,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="41"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="71"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="74"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="210"/>
         <source>Solid</source>
         <translation>Solide</translation>
@@ -232,28 +232,33 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="42"/>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="43"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="80"/>
         <source>Surface</source>
         <translation>Surface</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="36"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="39"/>
         <source>panel</source>
         <translation>panneau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="43"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="46"/>
         <source>WingEdges</source>
         <translation>Bords de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="59"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="62"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="68"/>
         <source>Wing Tip Choord</source>
         <translation>Corde en bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="119"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="100"/>
+        <source>What the surface is: wing, stabiliser (horizontal tail) or fin (vertical tail)</source>
+        <translation>Ce qu'est la surface : aile, stabilisateur (empennage horizontal) ou dérive (empennage vertical)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="138"/>
         <source>Root rib the wing panels start from</source>
         <translation>Nervure d'emplanture d'où partent les panneaux de l'aile</translation>
     </message>
