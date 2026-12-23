@@ -18,9 +18,35 @@ __title__ = "FreeCAD Airplane Design - wing wizard"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .wingCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 from . import wizardBuild as WB
+
+
+def createFromSpec(doc, spec, base=None):
+    """The work of the wizard's *Create*, as ONE undo step (``undoStep``): build the wing of ``spec`` (see ``WizardDialog.spec``), hung on ``base`` (a
+    plane) when there is one. Returns ``(wing, warnings)``; raises ``WizardError`` (nothing is left in the document)."""
+    warnings = []
+    with undoStep(doc, translate("UndoStep", "Wing wizard")):
+        wing = WB.buildWing(
+            doc,
+            spec["rows"],
+            profile=spec["profile"],
+            planform=spec["planform"],
+            name=spec["name"],
+            attach_to=base,
+            warnings=warnings,
+        )
+    return wing, warnings
+
+
+def openWingPanel(wing):
+    """Open the Wing panel (the dock) on ``wing``: the wizard creates the wing, the panel is where it is refined."""
+    from . import wingDock, wingDockModel
+
+    if wingDockModel.isReadable(wing):
+        wingDock.showDock().followSelection([wing])
 
 
 class CommandWingWizard:
@@ -44,43 +70,37 @@ class CommandWingWizard:
 
         doc = FreeCAD.ActiveDocument
         base = None
+        source = None
         selection = FreeCADGui.Selection.getSelectionEx()
         if selection:
             base = selection[0].Object
-            if hasattr(base, "WingPanels") or not hasattr(base, "Wings"):
+            if hasattr(base, "WingPanels"):
+                source, base = base, None  # a wing is selected: the table starts as a copy of its panels (the new wing is a new one)
+            elif not hasattr(base, "Wings"):
                 FreeCAD.Console.PrintError(
-                    "Wing wizard: select a plane (the new wing is hung on it) or nothing; to add "
+                    "Wing wizard: select a plane (the new wing is hung on it), a wing (its panels fill the table) or nothing; to add "
                     "a panel to a wing use the wing panel button\n"
                 )
                 return
         dialog = WizardDialog(FreeCADGui.getMainWindow())
+        if source is not None:
+            try:
+                dialog.loadWing(source)
+            except Exception as exc:  # noqa: BLE001 - say why the table is not the wing's, keep the remembered one
+                FreeCAD.Console.PrintWarning("Wing wizard: %s\n" % exc)
         if not dialog.exec_():
             return  # cancelled: nothing was created
         spec = dialog.spec()
-        warnings = []
-        doc.openTransaction("Wing wizard")
         try:
-            wing = WB.buildWing(
-                doc,
-                spec["rows"],
-                profile=spec["profile"],
-                planform=spec["planform"],
-                name=spec["name"],
-                attach_to=base,
-                warnings=warnings,
-            )
+            wing, warnings = createFromSpec(doc, spec, base)
         except WB.WizardError as exc:
-            doc.abortTransaction()
             QtWidgets.QMessageBox.critical(FreeCADGui.getMainWindow(), "Wing wizard", str(exc))
             return
-        except Exception:
-            doc.abortTransaction()
-            raise
-        doc.commitTransaction()
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(wing)
         FreeCADGui.activeDocument().activeView().viewAxonometric()
         FreeCADGui.SendMsgToActiveView("ViewFit")
+        openWingPanel(wing)
         if warnings:
             QtWidgets.QMessageBox.warning(FreeCADGui.getMainWindow(), "Wing wizard", "\n".join(warnings))
 

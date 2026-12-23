@@ -254,3 +254,23 @@ def deletePanel(wing, panel):
             raise PanelEditError(translate("PanelEdit", "%s cannot be removed (see the report view)") % panel.Label)
         wing.Document.removeObject(panel.Name)
     return heir
+
+
+def rowsOf(wing):
+    """The panels of ``wing`` as the rows of the wizard table (``span``, ``root_chord``, ``tip_chord``, ``sweep``, ``dihedral``, ``twist``,
+    ``ribs``, ``rib_thickness``; no ``cavity``): the wizard and the Wing panel share this one panel model. Building a wing from these rows gives
+    the same wing back (see ``headless_wizard_panel``). Raises ``PanelEditError`` for a wing whose edges are curved or that has no rib list."""
+    rows = []
+    for panel in wing.WingPanels:
+        numbers = geometryOf(wing, panel)
+        rows.append({
+            "span": numbers["span"],
+            "root_chord": numbers["root_chord"],
+            "tip_chord": numbers["tip_chord"],
+            "sweep": numbers["sweep"],
+            "dihedral": numbers["dihedral"],
+            "twist": float(panel.TipTwist),
+            "ribs": int(panel.IntermediateRibs),
+            "rib_thickness": float(panel.RibThickness),
+        })
+    return rows

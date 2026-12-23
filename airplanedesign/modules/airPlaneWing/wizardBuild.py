@@ -69,6 +69,8 @@ def _number(row, key, index, default=None):
 
 def _thickness(row, index):
     """``rib_thickness`` of a row (optional, mm, 0 = flat profiles): the thickness of the ribs of THAT panel."""
+    if row.get("rib_thickness") in (None, ""):
+        return 0.0  # an empty cell of the table: flat profiles
     value = _number(row, "rib_thickness", index, 0.0)
     if not 0.0 <= value <= 50.0:
         raise WizardError("panel %d: the thickness of the ribs must be between 0 and 50 mm" % (index + 1))

@@ -273,3 +273,10 @@ def test_the_ribs_and_the_structure_are_views_of_the_wing_panel():
     """tests/freecad/headless_wing_dock_ribs.py: the ribs list with thumbnails, the shared RibForm (this rib / its panel / the whole wing, one undo
     step), the structure tab (a spar in one step, Undo, another wing), and the rib editor dialog being the same form."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_ribs.py", timeout=900))
+
+
+@needs_freecad
+def test_the_wizard_and_the_wing_panel_share_one_panel_model():
+    """tests/freecad/headless_wizard_panel.py: rows -> wing -> rows parity (rib thickness too), a panel edit is a table edit, the wizard creates the
+    wing in one undo step, the Rib thickness column, From the selected wing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wizard_panel.py", timeout=900))
