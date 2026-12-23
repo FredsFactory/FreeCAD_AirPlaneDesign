@@ -757,7 +757,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="139"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="340"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="351"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
@@ -1539,89 +1539,89 @@
 <context>
     <name>WingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="96"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="98"/>
         <source>Wing</source>
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="140"/>
         <source>Insert</source>
         <translation>Insérer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="140"/>
         <source>Cut the selected panel in two (one more panel and rib; the wing keeps its shape)</source>
         <translation>Couper le tronçon sélectionné en deux (un tronçon et une nervure de plus ; l'aile garde sa forme)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
         <source>Add at the tip a panel with the numbers of the selected one</source>
         <translation>Ajouter en bout un tronçon avec les valeurs du tronçon sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
         <source>Remove the selected panel (the next one absorbs its span)</source>
         <translation>Supprimer le tronçon sélectionné (le suivant absorbe son envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="159"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="167"/>
         <source>Apply to the whole wing</source>
         <translation>Appliquer à toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="161"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="169"/>
         <source>Off: only the selected panel changes. On: every panel of the wing gets the value you enter</source>
         <translation>Décoché : seul le tronçon sélectionné change. Coché : chaque tronçon de l'aile reçoit la valeur saisie</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="164"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="172"/>
         <source>Panel</source>
         <translation>Tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="184"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="192"/>
         <source>Ribs</source>
         <translation>Nervures</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="189"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="197"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="240"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="251"/>
         <source>Select a wing, a wing panel or a rib to see its panels.</source>
         <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="272"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="283"/>
         <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
         <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="286"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="309"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="297"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="320"/>
         <source>%d panel(s)</source>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="479"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="506"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="490"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="517"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="543"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="554"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -2228,12 +2228,12 @@
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="727"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="738"/>
         <source>Wing panel</source>
         <translation>Panneau Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="728"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="739"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>
