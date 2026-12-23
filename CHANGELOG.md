@@ -3,7 +3,7 @@
 ## Unreleased — 0.8.1 (UI reshape, in progress / en cours)
 
 ### Changed / Modifié (documentation)
-- **README screenshot**: the README now shows the workbench in FreeCAD (a T-tail example in the 3D view and the Wing panel docked on the right), `resources/FreeCADScreenshot.png`; the user guides keep `resources/WingResult.png`. / Capture d'écran du README.
+- **README screenshot**: the README now shows the workbench in FreeCAD (a three-panel wing with its ribs and structure in the 3D view and the Wing panel docked on the right, on its Ribs tab; a Qt grab of the main window, 4112 x 2516), `resources/FreeCADScreenshot.png`; the user guides keep `resources/WingResult.png`. / Capture d'écran du README.
 
 ### Fixed / Corrigé
 - **White areas and invisible drawings in the Wing panel under FreeCAD's dark theme** (reported on the Ribs tab): FreeCAD paints its dark themes with a style sheet and leaves the Qt palette white-on-black-text, so (1) the scroll area of the rib form (and of the structure parameters) filled its widget with the palette's white, with the style sheet's light text on it, and (2) the profile preview, the thumbnails and the *Root* / *Tip* labels were drawn in black on the dark background. The scroll areas no longer fill their widget, and the drawings take a colour that reads on the background the widget really shows (`airplanedesign/theme.py`). Found by having Qt draw the real dock into an image in FreeCAD. / Zones blanches et dessins invisibles dans le panneau Aile en thème sombre.
