@@ -252,3 +252,10 @@ def test_every_menu_command_that_writes_is_one_undo_step():
     """tests/freecad/headless_menu_undo.py: insert / add a panel, ribs per section, planform, elliptic wing, create a plane / wing, rebuild,
     convert: ONE undo entry, one Undo and one Redo restore the whole document; a failing command leaves nothing."""
     assert_passes(run_script(FREECAD_DIR / "headless_menu_undo.py", timeout=900))
+
+
+@needs_freecad
+def test_one_wing_panel_is_edited_by_its_numbers_in_one_undo_step():
+    """tests/freecad/headless_panel_edit.py: chords, span, sweep, dihedral, twist, ribs, thickness and NACA profile of ONE panel (what follows
+    rigidly, what moves only the junction), apply to the whole wing, refused values, curved edges, one undo entry per edit."""
+    assert_passes(run_script(FREECAD_DIR / "headless_panel_edit.py", timeout=900))

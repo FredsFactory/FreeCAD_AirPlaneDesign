@@ -4,6 +4,7 @@ settings of a rib, find the ribs of its panel / wing, apply settings to them."""
 import FreeCAD
 
 from airplanedesign.core import profile as core
+from airplanedesign.undo import undoStep
 
 SCOPES = ("rib", "panel", "wing")
 
@@ -119,8 +120,7 @@ def apply(rib, spec, scope="rib", chord=True):
         raise ValueError(problem)
     doc = rib.Document
     ribs = targets(rib, scope)
-    doc.openTransaction("Rib profile")
-    try:
+    with undoStep(doc, "Rib profile"):  # re-entrant: joined when the caller already opened a step; it recomputes before the commit
         for r in ribs:
             if spec["source"] == "naca":
                 _set(r, "RibProfil", str(spec["naca"]).strip())
@@ -143,9 +143,4 @@ def apply(rib, spec, scope="rib", chord=True):
                 owner.Proxy._applyRibThickness(owner)  # also when the panel already had that value and an individual rib did not
         if chord and scope == "rib" and not generated(rib) and spec.get("chord"):
             _set(rib, "Chord", float(spec["chord"]))
-        doc.recompute()
-    except Exception:
-        doc.abortTransaction()
-        raise
-    doc.commitTransaction()
     return ribs

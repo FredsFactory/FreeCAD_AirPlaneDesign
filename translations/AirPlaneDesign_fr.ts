@@ -674,6 +674,104 @@
     </message>
 </context>
 <context>
+    <name>PanelEdit</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="35"/>
+        <source>Root chord</source>
+        <translation>Corde à l'emplanture</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="36"/>
+        <source>Tip chord</source>
+        <translation>Corde en bout</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="37"/>
+        <source>Span</source>
+        <translation>Envergure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="38"/>
+        <source>Sweep</source>
+        <translation>Flèche</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="39"/>
+        <source>Dihedral</source>
+        <translation>Dièdre</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="40"/>
+        <source>Twist at the tip</source>
+        <translation>Vrillage en bout</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="41"/>
+        <source>Intermediate ribs</source>
+        <translation>Nervures intermédiaires</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="42"/>
+        <source>Rib thickness</source>
+        <translation>Épaisseur des nervures</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="43"/>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="55"/>
+        <source>%s does not hold its edges in single sketches (convert it first)</source>
+        <translation>%s ne garde pas ses bords dans des croquis uniques (convertissez-la d'abord)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="65"/>
+        <source>%s has no rib list: it was made with an older release (convert it first)</source>
+        <translation>%s n'a pas de liste de nervures : elle a été faite avec une version plus ancienne (convertissez-la d'abord)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="69"/>
+        <source>%s is not in the XY plane</source>
+        <translation>%s n'est pas dans le plan XY</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="74"/>
+        <source>the edges of %s are curved (an elliptic planform): change the planform instead</source>
+        <translation>les bords de %s sont courbes (forme en plan elliptique) : changez plutôt la forme en plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="81"/>
+        <source>the sketches of %s do not hold one segment per panel (rebuild them first)</source>
+        <translation>les croquis de %s ne contiennent pas un segment par tronçon (reconstruisez-les d'abord)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="93"/>
+        <source>%s is not a panel of %s</source>
+        <translation>%s n'est pas un tronçon de %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="120"/>
+        <source>%s must be between %g and %g</source>
+        <translation>%s doit être compris entre %g et %g</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="139"/>
+        <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
+        <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="161"/>
+        <source>the sketch %s cannot be solved with this value</source>
+        <translation>le croquis %s ne peut pas être résolu avec cette valeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="179"/>
+        <source>a NACA code is 4 or 5 digits (for example 2412), not %r</source>
+        <translation>un code NACA fait 4 ou 5 chiffres (par exemple 2412), pas %r</translation>
+    </message>
+</context>
+<context>
     <name>Planform</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="33"/>
