@@ -106,7 +106,7 @@ class WingEditor(QtWidgets.QDialog):
         layout = QtWidgets.QVBoxLayout(page)
         note = QtWidgets.QLabel(
             translate("WingEditor", "The profile below is given to every rib of the wing. The chords and positions of the ribs "
-            "follow the planform (next tab).")
+            "follow the planform (next tab). The thickness of the ribs is set per panel, in the Ribs tab.")
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -115,6 +115,9 @@ class WingEditor(QtWidgets.QDialog):
         self.profile.loadSpec(self.initialSpec)
         self.profile.chordSpin.setEnabled(False)
         self.profile.chordSpin.setToolTip(translate("WingEditor", "Set by the planform"))
+        for widget in (self.profile.thicknessSpin, self.profile.sideCombo):  # per panel, not for the whole wing
+            widget.setEnabled(False)
+            widget.setToolTip(translate("WingEditor", "Set per panel, in the Ribs tab"))
         self.profile.refresh()
         layout.addWidget(self.profile, 1)
         return page
@@ -154,12 +157,15 @@ class WingEditor(QtWidgets.QDialog):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
         layout.addWidget(QtWidgets.QLabel(translate("WingEditor", "Intermediate ribs of each panel (between its root rib and its tip rib)")))
-        self.ribsTable = QtWidgets.QTableWidget(0, 3)
-        self.ribsTable.setHorizontalHeaderLabels([translate("WingEditor", "Panel"), translate("WingEditor", "Span (mm)"), translate("WingEditor", "Intermediate ribs")])
+        self.ribsTable = QtWidgets.QTableWidget(0, 4)
+        self.ribsTable.setHorizontalHeaderLabels([translate("WingEditor", "Panel"), translate("WingEditor", "Span (mm)"), translate("WingEditor", "Intermediate ribs"),
+                                                  translate("WingEditor", "Rib thickness (mm)")])
         self.ribsTable.horizontalHeader().setStretchLastSection(True)
         self.ribsTable.verticalHeader().hide()
         self.ribSpins = []
         self.initialRibs = []
+        self.thicknessSpins = []
+        self.initialThickness = []
         for row, panel in enumerate(self.wing.WingPanels):
             self.ribsTable.insertRow(row)
             self.ribsTable.setItem(row, 0, QtWidgets.QTableWidgetItem(panel.Label))
@@ -174,6 +180,18 @@ class WingEditor(QtWidgets.QDialog):
             self.ribsTable.setCellWidget(row, 2, spin)
             self.ribSpins.append(spin)
             self.initialRibs.append(count)
+            thick = QtWidgets.QDoubleSpinBox()  # per panel: the thickness of the ribs of this panel
+            thick.setRange(0.0, 50.0)
+            thick.setDecimals(2)
+            thick.setSingleStep(0.5)
+            value = float(panel.RibThickness) if "RibThickness" in panel.PropertiesList else 0.0
+            thick.setValue(value)
+            thick.setEnabled("RibThickness" in panel.PropertiesList)
+            thick.setObjectName("ribThickness%d" % row)
+            thick.setToolTip(translate("WingEditor", "Thickness of the ribs of this panel (0 = flat profiles). The junction rib shared with the previous panel keeps the thickness of the previous panel"))
+            self.ribsTable.setCellWidget(row, 3, thick)
+            self.thicknessSpins.append(thick)
+            self.initialThickness.append(value)
         layout.addWidget(self.ribsTable, 1)
         row = QtWidgets.QHBoxLayout()
         self.allSpin = QtWidgets.QSpinBox()
@@ -237,6 +255,9 @@ class WingEditor(QtWidgets.QDialog):
     def shape(self):
         return self.shapeCombo.currentData()
 
+    def thicknessChanges(self):
+        return [(p, s.value()) for p, s, old in zip(self.wing.WingPanels, self.thicknessSpins, self.initialThickness) if abs(s.value() - old) > 1e-9]
+
     def ribChanges(self):
         return [(p, s.value()) for p, s, old in zip(self.wing.WingPanels, self.ribSpins, self.initialRibs) if s.value() != old]
 
@@ -272,6 +293,18 @@ class WingEditor(QtWidgets.QDialog):
                     raise
                 doc.commitTransaction()
                 self.initialRibs = [s.value() for s in self.ribSpins]
+            thickness = self.thicknessChanges()
+            if thickness:
+                doc.openTransaction(translate("WingEditor", "Rib thickness per panel"))
+                try:
+                    for panel, value in thickness:
+                        panel.RibThickness = value  # its ribs follow, and keep it when they are rebuilt
+                    doc.recompute()
+                except Exception:
+                    doc.abortTransaction()
+                    raise
+                doc.commitTransaction()
+                self.initialThickness = [s.value() for s in self.thicknessSpins]
             if self.profileChanged():
                 RP.apply(self.root, self.profile.spec(), "wing", chord=False)
                 self.initialSpec = RP.specOfRib(self.root)

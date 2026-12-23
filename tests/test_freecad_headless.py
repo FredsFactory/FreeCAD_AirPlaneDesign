@@ -222,3 +222,11 @@ def test_the_gui_scenario_tail_example_runs_without_an_interface_for_what_does_n
     rib editor of a rib of the vertical fin applies and one undo restores it (the views of the objects and the task panel of the
     plane are checked only with an interface: see the real-GUI run in the plan)."""
     assert_passes(run_script(FREECAD_DIR / "scenarios" / "tail_example.py", timeout=300))
+
+
+@needs_freecad
+def test_the_thickness_of_the_ribs_is_set_per_panel_and_not_for_the_whole_wing():
+    """tests/freecad/headless_panel_thickness.py: RibThickness per panel (kept when the ribs are rebuilt, the junction rib
+    belongs to the panel before it), the rib editor scopes, the wing editor's thickness per panel, the facade, the wizard
+    row key, old documents and the examples unchanged."""
+    assert_passes(run_script(FREECAD_DIR / "headless_panel_thickness.py", timeout=900))

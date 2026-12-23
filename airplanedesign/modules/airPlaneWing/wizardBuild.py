@@ -25,6 +25,7 @@ A *row* describes one panel, root to tip:
     twist       absolute twist at the tip, degrees, positive = nose up
     ribs        ribs between the root rib and the tip rib of the panel
     cavity      wall thickness (mm) of a cavity in the panel; None = solid
+    rib_thickness  optional: thickness (mm) of the ribs of this panel (0 = flat profiles); set per panel, never for the wing
 
 The wing is built in the current architecture: a root rib, the path, leading edge
 and trailing edge sketches with one segment per panel, one panel per row reading
@@ -63,6 +64,14 @@ def _number(row, key, index, default=None):
         raise WizardError("panel %d: %s is not a number (%r)" % (index + 1, key, value))
     if not math.isfinite(value):
         raise WizardError("panel %d: %s is not finite" % (index + 1, key))
+    return value
+
+
+def _thickness(row, index):
+    """``rib_thickness`` of a row (optional, mm, 0 = flat profiles): the thickness of the ribs of THAT panel."""
+    value = _number(row, "rib_thickness", index, 0.0)
+    if not 0.0 <= value <= 50.0:
+        raise WizardError("panel %d: the thickness of the ribs must be between 0 and 50 mm" % (index + 1))
     return value
 
 
@@ -107,6 +116,7 @@ def normalizeRows(rows):
                 "twist": twist,
                 "ribs": int(ribs),
                 "cavity": cavity,
+                "rib_thickness": _thickness(row, i),
             }
         )
         chord = tip
@@ -250,6 +260,9 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
         panel = buildSegmentPanel(wing, index, items=row["ribs"] + 2)
         if abs(row["twist"]) > 1e-9:
             panel.TipTwist = row["twist"]
+            doc.recompute()
+        if row["rib_thickness"] > 0:
+            panel.RibThickness = row["rib_thickness"]  # its ribs follow, and keep it when they are rebuilt
             doc.recompute()
         panels.append(panel)
     if planform is not None:

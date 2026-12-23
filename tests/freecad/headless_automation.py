@@ -55,9 +55,14 @@ doc.recompute()
 check("and one redo gives it back", abs(A.list_panels(wing, document="auto")["panels"][0]["ribs"][2]["thickness"] - 2.5) < 1e-9)
 
 whole = A.set_rib_thickness(target, 1.5, "wing", side="centered", document="auto")
+check("scope wing: refused, the thickness is set per panel (the ribs are as they were)",
+      whole["ok"] is False and "per panel" in whole["error"] and abs(A.list_panels(wing, document="auto")["panels"][0]["ribs"][2]["thickness"] - 2.5) < 1e-9, whole)
+panel_scope = A.set_rib_thickness(target, 1.5, "panel", side="centered", document="auto")
+first_panel = A.list_panels(wing, document="auto")["panels"][0]
+check("scope panel: the panel that owns the rib gets the thickness (and keeps it), the side is applied, the other panel is not touched",
+      panel_scope["ok"] and first_panel["rib_thickness"] == 1.5 and all(abs(r["thickness"] - 1.5) < 1e-9 for r in first_panel["ribs"])
+      and doc.getObject(target).ThicknessSide == "centered" and A.list_panels(wing, document="auto")["panels"][1]["rib_thickness"] == 0.0 and not panel_scope["invalid"], (first_panel["rib_thickness"], panel_scope))
 every = [r["thickness"] for p in A.list_panels(wing, document="auto")["panels"] for r in p["ribs"]]
-check("scope wing: every rib of the wing, and the side is applied", whole["ok"] and all(abs(t - 1.5) < 1e-9 for t in every)
-      and doc.getObject(target).ThicknessSide == "centered" and not whole["invalid"], (every, whole))
 
 before = [r["thickness"] for p in A.list_panels(wing, document="auto")["panels"] for r in p["ribs"]]
 for label, answer in (

@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane", "set_panel_rib_thickness"]
 
 
 def _fail(message):
@@ -97,7 +97,7 @@ def list_panels(wing, document=None):
             ribs = [{"name": r.Name, "label": r.Label, "chord": round(float(r.Chord), 6), "thickness": round(float(r.Thickness), 6),
                      "profile": r.NacaProfil or str(r.RibProfil), "position": [round(v, 4) for v in r.Placement.Base],
                      "global_position": [round(v, 4) for v in r.getGlobalPlacement().Base]} for r in p.Ribs]
-            panels.append({"name": p.Name, "label": p.Label, "ribs": ribs})
+            panels.append({"name": p.Name, "label": p.Label, "rib_thickness": round(float(p.RibThickness), 6) if "RibThickness" in p.PropertiesList else 0.0, "ribs": ribs})
         frame = _frame_of(w)
         return {"ok": True, "wing": w.Name, "role": str(w.Role), "symmetric": bool(getattr(w, "Symmetric", True)),
                 "frame": frame.Name if frame is not None else None, "panels": panels}
@@ -106,14 +106,18 @@ def list_panels(wing, document=None):
 
 
 def set_rib_thickness(rib, mm, scope="rib", side=None, document=None):
-    """Give ``rib`` (and, by ``scope``: ``rib`` | ``panel`` | ``wing``, the ribs of its panel or wing) a
-    thickness of ``mm`` (0 = a plain surface), as ONE undo step. ``side``: ``+Y`` | ``centered`` | ``-Y``
-    | None (kept). Returns ``{"ok", "changed": [rib names], "invalid": [names]}``."""
+    """Give ``rib`` (``scope`` ``rib``: that rib alone, until its panel rebuilds its ribs) or the ribs of its panel (``scope``
+    ``panel``: they get the ``RibThickness`` of the panel, and keep it when rebuilt) a thickness of ``mm`` (0 = a plain surface),
+    as ONE undo step. **The thickness is set per panel, never for the whole wing**: ``scope`` ``wing`` is refused (use
+    ``set_panel_rib_thickness`` on each panel). ``side``: ``+Y`` | ``centered`` | ``-Y`` | None (kept). Returns ``{"ok",
+    "changed": [rib names], "invalid": [names]}``."""
     try:
         from airplanedesign.modules.airPlaneRib import ribProfile as RP
 
         doc = _document(document)
         r = _rib(doc, rib)
+        if scope == "wing":
+            return _fail("the thickness of the ribs is set per panel, not for the whole wing: use scope \"panel\" or set_panel_rib_thickness")
         if scope not in RP.SCOPES:
             return _fail("scope must be one of %s" % ", ".join(RP.SCOPES))
         spec = RP.specOfRib(r)
@@ -308,5 +312,31 @@ def describe_plane(plane, document=None):
         return {"ok": True, "plane": obj.Name, "wings": wings,
                 "fuselage": {"length": float(obj.fuselageLength), "height": float(obj.fuselageHeight), "width": float(obj.fuselageWidth)},
                 "three_views_file": str(obj.getPropertyByName("_3viewsFile") or ""), "group": [o.Name for o in obj.Group]}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_panel_rib_thickness(panel, mm, document=None):
+    """Set the thickness of the ribs of ONE panel (``RibThickness``: its ribs get it and keep it when they are rebuilt; the
+    junction rib shared with the previous panel keeps the thickness of that panel), as ONE undo step (added in 0.8.0,
+    ``API_VERSION`` unchanged). Returns ``{"ok", "panel", "rib_thickness", "changed": [rib names], "invalid": [names]}``."""
+    try:
+        doc = _document(document)
+        p = doc.getObject(panel)
+        if p is None or type(getattr(p, "Proxy", None)).__name__ != "WingPanel" or "RibThickness" not in p.PropertiesList:
+            raise LookupError("%r is not a panel of %s that has a rib thickness" % (panel, doc.Name))
+        value = float(mm)
+        if not 0.0 <= value <= 50.0:
+            return _fail("the thickness of the ribs must be between 0 and 50 mm")
+        before = {r.Name: float(r.Thickness) for r in p.Proxy.ownedRibs(p)}
+        doc.openTransaction("Rib thickness per panel")
+        try:
+            p.RibThickness = value
+        finally:
+            doc.commitTransaction()
+        p.Proxy._applyRibThickness(p)  # also when the panel already had that value and a rib did not
+        doc.recompute()
+        changed = [r.Name for r in p.Proxy.ownedRibs(p) if abs(before.get(r.Name, 0.0) - value) > 1e-9]
+        return {"ok": True, "panel": p.Name, "rib_thickness": value, "changed": changed, "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

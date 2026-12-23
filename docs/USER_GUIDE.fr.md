@@ -93,7 +93,7 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 ![Éditeur d'aile, onglet Profil](images/fr/wing-editor-profile.png)
 
-- **Profil** : le profil (code NACA ou fichier `.dat`) et ses réglages principaux (épaisseur, côté de l'épaisseur, options de spline), avec un dessin en direct ; il est donné à toutes les nervures de l'aile.
+- **Profil** : le profil (code NACA ou fichier `.dat`) et ses réglages principaux (options de spline), avec un dessin en direct ; il est donné à toutes les nervures de l'aile. **L'épaisseur des nervures n'en fait pas partie : elle se règle par panneau**, dans l'onglet *Nervures* (une valeur par panneau), ou depuis une nervure avec la portée *Toutes les nervures de son panneau*.
 - **Forme en plan** : *garder les bords actuels*, *droite*, ou *elliptique* (deux bords, bord de fuite seul, ou bord d'attaque seul). Les croquis des bords d'attaque et de fuite sont réécrits.
 
 ![Éditeur d'aile, onglet Forme en plan](images/fr/wing-editor-planform.png)
@@ -132,7 +132,7 @@ L'atelier fournit des profils dans [`wingribprofil`](../wingribprofil/), dont l'
 ![Éditeur de nervure](images/fr/rib-editor.png)
 
 - **Profil** : un code NACA (avec le nombre de points et un bord de fuite d'épaisseur finie en option) ou un fichier `.dat` (parcourir, ou rechercher parmi les profils fournis avec l'atelier).
-- **Corde**, **Épaisseur** et **Côté de l'épaisseur** (`+Y`, `centered`, `-Y`) : une épaisseur transforme la nervure plate en plaque ; le côté dit où se place la plaque par rapport au plan de la nervure. La corde d'une nervure générée par un panneau est verrouillée : c'est l'aile qui la fixe.
+- **Corde**, **Épaisseur** et **Côté de l'épaisseur** (`+Y`, `centered`, `-Y`) : une épaisseur transforme la nervure plate en plaque ; le côté dit où se place la plaque par rapport au plan de la nervure. L'épaisseur se règle **par panneau, jamais pour toute l'aile** : avec la portée *Cette nervure* elle est propre à cette nervure (jusqu'à ce que son panneau reconstruise ses nervures), avec *Toutes les nervures de son panneau* elle devient l'*Épaisseur des nervures* du panneau (ses nervures la gardent quand elles sont reconstruites ; la nervure de jonction partagée avec le panneau précédent garde l'épaisseur du panneau précédent), avec *Toute l'aile* les champs d'épaisseur sont désactivés. La corde d'une nervure générée par un panneau est verrouillée : c'est l'aile qui la fixe.
 - **Dessiner le contour en B-splines**, **Une spline par côté** : la façon de dessiner le contour.
 - Le dessin montre la corde, la ligne de cambrure et l'épaisseur maximale ; la ligne en dessous donne l'épaisseur, la cambrure et leurs positions.
 - **Appliquer à** : cette nervure, toutes les nervures de son panneau, ou toute l'aile, en une seule étape d'annulation. Un réglage faux est refusé par un message et laisse la nervure comme elle était.
@@ -140,7 +140,7 @@ L'atelier fournit des profils dans [`wingribprofil`](../wingribprofil/), dont l'
 - **Enregistrer en .dat...** écrit le profil affiché (NACA ou `.dat`) dans un fichier au format Selig : pour garder un profil NACA sous forme de fichier, le partager ou partir de lui. L'éditeur propose votre propre dossier de profils (`AirPlaneDesign/profiles` dans le dossier de données utilisateur de FreeCAD, que la mise à jour de l'atelier ne touche pas), et sa liste de recherche montre vos profils à côté de ceux de l'atelier.
 - **XFoil...** ouvre l'analyse XFoil du profil (indisponible sur Apple Silicon).
 
-Donnez une épaisseur aux nervures (par exemple 2 mm, appliquée à toute l'aile) avant d'ajouter de la structure : les encoches n'ont de sens que dans une plaque.
+Donnez une épaisseur aux nervures (par exemple 2 mm, panneau par panneau : l'onglet *Nervures* de l'éditeur d'aile a une valeur par panneau) avant d'ajouter de la structure : les encoches n'ont de sens que dans une plaque.
 
 ## Structure de l'aile
 

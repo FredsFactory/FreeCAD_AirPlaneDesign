@@ -23,6 +23,7 @@ CONTRACT = {
     "wrap_wing_in_frame": "(wing, document=None)",  # added in 0.8.0
     "set_wing_symmetry": "(wing, symmetric, show_mirror=None, document=None)",  # added in 0.8.0
     "describe_plane": "(plane, document=None)",  # added in 0.8.0
+    "set_panel_rib_thickness": "(panel, mm, document=None)",  # added in 0.8.0
     "set_frame_placement": "(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=0.0, document=None)",  # added in 0.8.0
 }
 

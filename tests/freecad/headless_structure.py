@@ -507,6 +507,28 @@ try:
     check("a comb saved before the switch existed gets it back, off, and keeps its nominal model",
           "ApplySlotOffset" in c2.PropertiesList and c2.ApplySlotOffset is False and not [o.Name for o in older.Objects if "Invalid" in o.State], c2.PropertiesList)
     FreeCAD.closeDocument(older.Name)
+    # ------------------------------------------------------------ the default depth of a slot: a third of the web
+    doc = new_doc("thirdslot")
+    wing = WB.buildWing(doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}], profile="NACA 2412")
+    doc.recompute()
+    ribs = SP.ribsOfWing(wing)
+    for r in ribs:
+        r.useSpline = False
+        r.Thickness = 2.0
+    c = ST.addComb(wing, chord=50.0, lower=("meanline", -3.0), upper=("meanline", 3.0), side="bottom", orientation="chord")  # no SlotDepth: the default
+    doc.recompute()
+    inner = ribs[1]
+    cx, z0, z1 = c.Proxy._frame(c, inner)
+    slot = c.Proxy._slot(c, z0, z1)
+    notch = c.Proxy.ribSection(c, inner)[0].BoundBox
+    check("the default slot is a third of the height of the web (6 mm web: 2 mm slot), SlotDepth stays 0", float(c.SlotDepth) == 0.0 and abs(slot - (z1 - z0) / 3.0) < 1e-9 and abs((z1 - z0) - 6.0) < 1e-6, (slot, z1 - z0))
+    check("the rib is notched over the other two thirds (4 mm): slot + notch = the web", abs(notch.ZLength - 4.0) < 1e-6 and abs(slot + notch.ZLength - (z1 - z0)) < 1e-6, notch.ZLength)
+    body = ST.bodyOf(wing, c)
+    check("the comb is one valid solid with the default slots and the ribs fit with no overlap", body.Shape.isValid() and max(sum(sol.common(r.Shape).Volume for sol in body.Shape.Solids) for r in ribs) < 1e-6 and invalid(doc) == [], invalid(doc))
+    c.SlotDepth = 3.0
+    doc.recompute()
+    check("a value given in SlotDepth still wins (3 mm: half of the 6 mm web)", abs(c.Proxy._slot(c, z0, z1) - 3.0) < 1e-9)
+    FreeCAD.closeDocument(doc.Name)
     # ------------------------------------------------------------ a long comb cut in parts, with teeth
     doc = new_doc("split")
     wing = WB.buildWing(doc, [{"span": 600, "root_chord": 250, "tip_chord": 200, "ribs": 5}], profile="NACA 2412")

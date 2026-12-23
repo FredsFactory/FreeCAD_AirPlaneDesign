@@ -93,7 +93,7 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 ![Wing editor, Profile tab](images/wing-editor-profile.png)
 
-- **Profile**: the profile (NACA code or `.dat` file) and its main settings (thickness, thickness side, spline options), with a live drawing; it is given to every rib of the wing.
+- **Profile**: the profile (NACA code or `.dat` file) and its main settings (spline options), with a live drawing; it is given to every rib of the wing. **The thickness of the ribs is not part of it: it is set per panel**, in the *Ribs* tab (one value per panel), or from a rib with the scope *All the ribs of its panel*.
 - **Planform**: *keep the current edges*, *straight*, or *elliptic* (both edges, trailing edge only, or leading edge only). The leading and trailing edge sketches are rewritten.
 
 ![Wing editor, Planform tab](images/wing-editor-planform.png)
@@ -132,7 +132,7 @@ The workbench includes profiles in [`wingribprofil`](../wingribprofil/), includi
 ![Rib editor](images/rib-editor.png)
 
 - **Profile**: a NACA code (with the number of points and an optional finite trailing edge) or a `.dat` file (browse, or search the profiles shipped with the workbench).
-- **Chord**, **Thickness** and **Thickness side** (`+Y`, `centered`, `-Y`): a thickness turns the flat rib into a plate; the side says where the plate lies relative to the rib plane. The chord of a rib that a wing panel generates is locked: the wing sets it.
+- **Chord**, **Thickness** and **Thickness side** (`+Y`, `centered`, `-Y`): a thickness turns the flat rib into a plate; the side says where the plate lies relative to the rib plane. The thickness is set **per panel, never for the whole wing**: with the scope *This rib* it is that rib's alone (until its panel rebuilds its ribs), with *All the ribs of its panel* it becomes the *Rib thickness* of the panel (its ribs keep it when they are rebuilt; the junction rib shared with the previous panel keeps the thickness of the previous panel), with *The whole wing* the thickness fields are off. The chord of a rib that a wing panel generates is locked: the wing sets it.
 - **Draw the outline as B-splines**, **One spline per side**: how the outline is drawn.
 - The drawing shows the chord, the camber line and the maximum thickness; the line below it gives the thickness, the camber and their positions.
 - **Apply to**: this rib, all the ribs of its panel, or the whole wing, in one undo step. A wrong setting is refused with a message and leaves the rib as it was.
@@ -140,7 +140,7 @@ The workbench includes profiles in [`wingribprofil`](../wingribprofil/), includi
 - **Save as .dat...** writes the profile shown (NACA or `.dat`) to a file, in the Selig format: use it to keep a NACA profile as a file, to share it, or to start from it. The editor proposes your own profiles folder (`AirPlaneDesign/profiles` in FreeCAD's user data folder, which an update of the workbench does not touch), and its search list shows the profiles you saved next to the ones shipped with the workbench.
 - **XFoil...** opens the XFoil analysis of the profile (not available on Apple Silicon).
 
-Give the ribs a thickness (for instance 2 mm, applied to the whole wing) before adding wing structure: the notches only make sense in a plate.
+Give the ribs a thickness (for instance 2 mm, panel by panel: the *Ribs* tab of the wing editor has one value per panel) before adding wing structure: the notches only make sense in a plate.
 
 ## Wing structure
 

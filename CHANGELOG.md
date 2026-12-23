@@ -14,6 +14,8 @@
 - **Planform quantities of a lifting surface** (roadmap 8.0.6): `airplanedesign/core/surface.py` (area, span, aspect ratio, taper, mean aerodynamic chord and its position; exact for the polyline between stations; no FreeCAD), `automation.wing_quantities` for a built wing, and the wizard's area now uses it; three dead methods of `Wing` removed. / Grandeurs d'une surface portante.
 
 ### Changed / Modifié
+- **Rib thickness is set per panel, never for the whole wing** (roadmap 8.0.9): each panel has a *Rib thickness* that its ribs get and keep when they are rebuilt (they used to come back flat); the wing editor has it in its *Ribs* tab, one value per panel, and no longer in the *Profile* tab; the rib editor turns the thickness off for the scope *whole wing*. The junction rib shared by two panels keeps the thickness of the panel before it. Existing documents start from the thickness their ribs have. / L'épaisseur des nervures se règle par panneau, plus pour toute l'aile.
+- **A comb slot is a third of the web by default** (it was a half): the rib is notched over the other two thirds. A value given in `SlotDepth` still wins. / La fente d'un peigne vaut par défaut un tiers du voile.
 - **New defaults of the structure** (roadmap 8.0.8): a new wing key is a **5 mm** rod (sleeve 7 mm) in **chord** orientation, a new strip spar is a **5 x 5 mm** square in **chord** orientation (it used to be perpendicular, a key of 8 mm and a spar scaled with the chord); combs are unchanged. Existing documents keep what they have. / Nouveaux défauts de la structure : clef de 5 mm et longeron carré de 5 x 5 mm, en orientation corde.
 
 ### Fixed / Corrigé

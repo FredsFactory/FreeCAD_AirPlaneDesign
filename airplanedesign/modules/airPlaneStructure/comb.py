@@ -2,7 +2,7 @@
 chord position; the ribs are slotted into it. Seen from the side it is a plate (thickness
 ``Width`` along the chord) whose bottom and top edges follow the profile (or a level
 inside it) and that has one slot per rib, opening on one edge (``Side``) over
-``SlotDepth``. Each rib is notched over the rest of the web, where the web passes, so the
+``SlotDepth`` (by default a third of the height of the web). Each rib is notched over the rest of the web, where the web passes, so the
 two interlock: the rib in the slot, the web in the notch of the rib. A comb can be at the
 top or at the bottom of the profile; around a square spar the usual pair is one comb
 under and one over it (``makeCombsAroundSpar``).
@@ -26,6 +26,7 @@ SIDES = ("bottom", "top")
 BESIDE = ("none", "front", "rear")
 REFS = ("contour", "meanline", "upper_surface", "lower_surface")
 OUTSIDE = 2.0  # mm: how far a notch goes past the profile when the web reaches the contour
+DEFAULT_SLOT_FRACTION = 1.0 / 3.0  # a slot is this part of the height of the web when SlotDepth is 0 (it used to be a half)
 
 
 def _addSparProperties(obj, spar=None, beside="none"):
@@ -59,7 +60,7 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "SlotWidth", "Comb", "Width of a slot, along the span (mm); 0 = the thickness of each rib").SlotWidth = slot_width
         obj.addProperty("App::PropertyLength", "SlotOffset", "Comb", "Extra width on each side of a slot, and on each side of the notch of a rib, for the fit of the parts when they are cut (mm). Used by the 3D model only when ApplySlotOffset is on").SlotOffset = slot_offset
         obj.addProperty("App::PropertyBool", "ApplySlotOffset", "Comb", "Apply SlotOffset to the 3D model: every slot of the comb and every notch of a rib is widened by it on each side. Off: the model is the nominal one").ApplySlotOffset = False
-        obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the web (mm); 0 = half of the web height").SlotDepth = slot_depth
+        obj.addProperty("App::PropertyLength", "SlotDepth", "Comb", "Depth of a slot across the web (mm); 0 = a third of the web height").SlotDepth = slot_depth
         obj.addProperty("App::PropertyEnumeration", "Side", "Comb", "Edge the slots open on (the ribs are notched from the other one)")
         obj.Side = list(SIDES)
         obj.Side = side
@@ -158,7 +159,7 @@ class WingComb:
         """Depth of the slots for a web between ``z0`` and ``z1``."""
         depth = float(obj.SlotDepth)
         height = z1 - z0
-        return min(depth if depth > 0 else height / 2.0, 0.95 * height)
+        return min(depth if depth > 0 else height * DEFAULT_SLOT_FRACTION, 0.95 * height)
 
     def ribSection(self, obj, rib):
         """The notch of the rib: the part of the web that is not slotted."""

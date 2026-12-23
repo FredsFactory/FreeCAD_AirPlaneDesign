@@ -336,7 +336,10 @@ class RibEditor(QtWidgets.QDialog):
                                (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
             self.buttonBox.button(standard).setObjectName(name)
         self.xfoilButton.setObjectName("xfoilButton")
+        for button in self.scopeButtons.values():
+            button.toggled.connect(lambda _checked: self._scopeChanged())
         self._load()
+        self._scopeChanged()
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
@@ -381,6 +384,13 @@ class RibEditor(QtWidgets.QDialog):
 
     def scope(self):
         return next(k for k, b in self.scopeButtons.items() if b.isChecked())
+
+    def _scopeChanged(self):
+        """The thickness is set per panel, never for the whole wing: with the scope *whole wing* its fields are off."""
+        whole = self.scopeButtons["wing"].isChecked()
+        for widget in (self.panel.thicknessSpin, self.panel.sideCombo):
+            widget.setEnabled(not whole)
+            widget.setToolTip(translate("RibEditor", "The thickness is set per panel (or for one rib), not for the whole wing: choose \"This rib\" or \"All the ribs of its panel\"") if whole else "")
 
     def spec(self):
         return self.panel.spec()
