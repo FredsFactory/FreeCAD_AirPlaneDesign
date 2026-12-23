@@ -29,7 +29,7 @@
 import FreeCAD, FreeCADGui, Part, re
 from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
-from airplanedesign.i18n import translate  # noqa: F401 - works without Qt
+from airplanedesign.i18n import translate
 
 if FreeCAD.GuiUp:
     FreeCADGui.addLanguagePath(":/translations")
