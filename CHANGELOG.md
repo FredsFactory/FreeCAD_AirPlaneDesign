@@ -13,6 +13,7 @@
 - **Planform quantities of a lifting surface** (roadmap 8.0.6): `airplanedesign/core/surface.py` (area, span, aspect ratio, taper, mean aerodynamic chord and its position; exact for the polyline between stations; no FreeCAD), `automation.wing_quantities` for a built wing, and the wizard's area now uses it; three dead methods of `Wing` removed. / Grandeurs d'une surface portante.
 
 ### Fixed / Corrigé
+- **A rib rebuilt from a root made by a script has its profile** (roadmap 8.0.7): when the `RibProfil` of the root rib was empty, the ribs created after it had no profile and an invalid shape; a null or coincident section is dropped from the loft of a panel, and a loft under two usable sections is refused with a message. Tests by the maintainer: `tests/test_panel_degenerate.py`. / Une nervure reconstruite à partir d'une racine faite par script garde son profil ; les sections nulles ou confondues sont écartées du loft.
 - **Reload code** (menu command) now also forgets the module attribute kept by the package, so a facade or any module imported with `from airplanedesign import x` is really refreshed. / « Recharger le code » rafraîchit vraiment les modules importés par `from airplanedesign import x`.
 - Splitting a twisted panel no longer drops the twist of its root half (the new panel ended at 0 degrees). / La découpe d'un tronçon vrillé garde son vrillage.
 

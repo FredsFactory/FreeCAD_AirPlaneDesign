@@ -156,15 +156,39 @@ def orientedSegments(shape, near_point=None):
 # ---------------------------------------------------------------------------
 
 
+def _usableSections(wires):
+    """The sections that can be lofted: a null or empty one is dropped, and so is a section that coincides with the one
+    before it (the loft would collapse on it). Returns ``(sections, dropped)``."""
+    kept, dropped = [], 0
+    for wire in wires:
+        if wire is None or wire.isNull() or not wire.Edges:
+            dropped += 1
+            continue
+        if kept:
+            previous = kept[-1]
+            box, other = previous.BoundBox, wire.BoundBox
+            same_box = all(abs(a - b) < 1e-9 for a, b in zip((box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax),
+                                                              (other.XMin, other.YMin, other.ZMin, other.XMax, other.YMax, other.ZMax)))
+            if same_box and abs(previous.Length - wire.Length) < 1e-9 and previous.distToShape(wire)[0] < 1e-9:
+                dropped += 1
+                continue
+        kept.append(wire)
+    return kept, dropped
+
+
 def makeSurfaceSolid(ribs, solid, maxDegree=5, maxLoftSize=16):
     """Loft a surface (or a closed solid) through the profile of every rib.
 
-    A loft over many sections is split into pieces of at most ``maxLoftSize``
-    ribs: OCCT gets slow and inaccurate on long lofts."""
+    A null section, or one that coincides with its neighbour, is dropped (with a warning); under two usable sections the
+    loft is refused (``None``) instead of being attempted. A loft over many sections is split into pieces of at most
+    ``maxLoftSize`` ribs: OCCT gets slow and inaccurate on long lofts."""
     surfaces = []
 
     wiribs = []
     for r in ribs:
+        if r is None or r.isNull():
+            wiribs.append(None)  # dropped below with the other sections that cannot be lofted
+            continue
         if len(r.Wires) > 0:
             wiribs += r.Wires
         else:
@@ -175,6 +199,13 @@ def makeSurfaceSolid(ribs, solid, maxDegree=5, maxLoftSize=16):
                     "AirPlaneDesign: cannot make a wire. Creation of surface is not possible!\n"
                 )
                 return
+
+    wiribs, dropped = _usableSections(wiribs)
+    if dropped:
+        FreeCAD.Console.PrintWarning("AirPlaneDesign: %d null or coincident section(s) left out of the loft\n" % dropped)
+    if len(wiribs) < 2:
+        FreeCAD.Console.PrintError("AirPlaneDesign: a surface needs at least two usable sections, %d found\n" % len(wiribs))
+        return None
 
     try:
         # st: number of segments; si: ribs per full loft; sm: number of full lofts;

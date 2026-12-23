@@ -389,9 +389,11 @@ class WingPanel:
             )
 
         else:
+            # a NACA rib: the code is ``NacaProfil``; ``RibProfil`` of a root rib made by a script can be empty (and the
+            # new rib would then have no profile at all and an invalid shape): forward the code
             WingRib(
                 _rib,
-                obj.Base.RibProfil,
+                obj.Base.NacaProfil,
                 True,
                 obj.Base.NacaNbrPoint,
                 chord,
