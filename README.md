@@ -4,7 +4,7 @@ The Airplane Design Workbench is an external [FreeCAD](https://www.freecad.org/)
 
 > **Warning:** This workbench is experimental. Testers and feedback are welcome.
 
-![A wing designed with the Airplane Design Workbench](resources/WingResult.png)
+![The Airplane Design Workbench in FreeCAD: a T-tail example in the 3D view and the Wing panel (the panels of a wing, their numbers, ribs and structure) docked on the right](resources/FreeCADScreenshot.png)
 
 ## Features
 
