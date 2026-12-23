@@ -2259,8 +2259,8 @@
     <name>airPlaneDesignWingDock</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="744"/>
-        <source>Wing panel</source>
-        <translation>Panneau Aile</translation>
+        <source>Show/hide the wing panel</source>
+        <translation>Afficher/masquer le panneau d'aile</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="745"/>

@@ -741,7 +741,7 @@ class CommandWingDock:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing.png"),
-            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Wing panel"),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show/hide the wing panel"),
             "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show or hide the wing panel: the panels of the selected wing, bound to the tree selection"),
         }
 
