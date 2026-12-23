@@ -57,27 +57,27 @@
         <translation>Angle de révolution (degrés)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="31"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="35"/>
         <source>Fuselage Length</source>
         <translation>Longueur du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="32"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="36"/>
         <source>Fuselage Height</source>
         <translation>Hauteur du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="33"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="37"/>
         <source>Fuselage Width</source>
         <translation>Largeur du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="34"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="38"/>
         <source>3 Views file</source>
         <translation>Fichier 3 vues</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="35"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="39"/>
         <source>List of wings</source>
         <translation>Liste des ailes</translation>
     </message>

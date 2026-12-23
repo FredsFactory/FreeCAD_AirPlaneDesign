@@ -206,3 +206,19 @@ def test_the_tail_example_has_the_analytic_positions_and_chords():
     tail) built without an interface: position and chord of every rib, roles, symmetry, frames, quantities, the computed
     mirror, and examples/Tail-example.FCStd identical to a fresh build."""
     assert_passes(run_script(FREECAD_DIR / "headless_tail_example.py", timeout=900))
+
+
+@needs_freecad
+def test_the_data_of_a_plane_is_kept_and_described():
+    """tests/freecad/headless_plane_data.py (roadmap 8.0.5, docs/DECISION_8.0.5_PLANE_DATA.md): every Plane of the examples
+    opens, recomputes, saves and reloads with its fuselage reference dimensions, views file, wings and group; a plane saved
+    without the properties gets them back; describe_plane reads them (and refuses what is not a plane)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_plane_data.py", timeout=600))
+
+
+@needs_freecad
+def test_the_gui_scenario_tail_example_runs_without_an_interface_for_what_does_not_need_one():
+    """tests/freecad/scenarios/tail_example.py (roadmap 8.0.5): the example opens, its plane and surfaces are as described, the
+    rib editor of a rib of the vertical fin applies and one undo restores it (the views of the objects and the task panel of the
+    plane are checked only with an interface: see the real-GUI run in the plan)."""
+    assert_passes(run_script(FREECAD_DIR / "scenarios" / "tail_example.py", timeout=300))

@@ -36,6 +36,10 @@ def buildTail(doc, t_tail=True):
     plane = doc.addObject("App::DocumentObjectGroupPython", "Plane")
     Plane(plane)
     plane.Group = []
+    if plane.ViewObject is not None:  # with the interface, as the command *Create a Plane* does: the double click opens its panel
+        from .planeViewProvider import ViewProviderPlane
+
+        ViewProviderPlane(plane.ViewObject)
     main = WB.buildWing(doc, TAIL["main"]["rows"], profile=TAIL["main"]["profile"], name="Main wing", attach_to=plane, role="wing")
     fin = WB.buildWing(doc, TAIL["fin"]["rows"], profile=TAIL["fin"]["profile"], name="Fin", attach_to=plane, role="fin", frame=True)
     stab = WB.buildWing(doc, TAIL["stabiliser"]["rows"], profile=TAIL["stabiliser"]["profile"], name="Stabiliser", attach_to=plane,

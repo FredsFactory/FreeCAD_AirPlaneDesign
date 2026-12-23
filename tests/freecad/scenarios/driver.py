@@ -327,3 +327,27 @@ def redo(doc):
     else:
         doc.redo()
     doc.recompute()
+
+
+def open_plane_panel(doc, plane_name):
+    """Double click on a plane: its task panel (a dock, not a modal dialog). Returns the dialog, or None when nothing opened."""
+    if not gui_available():
+        return None
+    import FreeCADGui
+
+    FreeCADGui.getDocument(doc.Name).setEdit(plane_name)
+    pump()
+    return FreeCADGui.Control.activeTaskDialog()
+
+
+def close_panel(accept=False):
+    """Close the task panel that is open, applying it or not."""
+    if not gui_available():
+        return
+    import FreeCADGui
+
+    dialog = FreeCADGui.Control.activeTaskDialog()
+    if dialog is not None and accept:
+        dialog.accept()
+    FreeCADGui.Control.closeDialog()
+    pump()

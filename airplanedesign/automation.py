@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane"]
 
 
 def _fail(message):
@@ -286,5 +286,27 @@ def set_wing_symmetry(wing, symmetric, show_mirror=None, document=None):
             doc.commitTransaction()
         doc.recompute()
         return {"ok": True, "wing": w.Name, "symmetric": bool(w.Symmetric), "show_mirror": bool(w.ShowMirror), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def describe_plane(plane, document=None):
+    """What a ``Plane`` (the aircraft) holds, read only (added in 0.8.0, ``API_VERSION`` unchanged): ``{"ok", "plane",
+    "wings": [{"name", "label", "role", "symmetric", "frame"}], "fuselage": {"length", "height", "width"} (mm, 0 = not
+    given), "three_views_file", "group": [names]}``. The fuselage dimensions are reference values kept for the fuselage of
+    0.8.7 (decision of roadmap 8.0.5: ``docs/DECISION_8.0.5_PLANE_DATA.md``); nothing reads them yet."""
+    try:
+        doc = _document(document)
+        obj = doc.getObject(plane)
+        if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "Plane":
+            raise LookupError("%r is not a plane of %s" % (plane, doc.Name))
+        wings = []
+        for w in obj.Wings:
+            frame = _frame_of(w)
+            wings.append({"name": w.Name, "label": w.Label, "role": str(getattr(w, "Role", "wing")), "symmetric": bool(getattr(w, "Symmetric", True)),
+                          "frame": frame.Name if frame is not None else None})
+        return {"ok": True, "plane": obj.Name, "wings": wings,
+                "fuselage": {"length": float(obj.fuselageLength), "height": float(obj.fuselageHeight), "width": float(obj.fuselageWidth)},
+                "three_views_file": str(obj.getPropertyByName("_3viewsFile") or ""), "group": [o.Name for o in obj.Group]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

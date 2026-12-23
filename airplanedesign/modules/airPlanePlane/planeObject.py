@@ -27,6 +27,10 @@ from .planeCommon import FreeCAD, QtCore  # noqa: F401
 
 
 # (type, name, group, doc): declared once, added by __init__ and again by onDocumentRestored
+#
+# Roadmap 8.0.5 (docs/DECISION_8.0.5_PLANE_DATA.md): the type of a Plane stays a group of objects, and these properties stay
+# as they are. The fuselage dimensions are REFERENCE values that nothing reads yet (0 in every example); the fuselage of 0.8.7
+# will start from them. ``_3viewsFile`` is kept for the three-view underlays of 0.8.3.
 PROPERTIES = [
     ("App::PropertyLength", "fuselageLength", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Length")),
     ("App::PropertyLength", "fuselageHeight", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Height")),
