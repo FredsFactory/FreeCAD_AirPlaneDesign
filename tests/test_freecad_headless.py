@@ -152,3 +152,11 @@ def test_the_planform_quantities_of_a_built_wing_are_those_of_its_rows():
     the ribs of a built wing equal the analytic values of its rows; the elliptic planform is within 0.5 percent of
     pi c0 s / 4; older wings and wings along another axis are refused with a message."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_quantities.py", timeout=300))
+
+
+@needs_freecad
+def test_the_root_incidence_sets_the_angle_of_the_root_rib_and_survives_split_merge_undo_reload():
+    """tests/freecad/headless_root_incidence.py (roadmap 8.0.3): RootIncidence of the first panel sets the angle of the
+    root rib, the ribs between interpolate to TipTwist, the next panels are untouched; undo / redo, save / reload,
+    an old document, split and merge of the first panel, the facade function."""
+    assert_passes(run_script(FREECAD_DIR / "headless_root_incidence.py", timeout=300))

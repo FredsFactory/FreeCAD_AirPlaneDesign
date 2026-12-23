@@ -227,6 +227,7 @@ class WingPanel:
         ).Items = items
         self._addIntermediateRibs(obj, items)
         self._addMinTipChord(obj)
+        self._addRootIncidence(obj)
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -779,6 +780,21 @@ class WingPanel:
             ),
         ).MinTipChord = 0
 
+    @staticmethod
+    def _addRootIncidence(obj):
+        """``RootIncidence``: angle (degrees, nose up) of the root rib of the wing, read by the FIRST panel only (the
+        next ones start from the tip twist of the previous panel, so a junction rib has one angle). Twists are
+        absolute angles: the washout of the wing is ``TipTwist`` minus this incidence."""
+        obj.addProperty(
+            "App::PropertyAngle",
+            "RootIncidence",
+            "Design",
+            QtCore.QT_TRANSLATE_NOOP(
+                "App::Property",
+                "Incidence of the root rib of the wing, degrees, nose up (first panel only)",
+            ),
+        ).RootIncidence = 0
+
     def _minChord(self, obj, chords):
         """Chord floor in mm: ``MinTipChord``, or 1 % of the root chord of the
         wing (at least 1 mm) when it is 0. Taken from the wing and not from this
@@ -816,6 +832,8 @@ class WingPanel:
         """Add properties introduced after the first release to old documents."""
         if "MinTipChord" not in obj.PropertiesList and "Items" in obj.PropertiesList:
             self._addMinTipChord(obj)
+        if "RootIncidence" not in obj.PropertiesList and "Items" in obj.PropertiesList:
+            self._addRootIncidence(obj)
         if "IntermediateRibs" not in obj.PropertiesList and "Items" in obj.PropertiesList:
             self._addIntermediateRibs(obj, obj.Items)
         if "Segment" not in obj.PropertiesList:
@@ -905,15 +923,17 @@ class WingPanel:
 
     def _rootTwist(self, obj):
         """Twist (degrees) at the root rib of the panel: the tip twist of the
-        previous panel (0 for the first one), so that a shared junction rib has
-        one twist for both panels."""
+        previous panel, so that a shared junction rib has one twist for both
+        panels; for the first panel, its ``RootIncidence`` (0 by default)."""
         previous = getattr(obj, "PreviousPanel", None) if "PreviousPanel" in obj.PropertiesList else None
         if previous is None:
             wing = self._wingOf(obj)
             panels = list(wing.WingPanels) if wing is not None else []
             if obj in panels and panels.index(obj) > 0:
                 previous = panels[panels.index(obj) - 1]
-        if previous is None or "TipTwist" not in previous.PropertiesList:
+        if previous is None:
+            return float(obj.RootIncidence) if "RootIncidence" in obj.PropertiesList else 0.0
+        if "TipTwist" not in previous.PropertiesList:
             return 0.0
         return float(previous.TipTwist)
 

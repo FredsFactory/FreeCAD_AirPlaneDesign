@@ -278,24 +278,29 @@
         <translation>Nervures du panneau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="251"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="252"/>
         <source>Algorithm for distance between elements</source>
         <translation>Algorithme de répartition de la distance entre éléments</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="259"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="260"/>
         <source>Reverses direction of Distribution algorithm</source>
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="760"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="761"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
         <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="775"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="776"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
         <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="792"/>
+        <source>Incidence of the root rib of the wing, degrees, nose up (first panel only)</source>
+        <translation>Incidence de la nervure d'emplanture de l'aile, en degrés, positive vers le haut (premier tronçon seulement)</translation>
     </message>
 </context>
 <context>
@@ -1747,12 +1752,12 @@
 <context>
     <name>airPlaneDesignSplitPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="409"/>
         <source>Insert a panel (cut the selected panel in two)</source>
         <translation>Insérer un panneau (couper le panneau sélectionné en deux)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="400"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="410"/>
         <source>Cut the selected wing panel in the middle: one more panel, one more rib, the wing keeps its shape; move the junction in the wing sketches</source>
         <translation>Couper en deux le panneau d'aile sélectionné : un panneau et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
     </message>

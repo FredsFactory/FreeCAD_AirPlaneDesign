@@ -18,6 +18,7 @@ CONTRACT = {
     "apply_planform": "(wing, shape, ribs=None, document=None)",
     "check_wing": "(wing, document=None)",
     "wing_quantities": "(wing, symmetric=True, document=None)",  # added in 0.8.0, API_VERSION unchanged
+    "set_root_incidence": "(wing, degrees, document=None)",  # added in 0.8.0
 }
 
 

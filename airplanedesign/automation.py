@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence"]
 
 
 def _fail(message):
@@ -160,5 +160,30 @@ def wing_quantities(wing, symmetric=True, document=None):
         doc = _document(document)
         w = _wing(doc, wing)
         return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=bool(symmetric))}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_root_incidence(wing, degrees, document=None):
+    """Give the root rib of ``wing`` an incidence of ``degrees`` (nose up positive, within +-45), as ONE undo step
+    (added in 0.8.0, ``API_VERSION`` unchanged). The twists of the wing are absolute angles: the ribs between the root
+    and the tip of the first panel interpolate from this angle to its ``TipTwist``, the next panels are untouched.
+    Returns ``{"ok", "wing", "incidence", "invalid": [names]}``."""
+    try:
+        doc = _document(document)
+        w = _wing(doc, wing)
+        angle = float(degrees)
+        if not -45.0 <= angle <= 45.0:
+            return _fail("the incidence must be within +-45 degrees")
+        panels = list(w.WingPanels)
+        if not panels or "RootIncidence" not in panels[0].PropertiesList:
+            return _fail("%s has no panel that can take an incidence" % w.Label)
+        doc.openTransaction("Root incidence")
+        try:
+            panels[0].RootIncidence = angle
+        finally:
+            doc.commitTransaction()
+        doc.recompute()
+        return {"ok": True, "wing": w.Name, "incidence": angle, "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
