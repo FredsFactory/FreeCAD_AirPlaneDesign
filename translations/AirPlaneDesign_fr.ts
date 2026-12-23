@@ -84,12 +84,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="69"/>
         <source>Root rib of the panel: this rib takes a profile blended between it and the tip rib</source>
-        <translation>Nervure racine du panneau : cette nervure prend un profil mélangé entre elle et la nervure de bout</translation>
+        <translation>Nervure racine du tronçon : cette nervure prend un profil mélangé entre elle et la nervure de bout</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="70"/>
         <source>Tip rib of the panel: this rib takes a profile blended between the root rib and it</source>
-        <translation>Nervure de bout du panneau : cette nervure prend un profil mélangé entre la nervure racine et elle</translation>
+        <translation>Nervure de bout du tronçon : cette nervure prend un profil mélangé entre la nervure racine et elle</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="71"/>
@@ -165,31 +165,31 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/edgeFeature.py" line="81"/>
         <source>Segment of the sketch (one per panel)</source>
-        <translation>Segment du croquis (un par panneau)</translation>
+        <translation>Segment du croquis (un par tronçon)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="32"/>
         <source>Root Rib of the panel</source>
-        <translation>Nervure d'emplanture du panneau</translation>
+        <translation>Nervure d'emplanture du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="33"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="114"/>
         <source>Tip Rib of the panel</source>
-        <translation>Nervure de bout du panneau</translation>
+        <translation>Nervure de bout du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="34"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="170"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="178"/>
         <source>Select the leading edge of the panal, line or Spline</source>
-        <translation>Sélectionner le bord d'attaque du panneau, ligne ou spline</translation>
+        <translation>Sélectionner le bord d'attaque du tronçon, ligne ou spline</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="35"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="187"/>
         <source>Select the trailing edge of the panel, line or Spline</source>
-        <translation>Sélectionner le bord de fuite du panneau, ligne ou spline</translation>
+        <translation>Sélectionner le bord de fuite du tronçon, ligne ou spline</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="36"/>
@@ -208,7 +208,7 @@
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="56"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="154"/>
         <source>Panel Length</source>
-        <translation>Longueur du panneau</translation>
+        <translation>Longueur du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="39"/>
@@ -239,7 +239,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="39"/>
         <source>panel</source>
-        <translation>panneau</translation>
+        <translation>tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="46"/>
@@ -270,12 +270,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="162"/>
         <source>Root rib the wing panels start from</source>
-        <translation>Nervure d'emplanture d'où partent les panneaux de l'aile</translation>
+        <translation>Nervure d'emplanture d'où partent les tronçons de l'aile</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="104"/>
         <source>Segment of the leading-edge, trailing-edge and path sketches that this panel uses (-1: those sketches hold this panel only)</source>
-        <translation>Segment des croquis de bord d'attaque, de bord de fuite et de chemin que ce panneau utilise (-1 : ces croquis ne contiennent que ce panneau)</translation>
+        <translation>Segment des croquis de bord d'attaque, de bord de fuite et de chemin que ce tronçon utilise (-1 : ces croquis ne contiennent que ce tronçon)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="120"/>
@@ -290,7 +290,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="134"/>
         <source>Ribs of the panel</source>
-        <translation>Nervures du panneau</translation>
+        <translation>Nervures du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="253"/>
@@ -305,17 +305,17 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="777"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
-        <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
+        <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce tronçon (Items = ce nombre + 2)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="792"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
-        <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
+        <translation>Plus petite corde d'une nervure de ce tronçon (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="807"/>
         <source>Thickness of the ribs of this panel, mm (0 = flat profiles). The junction rib shared with the previous panel keeps the thickness of the previous panel</source>
-        <translation>Épaisseur des nervures de ce panneau, en mm (0 = profils plats). La nervure de jonction partagée avec le panneau précédent garde l'épaisseur du panneau précédent</translation>
+        <translation>Épaisseur des nervures de ce tronçon, en mm (0 = profils plats). La nervure de jonction partagée avec le tronçon précédent garde l'épaisseur du tronçon précédent</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="853"/>
@@ -378,8 +378,8 @@
     </message>
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Débuter par la saisie du nombre de panneaux&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Débuter par la saisie du nombre de panneaux&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Débuter par la saisie du nombre de tronçons&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Débuter par la saisie du nombre de tronçons&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
@@ -390,7 +390,7 @@
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
         <location filename="../resources/dialog.ui" line="0"/>
         <source>Panel</source>
-        <translation>Panneau</translation>
+        <translation>Tronçon</translation>
     </message>
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
@@ -417,7 +417,7 @@
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
         <source>Panel Length</source>
-        <translation>Longueur du panneau</translation>
+        <translation>Longueur du tronçon</translation>
     </message>
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
@@ -465,7 +465,7 @@
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
         <source>Panels number</source>
-        <translation>Nombre de panneaux</translation>
+        <translation>Nombre de tronçons</translation>
     </message>
     <message>
         <location filename="../resources/airPlaneDesignPlanedialog.ui" line="0"/>
@@ -900,7 +900,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="316"/>
         <source>All the ribs of its panel</source>
-        <translation>Toutes les nervures de son panneau</translation>
+        <translation>Toutes les nervures de son tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="317"/>
@@ -915,12 +915,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="362"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
-        <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du panneau : appliquez-le au panneau ou à toute l'aile.</translation>
+        <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du tronçon : appliquez-le au tronçon ou à toute l'aile.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="366"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
-        <translation>La nervure racine et la nervure de bout du panneau ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
+        <translation>La nervure racine et la nervure de bout du tronçon ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="370"/>
@@ -935,7 +935,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="393"/>
         <source>The thickness is set per panel (or for one rib), not for the whole wing: choose "This rib" or "All the ribs of its panel"</source>
-        <translation>L'épaisseur se règle par panneau (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son panneau »</translation>
+        <translation>L'épaisseur se règle par tronçon (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son tronçon »</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="420"/>
@@ -1292,7 +1292,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="63"/>
         <source>%s was made with an older release (one sketch per panel, no rib list): the wing editor cannot open it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted); you can still edit each rib by double-clicking it.</source>
-        <translation>%s a été faite avec une version plus ancienne (un croquis par panneau, pas de liste de nervures) : l'éditeur d'aile ne peut pas l'ouvrir. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne peuvent pas être converties) ; vous pouvez toujours modifier chaque nervure par un double-clic.</translation>
+        <translation>%s a été faite avec une version plus ancienne (un croquis par tronçon, pas de liste de nervures) : l'éditeur d'aile ne peut pas l'ouvrir. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne peuvent pas être converties) ; vous pouvez toujours modifier chaque nervure par un double-clic.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="68"/>
@@ -1327,7 +1327,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="108"/>
         <source>The profile below is given to every rib of the wing. The chords and positions of the ribs follow the planform (next tab). The thickness of the ribs is set per panel, in the Ribs tab.</source>
-        <translation>Le profil ci-dessous est donné à toutes les nervures de l'aile. Les cordes et les positions des nervures suivent la forme en plan (onglet suivant). L'épaisseur des nervures se règle par panneau, dans l'onglet Nervures.</translation>
+        <translation>Le profil ci-dessous est donné à toutes les nervures de l'aile. Les cordes et les positions des nervures suivent la forme en plan (onglet suivant). L'épaisseur des nervures se règle par tronçon, dans l'onglet Nervures.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="117"/>
@@ -1337,7 +1337,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="120"/>
         <source>Set per panel, in the Ribs tab</source>
-        <translation>Réglée par panneau, dans l'onglet Nervures</translation>
+        <translation>Réglée par tronçon, dans l'onglet Nervures</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="129"/>
@@ -1352,12 +1352,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="138"/>
         <source>&lt;b&gt;Straight&lt;/b&gt; joins the stations of the wing with lines (a classic trapezoidal wing). &lt;b&gt;Elliptic&lt;/b&gt; redraws the leading and trailing edges as one ellipse through the root chord and the semi-span, cut at the stations of the panels; the other two keep one edge as it is. The leading and trailing edge sketches are rewritten (one undo step); the number of ribs of each panel is kept: change it in the next tab.</source>
-        <translation>&lt;b&gt;Droite&lt;/b&gt; relie les stations de l'aile par des lignes (une aile trapézoïdale classique). &lt;b&gt;Elliptique&lt;/b&gt; redessine les bords d'attaque et de fuite comme une seule ellipse passant par la corde à l'emplanture et la demi-envergure, coupée aux stations des panneaux ; les deux autres gardent un bord tel quel. Les croquis des bords d'attaque et de fuite sont réécrits (une étape d'annulation) ; le nombre de nervures de chaque panneau est conservé : changez-le dans l'onglet suivant.</translation>
+        <translation>&lt;b&gt;Droite&lt;/b&gt; relie les stations de l'aile par des lignes (une aile trapézoïdale classique). &lt;b&gt;Elliptique&lt;/b&gt; redessine les bords d'attaque et de fuite comme une seule ellipse passant par la corde à l'emplanture et la demi-envergure, coupée aux stations des tronçons ; les deux autres gardent un bord tel quel. Les croquis des bords d'attaque et de fuite sont réécrits (une étape d'annulation) ; le nombre de nervures de chaque tronçon est conservé : changez-le dans l'onglet suivant.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="150"/>
         <source>Root chord %.1f mm, semi-span %.1f mm, %d panel(s).</source>
-        <translation>Corde à l'emplanture %.1f mm, demi-envergure %.1f mm, %d panneau(x).</translation>
+        <translation>Corde à l'emplanture %.1f mm, demi-envergure %.1f mm, %d tronçon(s).</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="152"/>
@@ -1367,12 +1367,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="159"/>
         <source>Intermediate ribs of each panel (between its root rib and its tip rib)</source>
-        <translation>Nervures intermédiaires de chaque panneau (entre sa nervure d'emplanture et sa nervure de bout)</translation>
+        <translation>Nervures intermédiaires de chaque tronçon (entre sa nervure d'emplanture et sa nervure de bout)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="161"/>
         <source>Panel</source>
-        <translation>Panneau</translation>
+        <translation>Tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="161"/>
@@ -1392,12 +1392,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="191"/>
         <source>Thickness of the ribs of this panel (0 = flat profiles). The junction rib shared with the previous panel keeps the thickness of the previous panel</source>
-        <translation>Épaisseur des nervures de ce panneau (0 = profils plats). La nervure de jonction partagée avec le panneau précédent garde l'épaisseur du panneau précédent</translation>
+        <translation>Épaisseur des nervures de ce tronçon (0 = profils plats). La nervure de jonction partagée avec le tronçon précédent garde l'épaisseur du tronçon précédent</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="200"/>
         <source>Same number for every panel</source>
-        <translation>Même nombre pour tous les panneaux</translation>
+        <translation>Même nombre pour tous les tronçons</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="227"/>
@@ -1412,7 +1412,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="246"/>
         <source>%s: %d panel(s), semi-span %s, root chord %.0f mm, profile %s.</source>
-        <translation>%s : %d panneau(x), demi-envergure %s, corde à l'emplanture %.0f mm, profil %s.</translation>
+        <translation>%s : %d tronçon(s), demi-envergure %s, corde à l'emplanture %.0f mm, profil %s.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="276"/>
@@ -1422,12 +1422,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="286"/>
         <source>Ribs per panel</source>
-        <translation>Nervures par panneau</translation>
+        <translation>Nervures par tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="298"/>
         <source>Rib thickness per panel</source>
-        <translation>Épaisseur des nervures par panneau</translation>
+        <translation>Épaisseur des nervures par tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="318"/>
@@ -1481,22 +1481,22 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="48"/>
         <source>Length of the panel along the span (mm)</source>
-        <translation>Longueur du panneau le long de l'envergure (mm)</translation>
+        <translation>Longueur du tronçon le long de l'envergure (mm)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="49"/>
         <source>Chord at the root of the panel (mm). The first panel's is yours to set; the next ones start at the tip chord of the previous panel (shared rib)</source>
-        <translation>Corde à l'emplanture du panneau (mm). Celle du premier panneau est à vous de la fixer ; les suivants partent de la corde en bout du panneau précédent (nervure partagée)</translation>
+        <translation>Corde à l'emplanture du tronçon (mm). Celle du premier tronçon est à vous de la fixer ; les suivants partent de la corde en bout du tronçon précédent (nervure partagée)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="50"/>
         <source>Chord at the tip of the panel (mm)</source>
-        <translation>Corde en bout de panneau (mm)</translation>
+        <translation>Corde en bout de tronçon (mm)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="51"/>
         <source>Shift of the tip nose towards the rear, relative to the root nose of the panel (mm)</source>
-        <translation>Décalage vers l'arrière du nez en bout de panneau, par rapport au nez à l'emplanture du panneau (mm)</translation>
+        <translation>Décalage vers l'arrière du nez en bout de tronçon, par rapport au nez à l'emplanture du tronçon (mm)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="52"/>
@@ -1511,12 +1511,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="54"/>
         <source>Ribs between the root rib and the tip rib of the panel</source>
-        <translation>Nervures entre la nervure d'emplanture et la nervure de bout du panneau</translation>
+        <translation>Nervures entre la nervure d'emplanture et la nervure de bout du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="55"/>
         <source>Wall thickness of a hollow panel (mm); empty = solid panel (needs a NACA profile with enough points)</source>
-        <translation>Épaisseur de paroi d'un panneau creux (mm) ; vide = panneau plein (demande un profil NACA avec assez de points)</translation>
+        <translation>Épaisseur de paroi d'un tronçon creux (mm) ; vide = tronçon plein (demande un profil NACA avec assez de points)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="65"/>
@@ -1573,12 +1573,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="148"/>
         <source>Add a panel at the tip</source>
-        <translation>Ajouter un panneau en bout</translation>
+        <translation>Ajouter un tronçon en bout</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="150"/>
         <source>Remove the selected panel</source>
-        <translation>Supprimer le panneau sélectionné</translation>
+        <translation>Supprimer le tronçon sélectionné</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="151"/>
@@ -1603,7 +1603,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="155"/>
         <source>Replace the table with the text of the clipboard: one panel per line, columns separated by tabs or semicolons</source>
-        <translation>Remplacer la table par le texte du presse-papiers : un panneau par ligne, colonnes séparées par des tabulations ou des points-virgules</translation>
+        <translation>Remplacer la table par le texte du presse-papiers : un tronçon par ligne, colonnes séparées par des tabulations ou des points-virgules</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="176"/>
@@ -1638,17 +1638,17 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="297"/>
         <source>Panels</source>
-        <translation>Panneaux</translation>
+        <translation>Tronçons</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="298"/>
         <source>Panel split</source>
-        <translation>Découpe en panneaux</translation>
+        <translation>Découpe en tronçons</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="299"/>
         <source>Ribs between the root and tip rib of each panel</source>
-        <translation>Nervures entre la nervure d'emplanture et celle de bout de chaque panneau</translation>
+        <translation>Nervures entre la nervure d'emplanture et celle de bout de chaque tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="300"/>
@@ -1668,7 +1668,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="310"/>
         <source>Use as a table (straight panels)</source>
-        <translation>Utiliser comme table (panneaux droits)</translation>
+        <translation>Utiliser comme table (tronçons droits)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="311"/>
@@ -1694,12 +1694,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="473"/>
         <source>Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)</source>
-        <translation>Demi-envergure %.0f mm · corde à l'emplanture %.0f mm · corde en bout %.0f mm · surface de demi-aile %.1f dm² · allongement %.2f · %d panneau(x), %d nervure(s)</translation>
+        <translation>Demi-envergure %.0f mm · corde à l'emplanture %.0f mm · corde en bout %.0f mm · surface de demi-aile %.1f dm² · allongement %.2f · %d tronçon(s), %d nervure(s)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="478"/>
         <source> · ideal ellipse %.1f dm² (the panels reach %.1f %%)</source>
-        <translation> · ellipse idéale %.1f dm² (les panneaux en atteignent %.1f %%)</translation>
+        <translation> · ellipse idéale %.1f dm² (les tronçons en atteignent %.1f %%)</translation>
     </message>
 </context>
 <context>
@@ -1733,7 +1733,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="196"/>
         <source>Hold the leading edge, trailing edge and path of the selected wing in one sketch each (one segment per panel, joined)</source>
-        <translation>Garder le bord d'attaque, le bord de fuite et le chemin de l'aile sélectionnée dans un seul croquis chacun (un segment par panneau, joints)</translation>
+        <translation>Garder le bord d'attaque, le bord de fuite et le chemin de l'aile sélectionnée dans un seul croquis chacun (un segment par tronçon, joints)</translation>
     </message>
 </context>
 <context>
@@ -1783,7 +1783,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="190"/>
         <source>Check that the path, leading edge and trailing edge sketches hold one segment per panel, and rebuild from the ribs what was deleted or does not match</source>
-        <translation>Vérifier que les croquis du chemin, du bord d'attaque et du bord de fuite contiennent un segment par panneau, et reconstruire à partir des nervures ce qui a été supprimé ou ne correspond pas</translation>
+        <translation>Vérifier que les croquis du chemin, du bord d'attaque et du bord de fuite contiennent un segment par tronçon, et reconstruire à partir des nervures ce qui a été supprimé ou ne correspond pas</translation>
     </message>
 </context>
 <context>
@@ -1796,7 +1796,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="70"/>
         <source>Set the number of ribs between the root rib and the tip rib of the selected wing panels (or of every panel of the selected wing)</source>
-        <translation>Fixer le nombre de nervures entre la nervure d'emplanture et la nervure de bout des panneaux sélectionnés (ou de chaque panneau de l'aile sélectionnée)</translation>
+        <translation>Fixer le nombre de nervures entre la nervure d'emplanture et la nervure de bout des tronçons sélectionnés (ou de chaque tronçon de l'aile sélectionnée)</translation>
     </message>
 </context>
 <context>
@@ -1804,12 +1804,12 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="412"/>
         <source>Insert a panel (cut the selected panel in two)</source>
-        <translation>Insérer un panneau (couper le panneau sélectionné en deux)</translation>
+        <translation>Insérer un tronçon (couper le tronçon sélectionné en deux)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="413"/>
         <source>Cut the selected wing panel in the middle: one more panel, one more rib, the wing keeps its shape; move the junction in the wing sketches</source>
-        <translation>Couper en deux le panneau d'aile sélectionné : un panneau et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
+        <translation>Couper en deux le tronçon d'aile sélectionné : un tronçon et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
     </message>
 </context>
 <context>
@@ -1859,7 +1859,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="205"/>
         <source>Create/Add a wing panel, select a panl and clic</source>
-        <translation>Créer / ajouter un panneau d'aile : sélectionnez un panneau et cliquez</translation>
+        <translation>Créer / ajouter un tronçon d'aile : sélectionnez un tronçon et cliquez</translation>
     </message>
 </context>
 <context>
@@ -1872,7 +1872,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="33"/>
         <source>Create a wing from a table of panels: span, chords, sweep, dihedral, twist, ribs and cavity of each panel, with a preview of the planform</source>
-        <translation>Créer une aile à partir d'une table de panneaux : envergure, cordes, flèche, dièdre, vrillage, nervures et cavité de chaque panneau, avec un aperçu de la forme en plan</translation>
+        <translation>Créer une aile à partir d'une table de tronçons : envergure, cordes, flèche, dièdre, vrillage, nervures et cavité de chaque tronçon, avec un aperçu de la forme en plan</translation>
     </message>
 </context>
 <context>

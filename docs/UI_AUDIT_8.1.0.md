@@ -75,6 +75,10 @@
 4. **Keep the old wing editor** for a few releases as a fallback (menu entry), or remove it when the dock is complete? *My view: keep it one release, flagged as deprecated.*
 5. **Wording**: *panel* (the current catalogue) or *tronçon* in French?
 
+## 8. Decisions of the maintainer (2026-12-23)
+
+The maintainer validated the plan: the **dock** (task panel kept for the plane and the nacelle), the **wizard stays a dialog** and the wing, rib and structure editors become views of the dock, the **handles start with junctions and end chords**, the **old wing editor is kept one release** flagged as deprecated. **Wording: in French a wing panel (`WingPanel`) is a *tronçon*** (never *panneau*); *panneau* stays for the interface panels (*panneau de tâche*, *panneau de structure*, the *panneau Aile* dock). The French catalogue, the user guide and the glossary were changed accordingly. The spikes (§6) are still to run.
+
 ---
 
 ## Version française
@@ -95,3 +99,5 @@
 **Les spikes** (il faut l'interface de FreeCAD, pas encore faits) : un dock jetable lié à la sélection de l'arbre (survit à la fermeture et au changement de document et à `live.reload()`) ; une **poignée 3D (Coin3D)** au raccord de deux tronçons qui règle l'envergure (à 1 mm près, **un glissement = un pas d'annulation**, survit au recalcul et à l'enregistrement, fonctionne **dans un repère déplacé**, partage la sélection à la souris de la 8.3.4) ; la **mesure** des parcours 1 à 5 avec le pilote.
 
 **Questions** : (1) dock ou panneau de tâche ? (2) tous les dialogues modaux doivent-ils disparaître ? *Mon avis : l'assistant reste un dialogue (formulaire de création) ; éditeur d'aile, de nervure et structure deviennent des vues du dock.* (3) ambition des poignées : raccords et cordes d'extrémité d'abord ? (4) garder l'ancien éditeur d'aile une version, marqué obsolète ? (5) « panneau » (catalogue actuel) ou « tronçon » en français ?
+
+**Décisions du mainteneur (2026-12-23)** : plan validé (dock ; l'assistant reste un dialogue ; éditeurs d'aile, de nervure et structure deviennent des vues du dock ; poignées sur les raccords et cordes d'extrémité d'abord ; ancien éditeur d'aile gardé une version, marqué obsolète). **Vocabulaire : en français un `WingPanel` est un *tronçon*** (jamais *panneau*) ; *panneau* reste pour les panneaux de l'interface (*panneau de tâche*, *panneau de structure*, le dock *panneau Aile*). Catalogue français, guide utilisateur et glossaire mis à jour. Les spikes (§6) restent à faire.

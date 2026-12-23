@@ -81,7 +81,7 @@ FreeCAD applies the language at startup: menus and toolbars follow after a resta
 
 | English | Français | Deutsch |
 |---|---|---|
-| wing / half-wing / panel | aile / demi-aile / panneau | Flügel / Halbflügel / Flügelabschnitt |
+| wing / half-wing / panel | aile / demi-aile / tronçon | Flügel / Halbflügel / Flügelabschnitt |
 | rib | nervure | Rippe |
 | spar (strip / tube) | longeron (plat / tube) | Holm (Leiste / Rohr) |
 | wing key / sleeve | clé d'aile / fourreau | Flächenverbinder (Steckung) / Hülse |
