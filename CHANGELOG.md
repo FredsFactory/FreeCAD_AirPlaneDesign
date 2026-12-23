@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — 0.8.0 (in progress / en cours)
+## 0.8.0 — 2026-12-23
+
+**The multi-surface model.** A fin and a stabiliser are lifting surfaces like a wing: each has a role, its own frame (an `App::Part` that places it), a symmetry with a computed mirror, and a root incidence; the quantities of a surface (area, span, aspect ratio, taper, mean aerodynamic chord) are computed; a tail example is provided. The wing key follows the chord, the structure has new defaults, the thickness of the ribs is set per panel, and the automation facade grew to match. Nothing in an existing document changes shape: every new property has a neutral default, and the examples are checked. / **Le modèle multi-surfaces.** Une dérive et un stabilisateur sont des surfaces portantes comme une aile : chacune a un rôle, son propre repère (un `App::Part` qui la place), une symétrie avec un miroir calculé et une incidence à l'emplanture ; les grandeurs d'une surface sont calculées ; un exemple d'empennage est fourni. Aucun document existant ne change de forme.
 
 ### Added / Ajouté
 - **Wing key: chord orientation** (roadmap 8.0.8): next to *perpendicular* and *leading_edge*, the key can follow a percentage of the local chord (`ChordPosition`): the hole of every rib it crosses is at that percentage of its own chord. / Clef d'aile : orientation corde.

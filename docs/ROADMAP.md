@@ -20,6 +20,8 @@
 
 Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
+**Status (2026-12-23): all the steps of 0.8.0 are done, 8.0.0 to 8.0.9, and released as 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0`; the tag follows the green CI of the merge). 8.0.8 and 8.0.9 were added at the maintainer's request after the breakdown.
+
 **Ordering choices.** (1) The **data model comes before the UI**: the wing panel of 0.8.1 must be designed for N lifting surfaces from the start, otherwise it would be redone. That work is the new milestone 0.8.0. (2) **German goes after 0.8.7**: the UI reshape and the fuselage rewrite most texts. (3) **Phase 8 (XFoil portability) is absorbed by 0.8.5**; its spike (flexfoil go / no-go) starts in 0.7, because its fallback *is* phase 8.
 
 ## V0.7 — Close the IMPROVEMENT_PLAN
@@ -186,6 +188,8 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 |
 
 Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalons.
+
+**État (23/12/2026) : toutes les étapes de la 0.8.0 sont faites, 8.0.0 à 8.0.9, et publiées en 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0` ; l'étiquette suit la CI verte de la fusion). Les 8.0.8 et 8.0.9 ont été ajoutées à la demande du mainteneur après le découpage.
 
 **Choix d'ordre.** (1) **Le modèle de données passe avant l'UI** : le panneau « Aile » de la 0.8.1 doit être conçu d'emblée pour N surfaces portantes, sinon il serait refait ; c'est le nouveau jalon 0.8.0. (2) **L'allemand passe après la 0.8.7** : la refonte de l'UI et le fuselage réécrivent la plupart des textes. (3) **La phase 8 (portabilité XFoil) est absorbée par la 0.8.5** ; son spike (go / no-go flexfoil) démarre dès la 0.7, parce que son repli *est* la phase 8.
 
