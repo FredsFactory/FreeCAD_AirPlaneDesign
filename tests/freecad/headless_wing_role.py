@@ -132,9 +132,12 @@ finally:
     WO.Wing._addRole = real
 check("%d example documents: identical shapes, invalid lists and object counts with and without the property" % len(with_role),
       all(without[k][:3] == with_role[k][:3] for k in with_role), [k for k in with_role if without[k][:3] != with_role[k][:3]])
-check("every wing of the examples is a wing, and the old code path had none", sum(len(v[3]) for v in with_role.values()) >= 7
-      and all(set(v[3]) == {"wing"} for v in with_role.values() if v[3]) and all(v[3] == [] for v in without.values()),
-      {k: (v[3], without[k][3]) for k, v in with_role.items()})
+NEW = "Tail-example.FCStd"  # built after 8.0.1a: it stores its roles (a fin, a stabiliser, a wing), it is not an older document
+old_docs = {k: v for k, v in with_role.items() if k != NEW}
+check("every wing of the older examples is a wing, and the old code path had none", sum(len(v[3]) for v in old_docs.values()) >= 7
+      and all(set(v[3]) == {"wing"} for v in old_docs.values() if v[3]) and all(without[k][3] == [] for k in old_docs),
+      {k: (v[3], without[k][3]) for k, v in old_docs.items()})
+check("the tail example keeps the roles it was saved with, with or without the migration", with_role[NEW][3] == ["fin", "stabiliser", "wing"] and without[NEW][3] == ["fin", "stabiliser", "wing"], with_role[NEW][3])
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

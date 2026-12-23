@@ -234,9 +234,13 @@ finally:
     WO.Wing._addSymmetry = real
 check("%d example documents: identical shapes, invalid lists and object counts with and without the properties" % len(with_props),
       all(without[k][:3] == with_props[k][:3] for k in with_props), [k for k in with_props if without[k][:3] != with_props[k][:3]])
-check("every wing of the examples is symmetric with no mirror shown; the older code path had none",
-      all(set(v[3]) <= {("True", "False")} for v in with_props.values()) and sum(len(v[3]) for v in with_props.values()) >= 7 and all(v[3] == [] for v in without.values()),
-      {k: (v[3], without[k][3]) for k, v in with_props.items()})
+NEW = "Tail-example.FCStd"  # built after 8.0.2: it stores its symmetry (a fin is one surface), it is not an older document
+old_docs = {k: v for k, v in with_props.items() if k != NEW}
+check("every wing of the older examples is symmetric with no mirror shown; the older code path had none",
+      all(set(v[3]) <= {("True", "False")} for v in old_docs.values()) and sum(len(v[3]) for v in old_docs.values()) >= 7 and all(without[k][3] == [] for k in old_docs),
+      {k: (v[3], without[k][3]) for k, v in old_docs.items()})
+check("the tail example keeps the symmetry it was saved with: the fin alone is not symmetric",
+      with_props[NEW][3] == [("False", "False"), ("True", "False"), ("True", "False")] and without[NEW][3] == with_props[NEW][3], with_props[NEW][3])
 
 # ---- the mirror on a real example (older wings): no error, a shape, the half unchanged
 ex = FreeCAD.openDocument(os.path.join(ROOT, "examples", "HawkerTempest.FCStd"))

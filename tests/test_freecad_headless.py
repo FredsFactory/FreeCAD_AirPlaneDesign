@@ -198,3 +198,11 @@ def test_a_surface_is_a_half_and_its_computed_mirror():
     (its volume is the volume of the half, it follows every change, also in a moved frame), the total span and area of the
     quantities, a whole elliptic wing, old documents and the examples unchanged, undo, the facade."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_symmetry.py", timeout=900))
+
+
+@needs_freecad
+def test_the_tail_example_has_the_analytic_positions_and_chords():
+    """tests/freecad/headless_tail_example.py (roadmap 8.0.4): a main wing, a fin and a stabiliser (T-tail and conventional
+    tail) built without an interface: position and chord of every rib, roles, symmetry, frames, quantities, the computed
+    mirror, and examples/Tail-example.FCStd identical to a fresh build."""
+    assert_passes(run_script(FREECAD_DIR / "headless_tail_example.py", timeout=900))

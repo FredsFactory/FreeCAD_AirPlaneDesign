@@ -172,6 +172,7 @@ The workbench also includes a nacelle generator.
 - With nothing selected, **Create cavity void** opens a task panel for a NACA section, planform and wall thickness. Select an Airplane Design wing or wing panel first to create a cavity from its rib schedule instead.
 - In the Wing Wizard, leave the **Cavity wall** column empty or set it to `N/A` for a solid panel; enter a wall thickness in mm for a hollow panel.
 - [`cavity-void-example.FCStd`](../examples/cavity-void-example.FCStd) is a ready-made document. The hollow shell is visible; toggle **OuterSkin** or **CavityVoid** in the tree to inspect them.
+- [`Tail-example.FCStd`](../examples/Tail-example.FCStd) is a main wing with a **T-tail**: a fin (one surface, its span points up) and a stabiliser (a half and its mirror image), each in a frame of its own. Move the *Placement* of a frame to move the surface, double click a rib to edit it. [`tail-example.py`](../examples/tail-example.py) builds it (run it in the FreeCAD interface, so that the views are saved; `buildTail(doc, t_tail=False)` gives a conventional tail).
 - [`cavity-void-example.py`](../examples/cavity-void-example.py) builds a NACA 0015 wing and cuts its cavity. Run `freecadcmd examples/cavity-void-example.py` from the repository root; the generated files are written to the current directory.
 
 For scripts, `airplanedesign.modules.airPlaneCavity.airPlaneCavity.makeCavityVoid([(coords, chord, placement), ...], wall)` creates a cavity void solid from a root-to-tip schedule of sections.
