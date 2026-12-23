@@ -11,6 +11,10 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps the rib package loaded)
 
+import os
+
+from airplanedesign import selection as SEL
+from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.propertyform import PropertyForm
 
@@ -259,23 +263,27 @@ class StructureEditor(QtWidgets.QDialog):
 
 
 class CommandStructure:
-    "Menu command: the structure (spars, wing key, combs) of the selected wing."
+    "Toolbar and menu command: the structure (spars, wing key, combs) of the selected wing."
 
     def GetResources(self):
         # FreeCAD translates MenuText / ToolTip with the name of the command as the context
         return {
+            "Pixmap": os.path.join(ICONS_DIR, "panel.png"),
             "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Wing structure..."),
             "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Add or remove spars, the wing key and combs of the selected wing; they cut the ribs"),
         }
 
+    def _wing(self):
+        doc = FreeCAD.ActiveDocument
+        if doc is None:
+            return None, SEL.NO_SELECTION
+        return SEL.wingFor([s.Object for s in FreeCADGui.Selection.getSelectionEx()], doc.Objects)
+
     def IsActive(self):
-        return FreeCAD.ActiveDocument is not None
+        return self._wing()[0] is not None
 
     def Activated(self):
-        wing = None
-        for s in FreeCADGui.Selection.getSelectionEx():
-            obj = s.Object
-            wing = obj if "WingPanels" in obj.PropertiesList else next((w for w in obj.InList if "WingPanels" in w.PropertiesList), None)
+        wing, _reason = self._wing()
         if wing is None:
             FreeCAD.Console.PrintError(translate("StructurePanel", "Wing structure: select a wing") + "\n")
             return

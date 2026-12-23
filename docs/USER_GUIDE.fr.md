@@ -22,7 +22,9 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 
 ## Les commandes
 
-Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils en a les sept premières.
+Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan ; créer ; éditer ; outils d'aile) avec un sous-menu pour la nacelle et un pour la cavité. Les commandes qui ont une icône sont dans trois barres d'outils : **Aile** (le plan, l'aile, le tronçon, la nervure, l'assistant et les éditeurs), **Nacelle** et **Cavité**.
+
+**Ce que fait une icône d'édition de la sélection.** *Éditer l'aile...* et *Structure de l'aile...* prennent l'aile de la sélection : l'aile elle-même, l'un de ses tronçons, nervures, croquis ou éléments de structure ; sans sélection, l'unique aile du document (grisées s'il y en a plusieurs). *Éditer la nervure...* prend la nervure sélectionnée. Une icône qui ne sait pas quoi éditer est grisée et son infobulle dit ce qu'il lui faut. Le double-clic sur une aile ou une nervure ouvre toujours son éditeur.
 
 | Commande | Ce qu'elle fait |
 |---|---|
@@ -31,7 +33,9 @@ Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils e
 | **Créer / ajouter un tronçon d'aile** (*Create/Add a wing panel*) | Ajoute un tronçon en bout de l'aile sélectionnée. |
 | **Créer une nervure** (*Create a Rib*) | Crée une nervure seule à partir d'un fichier `.dat` ou d'un code NACA. |
 | **Assistant d'aile** (*Wing wizard*) | Crée toute une aile à partir d'une table de tronçons, avec un aperçu. |
-| **Créer une nacelle** (menu *Air Plane Design > Autres* ; aussi dans la barre d'outils), **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
+| **Éditer l'aile...** (*Edit the wing...*) | Ouvre l'éditeur d'aile sur l'aile de la sélection (règle ci-dessus). |
+| **Éditer la nervure...** (*Edit the rib...*) | Ouvre l'éditeur de la nervure sélectionnée. |
+| **Créer une nacelle** (menu *Air Plane Design > Nacelle* ; aussi dans la barre d'outils *Nacelle*), **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
 | *Convertir l'aile en croquis uniques* | Met à jour une aile faite avec une version plus ancienne. |
 | *Insérer un tronçon (couper le tronçon sélectionné en deux)* | Coupe le tronçon sélectionné en deux, avec une nervure de plus à la coupure. |
 | *Nervures par section...* | Fixe le nombre de nervures des tronçons sélectionnés (ou de chaque tronçon de l'aile sélectionnée). |

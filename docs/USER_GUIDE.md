@@ -22,7 +22,9 @@ For installation and a quick start, see the [README](../README.md). This guide c
 
 ## The commands
 
-The **Air Plane Design** menu holds every command; the toolbar has the first seven.
+The **Air Plane Design** menu holds every command, in groups (the plane; create; edit; wing tools) with a sub-menu for the nacelle and one for the cavity. The commands that have an icon are in three toolbars: **Wing** (the plane, wing, panel, rib, wizard and the editors), **Nacelle** and **Cavity**.
+
+**What an editing icon does with the selection.** *Edit the wing...* and *Wing structure...* take the wing of the selection: the wing itself, one of its panels, ribs, sketches or structure elements; with nothing selected they take the only wing of the document (and are greyed out when there are several). *Edit the rib...* takes the selected rib. An icon that does not know what to edit is greyed out, and its tooltip says what it needs. A double click on a wing or a rib still opens its editor.
 
 | Command | What it does |
 |---|---|
@@ -30,8 +32,10 @@ The **Air Plane Design** menu holds every command; the toolbar has the first sev
 | **Create/Add a wing to plane** | Creates a wing with its root rib and a first panel, hung on the selected plane. |
 | **Create/Add a wing panel** | Adds a panel at the tip of the selected wing. |
 | **Create a Rib** | Creates a single rib from a `.dat` file or a NACA code. |
+| **Edit the wing...** | Opens the wing editor on the wing of the selection (see the rule above). |
+| **Edit the rib...** | Opens the rib editor on the selected rib. |
 | **Wing wizard** | Creates a whole wing from a table of panels, with a preview. |
-| **Create a nacelle** (menu *Air Plane Design > Others*; also in the toolbar), **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
+| **Create a nacelle** (menu *Air Plane Design > Nacelle*; also in the *Nacelle* toolbar), **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
 | *Convert wing to single sketches* | Brings a wing made with an older release up to date. |
 | *Insert a panel (cut the selected panel in two)* | Cuts the selected panel in two, with one more rib at the cut. |
 | *Ribs per section...* | Sets the number of ribs of the selected panels (or of every panel of the selected wing). |

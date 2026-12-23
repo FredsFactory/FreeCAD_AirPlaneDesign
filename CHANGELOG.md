@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 0.8.1 (UI reshape, in progress / en cours)
+
+### Added / Ajouté
+- **Toolbars and menu reorganised** (roadmap 8.1.1): three toolbars **Wing** / **Nacelle** / **Cavity** (one per domain) instead of one; the menu has its commands in groups (the plane; create; edit; wing tools) and a sub-menu **Nacelle** and **Cavity** (the *Others* sub-menu is gone). New icons **Edit the wing...** and **Edit the rib...**, and *Wing structure...* now has an icon: they act on the selection by one rule (`airplanedesign/selection.py`): the wing of the selected wing, panel, rib, sketch or structure element, or the only wing of the document when nothing is selected; an icon that does not know what to edit is greyed out. Double click still opens the editors. / Trois barres d'outils Aile / Nacelle / Cavité, menu par groupes, nouvelles icônes *Éditer l'aile...* et *Éditer la nervure...*, une règle de sélection unique.
+- **Audit and mock-ups of the wing interface** (roadmap 8.1.0): `docs/UI_AUDIT_8.1.0.md` and `docs/mockups/`. In French a wing panel is now a **tronçon** (the catalogue, the user guide and the glossary follow).
+
+### Fixed / Corrigé
+- **A wing could not be built in a document that is not the active one** (found by the 8.1.1 tests): the ribs were created in the active document, so the panel linked ribs of another document (`PropertyLinkList does not support external object`) and had none. They are now created in the document of the panel. / Une aile ne pouvait pas être construite dans un document qui n'est pas le document actif.
+
 ## 0.8.0 — 2026-12-23
 
 **The multi-surface model.** A fin and a stabiliser are lifting surfaces like a wing: each has a role, its own frame (an `App::Part` that places it), a symmetry with a computed mirror, and a root incidence; the quantities of a surface (area, span, aspect ratio, taper, mean aerodynamic chord) are computed; a tail example is provided. The wing key follows the chord, the structure has new defaults, the thickness of the ribs is set per panel, and the automation facade grew to match. Nothing in an existing document changes shape: every new property has a neutral default, and the examples are checked. / **Le modèle multi-surfaces.** Une dérive et un stabilisateur sont des surfaces portantes comme une aile : chacune a un rôle, son propre repère (un `App::Part` qui la place), une symétrie avec un miroir calculé et une incidence à l'emplanture ; les grandeurs d'une surface sont calculées ; un exemple d'empennage est fourni. Aucun document existant ne change de forme.

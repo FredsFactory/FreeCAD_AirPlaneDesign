@@ -139,6 +139,7 @@ class AirPlaneDesignWorkbench(Workbench):
             MENU_MODULES,
             menu_layout,
             register_reload_command,
+            toolbar_layout,
         )
 
         modules = COMMAND_MODULES
@@ -166,14 +167,13 @@ class AirPlaneDesignWorkbench(Workbench):
                     f"(command {command} disabled): {e}\n"
                 )
 
-        # creates a new toolbar with your commands
-        self.appendToolbar(
-            QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design"), self.comList
-        )
+        # one toolbar per domain (Wing, Nacelle, Cavity): see TOOLBARS in airplanedesign/live.py
+        for toolbar_name, toolbar_commands in toolbar_layout(self.comList):
+            self.appendToolbar(toolbar_name, toolbar_commands)
 
         # creates a new menu (with "Reload AirPlaneDesign code": see airplanedesign/live.py)
         register_reload_command()
-        # (the nacelle lives in the "Others" sub-menu: see MENU_SUBMENUS)
+        # (groups separated by a line, then a sub-menu per domain: see MENU_GROUPS and MENU_SUBMENUS)
         main_menu, submenus = menu_layout(self.comList, menu_only)
         self.appendMenu(
             [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")], main_menu

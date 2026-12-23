@@ -230,3 +230,11 @@ def test_the_thickness_of_the_ribs_is_set_per_panel_and_not_for_the_whole_wing()
     belongs to the panel before it), the rib editor scopes, the wing editor's thickness per panel, the facade, the wizard
     row key, old documents and the examples unchanged."""
     assert_passes(run_script(FREECAD_DIR / "headless_panel_thickness.py", timeout=900))
+
+
+@needs_freecad
+def test_the_selection_rule_of_the_editing_commands_holds_on_real_objects():
+    """tests/freecad/headless_edit_commands.py: the wing, a panel, a rib, a structure element give the wing (global frame and own
+    frame), the rib command takes only a rib, nothing selected takes the only wing, and the toolbars and the menu name only
+    commands that exist."""
+    assert_passes(run_script(FREECAD_DIR / "headless_edit_commands.py", timeout=600))

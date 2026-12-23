@@ -359,7 +359,7 @@ class WingPanel:
         # if not bbox:
         #      FreeCAD.Console.PrintMessage("------------ not bbox ------------\n")
         #          return None
-        _rib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "Rib")
+        _rib = obj.Document.addObject("Part::FeaturePython", "Rib")  # the panel's document, not the active one: a link cannot cross documents
         # calcul du facteur d'échelle de la nervure
         # x,y,z,scalex,scaley,scalez=scaleByBoundbox2(obj.Base.Shape, bbox, self.doScaleXYZsum )
         # (obj,_profil,_nacagene,_nacaNbrPoint,_chord,_x,_y,_z,_xrot,_yrot,_zrot,_thickness=0,_useSpline = True,_finite_TE = False,_splitSpline = False)
