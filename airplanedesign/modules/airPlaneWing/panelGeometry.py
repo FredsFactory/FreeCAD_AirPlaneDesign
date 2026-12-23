@@ -160,7 +160,28 @@ def makeSurfaceSolid(ribs, solid, maxDegree=5, maxLoftSize=16):
     """Loft a surface (or a closed solid) through the profile of every rib.
 
     A loft over many sections is split into pieces of at most ``maxLoftSize``
-    ribs: OCCT gets slow and inaccurate on long lofts."""
+    ribs: OCCT gets slow and inaccurate on long lofts.
+
+    Degenerate sections (null / empty / diagonal < 1e-3 mm, i.e. sub-micron /
+    bounding-box centre within 1e-6 mm of the previous one) are dropped
+    first: lofting through them raises or crashes OCCT. With fewer than two
+    valid sections there is nothing to loft."""
+    last_center = None
+    valid = []
+    for r in ribs:
+        if r is None or r.isNull() or not r.Edges or r.BoundBox.DiagonalLength < 1e-3:
+            continue
+        center = r.BoundBox.Center
+        if last_center is not None and (center - last_center).Length < 1e-6:
+            continue
+        last_center = center
+        valid.append(r)
+    if len(valid) < 2:
+        FreeCAD.Console.PrintWarning(
+            "AirPlaneDesign: skin not built - fewer than 2 valid sections\n"
+        )
+        return Part.makeCompound(valid)
+    ribs = valid
     surfaces = []
 
     wiribs = []

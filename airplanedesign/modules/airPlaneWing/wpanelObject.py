@@ -351,9 +351,18 @@ class WingPanel:
         # basebbox = obj.RootRib.Shape.BoundBox,basepl = obj.RootRib.Placement, print("Create Rib new release")
 
         FreeCAD.Console.PrintMessage("------------ createRib ------------\n")
-        # if not bbox:
-        #      FreeCAD.Console.PrintMessage("------------ not bbox ------------\n")
-        #          return None
+        # Generated NACA code first, .dat file as fallback: a root rib may
+        # carry only one of the two (scripted roots often have an empty
+        # RibProfil). Validate before creating anything, so a root with
+        # neither creates no orphan rib.
+        generated = bool(getattr(obj.Base, "NacaProfil", ""))
+        profile = obj.Base.NacaProfil if generated else getattr(obj.Base, "RibProfil", "")
+        if not profile:
+            FreeCAD.Console.PrintWarning(
+                "%s: root rib has neither NacaProfil nor RibProfil, rib not created\n"
+                % obj.Label
+            )
+            return None
         _rib = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "Rib")
         # calcul du facteur d'échelle de la nervure
         # x,y,z,scalex,scaley,scalez=scaleByBoundbox2(obj.Base.Shape, bbox, self.doScaleXYZsum )
@@ -367,46 +376,24 @@ class WingPanel:
         # FreeCAD.Console.PrintMessage("------------ createRib.scaley"+str(scaley)+ " ------------\n")
         # FreeCAD.Console.PrintMessage("------------ createRib.scalez"+str(scalez)+ " ------------\n")
 
-        if obj.Base.NacaProfil == "":
-            WingRib(
-                _rib,
-                obj.Base.RibProfil,
-                "",
-                obj.Base.NacaNbrPoint,
-                chord,
-                posvec.x,
-                posvec.y,
-                posvec.z,
-                rotaxis.x,
-                rotaxis.y,
-                rotaxis.z,  # obj.Base.Placement.Rotation.Axis.x,obj.Base.Placement.Rotation.Axis.y, obj.Base.Placement.Rotation.Axis.z,
-                angle,  # math.degrees(obj.Base.Placement.Rotation.Angle),
-                0,
-                obj.Base.useSpline,
-                obj.Base.finite_TE,
-                obj.Base.splitSpline,
-            )
-
-        else:
-            WingRib(
-                _rib,
-                obj.Base.RibProfil,
-                True,
-                obj.Base.NacaNbrPoint,
-                chord,
-                posvec.x,
-                posvec.y,
-                posvec.z,
-                rotaxis.x,
-                rotaxis.y,
-                rotaxis.z,  # obj.Base.Placement.Rotation.Axis.x,obj.Base.Placement.Rotation.Axis.y, obj.Base.Placement.Rotation.Axis.z,
-                angle,  # math.degrees(obj.Base.Placement.Rotation.Angle),
-                0,
-                obj.Base.useSpline,
-                obj.Base.finite_TE,
-                obj.Base.splitSpline,
-            )
-            # obj.addProperty("App::PropertyString","NacaProfil","NacaProfil",QtCore.QT_TRANSLATE_NOOP("App::Property","Naca Profil")).NacaProfil=""
+        WingRib(
+            _rib,
+            profile,
+            True if generated else "",
+            obj.Base.NacaNbrPoint,
+            chord,
+            posvec.x,
+            posvec.y,
+            posvec.z,
+            rotaxis.x,
+            rotaxis.y,
+            rotaxis.z,
+            angle,
+            0,
+            obj.Base.useSpline,
+            obj.Base.finite_TE,
+            obj.Base.splitSpline,
+        )
 
         if _rib.ViewObject is not None:
             ViewProviderWingRib(_rib.ViewObject)
@@ -440,6 +427,8 @@ class WingPanel:
 
     def _applyRootSharing(self, obj):
         """React to ``RootRibShared`` being switched."""
+        if getattr(self, "_applyingRootSharing", False):
+            return  # restoring RootRibShared below: do not re-enter
         previous = obj.PreviousPanel
         if previous is None or not previous.Ribs:
             return
@@ -457,6 +446,15 @@ class WingPanel:
                 rotation.Axis,
                 math.degrees(rotation.Angle),
             )
+            if own is None:
+                # No profile on the shared tip rib: keep sharing it, and
+                # restore the flag so it matches Base / OwnRootRib.
+                self._applyingRootSharing = True
+                try:
+                    obj.RootRibShared = True
+                finally:
+                    self._applyingRootSharing = False
+                return
             own.Label = "WingRootRib%s" % obj.Name.replace("WingPanel", "")
             own.recompute()
             obj.OwnRootRib = own
@@ -650,10 +648,36 @@ class WingPanel:
         return rib.Shape
 
     def wingpshape(self, obj):
+        # Only loft over sections OCCT survives: null / empty / diagonal
+        # < 1e-3 mm (sub-micron) shapes and sections whose bounding-box
+        # centre is within 1e-6 mm of the previous one make Part.makeLoft
+        # raise or crash. Skip them (warning, not silence); refuse the
+        # loft with <2 valid sections, keeping the previous shape instead
+        # of a broken one.
         a = []
-        for i in obj.Ribs:
-            a.append(self._skinSection(i))
-
+        skipped = []
+        last_center = None
+        for rib in obj.Ribs:
+            section = self._skinSection(rib)
+            if section is None or section.isNull() or not section.Edges or section.BoundBox.DiagonalLength < 1e-3:
+                skipped.append(rib.Label)
+                continue
+            center = section.BoundBox.Center
+            if last_center is not None and (center - last_center).Length < 1e-6:
+                skipped.append(rib.Label + " (duplicate position)")
+                continue
+            last_center = center
+            a.append(section)
+        if skipped:
+            FreeCAD.Console.PrintWarning(
+                "%s: skin skipped %d degenerate rib(s): %s\n"
+                % (obj.Label, len(skipped), ", ".join(skipped))
+            )
+        if len(a) < 2:
+            FreeCAD.Console.PrintWarning(
+                "%s: skin not built - fewer than 2 valid ribs remain\n" % obj.Label
+            )
+            return
         obj.Shape = makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
 
     def makeRibs(self, obj, update):
@@ -1029,6 +1053,8 @@ class WingPanel:
                 ribs.append(rib)
                 continue
             rib = self.createRib(obj, chord, position, direction, rotaxis, angle)
+            if rib is None:
+                continue  # no profile on the root rib: no rib for this station
             # The panel shape is lofted from the ribs' shapes right after
             # this: a rib created during a recompute has no shape yet.
             self._syncStructure(wing, rib)
