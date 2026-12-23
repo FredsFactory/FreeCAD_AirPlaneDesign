@@ -245,3 +245,10 @@ def test_the_wing_dock_follows_the_selection_and_the_documents():
     """tests/freecad/headless_wing_dock.py: what the dockable wing panel shows (chords, span, ribs), the selection both ways, the
     document observer (recompute, other document, deleted wing, closed document), an older wing, and shutdown (live.reload)."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_dock.py", timeout=600))
+
+
+@needs_freecad
+def test_every_menu_command_that_writes_is_one_undo_step():
+    """tests/freecad/headless_menu_undo.py: insert / add a panel, ribs per section, planform, elliptic wing, create a plane / wing, rebuild,
+    convert: ONE undo entry, one Undo and one Redo restore the whole document; a failing command leaves nothing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_menu_undo.py", timeout=900))

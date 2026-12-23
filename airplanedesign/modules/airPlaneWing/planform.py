@@ -18,7 +18,8 @@ __url__ = "https://fredsfactory.fr"
 
 import math
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .panelGeometry import orientedSegments
@@ -187,6 +188,23 @@ def applyPlanform(wing, shape, ribs=None):
     return ys
 
 
+def changePlanform(wing, shape, ribs=None):
+    """The work of the *Planform shape* command: ``applyPlanform`` as ONE undo step (the sketches, the ribs it rebuilds, the panels)."""
+    with undoStep(wing.Document, translate("UndoStep", "Wing planform")):
+        return applyPlanform(wing, shape, ribs)
+
+
+def newEllipticWing(base=None):
+    """The work of *New elliptic wing*: the wing and its elliptic planform as ONE undo step. Returns the wing."""
+    from .wingCommand import createWing
+
+    doc = FreeCAD.ActiveDocument
+    with undoStep(doc, translate("UndoStep", "New elliptic wing")):
+        wing = createWing(base)
+        applyPlanform(wing, "elliptic", DEFAULT_RIBS)
+    return wing
+
+
 class CommandPlanform:
     "Menu command: shape of the leading and trailing edges of the selected wing."
 
@@ -226,7 +244,7 @@ class CommandPlanform:
             if not ok:
                 return
         try:
-            applyPlanform(wing, shape, ribs)
+            changePlanform(wing, shape, ribs)
         except PlanformError as exc:
             FreeCAD.Console.PrintError("Planform shape: %s\n" % exc)
 
@@ -246,20 +264,14 @@ class CommandEllipticWing:
         return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
-        from .wingCommand import CommandWing
+        from .wingCommand import CommandWing, selectedBase
 
-        CommandWing().Activated()
-        wing = None
-        for s in FreeCADGui.Selection.getSelectionEx():
-            if hasattr(s.Object, "WingPanels"):
-                wing = s.Object
-        if wing is None:
-            FreeCAD.Console.PrintError("New elliptic wing: the wing was not created\n")
-            return
         try:
-            applyPlanform(wing, "elliptic", DEFAULT_RIBS)
+            wing = newEllipticWing(selectedBase())
         except PlanformError as exc:
             FreeCAD.Console.PrintError("New elliptic wing: %s\n" % exc)
+            return
+        CommandWing.show(wing)
 
 
 if FreeCAD.GuiUp:

@@ -8,6 +8,7 @@
 - **Audit and mock-ups of the wing interface** (roadmap 8.1.0): `docs/UI_AUDIT_8.1.0.md` and `docs/mockups/`. In French a wing panel is now a **tronçon** (the catalogue, the user guide and the glossary follow).
 
 ### Fixed / Corrigé
+- **Every menu command that writes is now ONE undo step** (roadmap 8.1.4, first part): *Insert a panel*, *Ribs per section*, *Planform shape*, *New elliptic wing*, *Create/Add a wing*, *Create/Add a wing panel*, *Create a Plane*, *Create a Rib*, *Create a nacelle*, *Rebuild wing path and edges* and *Convert wing to single sketches* opened no transaction, so none of them could be undone (the spike measured 0 entries for *Insert a panel* run for real). They now go through one helper, `airplanedesign/undo.py` (`undoStep`: opens, recomputes, commits, aborts on error, and is **re-entrant** because FreeCAD transactions do not nest). A failing command leaves nothing. / Toutes les commandes de menu qui écrivent sont annulables d'un seul pas.
 - **A wing could not be built in a document that is not the active one** (found by the 8.1.1 tests): the ribs were created in the active document, so the panel linked ribs of another document (`PropertyLinkList does not support external object`) and had none. They are now created in the document of the panel. / Une aile ne pouvait pas être construite dans un document qui n'est pas le document actif.
 
 ## 0.8.0 — 2026-12-23

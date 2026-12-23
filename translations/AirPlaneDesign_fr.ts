@@ -676,22 +676,22 @@
 <context>
     <name>Planform</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="32"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="33"/>
         <source>Straight (lines through the current stations)</source>
         <translation>Droite (lignes par les stations actuelles)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="33"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="34"/>
         <source>Elliptic (leading and trailing edges, quarter-chord line straight)</source>
         <translation>Elliptique (bords d'attaque et de fuite, ligne du quart de corde droite)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="34"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="35"/>
         <source>Elliptic trailing edge (leading edge kept)</source>
         <translation>Bord de fuite elliptique (bord d'attaque conservé)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="35"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="36"/>
         <source>Elliptic leading edge (trailing edge kept)</source>
         <translation>Bord d'attaque elliptique (bord de fuite conservé)</translation>
     </message>
@@ -1299,6 +1299,64 @@
     </message>
 </context>
 <context>
+    <name>UndoStep</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="51"/>
+        <source>Create a nacelle</source>
+        <translation>Créer une nacelle</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeCommand.py" line="33"/>
+        <source>Create a plane</source>
+        <translation>Créer un avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribCommand.py" line="99"/>
+        <source>Create a rib</source>
+        <translation>Créer une nervure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="68"/>
+        <source>Ribs per section</source>
+        <translation>Nervures par section</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="409"/>
+        <source>Insert a panel</source>
+        <translation>Insérer un tronçon</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="193"/>
+        <source>Wing planform</source>
+        <translation>Forme en plan de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="202"/>
+        <source>New elliptic wing</source>
+        <translation>Nouvelle aile elliptique</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="146"/>
+        <source>Create a wing</source>
+        <translation>Créer une aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="192"/>
+        <source>Convert wing to single sketches</source>
+        <translation>Convertir l'aile en croquis uniques</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="186"/>
+        <source>Rebuild wing path and edges</source>
+        <translation>Reconstruire le chemin et les bords de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="217"/>
+        <source>Add a wing panel</source>
+        <translation>Ajouter un tronçon d'aile</translation>
+    </message>
+</context>
+<context>
     <name>WingDock</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="80"/>
@@ -1814,12 +1872,12 @@
 <context>
     <name>airPlaneDesignConvertWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="195"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="202"/>
         <source>Convert wing to single sketches</source>
         <translation>Convertir l'aile en croquis uniques</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="196"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="203"/>
         <source>Hold the leading edge, trailing edge and path of the selected wing in one sketch each (one segment per panel, joined)</source>
         <translation>Garder le bord d'attaque, le bord de fuite et le chemin de l'aile sélectionnée dans un seul croquis chacun (un segment par tronçon, joints)</translation>
     </message>
@@ -1853,7 +1911,7 @@
 <context>
     <name>airPlaneDesignEllipticWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="240"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="258"/>
         <source>New elliptic wing</source>
         <translation>Nouvelle aile elliptique</translation>
     </message>
@@ -1861,7 +1919,7 @@
 <context>
     <name>airPlaneDesignNacelle</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="36"/>
+        <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="37"/>
         <source>Create a nacelle</source>
         <translation>Créer une nacelle</translation>
     </message>
@@ -1869,7 +1927,7 @@
 <context>
     <name>airPlaneDesignPlane</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeCommand.py" line="37"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeCommand.py" line="49"/>
         <source>Create a Plane</source>
         <translation>Créer un avion</translation>
     </message>
@@ -1877,12 +1935,12 @@
 <context>
     <name>airPlaneDesignPlanform</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="196"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="214"/>
         <source>Planform shape...</source>
         <translation>Forme en plan...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="197"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="215"/>
         <source>Give the selected wing a straight or an elliptic leading / trailing edge (chord c0*sqrt(1-(y/b)^2)); the edges are rewritten in the wing sketches</source>
         <translation>Donner à l'aile sélectionnée un bord d'attaque / de fuite droit ou elliptique (corde c0*sqrt(1-(y/b)^2)) ; les bords sont réécrits dans les croquis de l'aile</translation>
     </message>
@@ -1890,12 +1948,12 @@
 <context>
     <name>airPlaneDesignRebuildSketches</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="189"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="196"/>
         <source>Rebuild wing path and edges</source>
         <translation>Reconstruire le chemin et les bords de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="190"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="197"/>
         <source>Check that the path, leading edge and trailing edge sketches hold one segment per panel, and rebuild from the ribs what was deleted or does not match</source>
         <translation>Vérifier que les croquis du chemin, du bord d'attaque et du bord de fuite contiennent un segment par tronçon, et reconstruire à partir des nervures ce qui a été supprimé ou ne correspond pas</translation>
     </message>
@@ -1903,12 +1961,12 @@
 <context>
     <name>airPlaneDesignRibsPerSection</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="69"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="78"/>
         <source>Ribs per section...</source>
         <translation>Nervures par section...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="70"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelRibs.py" line="79"/>
         <source>Set the number of ribs between the root rib and the tip rib of the selected wing panels (or of every panel of the selected wing)</source>
         <translation>Fixer le nombre de nervures entre la nervure d'emplanture et la nervure de bout des tronçons sélectionnés (ou de chaque tronçon de l'aile sélectionnée)</translation>
     </message>
@@ -1916,12 +1974,12 @@
 <context>
     <name>airPlaneDesignSplitPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="412"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="419"/>
         <source>Insert a panel (cut the selected panel in two)</source>
         <translation>Insérer un tronçon (couper le tronçon sélectionné en deux)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="413"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="420"/>
         <source>Cut the selected wing panel in the middle: one more panel, one more rib, the wing keeps its shape; move the junction in the wing sketches</source>
         <translation>Couper en deux le tronçon d'aile sélectionné : un tronçon et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
     </message>
@@ -1942,7 +2000,7 @@
 <context>
     <name>airPlaneDesignWRib</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribCommand.py" line="52"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribCommand.py" line="87"/>
         <source>Create a Rib</source>
         <translation>Créer une nervure</translation>
     </message>
@@ -1950,7 +2008,7 @@
 <context>
     <name>airPlaneDesignWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="142"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="171"/>
         <source>Create/Add a wing to plane, select a plane and clic</source>
         <translation>Créer / ajouter une aile à l'avion : sélectionnez un avion et cliquez</translation>
     </message>
@@ -1984,7 +2042,7 @@
 <context>
     <name>airPlaneDesignWingPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="205"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="228"/>
         <source>Create/Add a wing panel, select a panl and clic</source>
         <translation>Créer / ajouter un tronçon d'aile : sélectionnez un tronçon et cliquez</translation>
     </message>

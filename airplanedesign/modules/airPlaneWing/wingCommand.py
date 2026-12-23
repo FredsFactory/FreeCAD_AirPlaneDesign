@@ -21,7 +21,8 @@ __title__ = "FreeCAD Airplane Design - wingCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 import re
 
 from .wingCommon import (  # noqa: F401
@@ -132,6 +133,34 @@ def createWingSkeleton(doc, wing, stations=None, profile=None):
     return root_rib, path, leading, trailing
 
 
+def selectedBase():
+    """The object selected when the command runs (the plane the wing hangs from), or None."""
+    selection = FreeCADGui.Selection.getSelectionEx()
+    return FreeCAD.ActiveDocument.getObject(selection[0].ObjectName) if selection else None
+
+
+def createWing(base=None):
+    """The work of the *Create/Add a wing* command, as ONE undo step: a wing with its skeleton and its first panel, hung on ``base`` (a plane)
+    when there is one. Returns the wing."""
+    doc = FreeCAD.ActiveDocument
+    with undoStep(doc, translate("UndoStep", "Create a wing")):
+        obj = doc.addObject("Part::FeaturePython", "Wing")
+        Wing(obj, [])
+        if obj.ViewObject is not None:  # no view without the interface
+            ViewProviderWing(obj.ViewObject)
+        createWingSkeleton(doc, obj)
+
+        if base is not None and "Wings" in base.PropertiesList:  # the plane
+            wings = list(base.Wings or [])
+            base.Wings = wings + [obj] if wings else obj
+            group = list(base.Group or [])
+            base.Group = group + [obj] if group else obj
+
+        # First panel = segment 0 of the three sketches: root rib + tip rib.
+        buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
+    return obj
+
+
 class CommandWing:
     "the Wing command definition"
 
@@ -146,41 +175,14 @@ class CommandWing:
         return not FreeCAD.ActiveDocument is None
 
     def Activated(self):
-        print("-----------------Wing-----------------")
-        selection = FreeCADGui.Selection.getSelectionEx()
-        if selection:
-            base = FreeCAD.ActiveDocument.getObject((selection[0].ObjectName))
+        wing = createWing(selectedBase())
+        self.show(wing)
 
-        _wPanels = []
-
-        obj = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "Wing")
-        # obj=FreeCAD.ActiveDocument.addObject("App::DocumentObjectGroupPython","Wing")
-        Wing(obj, _wPanels)
-        ViewProviderWing(obj.ViewObject)
-        root_rib, path, leading, trailing = createWingSkeleton(FreeCAD.ActiveDocument, obj)
-
-        b = []
-        if selection:  # selection==None :
-            if not base.Wings:
-                base.Wings = obj
-            else:
-                b = base.Wings
-                b.append(obj)
-                base.Wings = b
-
-        if selection:  # selection ==None:
-            if not base.Group:
-                base.Group = obj
-            else:
-                b = base.Group
-                b.append(obj)
-                base.Group = b
-
-        # First panel = segment 0 of the three sketches: root rib + tip rib.
-        buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
-        FreeCAD.ActiveDocument.recompute()  # leave every new object up to date
+    @staticmethod
+    def show(wing):
+        """Select the new wing and fit the view (the part of the command that needs the interface)."""
         FreeCADGui.Selection.clearSelection()
-        FreeCADGui.Selection.addSelection(obj)
+        FreeCADGui.Selection.addSelection(wing)
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()
         FreeCAD.Gui.SendMsgToActiveView("ViewFit")
 

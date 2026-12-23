@@ -21,7 +21,8 @@ __title__ = "FreeCAD Airplane Design - nacelleCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .nacelleCommon import FreeCAD, FreeCADGui, QtCore, QtUiTools, apWB_icon_png, apWB_ui_file, formType  # noqa: F401
 from .nacelleObject import Nacelle
 from .nacelleViewProvider import ViewProviderskNacelle
@@ -47,25 +48,24 @@ class CommandNacelle:
 
         doc = FreeCAD.ActiveDocument
         nType, XMaxRel = formType(self.form)
+        with undoStep(doc, translate("UndoStep", "Create a nacelle")):
+            # One object: the revolved solid (see Nacelle.execute for why not a Part::Revolution).
+            nacelle = doc.addObject("Part::FeaturePython", "Nacelle")
+            Nacelle(
+                nacelle,
+                self.form.sbLength.value(),
+                self.form.sbDiameter.value(),
+                nType,
+                XMaxRel,
+                self.form.sbNbPoints.value(),
+                self.form.cbSpline.isChecked(),
+                True,
+                self.form.sbAngle.value(),
+            )
 
-        # One object: the revolved solid (see Nacelle.execute for why not a Part::Revolution).
-        nacelle = doc.addObject("Part::FeaturePython", "Nacelle")
-        Nacelle(
-            nacelle,
-            self.form.sbLength.value(),
-            self.form.sbDiameter.value(),
-            nType,
-            XMaxRel,
-            self.form.sbNbPoints.value(),
-            self.form.cbSpline.isChecked(),
-            True,
-            self.form.sbAngle.value(),
-        )
-
-        # display (no view without the interface)
-        if nacelle.ViewObject is not None:
-            ViewProviderskNacelle(nacelle.ViewObject)
-        FreeCAD.ActiveDocument.recompute()
+            # display (no view without the interface)
+            if nacelle.ViewObject is not None:
+                ViewProviderskNacelle(nacelle.ViewObject)
 
 
 if FreeCAD.GuiUp:

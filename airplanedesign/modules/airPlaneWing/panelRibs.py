@@ -16,7 +16,8 @@ __title__ = "FreeCAD Airplane Design - ribs per section"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .wingCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 
 MAX_RIBS = 200
@@ -60,6 +61,14 @@ def setRibsPerSection(panels, count):
     panels[0].Document.recompute()
 
 
+def applyRibsPerSection(panels, count):
+    """The work of the menu command: ``setRibsPerSection`` as ONE undo step."""
+    if not panels:
+        raise RibsError("select a wing or one or more wing panels")
+    with undoStep(panels[0].Document, translate("UndoStep", "Ribs per section")):
+        setRibsPerSection(panels, count)
+
+
 class CommandRibsPerSection:
     "Menu command: number of intermediate ribs of the selected panels / wing."
 
@@ -97,7 +106,7 @@ class CommandRibsPerSection:
                 % (count * len(panels))
             )
         try:
-            setRibsPerSection(panels, count)
+            applyRibsPerSection(panels, count)
         except RibsError as exc:
             FreeCAD.Console.PrintError("Ribs per section: %s\n" % exc)
 

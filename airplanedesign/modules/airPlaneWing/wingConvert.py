@@ -16,7 +16,8 @@ __title__ = "FreeCAD Airplane Design - convert a wing to single sketches"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .edgeFeature import _geometry_matching
 from .panelGeometry import orientedSegments
@@ -186,6 +187,12 @@ def convertWingToSketches(wing):
     return [names[k] for k in ("path", "leading", "trailing")], [s.Label for s in dict.fromkeys(old_sketches) if s is not None]
 
 
+def convertWing(wing):
+    """The work of the menu command: ``convertWingToSketches`` as ONE undo step. Returns ``(created, old)``."""
+    with undoStep(wing.Document, translate("UndoStep", "Convert wing to single sketches")):
+        return convertWingToSketches(wing)
+
+
 class CommandConvertWing:
     "Menu command: convert the selected wing to single sketches."
 
@@ -207,7 +214,7 @@ class CommandConvertWing:
             FreeCAD.Console.PrintError("Convert wing: select one Wing\n")
             return
         try:
-            created, old = convertWingToSketches(wing)
+            created, old = convertWing(wing)
         except ConversionError as exc:
             FreeCAD.Console.PrintError("Convert wing: %s\n" % exc)
             return
