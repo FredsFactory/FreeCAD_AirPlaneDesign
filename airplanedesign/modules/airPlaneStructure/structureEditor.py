@@ -14,6 +14,7 @@ from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps 
 import os
 
 from airplanedesign import selection as SEL
+from airplanedesign import theme
 from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.propertyform import PropertyForm
@@ -129,6 +130,8 @@ class StructurePanel(QtWidgets.QWidget):
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.form)
+        self.form.setAutoFillBackground(False)  # QScrollArea.setWidget turns it on: the palette's Window is white, the theme's is not
+        scroll.viewport().setAutoFillBackground(False)
         scroll.setMinimumHeight(110)
         scroll.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         box_layout.addWidget(scroll)
@@ -146,6 +149,10 @@ class StructurePanel(QtWidgets.QWidget):
         outer.addWidget(self.view, 3)
         self.list.itemSelectionChanged.connect(self.showComb)
         self.refresh()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._draw()  # again once it is on screen: the colours are read from what is shown
 
     def selected(self):
         item = self.list.currentItem()
@@ -234,7 +241,7 @@ class StructurePanel(QtWidgets.QWidget):
         """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib."""
         self.scene.clear()
         ribs = ribsOfWing(self.wing)
-        text = self.palette().color(QtGui.QPalette.WindowText)
+        text = theme.foreground(self.view.viewport())  # reads on what the view really shows (see theme.py)
         pen = QtGui.QPen(text)
         pen.setWidthF(1.4)
         accent = QtGui.QPen(QtGui.QColor("#c0392b"))

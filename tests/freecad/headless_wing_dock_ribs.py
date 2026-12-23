@@ -199,6 +199,34 @@ check("another wing drops the structure panel and builds a new one for it (the t
 FreeCAD.closeDocument(other.Name)
 done(doc, dock)
 
+# ---------------------------------------------------------------- the colours follow the theme on screen (the dark FreeCAD theme is a style sheet, not the palette)
+from PySide import QtGui
+from airplanedesign import theme
+
+probe = QtWidgets.QWidget()
+probe.resize(60, 40)
+probe.setStyleSheet("background-color: #2d2d30;")
+probe.show()
+settle()
+check("on a dark style sheet the drawing colour is light, whatever the palette says", theme.foreground(probe).lightness() > 180 and theme.background(probe).lightness() < 80, (theme.foreground(probe).name(), theme.background(probe).name()))
+probe.setStyleSheet("background-color: #f4f4f4;")
+settle()
+check("and on a light one it is dark", theme.foreground(probe).lightness() < 80, theme.foreground(probe).name())
+probe.close()
+probe.deleteLater()
+doc, wing, dock, selected = setup("theme")
+dock.show()
+settle()
+dock.tabs.setCurrentWidget(dock.ribsTab)
+settle()
+check("the scroll area of the Ribs form does not fill its widget with the palette's Window colour (white under FreeCAD's dark theme: the light text was invisible on it)",
+      not dock.ribForm.autoFillBackground() and not dock.ribScroll.viewport().autoFillBackground(), (dock.ribForm.autoFillBackground(), dock.ribScroll.viewport().autoFillBackground()))
+dock.tabs.setCurrentWidget(dock.structureTab)
+settle()
+check("nor does the scroll area of the structure parameters", not dock.structurePanel.form.autoFillBackground() and not dock.structurePanel.form.parentWidget().parentWidget().autoFillBackground(),
+      (dock.structurePanel.form.autoFillBackground(),))
+done(doc, dock)
+
 # ---------------------------------------------------------------- the dialog is the same form
 doc, wing, dock, selected = setup("dialog")
 rib = list(wing.WingPanels)[0].Ribs[1]

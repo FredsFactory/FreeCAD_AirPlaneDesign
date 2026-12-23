@@ -24,6 +24,7 @@ import traceback
 from PySide import QtCore, QtWidgets
 
 from airplanedesign import selection as SEL
+from airplanedesign import theme
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.undo import Step
 
@@ -376,6 +377,7 @@ class WingDock(QtWidgets.QDockWidget):
         ribs are the same."""
         from airplanedesign.modules.airPlaneRib import ribEditor as RE
 
+        color = theme.foreground(self.ribList.viewport())  # thumbnails that read on the list's real background
         panel = self.currentPanel()
         ribs = list(panel.Ribs) if panel is not None and "Ribs" in panel.PropertiesList else []
         names = [r.Name for r in ribs]
@@ -383,7 +385,7 @@ class WingDock(QtWidgets.QDockWidget):
         if names == self.ribRows:
             for i, rib in enumerate(ribs):
                 self.ribList.item(i).setText(self._ribText(rib))
-                icon = RE.profileIcon(rib)
+                icon = RE.profileIcon(rib, color=color)
                 if icon is not None:
                     self.ribList.item(i).setIcon(icon)
             return
@@ -391,7 +393,7 @@ class WingDock(QtWidgets.QDockWidget):
         self.ribList.clear()
         for rib in ribs:
             item = QtWidgets.QListWidgetItem(self._ribText(rib))
-            icon = RE.profileIcon(rib)
+            icon = RE.profileIcon(rib, color=color)
             if icon is not None:
                 item.setIcon(icon)
             self.ribList.addItem(item)
@@ -412,6 +414,8 @@ class WingDock(QtWidgets.QDockWidget):
             self.ribForm = RibForm(rib, buttons=True)
             self.ribForm.setObjectName("wingDockRibForm")
             self.ribScroll.setWidget(self.ribForm)
+            self.ribForm.setAutoFillBackground(False)  # QScrollArea.setWidget turns it on: the palette's Window is white (invisible light text on it), the theme's is not
+            self.ribScroll.viewport().setAutoFillBackground(False)
             self.ribForm.applyButton.clicked.connect(self._afterRibApply)  # after the form's own applyNow (one undo step)
         else:
             self.ribForm.setRib(rib)
@@ -471,6 +475,8 @@ class WingDock(QtWidgets.QDockWidget):
         self._commitPreview()
         if self.tabs.widget(i) is self.structureTab:
             self._ensureStructure()
+        elif self.tabs.widget(i) is self.ribsTab:
+            self._updateRibs()  # the thumbnails again, with the colour that reads on the list now that it is shown
 
     # ------------------------------------------------------------------ editing: one gesture = one undo step
     def _say(self, text):

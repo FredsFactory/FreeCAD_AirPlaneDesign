@@ -757,7 +757,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="139"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="351"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="352"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
@@ -905,173 +905,173 @@
 <context>
     <name>RibEditor</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="50"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="163"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="51"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="164"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="52"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="53"/>
         <source>NACA</source>
         <translation>NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="54"/>
         <source>File (.dat)</source>
         <translation>Fichier (.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="57"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="58"/>
         <source>2412 or 23012</source>
         <translation>2412 ou 23012</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="60"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="61"/>
         <source> points / surface</source>
         <translation> points / surface</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="61"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="62"/>
         <source>Finite trailing edge</source>
         <translation>Bord de fuite d'épaisseur finie</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="74"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="75"/>
         <source>Search the profiles shipped with the workbench and the ones you saved</source>
         <translation>Chercher parmi les profils de l'atelier et ceux que vous avez enregistrés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="79"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="80"/>
         <source>Save as .dat...</source>
         <translation>Enregistrer en .dat...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="80"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="81"/>
         <source>Save the profile shown here as a .dat file, to use it on other ribs or in other documents</source>
         <translation>Enregistre le profil affiché dans un fichier .dat, pour l'utiliser sur d'autres nervures ou dans d'autres documents</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="97"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="98"/>
         <source>Draw the outline as B-splines</source>
         <translation>Dessiner le contour en B-splines</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="98"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="99"/>
         <source>One spline per side (upper / lower)</source>
         <translation>Une spline par côté (extrados / intrados)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="99"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="100"/>
         <source>Chord</source>
         <translation>Corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="100"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="101"/>
         <source>Thickness</source>
         <translation>Épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="101"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="102"/>
         <source>Thickness side</source>
         <translation>Côté de l'épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="163"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="164"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="182"/>
         <source>Profiles (*.dat)</source>
         <translation>Profils (*.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="176"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="190"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="177"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="191"/>
         <source>Save as .dat</source>
         <translation>Enregistrer en .dat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="182"/>
         <source>Save the profile</source>
         <translation>Enregistrer le profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="233"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="234"/>
         <source>Thickness %.1f %% at %.0f %% of the chord · camber %.1f %% at %.0f %% · %d points · %.1f mm thick at this chord</source>
         <translation>Épaisseur %.1f %% à %.0f %% de la corde · cambrure %.1f %% à %.0f %% · %d points · %.1f mm d'épaisseur à cette corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="311"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="441"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="316"/>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="446"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="451"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="312"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="317"/>
         <source>The rib editor could not open %s: %s (details in the report view)</source>
         <translation>L'éditeur de nervure n'a pas pu ouvrir %s : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="337"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="342"/>
         <source>Apply to</source>
         <translation>Appliquer à</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="341"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="346"/>
         <source>This rib</source>
         <translation>Cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="342"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="347"/>
         <source>All the ribs of its panel</source>
         <translation>Toutes les nervures de son tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="343"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="348"/>
         <source>The whole wing</source>
         <translation>Toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="353"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="358"/>
         <source>Apply</source>
         <translation>Appliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="394"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="399"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du tronçon : appliquez-le au tronçon ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="398"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="403"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
         <translation>La nervure racine et la nervure de bout du tronçon ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="402"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="407"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="408"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="413"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="425"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="430"/>
         <source>The thickness is set per panel (or for one rib), not for the whole wing: choose "This rib" or "All the ribs of its panel"</source>
         <translation>L'épaisseur se règle par tronçon (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son tronçon »</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="452"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="457"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="471"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="476"/>
         <source>Rib editor - %s</source>
         <translation>Éditeur de nervure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="479"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="354"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="484"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="359"/>
         <source>XFoil...</source>
         <translation>XFoil...</translation>
     </message>
@@ -1079,227 +1079,227 @@
 <context>
     <name>StructureFields</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="42"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="43"/>
         <source>Kind</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="42"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="52"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="57"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="43"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="58"/>
         <source>Starts at (span)</source>
         <translation>Commence à (envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="42"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="57"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="43"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="58"/>
         <source>Ends at (span)</source>
         <translation>Finit à (envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="43"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="58"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="44"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="59"/>
         <source>Chord position at the start (%)</source>
         <translation>Position sur la corde au début (%)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="43"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="44"/>
         <source>Chord position at the end (%)</source>
         <translation>Position sur la corde à la fin (%)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="44"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="50"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="59"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="51"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="60"/>
         <source>Orientation</source>
         <translation>Orientation</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="44"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="59"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="60"/>
         <source>Distance behind the root leading edge</source>
         <translation>Distance derrière le bord d'attaque à l'emplanture</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="44"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="59"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="60"/>
         <source>X of the root leading edge</source>
         <translation>X du bord d'attaque à l'emplanture</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="46"/>
         <source>Width (strip) / diameter (tube)</source>
         <translation>Largeur (plat) / diamètre (tube)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="46"/>
         <source>Height (strip)</source>
         <translation>Hauteur (plat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="46"/>
         <source>Wall of the tube (0 = solid rod)</source>
         <translation>Paroi du tube (0 = tige pleine)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="46"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="47"/>
         <source>Height in the profile</source>
         <translation>Hauteur dans le profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="46"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="47"/>
         <source>Free: centre above the mean line / flush: inset</source>
         <translation>Libre : centre au-dessus de la ligne moyenne / à fleur : retrait</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="47"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="54"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="67"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="48"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="55"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="68"/>
         <source>Clearance in the ribs</source>
         <translation>Jeu dans les nervures</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="50"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="51"/>
         <source>Chord position of the axis (%, orientation chord)</source>
         <translation>Position de l'axe sur la corde (%, orientation corde)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="51"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="52"/>
         <source>Slope of the leading edge (X per mm of span)</source>
         <translation>Pente du bord d'attaque (X par mm d'envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="52"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="53"/>
         <source>Length</source>
         <translation>Longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="52"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="53"/>
         <source>Rod diameter</source>
         <translation>Diamètre de la tige</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="54"/>
         <source>Sleeve length (0 = none)</source>
         <translation>Longueur du fourreau (0 = aucun)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="53"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="54"/>
         <source>Sleeve diameter</source>
         <translation>Diamètre du fourreau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="54"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="55"/>
         <source>Axis position along the chord (global X)</source>
         <translation>Position de l'axe sur la corde (X global)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="54"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="55"/>
         <source>Axis height (global Z)</source>
         <translation>Hauteur de l'axe (Z global)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="58"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="59"/>
         <source>Chord position at the end (%, -1 = same)</source>
         <translation>Position sur la corde à la fin (%, -1 = identique)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="60"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="61"/>
         <source>Beside its spar (front / rear: follows the spar)</source>
         <translation>À côté de son longeron (avant / arrière : suit le longeron)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="61"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="62"/>
         <source>Shift along the chord (mm, - = towards the leading edge)</source>
         <translation>Décalage sur la corde (mm, - = vers le bord d'attaque)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="62"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="63"/>
         <source>Web thickness</source>
         <translation>Épaisseur de l'âme</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="63"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="64"/>
         <source>Bottom edge follows</source>
         <translation>Le bord inférieur suit</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="63"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="64"/>
         <source>Bottom edge offset</source>
         <translation>Décalage du bord inférieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="64"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="65"/>
         <source>Top edge follows</source>
         <translation>Le bord supérieur suit</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="64"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="65"/>
         <source>Top edge offset</source>
         <translation>Décalage du bord supérieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="66"/>
         <source>Slots open on</source>
         <translation>Fentes ouvertes sur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="66"/>
         <source>Slot depth (0 = a third of the web)</source>
         <translation>Profondeur de fente (0 = un tiers du voile)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="66"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="67"/>
         <source>Slot width (0 = as wide as each rib)</source>
         <translation>Largeur des fentes (0 = autant que chaque nervure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="66"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="67"/>
         <source>Slot offset (extra width on each side, for the fit)</source>
         <translation>Jeu des fentes (largeur en plus de chaque côté, pour l'ajustement)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="66"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="67"/>
         <source>Apply the slot offset to the 3D model</source>
         <translation>Appliquer le jeu des fentes au modèle 3D</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="68"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="69"/>
         <source>Cut the comb at (span, mm)</source>
         <translation>Couper le peigne à (envergure, mm)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="68"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="69"/>
         <source>Join the parts with teeth</source>
         <translation>Assembler les parties par des dents</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="69"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="70"/>
         <source>Number of teeth</source>
         <translation>Nombre de dents</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="69"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="70"/>
         <source>Tooth depth (0 = half of the web)</source>
         <translation>Profondeur des dents (0 = moitié de l'âme)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="73"/>
         <source>Chord position (%)</source>
         <translation>Position sur la corde (%)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="73"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="73"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="73"/>
         <source>Height above the chord line (%)</source>
         <translation>Hauteur au-dessus de la ligne de corde (%)</translation>
     </message>
@@ -1307,163 +1307,163 @@
 <context>
     <name>StructurePanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="29"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="30"/>
         <source>%s (%s): span %.0f-%.0f mm, chord %.0f-%.0f %%, %.1f x %.1f mm</source>
         <translation>%s (%s) : envergure %.0f-%.0f mm, corde %.0f-%.0f %%, %.1f x %.1f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="32"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="33"/>
         <source>%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm</source>
         <translation>%s : diamètre %.1f mm, longueur %.0f mm, fourreau %.1f x %.0f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="34"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="35"/>
         <source>as wide as the ribs</source>
         <translation>aussi larges que les nervures</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="35"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="36"/>
         <source>%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s, opening on the %s</source>
         <translation>%s : envergure %.0f-%.0f mm, à %.0f %% de la corde, âme de %.1f mm d'épaisseur, fentes %s, ouvertes sur le %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="101"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="102"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="104"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
         <source>Strip spar</source>
         <translation>Longeron plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="104"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
         <source>Add a strip spar</source>
         <translation>Ajouter un longeron plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
         <source>Tube spar</source>
         <translation>Longeron tube</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
         <source>Add a tube spar</source>
         <translation>Ajouter un longeron tube</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
         <source>Wing key</source>
         <translation>Clé d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
         <source>Add the wing key</source>
         <translation>Ajouter la clé d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
         <source>Comb</source>
         <translation>Peigne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
         <source>Add a comb</source>
         <translation>Ajouter un peigne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
         <source>Combs around</source>
         <translation>Peignes autour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
         <source>Add combs around the selected spar</source>
         <translation>Ajouter des peignes autour du longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
         <source>Comb in front</source>
         <translation>Peigne avant</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
         <source>Add a comb in front of the selected spar</source>
         <translation>Ajouter un peigne devant le longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="111"/>
         <source>Comb behind</source>
         <translation>Peigne arrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="111"/>
         <source>Add a comb behind the selected spar</source>
         <translation>Ajouter un peigne derrière le longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="119"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="120"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="120"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="121"/>
         <source>Remove the selected element</source>
         <translation>Supprimer l'élément sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="126"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="127"/>
         <source>Selected element</source>
         <translation>Élément sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="136"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="139"/>
         <source>Select an element in the list to edit its parameters; each change is one undo step.</source>
         <translation>Sélectionnez un élément dans la liste pour modifier ses paramètres ; chaque changement est une étape d'annulation.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="174"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="181"/>
         <source>Add structure</source>
         <translation>Ajouter de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="186"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="194"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="193"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="201"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="186"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="193"/>
         <source>Select a spar in the list first: the comb stands beside it.</source>
         <translation>Sélectionnez d'abord un longeron dans la liste : le peigne se place à côté de lui.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="194"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="201"/>
         <source>Select a strip spar in the list first: the two combs (under and over) enclose it.</source>
         <translation>Sélectionnez d'abord un longeron plat dans la liste : les deux peignes (dessous et dessus) l'entourent.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="212"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="219"/>
         <source>Remove structure</source>
         <translation>Supprimer de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="245"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="252"/>
         <source>Root</source>
         <translation>Emplanture</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="245"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="252"/>
         <source>Tip</source>
         <translation>Saumon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="272"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="279"/>
         <source>Structure - %s</source>
         <translation>Structure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="313"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="320"/>
         <source>Wing structure: select a wing</source>
         <translation>Structure d'aile : sélectionnez une aile</translation>
     </message>
@@ -1539,89 +1539,89 @@
 <context>
     <name>WingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="98"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="99"/>
         <source>Wing</source>
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="140"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
         <source>Insert</source>
         <translation>Insérer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="140"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
         <source>Cut the selected panel in two (one more panel and rib; the wing keeps its shape)</source>
         <translation>Couper le tronçon sélectionné en deux (un tronçon et une nervure de plus ; l'aile garde sa forme)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
         <source>Add at the tip a panel with the numbers of the selected one</source>
         <translation>Ajouter en bout un tronçon avec les valeurs du tronçon sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="143"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="142"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="143"/>
         <source>Remove the selected panel (the next one absorbs its span)</source>
         <translation>Supprimer le tronçon sélectionné (le suivant absorbe son envergure)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="168"/>
         <source>Apply to the whole wing</source>
         <translation>Appliquer à toute l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="169"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="170"/>
         <source>Off: only the selected panel changes. On: every panel of the wing gets the value you enter</source>
         <translation>Décoché : seul le tronçon sélectionné change. Coché : chaque tronçon de l'aile reçoit la valeur saisie</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="172"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="173"/>
         <source>Panel</source>
         <translation>Tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="192"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="193"/>
         <source>Ribs</source>
         <translation>Nervures</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="197"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="198"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="251"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="252"/>
         <source>Select a wing, a wing panel or a rib to see its panels.</source>
         <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="283"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="284"/>
         <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
         <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="297"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="320"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="298"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="321"/>
         <source>%d panel(s)</source>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="490"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="517"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="496"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="523"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="554"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="560"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -2199,12 +2199,12 @@
 <context>
     <name>airPlaneDesignStructure</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="297"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="304"/>
         <source>Wing structure...</source>
         <translation>Structure de l'aile...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="298"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="305"/>
         <source>Add or remove spars, the wing key and combs of the selected wing; they cut the ribs</source>
         <translation>Ajouter ou supprimer les longerons, la clé d'aile et les peignes de l'aile sélectionnée ; ils découpent les nervures</translation>
     </message>
@@ -2228,12 +2228,12 @@
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="738"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="744"/>
         <source>Wing panel</source>
         <translation>Panneau Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="739"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="745"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>

@@ -11,6 +11,7 @@ import FreeCAD
 from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import profile as core
+from airplanedesign import theme
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.core.airfoil_dat import write_dat_file
 from airplanedesign.paths import PROFILE_DIR, user_profile_dir
@@ -236,7 +237,7 @@ class ProfilePanel(QtWidgets.QWidget):
 
     def _draw(self, pts, info):
         width = 560.0
-        text = self.palette().color(QtGui.QPalette.WindowText)
+        text = theme.foreground(self.view.viewport())  # the colour that reads on what the view really shows (not the palette: see theme.py)
         outline = QtGui.QPen(text)
         outline.setWidthF(1.8)
         thin = QtGui.QPen(text)
@@ -262,6 +263,10 @@ class ProfilePanel(QtWidgets.QWidget):
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-12, -12, 12, 12))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh()  # drawn again once it is on screen: the colours are read from what is shown
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self.scene.items():
@@ -269,7 +274,7 @@ class ProfilePanel(QtWidgets.QWidget):
 
 
 
-def profileIcon(rib, width=56, height=22):
+def profileIcon(rib, width=56, height=22, color=None):
     """A small drawing of the airfoil of ``rib`` (a ``QIcon``), or None when the profile cannot be drawn (a missing ``.dat``, a wrong code):
     the thumbnail of the *Ribs* list of the wing panel."""
     try:
@@ -284,7 +289,7 @@ def profileIcon(rib, width=56, height=22):
     pixmap.fill(QtCore.Qt.transparent)
     painter = QtGui.QPainter(pixmap)
     painter.setRenderHint(QtGui.QPainter.Antialiasing)
-    color = QtWidgets.QApplication.palette().color(QtGui.QPalette.WindowText)
+    color = color if color is not None else QtWidgets.QApplication.palette().color(QtGui.QPalette.WindowText)
     painter.setPen(QtGui.QPen(color, 1.3))
     scale = (width - 4) / (max(xs) - min(xs))
     mid = (max(zs) + min(zs)) / 2
