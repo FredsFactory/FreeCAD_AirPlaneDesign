@@ -169,12 +169,17 @@ class WingDock(QtWidgets.QDockWidget):
         self.ribList = QtWidgets.QListWidget()
         self.ribList.setObjectName("wingDockRibs")
         self.ribList.setMaximumHeight(120)
+        self.ribList.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
         self.ribList.setIconSize(QtCore.QSize(56, 22))
         self.ribList.currentRowChanged.connect(self._onRib)
         ribsLayout.addWidget(self.ribList)
         self.ribForm = None  # a RibForm, made when the first rib is shown
-        self.ribFormLayout = QtWidgets.QVBoxLayout()
-        ribsLayout.addLayout(self.ribFormLayout, 1)
+        # the form (with its profile preview) asks for ~430 x 740 px: in a scroll area of free size, so that the tab does not make the dock grow
+        self.ribScroll = QtWidgets.QScrollArea()
+        self.ribScroll.setWidgetResizable(True)
+        self.ribScroll.setMinimumHeight(120)
+        self.ribScroll.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Expanding)
+        ribsLayout.addWidget(self.ribScroll, 1)
         self.ribRows = []
         self.tabs.addTab(self.ribsTab, translate("WingDock", "Ribs"))
         self.structureTab = QtWidgets.QWidget()
@@ -395,7 +400,7 @@ class WingDock(QtWidgets.QDockWidget):
 
             self.ribForm = RibForm(rib, buttons=True)
             self.ribForm.setObjectName("wingDockRibForm")
-            self.ribFormLayout.addWidget(self.ribForm)
+            self.ribScroll.setWidget(self.ribForm)
             self.ribForm.applyButton.clicked.connect(self._afterRibApply)  # after the form's own applyNow (one undo step)
         else:
             self.ribForm.setRib(rib)

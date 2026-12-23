@@ -1139,7 +1139,7 @@ with quiet():
             sp.list.setCurrentRow(0)
             orient = sp.form.widgets["Orientation"]
             out["wing"] = ([we.tabs.tabText(i) for i in range(4)], sp.buttons["strip"].text(), sp.list.item(0).text()[:40],
-                           sp.form.form.labelForField(orient).text(), [orient.itemText(i) for i in range(orient.count())])
+                           sp.form.form.labelForField(orient).text(), [orient.itemText(i) for i in range(orient.count())], sp.buttons["strip"].toolTip())
             if label == "fr":
                 orient.setCurrentIndex(orient.findText("bord d'attaque")); orient.activated.emit(orient.currentIndex())
                 stored = d.getObject(spar.Name).Orientation
@@ -1155,7 +1155,7 @@ check("localisation: the French catalog loads; without it the dialogs are in Eng
       and french["wizard"] == ("Aile", "Aile elliptique", "Créer", "Envergure", "Copier la table")
       and english["rib"] == ("Rib editor", "The whole wing", "XFoil...") and french["rib"] == ("Éditeur de nervure", "Toute l'aile", "XFoil...")
       and english["wing"][0] == ["Profile", "Planform", "Ribs", "Structure"] and french["wing"][0] == ["Profil", "Forme en plan", "Nervures", "Structure"]
-      and french["wing"][1] == "Ajouter un longeron plat" and "(plat)" in french["wing"][2] and french["wing"][3] == "Orientation"
+      and french["wing"][1] == "Longeron plat" and french["wing"][5] == "Ajouter un longeron plat" and english["wing"][1] == "Strip spar" and english["wing"][5] == "Add a strip spar" and "(plat)" in french["wing"][2] and french["wing"][3] == "Orientation"
       and french["wing"][4] == ["perpendiculaire", "bord d'attaque", "corde"] and english["wing"][4] == ["perpendicular", "leading_edge", "chord"]
       and stored == "leading_edge" and data == "leading_edge" and back == "Wing",
       {"loaded": loaded, "en": english, "fr": french, "stored": stored, "back": back})

@@ -74,6 +74,9 @@ SPECS = {
 }
 
 
+BUTTON_WIDTH = 124  # the column of buttons: the same width for all, short texts
+
+
 class StructurePanel(QtWidgets.QWidget):
     """The structure of a wing: its elements, the buttons that add and remove them, the
     parameters of the selected one and a preview of the cut-outs. Shown by the *Wing
@@ -85,45 +88,62 @@ class StructurePanel(QtWidgets.QWidget):
         self.wing = wing
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
+        ignore = QtWidgets.QSizePolicy.Ignored  # the big children give their size to the window, not the other way round: the tab does not grow it
+        # ---- the elements on the left, the buttons in one column on the right (short texts, the full sentence is the tooltip)
+        top = QtWidgets.QHBoxLayout()
         self.list = QtWidgets.QListWidget()
+        self.list.setMinimumHeight(60)
         self.list.setMaximumHeight(130)
-        outer.addWidget(self.list)
-        row = QtWidgets.QHBoxLayout()
+        self.list.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
+        top.addWidget(self.list, 1)
+        column = QtWidgets.QVBoxLayout()
+        column.setSpacing(2)
+        column.addWidget(QtWidgets.QLabel(translate("StructurePanel", "Add")))
         self.buttons = {}
-        for key, label in (
-            ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
-            ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
-            ("key", QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
-            ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
-            ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
-            ("front", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
-            ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
+        for key, label, tip in (
+            ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Strip spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
+            ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Tube spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
+            ("key", QT_TRANSLATE_NOOP("StructurePanel", "Wing key"), QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
+            ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Comb"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
+            ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Combs around"), QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
+            ("front", QT_TRANSLATE_NOOP("StructurePanel", "Comb in front"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
+            ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Comb behind"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
         ):
             b = QtWidgets.QPushButton(translate("StructurePanel", label))
+            b.setToolTip(translate("StructurePanel", tip))
+            b.setFixedWidth(BUTTON_WIDTH)
             self.buttons[key] = b
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
-            row.addWidget(b)
+            column.addWidget(b)
+        column.addStretch(1)
         self.removeButton = QtWidgets.QPushButton(translate("StructurePanel", "Remove"))
+        self.removeButton.setToolTip(translate("StructurePanel", "Remove the selected element"))
+        self.removeButton.setFixedWidth(BUTTON_WIDTH)
         self.removeButton.clicked.connect(self.removeSelected)
-        row.addWidget(self.removeButton)
-        outer.addLayout(row)
+        column.addWidget(self.removeButton)
+        top.addLayout(column)
+        outer.addLayout(top)
         self.combBox = QtWidgets.QGroupBox(translate("StructurePanel", "Selected element"))
         box_layout = QtWidgets.QVBoxLayout(self.combBox)
         self.form = PropertyForm(onChange=self.refresh, context="StructureFields")
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.form)
-        scroll.setMinimumHeight(220)
+        scroll.setMinimumHeight(110)
+        scroll.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         box_layout.addWidget(scroll)
         outer.addWidget(self.combBox, 3)
         hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
         hint.setWordWrap(True)
+        hint.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
         outer.addWidget(hint)
+        # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setMinimumHeight(160)
+        self.view.setMinimumHeight(120)
+        self.view.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
-        outer.addWidget(self.view, 2)
+        outer.addWidget(self.view, 3)
         self.list.itemSelectionChanged.connect(self.showComb)
         self.refresh()
 
@@ -211,7 +231,7 @@ class StructurePanel(QtWidgets.QWidget):
         self._draw()
 
     def _draw(self):
-        """The root and tip sections: the profile, and each element's cut-out in the rib."""
+        """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib."""
         self.scene.clear()
         ribs = ribsOfWing(self.wing)
         text = self.palette().color(QtGui.QPalette.WindowText)
@@ -220,21 +240,26 @@ class StructurePanel(QtWidgets.QWidget):
         accent = QtGui.QPen(QtGui.QColor("#c0392b"))
         accent.setWidthF(1.2)
         width = 360.0
-        for column, rib in enumerate((ribs[0], max(ribs, key=lambda r: r.Placement.Base.y))):
+        scale = width / max(float(ribs[0].Chord), 1.0)
+        y = 0.0  # the top of the next section: the root section first, the tip section below it
+        for name, rib in ((translate("StructurePanel", "Root"), ribs[0]), (translate("StructurePanel", "Tip"), max(ribs, key=lambda r: r.Placement.Base.y))):
             coords = list(rib.Coordinates)
             if not coords:
                 continue
             chord = float(rib.Chord)
-            scale = width / max(float(ribs[0].Chord), 1.0)
-            dx = column * (width + 40)
-            poly = QtGui.QPolygonF([QtCore.QPointF(dx + v.x * chord * scale, -v.z * chord * scale) for v in coords])
-            self.scene.addPolygon(poly, pen)
+            points = [(v.x * chord * scale, -v.z * chord * scale) for v in coords]
+            top, bottom = min(py for _px, py in points), max(py for _px, py in points)
+            dy = y - top
+            self.scene.addPolygon(QtGui.QPolygonF([QtCore.QPointF(px, py + dy) for px, py in points]), pen)
+            label = self.scene.addText(name)
+            label.setDefaultTextColor(text)
+            label.setPos(-4, y - 26)
             for element in ST.elements(self.wing):
                 for face in element.Proxy.ribSection(element, rib):
-                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale)
-                           for v in face.OuterWire.discretize(Deflection=0.1)]
+                    pts = [QtCore.QPointF(v.x * scale, -v.z * scale + dy) for v in face.OuterWire.discretize(Deflection=0.1)]
                     if len(pts) >= 3:
                         self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+            y = bottom + dy + 50
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 

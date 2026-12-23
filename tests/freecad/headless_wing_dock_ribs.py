@@ -155,6 +155,31 @@ check("the Structure panel is not built before the tab is shown", dock.structure
 dock.tabs.setCurrentWidget(dock.structureTab)
 settle()
 check("showing the Structure tab builds the structure panel for the wing", dock.structurePanel is not None and dock.structurePanel.wing is wing)
+# the layout (8.1.5, adjusted): the buttons in one column on the right, short texts with tooltips, the root rib above the tip rib, no big minimum size
+sp = dock.structurePanel
+dock.resize(520, 640)
+dock.adjustSize()
+settle()
+keys = list(sp.buttons)
+geo = [sp.buttons[k].geometry() for k in keys] + [sp.removeButton.geometry()]
+check("the buttons are in ONE column: same x, one above the other (top to bottom in the order Strip, Tube, Key, Comb, Combs, Front, Rear, Remove)",
+      len({g.x() for g in geo}) == 1 and all(a.y() < b.y() for a, b in zip(geo, geo[1:])), [(g.x(), g.y()) for g in geo])
+check("the column is on the right of the list of elements", sp.buttons["strip"].geometry().x() > sp.list.geometry().right(), (sp.buttons["strip"].geometry().x(), sp.list.geometry().right()))
+check("every button has a short text and a longer tooltip", all(len(b.text()) <= 16 and len(b.toolTip()) > len(b.text()) for b in list(sp.buttons.values()) + [sp.removeButton]), [(b.text(), b.toolTip()) for b in sp.buttons.values()])
+hint = sp.minimumSizeHint()
+check("the structure panel asks for little room (it does not make the window grow): minimum width <= 330, height <= 400", hint.width() <= 330 and hint.height() <= 400, (hint.width(), hint.height()))
+tab_hint = dock.tabs.minimumSizeHint()
+check("and the tab widget as a whole stays under 400 x 460", tab_hint.width() <= 400 and tab_hint.height() <= 460, (tab_hint.width(), tab_hint.height()))
+ribs_hint = dock.ribsTab.minimumSizeHint()
+check("the Ribs tab (its form, with the profile preview, asks 430 x 740) is in a scroll area: it asks for little, so it does not make the dock grow", ribs_hint.width() <= 330 and ribs_hint.height() <= 300, (ribs_hint.width(), ribs_hint.height()))
+dock_hint = dock.minimumSizeHint()
+check("the whole dock asks for at most 560 x 600 whatever the tab (it asked 756 x 1009 before)", dock_hint.width() <= 560 and dock_hint.height() <= 600, (dock_hint.width(), dock_hint.height()))
+labels = sorted((i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsTextItem)), key=lambda i: i.pos().y())
+polys = sorted((i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsPolygonItem) and i.polygon().boundingRect().width() > 100), key=lambda i: i.polygon().boundingRect().top())
+check("the preview draws the root section above the tip section (two labels, two profiles, one under the other, the same left edge)",
+      len(labels) == 2 and len(polys) >= 2 and polys[0].polygon().boundingRect().bottom() < polys[1].polygon().boundingRect().top() and abs(polys[0].polygon().boundingRect().left() - polys[1].polygon().boundingRect().left()) < 1e-6
+      and labels[0].pos().y() < polys[0].polygon().boundingRect().top() < labels[1].pos().y() < polys[1].polygon().boundingRect().top(),
+      ([(l.toPlainText(), round(l.pos().y())) for l in labels], [(round(q.polygon().boundingRect().top()), round(q.polygon().boundingRect().bottom())) for q in polys]))
 fp0, n0, count0 = UF.fingerprint(doc), doc.UndoCount, len(ST.elements(doc.getObject(wing.Name)))
 dock.structurePanel.buttons["strip"].click()
 settle()
