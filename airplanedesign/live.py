@@ -30,6 +30,7 @@ COMMAND_MODULES = [
         "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
         "airPlaneDesignWingWizard",
     ),
+    ("airplanedesign.modules.airPlaneWing.wingDock", "airPlaneDesignWingDock"),
     ("airplanedesign.modules.airPlaneWing.editCommands", "airPlaneDesignEditWing"),
     ("airplanedesign.modules.airPlaneWing.editCommands", "airPlaneDesignEditRib"),
     (
@@ -58,6 +59,7 @@ TOOLBARS = [
             "airPlaneDesignWingPanel",
             "airPlaneDesignWRib",
             "airPlaneDesignWingWizard",
+            "airPlaneDesignWingDock",
             "airPlaneDesignEditWing",
             "airPlaneDesignEditRib",
             "airPlaneDesignStructure",
@@ -72,7 +74,7 @@ TOOLBARS = [
 MENU_GROUPS = [
     ["airPlaneDesignPlane"],
     ["airPlaneDesignWing", "airPlaneDesignWingPanel", "airPlaneDesignWRib", "airPlaneDesignWingWizard"],
-    ["airPlaneDesignEditWing", "airPlaneDesignEditRib", "airPlaneDesignStructure"],
+    ["airPlaneDesignWingDock", "airPlaneDesignEditWing", "airPlaneDesignEditRib", "airPlaneDesignStructure"],
     [
         "airPlaneDesignConvertWing",
         "airPlaneDesignSplitPanel",
@@ -227,8 +229,21 @@ def purge_modules():
     return gone
 
 
+def _close_dock():
+    """The wing panel (dock) keeps the classes it was made with and its observers: close it before the modules are purged.
+    Returns True when it was open, so that ``reload`` opens it again on the new code."""
+    module = sys.modules.get("airplanedesign.modules.airPlaneWing.wingDock")
+    if module is None:
+        return False
+    try:
+        return bool(module.shutdown())
+    except Exception:  # noqa: BLE001 - a broken dock must not stop the reload
+        return False
+
+
 def reload():
     """Reload the code of all command modules; returns ``(loaded, failed)``."""
+    dock_was_open = _close_dock()
     purged = purge_modules()
     loaded, failed = [], {}
     for module_name, command in COMMAND_MODULES + MENU_MODULES:
@@ -238,6 +253,11 @@ def reload():
         except Exception as exc:  # keep going: one broken module must not hide the rest
             failed[command] = "%s: %s" % (type(exc).__name__, exc)
     register_reload_command()  # the menu entry itself follows the new code too
+    if dock_was_open:
+        try:
+            importlib.import_module("airplanedesign.modules.airPlaneWing.wingDock").showDock()
+        except Exception as exc:  # noqa: BLE001
+            failed["airPlaneDesignWingDock"] = "%s: %s" % (type(exc).__name__, exc)
     try:
         import FreeCAD
 

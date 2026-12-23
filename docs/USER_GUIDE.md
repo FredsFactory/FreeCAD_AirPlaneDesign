@@ -32,6 +32,7 @@ The **Air Plane Design** menu holds every command, in groups (the plane; create;
 | **Create/Add a wing to plane** | Creates a wing with its root rib and a first panel, hung on the selected plane. |
 | **Create/Add a wing panel** | Adds a panel at the tip of the selected wing. |
 | **Create a Rib** | Creates a single rib from a `.dat` file or a NACA code. |
+| **Wing panel** | Shows or hides a dockable panel beside the tree and the 3D view: the panels of the selected wing and the values of the selected one (read-only for now; select in the tree or in its list). |
 | **Edit the wing...** | Opens the wing editor on the wing of the selection (see the rule above). |
 | **Edit the rib...** | Opens the rib editor on the selected rib. |
 | **Wing wizard** | Creates a whole wing from a table of panels, with a preview. |

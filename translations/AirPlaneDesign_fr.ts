@@ -1299,6 +1299,64 @@
     </message>
 </context>
 <context>
+    <name>WingDock</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="80"/>
+        <source>Wing</source>
+        <translation>Aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="107"/>
+        <source>Root chord</source>
+        <translation>Corde à l'emplanture</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="108"/>
+        <source>Tip chord</source>
+        <translation>Corde en bout</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="109"/>
+        <source>Span</source>
+        <translation>Envergure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="110"/>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="111"/>
+        <source>Intermediate ribs</source>
+        <translation>Nervures intermédiaires</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="112"/>
+        <source>Rib thickness</source>
+        <translation>Épaisseur des nervures</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="133"/>
+        <source>Select a wing, a wing panel or a rib to see its panels.</source>
+        <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="150"/>
+        <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
+        <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="159"/>
+        <source>%d panel(s)</source>
+        <translation>%d tronçon(s)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="186"/>
+        <source>none (flat profiles)</source>
+        <translation>aucune (profils plats)</translation>
+    </message>
+</context>
+<context>
     <name>WingEditor</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="52"/>
@@ -1723,19 +1781,19 @@
 <context>
     <name>Workbench</name>
     <message>
-        <location filename="../airplanedesign/live.py" line="54"/>
+        <location filename="../airplanedesign/live.py" line="55"/>
         <source>Wing</source>
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="66"/>
-        <location filename="../airplanedesign/live.py" line="87"/>
+        <location filename="../airplanedesign/live.py" line="68"/>
+        <location filename="../airplanedesign/live.py" line="89"/>
         <source>Nacelle</source>
         <translation>Nacelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="67"/>
-        <location filename="../airplanedesign/live.py" line="88"/>
+        <location filename="../airplanedesign/live.py" line="69"/>
+        <location filename="../airplanedesign/live.py" line="90"/>
         <source>Cavity</source>
         <translation>Cavité</translation>
     </message>
@@ -1895,6 +1953,19 @@
         <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="142"/>
         <source>Create/Add a wing to plane, select a plane and clic</source>
         <translation>Créer / ajouter une aile à l'avion : sélectionnez un avion et cliquez</translation>
+    </message>
+</context>
+<context>
+    <name>airPlaneDesignWingDock</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="327"/>
+        <source>Wing panel</source>
+        <translation>Panneau Aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="328"/>
+        <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
+        <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>
 </context>
 <context>

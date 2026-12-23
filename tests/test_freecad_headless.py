@@ -238,3 +238,10 @@ def test_the_selection_rule_of_the_editing_commands_holds_on_real_objects():
     frame), the rib command takes only a rib, nothing selected takes the only wing, and the toolbars and the menu name only
     commands that exist."""
     assert_passes(run_script(FREECAD_DIR / "headless_edit_commands.py", timeout=600))
+
+
+@needs_freecad
+def test_the_wing_dock_follows_the_selection_and_the_documents():
+    """tests/freecad/headless_wing_dock.py: what the dockable wing panel shows (chords, span, ribs), the selection both ways, the
+    document observer (recompute, other document, deleted wing, closed document), an older wing, and shutdown (live.reload)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock.py", timeout=600))

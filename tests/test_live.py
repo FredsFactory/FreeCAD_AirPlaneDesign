@@ -60,7 +60,7 @@ def test_purge_also_forgets_the_attribute_the_parent_package_keeps():
 
 def test_command_module_list_matches_the_toolbar():
     names = [c for _m, c in live.COMMAND_MODULES]
-    assert names[0] == "airPlaneDesignPlane" and len(names) == len(set(names)) == 10
+    assert names[0] == "airPlaneDesignPlane" and len(names) == len(set(names)) == 11
 
 
 def test_registry_is_shared_by_every_copy_of_the_module():
