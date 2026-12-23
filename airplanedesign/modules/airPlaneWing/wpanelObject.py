@@ -675,8 +675,17 @@ class WingPanel:
             )
             if not update:
                 obj.Ribs = ribs  # before the loft, which reads obj.Ribs
+                self._adoptInFrame(obj)
             self._blendProfiles(obj, ribs)
             self.wingpshape(obj)
+
+    def _adoptInFrame(self, obj):
+        """The ribs just created belong to the frame of the wing, if it has one (roadmap 8.0.1c)."""
+        from .wingFrame import frameOf, syncFrame
+
+        wing = self._wingOf(obj)
+        if wing is not None and frameOf(wing) is not None:
+            syncFrame(wing)
 
     def _blendProfiles(self, obj, ribs):
         """Make every intermediate rib follow the profile of the root rib and of the tip rib.

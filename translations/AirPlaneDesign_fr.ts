@@ -293,17 +293,17 @@
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="761"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="770"/>
         <source>Number of ribs between the root rib and the tip rib of this panel (Items = this + 2)</source>
         <translation>Nombre de nervures entre la nervure d'emplanture et celle de bout de ce panneau (Items = ce nombre + 2)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="776"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="785"/>
         <source>Smallest chord of a rib of this panel (0 = automatic: 1 % of the root chord of the wing, at least 1 mm)</source>
         <translation>Plus petite corde d'une nervure de ce panneau (0 = automatique : 1 % de la corde d'emplanture de l'aile, 1 mm au moins)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="792"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="801"/>
         <source>Incidence of the root rib of the wing, degrees, nose up (first panel only)</source>
         <translation>Incidence de la nervure d'emplanture de l'aile, en degrés, positive vers le haut (premier tronçon seulement)</translation>
     </message>
@@ -1681,12 +1681,12 @@
 <context>
     <name>airPlaneDesignConvertWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="192"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="195"/>
         <source>Convert wing to single sketches</source>
         <translation>Convertir l'aile en croquis uniques</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="193"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingConvert.py" line="196"/>
         <source>Hold the leading edge, trailing edge and path of the selected wing in one sketch each (one segment per panel, joined)</source>
         <translation>Garder le bord d'attaque, le bord de fuite et le chemin de l'aile sélectionnée dans un seul croquis chacun (un segment par panneau, joints)</translation>
     </message>
@@ -1731,12 +1731,12 @@
 <context>
     <name>airPlaneDesignRebuildSketches</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="186"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="189"/>
         <source>Rebuild wing path and edges</source>
         <translation>Reconstruire le chemin et les bords de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="187"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="190"/>
         <source>Check that the path, leading edge and trailing edge sketches hold one segment per panel, and rebuild from the ribs what was deleted or does not match</source>
         <translation>Vérifier que les croquis du chemin, du bord d'attaque et du bord de fuite contiennent un segment par panneau, et reconstruire à partir des nervures ce qui a été supprimé ou ne correspond pas</translation>
     </message>
@@ -1757,12 +1757,12 @@
 <context>
     <name>airPlaneDesignSplitPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="409"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="412"/>
         <source>Insert a panel (cut the selected panel in two)</source>
         <translation>Insérer un panneau (couper le panneau sélectionné en deux)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="410"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelSplit.py" line="413"/>
         <source>Cut the selected wing panel in the middle: one more panel, one more rib, the wing keeps its shape; move the junction in the wing sketches</source>
         <translation>Couper en deux le panneau d'aile sélectionné : un panneau et une nervure de plus, l'aile garde sa forme ; déplacez la jonction dans les croquis de l'aile</translation>
     </message>
@@ -1799,12 +1799,12 @@
 <context>
     <name>airPlaneDesignWingFrame</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="193"/>
         <source>Put the wing in its own frame</source>
         <translation>Mettre l'aile dans son propre repère</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="172"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="194"/>
         <source>Put the wing and everything that belongs to it (ribs, panels, structure, cavity) in a container of its own, so that the surface can be moved and rotated as a whole. Nothing moves when it is done; Undo takes it back</source>
         <translation>Met l'aile et tout ce qui lui appartient (nervures, tronçons, structure, cavité) dans un conteneur à elle, pour pouvoir déplacer et tourner la surface d'un bloc. Rien ne bouge au moment de l'opération ; Annuler la défait</translation>
     </message>
@@ -1812,7 +1812,7 @@
 <context>
     <name>airPlaneDesignWingPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="202"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="205"/>
         <source>Create/Add a wing panel, select a panl and clic</source>
         <translation>Créer / ajouter un panneau d'aile : sélectionnez un panneau et cliquez</translation>
     </message>

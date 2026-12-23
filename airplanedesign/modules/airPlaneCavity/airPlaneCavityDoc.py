@@ -291,8 +291,14 @@ def addCavityToPanel(doc, panel, wall, nPts=41):
                          "the panel first or use the wizard's Cavity wall "
                          "column for a solid panel" % panel.Label)
     shell = outer.cut(void)
-    return addCavityObjects(doc, outer, void, shell,
-                            label_prefix=panel.Label, panel=panel)
+    created = addCavityObjects(doc, outer, void, shell,
+                               label_prefix=panel.Label, panel=panel)
+    from airplanedesign.modules.airPlaneWing.wingFrame import syncFrame, wingOfPanel
+
+    wing = wingOfPanel(panel)
+    if wing is not None:
+        syncFrame(wing)  # the three outputs go in the frame of the wing, if it has one (roadmap 8.0.1c)
+    return created
 
 
 # wizard "Cavity wall" table cell (mm implicit, like the sibling columns)

@@ -278,3 +278,52 @@ def undo(doc):
     else:
         doc.undo()
     doc.recompute()
+
+
+def select(doc, name):
+    """Select an object the way a click in the tree does (with an interface; nothing in a console session)."""
+    if not gui_available():
+        return
+    import FreeCADGui
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(doc.Name, name)
+    pump()
+
+
+def frame_wing(doc, wing_name):
+    """*Put the wing in its own frame*: the real menu command on a real selection; in a console session, the facade."""
+    if gui_available():
+        import FreeCADGui
+
+        select(doc, wing_name)
+        FreeCADGui.runCommand("airPlaneDesignWingFrame", 0)
+        pump()
+    else:
+        from airplanedesign import automation
+
+        automation.wrap_wing_in_frame(wing_name, document=doc.Name)
+    doc.recompute()
+
+
+def move_frame(doc, frame_name, position, axis, angle):
+    """Type a new Placement on the frame, in its own transaction, as the property editor does."""
+    import FreeCAD
+
+    part = doc.getObject(frame_name)
+    doc.openTransaction("Edit property")
+    part.Placement = FreeCAD.Placement(FreeCAD.Vector(*position), FreeCAD.Rotation(FreeCAD.Vector(*axis), angle))
+    doc.commitTransaction()
+    doc.recompute()
+    pump()
+
+
+def redo(doc):
+    import FreeCADGui
+
+    if gui_available():
+        FreeCADGui.runCommand("Std_Redo", 0)
+        pump()
+    else:
+        doc.redo()
+    doc.recompute()

@@ -209,7 +209,7 @@ def _attach(wing, base):
         base.Group = list(base.Group or []) + [wing]
 
 
-def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None, role=None):
+def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None, warnings=None, role=None, frame=False):
     """Build the wing described by ``rows`` in ``doc`` and return it.
 
     ``planform``: None (the edges are the polylines through the stations) or one
@@ -218,7 +218,8 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     rows are wrong. A cavity the geometry cannot take (a wall too thick for the
     section) does not stop the build: the panel stays solid and the reason is
     appended to ``warnings`` (a list) and printed in the console. ``role``: None (a wing) or one of
-    ``wingObject.ROLES`` (*wing*, *stabiliser*, *fin*); it only names the surface for now.
+    ``wingObject.ROLES`` (*wing*, *stabiliser*, *fin*); it only names the surface for now. ``frame``: put the new wing in
+    a frame of its own (``wingFrame.wrapWing``, nothing moves) once it is built.
     """
     from .wingCommand import createWingSkeleton
     from .wingObject import ROLES, Wing
@@ -268,4 +269,8 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
                 if warnings is not None:
                     warnings.append(message)
     doc.recompute()
+    if frame:
+        from .wingFrame import wrapWing
+
+        wrapWing(wing)
     return wing

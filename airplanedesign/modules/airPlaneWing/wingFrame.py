@@ -151,6 +151,28 @@ def wrapWing(wing, placement=None, label=None):
     return part
 
 
+def syncFrame(wing):
+    """Put in the frame of ``wing`` everything that belongs to it and is still outside (the ribs a panel has just rebuilt,
+    the sketches, the structure and the cavity a command has just created). Idempotent and cheap when the wing has no
+    frame; every command that creates objects calls it at its end (roadmap 8.0.1c). Objects already in another container,
+    and a wing that shares objects with another wing, are left alone. Returns the objects that were moved."""
+    part = frameOf(wing) if isWing(wing) else None
+    if part is None:
+        return []
+    members = membersOf(wing)
+    if any(isWing(o) and o is not wing for o in members.values()):
+        return []  # the closure leaked into another wing: moving it would take that wing's objects
+    todo = [o for o in members.values() if o.getParentGeoFeatureGroup() is None]
+    if todo:
+        part.Group = list(part.Group) + todo
+    return todo
+
+
+def wingOfPanel(panel):
+    """The wing that lists ``panel`` among its panels (None while it is being created)."""
+    return next((w for w in getattr(panel, "InList", []) if isWing(w) and panel in (w.WingPanels or [])), None)
+
+
 def adopt(wing, objects):
     """Put newly created ``objects`` in the frame of ``wing`` when it has one (nothing to do in the global frame)."""
     part = frameOf(wing)

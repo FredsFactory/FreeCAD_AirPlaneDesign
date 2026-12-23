@@ -175,3 +175,18 @@ def test_a_lifting_surface_can_be_put_in_a_frame_of_its_own():
     outputs in an App::Part without changing a shape, in one undo step; moving the frame leaves the local geometry;
     old cavity outputs are linked from their label; wings that cannot be framed are refused; the examples; the facade."""
     assert_passes(run_script(FREECAD_DIR / "headless_wing_frame.py", timeout=900))
+
+
+@needs_freecad
+def test_every_command_puts_what_it_creates_in_the_frame_of_the_wing():
+    """tests/freecad/headless_commands_in_frame.py (roadmap 8.0.1c): the same operation on twin wings, one in the global
+    frame and one in a moved and rotated frame: append / cut / merge a panel, planform, ribs per section, incidence and
+    twist, rib editor, spar, comb, key, cavity, rebuilt sketches, converted older wing, the wizard with a frame."""
+    assert_passes(run_script(FREECAD_DIR / "headless_commands_in_frame.py", timeout=1200))
+
+
+@needs_freecad
+def test_the_gui_scenario_wing_frame_passes():
+    """tests/freecad/scenarios/wing_frame.py (roadmap 8.0.1c): frame a wing with the menu command, move it, edit a rib in
+    the rib editor, three Undo and three Redo, every step checked on the ribs."""
+    assert_passes(run_script(FREECAD_DIR / "scenarios" / "wing_frame.py", timeout=300))

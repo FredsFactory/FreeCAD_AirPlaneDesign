@@ -173,6 +173,9 @@ def rebuildWingSketches(wing, force=False):
     for panel in panels:
         panel.Proxy.deleteAllRib(panel, reuse_intermediate=True)
         panel.Proxy.execute(panel, False)
+    from .wingFrame import syncFrame
+
+    syncFrame(wing)  # the sketches that were recreated go in the frame of the wing, if it has one
     doc.recompute()
     return rebuilt
 

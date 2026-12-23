@@ -59,7 +59,7 @@ def _invalid(doc):
 def create_wing(spec, document=None):
     """Build a wing. ``spec``: ``{"rows": [{"span", "root_chord", "tip_chord", "ribs", ...}, ...],
     "profile": "NACA 2412" (or the path of a .dat), "planform": None | "elliptic" | "elliptic_te" |
-    "elliptic_le", "role": None | "wing" | "stabiliser" | "fin"}``; ``document`` is the name of an open document (default: the active one, or a new one
+    "elliptic_le", "role": None | "wing" | "stabiliser" | "fin", "framed": False | True (a frame of its own)}``; ``document`` is the name of an open document (default: the active one, or a new one
     named ``document`` is created when it is not open and ``spec`` has a ``"new_document"`` true).
 
     Returns ``{"ok", "document", "wing", "role", "panels": [names], "invalid": [names]}``."""
@@ -74,7 +74,7 @@ def create_wing(spec, document=None):
             doc = FreeCAD.newDocument(document)
         else:
             doc = _document(document)
-        wing = WB.buildWing(doc, spec["rows"], profile=spec.get("profile"), planform=spec.get("planform"), name=spec.get("name"), role=spec.get("role"))
+        wing = WB.buildWing(doc, spec["rows"], profile=spec.get("profile"), planform=spec.get("planform"), name=spec.get("name"), role=spec.get("role"), frame=bool(spec.get("framed")))
         doc.recompute()
         return {"ok": True, "document": doc.Name, "wing": wing.Name, "role": str(wing.Role), "panels": [p.Name for p in wing.WingPanels], "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
@@ -84,7 +84,7 @@ def create_wing(spec, document=None):
 def list_panels(wing, document=None):
     """The panels of ``wing`` and their ribs: ``{"ok", "wing", "role", "frame" (the name of its App::Part or None),
     "panels": [{"name", "label", "ribs":
-    [{"name", "label", "chord", "thickness", "profile"}]}]}``; a panel of an older format (no ``Ribs``) has an
+    [{"name", "label", "chord", "thickness", "profile", "position" (local, mm), "global_position" (in the model, mm)}]}]}``; a panel of an older format (no ``Ribs``) has an
     empty list and ``"legacy": true``."""
     try:
         doc = _document(document)
@@ -95,7 +95,8 @@ def list_panels(wing, document=None):
                 panels.append({"name": p.Name, "label": p.Label, "ribs": [], "legacy": True})
                 continue
             ribs = [{"name": r.Name, "label": r.Label, "chord": round(float(r.Chord), 6), "thickness": round(float(r.Thickness), 6),
-                     "profile": r.NacaProfil or str(r.RibProfil)} for r in p.Ribs]
+                     "profile": r.NacaProfil or str(r.RibProfil), "position": [round(v, 4) for v in r.Placement.Base],
+                     "global_position": [round(v, 4) for v in r.getGlobalPlacement().Base]} for r in p.Ribs]
             panels.append({"name": p.Name, "label": p.Label, "ribs": ribs})
         frame = _frame_of(w)
         return {"ok": True, "wing": w.Name, "role": str(w.Role), "frame": frame.Name if frame is not None else None, "panels": panels}

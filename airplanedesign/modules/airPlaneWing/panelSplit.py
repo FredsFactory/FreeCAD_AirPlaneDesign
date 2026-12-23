@@ -250,6 +250,9 @@ def splitPanel(panel, fraction=0.5):
     if old_tip is not None:
         panel.Proxy._keptRibs = list(getattr(panel.Proxy, "_keptRibs", [])) + [old_tip]
     panel.Proxy.execute(panel, False)
+    from .wingFrame import syncFrame
+
+    syncFrame(wing)  # the new panel and its ribs go in the frame of the wing, if it has one
     doc.recompute()
     if new.Ribs:
         new.Ribs[-1].Label = "WingTipRib%03d" % segment
