@@ -253,12 +253,22 @@
         <translation>Corde en bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="100"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="102"/>
+        <source>The surface is the modelled half and its mirror image about the root plane: the span and the area of the quantities are the total ones</source>
+        <translation>La surface est la moitié modélisée et son image en miroir par rapport au plan d'emplanture : l'envergure et la surface des grandeurs sont les valeurs totales</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="108"/>
+        <source>Show the mirror image of the half-surface (computed, not stored) as the shape of the wing</source>
+        <translation>Afficher l'image en miroir de la demi-surface (calculée, non stockée) comme forme de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="119"/>
         <source>What the surface is: wing, stabiliser (horizontal tail) or fin (vertical tail)</source>
         <translation>Ce qu'est la surface : aile, stabilisateur (empennage horizontal) ou dérive (empennage vertical)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="138"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="162"/>
         <source>Root rib the wing panels start from</source>
         <translation>Nervure d'emplanture d'où partent les panneaux de l'aile</translation>
     </message>

@@ -12,7 +12,7 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry"]
 
 
 def _fail(message):
@@ -99,7 +99,8 @@ def list_panels(wing, document=None):
                      "global_position": [round(v, 4) for v in r.getGlobalPlacement().Base]} for r in p.Ribs]
             panels.append({"name": p.Name, "label": p.Label, "ribs": ribs})
         frame = _frame_of(w)
-        return {"ok": True, "wing": w.Name, "role": str(w.Role), "frame": frame.Name if frame is not None else None, "panels": panels}
+        return {"ok": True, "wing": w.Name, "role": str(w.Role), "symmetric": bool(getattr(w, "Symmetric", True)),
+                "frame": frame.Name if frame is not None else None, "panels": panels}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -157,18 +158,19 @@ def check_wing(wing, document=None):
         return _fail(exc)
 
 
-def wing_quantities(wing, symmetric=True, document=None):
+def wing_quantities(wing, symmetric=None, document=None):
     """Planform quantities of ``wing`` (added in 0.8.0, ``API_VERSION`` unchanged: nothing existing moved): ``{"ok",
     "quantities": {"span", "semi_span", "area", "aspect_ratio", "root_chord", "tip_chord", "taper", "mean_chord",
     "mac", "mac_y", "mac_x_le", "symmetric"}}`` in mm and mm2. The wing is a half-surface mirrored when
-    ``symmetric`` (the default); the span is the projected Y (dihedral does not change it) and the chord the length of the rib's chord line (twist is
+    ``symmetric``; ``None`` (the default) reads the ``Symmetric`` property of the wing (true unless it is a fin), so the
+    span, area and aspect ratio are the TOTAL ones; ``symmetric=False`` gives the modelled half alone. The span is the projected Y (dihedral does not change it) and the chord the length of the rib's chord line (twist is
     not projected: +0.45 % of area for 10 degrees of twist at the tip). Nothing is written in the document."""
     try:
         from airplanedesign.modules.airPlaneWing import wingQuantities as WQ
 
         doc = _document(document)
         w = _wing(doc, wing)
-        return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=bool(symmetric))}
+        return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=None if symmetric is None else bool(symmetric))}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -261,5 +263,28 @@ def set_frame_placement(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), an
             doc.commitTransaction()
         doc.recompute()
         return {"ok": True, "frame": part.Name, "position": pos, "axis": ax, "angle": float(angle), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_wing_symmetry(wing, symmetric, show_mirror=None, document=None):
+    """Say whether ``wing`` is the modelled half and its mirror image (``symmetric``: true for a wing or a stabiliser,
+    false for a fin) and, when ``show_mirror`` is given, whether the mirror image is shown as the shape of the wing
+    (computed, never stored), as ONE undo step (added in 0.8.0, ``API_VERSION`` unchanged). Returns ``{"ok", "wing",
+    "symmetric", "show_mirror", "invalid": [names]}``."""
+    try:
+        doc = _document(document)
+        w = _wing(doc, wing)
+        if "Symmetric" not in w.PropertiesList:
+            return _fail("%s has no symmetry property (reopen the document)" % w.Label)
+        doc.openTransaction("Wing symmetry")
+        try:
+            w.Symmetric = bool(symmetric)
+            if show_mirror is not None:
+                w.ShowMirror = bool(show_mirror)
+        finally:
+            doc.commitTransaction()
+        doc.recompute()
+        return {"ok": True, "wing": w.Name, "symmetric": bool(w.Symmetric), "show_mirror": bool(w.ShowMirror), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

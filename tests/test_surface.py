@@ -75,6 +75,19 @@ def test_an_elliptic_planform_converges_to_the_ellipse(count, tolerance):
     assert q["tip_chord"] == pytest.approx(0.01 * c0)
 
 
+def test_a_whole_elliptic_wing_has_twice_the_area_of_the_half_and_the_total_span():
+    """The span of the formulas is the TOTAL one (roadmap 8.0.2): a whole ellipse of semi-span s and root chord c0 has the
+    area pi*c0*s/2 and the aspect ratio 8*s/(pi*c0)."""
+    c0, s = 250.0, 600.0
+    whole = surface_quantities(elliptic_stations(c0, s, 401), symmetric=True)
+    half = surface_quantities(elliptic_stations(c0, s, 401), symmetric=False)
+    assert whole["area"] == pytest.approx(math.pi * c0 * s / 2, rel=5e-6)
+    assert whole["span"] == pytest.approx(2 * s) and half["span"] == pytest.approx(s)
+    assert whole["aspect_ratio"] == pytest.approx(8 * s / (math.pi * c0), rel=1e-5)
+    assert half["area"] * 2 == pytest.approx(whole["area"])
+    assert whole["mac"] == pytest.approx(half["mac"]) and whole["mac_y"] == pytest.approx(half["mac_y"])
+
+
 def test_the_floor_of_the_tip_chord_is_a_choice_of_the_caller():
     free = surface_quantities(elliptic_stations(250, 600, 101, min_tip_chord=0.0), symmetric=False)
     floored = surface_quantities(elliptic_stations(250, 600, 101, min_tip_chord=25.0), symmetric=False)

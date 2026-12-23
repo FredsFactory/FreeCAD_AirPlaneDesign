@@ -238,6 +238,7 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
     Wing(wing, [])
     if role is not None:
         wing.Role = role  # validated above, before the document was touched
+        wing.Symmetric = role != "fin"  # a fin is one surface, a wing and a stabiliser are a half and its mirror image
     if wing.ViewObject is not None:
         ViewProviderWing(wing.ViewObject)
     if name:

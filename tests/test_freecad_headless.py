@@ -190,3 +190,11 @@ def test_the_gui_scenario_wing_frame_passes():
     """tests/freecad/scenarios/wing_frame.py (roadmap 8.0.1c): frame a wing with the menu command, move it, edit a rib in
     the rib editor, three Undo and three Redo, every step checked on the ribs."""
     assert_passes(run_script(FREECAD_DIR / "scenarios" / "wing_frame.py", timeout=300))
+
+
+@needs_freecad
+def test_a_surface_is_a_half_and_its_computed_mirror():
+    """tests/freecad/headless_wing_symmetry.py (roadmap 8.0.2): Symmetric / ShowMirror, the computed mirror of the panels
+    (its volume is the volume of the half, it follows every change, also in a moved frame), the total span and area of the
+    quantities, a whole elliptic wing, old documents and the examples unchanged, undo, the facade."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_symmetry.py", timeout=900))

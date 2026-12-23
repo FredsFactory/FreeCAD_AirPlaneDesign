@@ -39,8 +39,11 @@ def stationsOf(wing):
     return merged
 
 
-def wingQuantities(wing, symmetric=True):
-    """The quantities of ``wing`` (see ``core.surface.surface_quantities``); ``SurfaceError`` if it has no surface."""
+def wingQuantities(wing, symmetric=None):
+    """The quantities of ``wing`` (see ``core.surface.surface_quantities``); ``SurfaceError`` if it has no surface.
+    ``symmetric`` None: the ``Symmetric`` property of the wing (true for a document that predates it)."""
+    if symmetric is None:
+        symmetric = bool(getattr(wing, "Symmetric", True))
     rows = stationsOf(wing)
     if len(rows) < 2 or rows[-1][0] - rows[0][0] <= 1e-6:
         raise SurfaceError("%s does not run along the span axis Y (a fin or a wing built in another frame): its planform quantities need the local frame of 8.0.1b" % wing.Label)

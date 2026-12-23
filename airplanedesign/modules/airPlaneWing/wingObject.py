@@ -88,6 +88,25 @@ class Wing:
         self._addRootRib(obj)
         self._addSketchLinks(obj)
         self._addRole(obj)
+        self._addSymmetry(obj)
+
+    @staticmethod
+    def _addSymmetry(obj, symmetric=True, show_mirror=False):
+        """``Symmetric``: the surface is the half that is modelled and its mirror image about the root plane (the span of
+        the formulas is then the TOTAL span, twice the modelled one); a fin is not. ``ShowMirror``: compute that mirror
+        image as the shape of the ``Wing`` (off by default: nothing changes in an existing document). Roadmap 8.0.2."""
+        obj.addProperty(
+            "App::PropertyBool",
+            "Symmetric",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "The surface is the modelled half and its mirror image about the root plane: the span and the area of the quantities are the total ones"),
+        ).Symmetric = symmetric
+        obj.addProperty(
+            "App::PropertyBool",
+            "ShowMirror",
+            "Wing",
+            QtCore.QT_TRANSLATE_NOOP("App::Property", "Show the mirror image of the half-surface (computed, not stored) as the shape of the wing"),
+        ).ShowMirror = show_mirror
 
     @staticmethod
     def _addRole(obj, role="wing"):
@@ -106,6 +125,11 @@ class Wing:
         """Add properties introduced after the first release to old documents."""
         if "Role" not in obj.PropertiesList:
             self._addRole(obj)  # migration: a wing saved before 8.0.1a is a wing
+        if "Symmetric" not in obj.PropertiesList:
+            self._addSymmetry(obj)  # migration: a half-wing, mirror not shown: nothing changes
+        from .wingMirror import wanted
+
+        self._mirrored = wanted(obj)  # a mirror saved with the document is ours: it can be cleared when switched off
         if "RootRib" not in obj.PropertiesList:
             self._addRootRib(obj)
         self._addSketchLinks(obj)
@@ -164,6 +188,10 @@ class Wing:
     def execute(self, obj):
         """Do something when doing a recomputation, this method is mandatory"""
         FreeCAD.Console.PrintLog("Recompute Python Wing feature\n")
+        from .wingMirror import updateMirror
+
+        # the shape of the wing is the mirror image of the panels when asked for; a shape stored by an older release is left alone
+        self._mirrored = updateMirror(obj, getattr(self, "_mirrored", False))
         # panelShape=[]
         if len(obj.WingPanels) > 1:
             print("wingpanel execute")
