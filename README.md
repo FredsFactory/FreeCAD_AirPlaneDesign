@@ -6,6 +6,12 @@ The Airplane Design Workbench is an external [FreeCAD](https://www.freecad.org/)
 
 ![The Airplane Design Workbench in FreeCAD: a three-panel wing with its ribs and structure in the 3D view, and the Wing panel docked on the right (here its Ribs tab)](resources/FreeCADScreenshot.png)
 
+### In motion
+
+![Animation: a three-panel wing appears panel by panel, then a tube spar, two strip spars and two combs, then the 3D handles move the span, the tip chord, the sweep and the whole wing, each drag undone with one Ctrl+Z](docs/images/wing-demo.gif)
+
+*The three panels, then the structure (three spars, one of them a tube, and two combs), then the 3D handles: orange = leading edge, cyan = trailing edge, magenta = the whole wing. Recorded on a three-panel example wing: its panels and structure elements are shown one after the other, the handles are used with real mouse events, and every drag is one undo step. `scripts/readme_demo_frames.py` and `scripts/readme_demo_gif.py` redo the recording.*
+
 ## Features
 
 - Create planes, wings and wing panels, including elliptical wing planforms.

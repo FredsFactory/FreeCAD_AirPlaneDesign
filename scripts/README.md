@@ -73,6 +73,11 @@ Les tâches VS Code lancent les scripts depuis leurs sous-répertoires. Lancez F
 - **test_autocompletion.py** : Tests de l'autocomplétion FreeCAD
 - **utils.py** : Interface unifiée pour accéder facilement à tous les scripts
 
+### Animation du README
+
+- **readme_demo_frames.py** : s'exécute DANS FreeCAD (pont MCP, instance dédiée) ; ouvre l'exemple `test.fcstd`, montre les tronçons puis la structure, utilise les poignées 3D avec de vrais événements souris, et enregistre des images de la fenêtre
+- **readme_demo_gif.py** : `python3 scripts/readme_demo_gif.py DOSSIER_IMAGES docs/images/wing-demo.gif` assemble le GIF animé légendé (Pillow)
+
 ### Documentation
 
 - **docs/AUTOCOMPLETION_GUIDE.md** : Guide complet pour l'autocomplétion
