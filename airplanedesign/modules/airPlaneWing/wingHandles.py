@@ -42,6 +42,8 @@ PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
 COLOR_LE = (1.0, 0.45, 0.0)  # leading edge ball
 COLOR_TE = (0.0, 0.75, 1.0)  # trailing edge ball
 COLOR_ORIGIN = (1.0, 0.2, 0.85)  # the ball that moves the whole wing: no influence on any rib
+COLOR_TWIST = (0.3, 0.9, 0.3)  # the ball that twists the tip of a panel
+TWIST_REACH = 1.1  # the twist ball sits this many chords behind the leading edge of the tip rib, on its chord line
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 MIN_MOVE = 1e-6
 
@@ -73,20 +75,32 @@ def capability(wing):
     return None
 
 
-def tips(wing):
-    """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ..., trailing edge
-    of the root rib, leading edge of the root rib]``: at the tip rib of each panel, above the wing (in the open: a click on a ball does not pick the
-    wing). The two last ones are on the root rib: the root chord ball, then the one that moves the whole wing. The bounding box is used: a rib with
-    cut-outs is a Compound, which has no ``CenterOfMass``."""
-    points = []
-    for panel in wing.WingPanels:
+def specs(wing):
+    """The handles of ``wing``, in order, each ``{"kind", "point" (global), ...}``: for each panel its leading edge ball and its trailing edge ball
+    (``le``, ``te``, at the tip rib, above the wing: in the open, a click on a ball does not pick the wing), then for each panel its twist ball
+    (``twist``, behind the tip rib, on its chord line), then the root chord ball (``root``) and the ball that moves the whole wing (``origin``).
+    The bounding box is used: a rib with cut-outs is a Compound, which has no ``CenterOfMass``."""
+    out = []
+    panels = list(wing.WingPanels)
+    for i, panel in enumerate(panels):
         box = panel.Ribs[-1].Shape.BoundBox
         y, z = (box.YMin + box.YMax) / 2.0, box.ZMax + max(5.0, 0.15 * box.XLength)
-        points += [FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)]
-    root = list(wing.WingPanels)[0].Ribs[0].Shape.BoundBox
+        out.append({"kind": "le", "panel": i, "point": _toGlobal(wing, FreeCAD.Vector(box.XMin, y, z))})
+        out.append({"kind": "te", "panel": i, "point": _toGlobal(wing, FreeCAD.Vector(box.XMax, y, z))})
+    for i, panel in enumerate(panels):
+        rib = panel.Ribs[-1]
+        chord = float(rib.Chord)
+        out.append({"kind": "twist", "panel": i, "chord": chord, "point": _toGlobal(wing, rib.Placement.multVec(FreeCAD.Vector(TWIST_REACH * chord, 0, 0)))})
+    root = panels[0].Ribs[0].Shape.BoundBox
     y, z = (root.YMin + root.YMax) / 2.0, root.ZMax + max(5.0, 0.15 * root.XLength)
-    points += [FreeCAD.Vector(root.XMax, y, z), FreeCAD.Vector(root.XMin, y, z)]
-    return [_toGlobal(wing, point) for point in points]
+    out.append({"kind": "root", "panel": 0, "point": _toGlobal(wing, FreeCAD.Vector(root.XMax, y, z))})
+    out.append({"kind": "origin", "panel": 0, "point": _toGlobal(wing, FreeCAD.Vector(root.XMin, y, z))})
+    return out
+
+
+def tips(wing):
+    """Where the handles sit, in the global frame (``specs``)."""
+    return [spec["point"] for spec in specs(wing)]
 
 
 def stations(wing):
@@ -117,6 +131,7 @@ class Handles:
         self.wing = wing
         self.nodes = []  # (separator, translation, sphere, material) per handle: 2 per panel, leading edge then trailing edge
         self.zOnly = False
+        self.specs, self.kinds = [], []
         self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
         self.root.setName("APD_wing_handles")
         # the first node of the group: a ray pick passes here, in the world frame, and leaves us the exact ray of the mouse position
@@ -148,25 +163,28 @@ class Handles:
     def rebuild(self, wing):
         self.wing = wing
         try:
-            points = tips(wing)
+            self.specs = specs(wing)
+            points = [spec["point"] for spec in self.specs]
         except Exception:  # noqa: BLE001 - a wing being rebuilt: keep what is there, but say why when there is nothing to show
             if not self.nodes:
                 FreeCAD.Console.PrintWarning("Wing handles: not shown: %s\n" % traceback.format_exc().splitlines()[-1])
             return
         z_only = capability(wing) == "z"
-        if len(points) != len(self.nodes) or z_only != self.zOnly:
+        kinds = [spec["kind"] for spec in self.specs]
+        if len(points) != len(self.nodes) or z_only != self.zOnly or kinds != self.kinds:
+            self.kinds = kinds
             self.zOnly = z_only
             while self.root.getNumChildren() > 1:  # the first child is the ray grabber
                 self.root.removeChild(1)
             self.nodes = []
             for _ in points:
                 sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
-                rgb = self._colorOf(len(self.nodes), len(points))
+                rgb = self._colorOf(len(self.nodes))
                 mat.diffuseColor.setValue(*rgb)
                 mat.emissiveColor.setValue(*rgb)
                 for node in (mat, pos, ball):
                     sep.addChild(node)
-                if not (z_only and len(self.nodes) == len(points) - 2):  # curved edges: no root chord ball
+                if not (z_only and kinds[len(self.nodes)] == "root"):  # curved edges: no root chord ball
                     self.root.addChild(sep)
                 self.nodes.append((sep, pos, ball, mat))
         for (_sep, pos, _ball, _mat), point in zip(self.nodes, points):
@@ -232,21 +250,25 @@ class Handles:
         action = coin.SoRayPickAction(manager.getViewportRegion())
         action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
         action.setRadius(PICK_PIXELS * self.widget.devicePixelRatioF())
+        action.setPickAll(True)
         self.ray = None
         action.apply(manager.getSceneGraph())
         return action
 
     def _pick(self, position):
         """The index of the handle under ``position`` (Coin pixels), or None. The pick is applied to the render manager's own scene graph: it is
-        what the screen shows (``view.getSceneGraph()`` and a projection computed from the camera are tens of pixels off)."""
-        action = self._action(position)  # kept alive while the picked point is read: it belongs to the action
-        hit = action.getPickedPoint()
-        path = hit.getPath() if hit is not None else None
-        if path is None:
-            return None
-        for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes):
-            if path.findNode(sep) >= 0:
-                return i
+        what the screen shows (``view.getSceneGraph()`` and a projection computed from the camera are tens of pixels off). **Every** object under
+        the point is picked, not the nearest one: a ball inside the wing (the twist ball, on the chord line) is drawn over it but the wing is
+        nearer to the camera."""
+        action = self._action(position)  # kept alive while the picked points are read: they belong to the action
+        points = action.getPickedPointList()
+        for k in range(points.getLength()):
+            path = points[k].getPath()
+            if path is None:
+                continue
+            for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes):
+                if path.findNode(sep) >= 0:
+                    return i
         return None
 
     def _ray(self, position):
@@ -254,20 +276,23 @@ class Handles:
         self._action(position)
         return self.ray
 
+    def _kind(self, index):
+        return self.kinds[index] if 0 <= index < len(self.kinds) else None
+
     def _isOrigin(self, index):
-        return index == len(self.nodes) - 1
+        return self._kind(index) == "origin"
 
     def _isRoot(self, index):
-        return index == len(self.nodes) - 2
+        return self._kind(index) == "root"
 
     def _isLeading(self, index):
-        return index % 2 == 0 and not self._isRoot(index) and not self._isOrigin(index)
+        return self._kind(index) == "le"
 
-    @staticmethod
-    def _colorOf(index, total):
-        if index == total - 1:
-            return COLOR_ORIGIN
-        return COLOR_LE if index % 2 == 0 and index != total - 2 else COLOR_TE
+    def _isTwist(self, index):
+        return self._kind(index) == "twist"
+
+    def _colorOf(self, index):
+        return {"le": COLOR_LE, "te": COLOR_TE, "root": COLOR_TE, "origin": COLOR_ORIGIN, "twist": COLOR_TWIST}.get(self._kind(index), COLOR_LE)
 
     def _rotation(self):
         return _rotationOf(self.wing)
@@ -281,7 +306,7 @@ class Handles:
         return planeHit(origin, direction, self.drag["point0"], self.drag["normal"])
 
     def _beginDrag(self, index, position):
-        panel = list(self.wing.WingPanels)[0 if self._isRoot(index) or self._isOrigin(index) else index // 2]
+        panel = list(self.wing.WingPanels)[self.specs[index]["panel"]]
         ray = self._ray(position)
         if ray is None:
             return False
@@ -297,6 +322,7 @@ class Handles:
         if step is not None:
             step.begin()
         geo0 = {"dihedral": PE.dihedralOf(self.wing, panel)} if self.zOnly else PE.geometryOf(self.wing, panel)
+        geo0["twist"] = float(panel.TipTwist)
         self.drag.update(step=step, hit0=hit, geo0=geo0, stations=stations(self.wing))
         self._color(index, COLOR_ACTIVE)
         self._showGhost()
@@ -312,12 +338,16 @@ class Handles:
         local = self._rotation().inverted().multVec(hit - drag["hit0"])
         if self._isRoot(drag["index"]):
             local = FreeCAD.Vector(local.x, 0, 0)  # the root chord is the only thing this ball changes
+        elif self._isTwist(drag["index"]):
+            local = FreeCAD.Vector(0, 0, local.z)  # the twist is read from the rise of the ball, along Z
         elif self.zOnly and not self._isOrigin(drag["index"]):
             local = FreeCAD.Vector(0, 0, local.z)  # curved edges: only the dihedral can be edited
         elif lock:
             axis = max(range(3), key=lambda i: abs(local[i]))
             local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
         drag["local"] = local
+        if self._isTwist(drag["index"]):
+            drag["twist"] = -math.degrees(math.atan2(local.z, self.specs[drag["index"]]["chord"] * TWIST_REACH))  # a ball that goes up: the trailing edge goes up
         drag["delta"] = self._rotation().multVec(local)
         point = drag["point0"] + drag["delta"]
         self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
@@ -332,6 +362,12 @@ class Handles:
             stations_ = [(le + drag["delta"], te + drag["delta"]) for le, te in drag["stations"]]
             return self._outline(stations_)
         rot, local = self._rotation(), drag["local"]
+        if self._isTwist(drag["index"]):  # the chord of the tip of the panel turns about its leading edge
+            turn = FreeCAD.Rotation(FreeCAD.Vector(0, 1, 0), drag.get("twist", 0.0))
+            stations_ = list(drag["stations"])
+            le, te = stations_[self.specs[drag["index"]]["panel"] + 1]
+            stations_[self.specs[drag["index"]]["panel"] + 1] = (le, le + rot.multVec(turn.multVec(rot.inverted().multVec(te - le))))
+            return self._outline(stations_)
         rigid = rot.multVec(FreeCAD.Vector(0, local.y, local.z))
         sweep = rot.multVec(FreeCAD.Vector(local.x, 0, 0))
         root = self._isRoot(drag["index"])
@@ -375,6 +411,8 @@ class Handles:
         """The ``(field, value)`` the drag asks of the panel: span (Y), sweep or tip chord (X), dihedral (Z)."""
         drag = self.drag
         local, geo = drag["local"], drag["geo0"]
+        if self._isTwist(drag["index"]):
+            return [("twist", geo["twist"] + drag.get("twist", 0.0))] if abs(drag.get("twist", 0.0)) > MIN_MOVE else []
         if self._isRoot(drag["index"]):
             return [("root_chord", geo["root_chord"] + local.x)] if abs(local.x) > MIN_MOVE else []
         if self.zOnly:
@@ -405,7 +443,7 @@ class Handles:
         origin = self._isOrigin(drag["index"])
         fields = self._fields() if commit and not origin else []
         self.drag = None
-        self._color(drag["index"], self._colorOf(drag["index"], len(self.nodes)))
+        self._color(drag["index"], self._colorOf(drag["index"]))
         self._hideGhost()
         step = drag["step"]
         try:

@@ -75,7 +75,10 @@ def drag_handle(index, dx, dy, steps=6, escape=False):
     """Press on the handle ``index``, move by ``(dx, dy)`` logical pixels (a few moves), release (or Escape). Returns the handles used."""
     handles = WH.current()
     widget = handles.widget
-    x, y = logical(handles, widget, index)
+    found = logical(handles, widget, index)
+    if found is None:
+        raise AssertionError("handle %d (%s) cannot be found on the screen; specs %s" % (index, handles.kinds[index] if index < len(handles.kinds) else "?", [(sp["kind"], [round(c) for c in sp["point"]]) for sp in handles.specs]))
+    x, y = found
     QtTest.QTest.mousePress(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y)))
     pump()
     for i in range(1, steps + 1):
@@ -112,7 +115,7 @@ try:
     view.fitAll()  # the dock took room from the 3D view: fit again
     settle(view)
     handles = WH.current()
-    check("two handles per panel (leading and trailing edge), the root chord one and the one of the whole wing", handles is not None and len(handles.nodes) == 2 * len(panels) + 2, handles and len(handles.nodes))
+    check("three handles per panel (leading edge, trailing edge, twist), the root chord one and the one of the whole wing", handles is not None and len(handles.nodes) == 3 * len(panels) + 2, handles and len(handles.nodes))
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
@@ -234,6 +237,18 @@ try:
     check("... and undo restores the dihedral", abs(geo()["dihedral"] - d0) < 1e-6)
     drag_handle(0, 0, -30, escape=True)
     check("Escape in the front view leaves the dihedral alone", abs(geo()["dihedral"] - d0) < 1e-6)
+    # ---- the twist ball (green, behind the trailing edge of the tip rib): in the front view, up makes the trailing edge go up (a negative twist)
+    twist_ball = 2 * len(panels)
+    check("the twist ball is the one after the leading and trailing edge balls", WH.current().kinds[twist_ball] == "twist" and WH.current().kinds[:2] == ["le", "te"], WH.current().kinds)
+    tw0, undo_tw = float(panels[0].TipTwist), len(doc.UndoNames)
+    drag_handle(twist_ball, 0, -30)
+    tw1 = float(panels[0].TipTwist)
+    check("front view, twist ball up: the tip twist goes negative", tw1 - tw0 < -2.0, (tw0, tw1))
+    check("... only the twist changed, in one undo step", abs(geo()["span"] - g0["span"]) < 1e-6 and abs(geo()["dihedral"] - d0) < 1e-6 and len(doc.UndoNames) == undo_tw + 1)
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the twist", abs(float(panels[0].TipTwist) - tw0) < 1e-6)
+    drag_handle(twist_ball, 0, 30, escape=True)
+    check("Escape leaves the twist alone", abs(float(panels[0].TipTwist) - tw0) < 1e-6)
     view.viewTop()
     view.fitAll()
     settle(view)
