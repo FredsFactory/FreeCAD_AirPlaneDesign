@@ -11,14 +11,15 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 3. [Créer un avion](#créer-un-avion)
 4. [Créer une aile](#créer-une-aile)
 5. [Modifier une aile](#modifier-une-aile)
-6. [Nervures et profils](#nervures-et-profils)
-7. [Structure de l'aile](#structure-de-laile)
-8. [Ailes d'exemple](#ailes-dexemple)
-9. [Nacelles](#nacelles)
-10. [Vides de cavité](#vides-de-cavité)
-11. [Langues](#langues)
-12. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-13. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+6. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+7. [Nervures et profils](#nervures-et-profils)
+8. [Structure de l'aile](#structure-de-laile)
+9. [Ailes d'exemple](#ailes-dexemple)
+10. [Nacelles](#nacelles)
+11. [Vides de cavité](#vides-de-cavité)
+12. [Langues](#langues)
+13. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+14. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -111,7 +112,25 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un tronçon**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux tronçons, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
-**Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez.
+**Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez. Dans l'arbre, une **boîte de confirmation** demande d'abord (un tronçon part avec ses nervures ; *Annuler* le rend) ; supprimer une nervure intermédiaire demande aussi, et les nervures racine et de bout d'un tronçon sont refusées avec un message.
+
+## Déplacer et modeler une aile avec les poignées 3D
+
+Tant que le **panneau d'aile** montre une aile (commande *Afficher/masquer le panneau d'aile*), des billes sont posées au-dessus de l'aile dans la vue 3D. Faites-en glisser une avec le bouton gauche de la souris :
+
+![Animation : une aile, sa structure, puis les poignées 3D utilisées dessus](images/wing-demo.gif)
+
+| Bille | Où | Ce que fait un glissement |
+|---|---|---|
+| **orange** | le bord d'attaque, au bout de chaque tronçon | **selon Y** l'*envergure* du tronçon, **selon X** sa *flèche*, **selon Z** son *dièdre* |
+| **cyan** | le bord de fuite, au bout de chaque tronçon | **selon Y** l'*envergure*, **selon X** la *corde en bout* (la corde de la nervure de jonction), **selon Z** le *dièdre* |
+| **cyan** (avant-dernière) | le bord de fuite de la nervure racine | **selon X** la *corde à l'emplanture* |
+| **magenta** | le bord d'attaque de la nervure racine | **toute l'aile**, dans toutes les directions de la vue : cela change le placement du repère de l'aile (un `App::Part` créé au premier déplacement), par exemple pour placer l'aile contre un fuselage pas encore modélisé. Aucune nervure n'est modifiée |
+
+- Un glissement se fait dans le **plan de la vue** : vue de dessus (**Haut**) on a X et Y, vue de face X et Z. Changez de vue pour la troisième direction. Maintenez **Maj** pour ne garder que l'axe principal du mouvement.
+- Pendant le glissement, seules la bille et une **aile fantôme** (un contour en pointillés) bougent. L'aile est recalculée **une seule fois, au relâchement du bouton**, et tout le glissement est **une seule étape d'annulation** (*Ctrl+Z*). **Échap** pendant le glissement l'annule.
+- Les valeurs du panneau d'aile suivent. Une valeur hors limites (une corde négative, par exemple) est refusée avec un message et rien ne change.
+- Les billes ne font pas partie du document : l'atelier les dessine tant que le panneau d'aile est ouvert, et elles disparaissent à sa fermeture.
 
 ## Nervures et profils
 

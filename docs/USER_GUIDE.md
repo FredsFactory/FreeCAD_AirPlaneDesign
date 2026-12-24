@@ -11,14 +11,15 @@ For installation and a quick start, see the [README](../README.md). This guide c
 3. [Creating a plane](#creating-a-plane)
 4. [Creating a wing](#creating-a-wing)
 5. [Changing a wing](#changing-a-wing)
-6. [Ribs and profiles](#ribs-and-profiles)
-7. [Wing structure](#wing-structure)
-8. [Example wings](#example-wings)
-9. [Nacelles](#nacelles)
-10. [Cavity voids](#cavity-voids)
-11. [Languages](#languages)
-12. [Documents made with an older release](#documents-made-with-an-older-release)
-13. [Reloading code during development](#reloading-code-during-development)
+6. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+7. [Ribs and profiles](#ribs-and-profiles)
+8. [Wing structure](#wing-structure)
+9. [Example wings](#example-wings)
+10. [Nacelles](#nacelles)
+11. [Cavity voids](#cavity-voids)
+12. [Languages](#languages)
+13. [Documents made with an older release](#documents-made-with-an-older-release)
+14. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -111,7 +112,25 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
 
-**Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo.
+**Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo. In the tree, a **confirmation box** asks first (a panel goes with its ribs; *Undo* gets it back); deleting an intermediate rib asks too, and the root and tip ribs of a panel are refused with a message.
+
+## Moving and shaping a wing with the 3D handles
+
+While the **Wing panel** shows a wing (see *Show/hide the wing panel*), balls sit above the wing in the 3D view. Drag one with the left mouse button:
+
+![Animation: a wing, its structure, then the 3D handles used on it](images/wing-demo.gif)
+
+| Ball | Where | What a drag does |
+|---|---|---|
+| **orange** | the leading edge at the tip of each panel | **along Y** the panel's *span*, **along X** its *sweep*, **along Z** its *dihedral* |
+| **cyan** | the trailing edge at the tip of each panel | **along Y** the *span*, **along X** the *tip chord* (the chord of the junction rib), **along Z** the *dihedral* |
+| **cyan** (last but one) | the trailing edge of the root rib | **along X** the *root chord* |
+| **magenta** | the leading edge of the root rib | **the whole wing**, in any direction of the view: it changes the placement of the wing's frame (an `App::Part` made on the first move), for example to place the wing against a fuselage that is not modelled yet. It changes no rib |
+
+- A drag moves in the **plane of the view**: from above (**Top**) you get X and Y, from the front X and Z. Change the view for the third direction. Hold **Shift** to keep only the main axis of the move.
+- While you drag, only the ball and a **ghost of the wing** (a dashed outline) move. The wing is recomputed **once, when you release the button**, and the whole drag is **one undo step** (*Ctrl+Z*). **Escape** during the drag cancels it.
+- The numbers of the Wing panel follow. A value out of range (a negative chord, for instance) is refused with a message and nothing changes.
+- The balls are not part of the document: they are drawn by the workbench while the Wing panel is open, and disappear when it is closed.
 
 ## Ribs and profiles
 
