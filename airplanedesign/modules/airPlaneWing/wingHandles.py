@@ -66,7 +66,7 @@ def stations(wing):
 
 def closestParam(origin, direction, axisPoint, axisDir):
     """Parameter ``t`` of the point of the line ``axisPoint + t * axisDir`` nearest to the ray ``origin + s * direction`` (None if parallel)."""
-    w0 = axisPoint - origin
+    w0 = origin - axisPoint  # (ray point) - (axis point): the usual closest-points formula
     a, b, c = direction.dot(direction), direction.dot(axisDir), axisDir.dot(axisDir)
     d, e = direction.dot(w0), axisDir.dot(w0)
     den = a * c - b * b

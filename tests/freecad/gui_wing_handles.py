@@ -94,13 +94,14 @@ try:
         QtTest.QTest.mouseMove(widget, QtCore.QPoint(int(x), int(y) - 5 * step))
         pump()
     ball_y = handles.nodes[0][1].translation.getValue().getValue()[1]
-    check("the ball followed the mouse during the drag", abs(ball_y - tip.y) > 1.0, (tip.y, ball_y))
+    # the view is from above (+Y is up on the screen) and the mouse went up: the ball goes to +Y, not the other way
+    check("the ball followed the mouse during the drag", ball_y - tip.y > 1.0, (tip.y, ball_y))
     check("a ghost of the wing is shown during the drag", handles.root.findChild(handles.ghost) >= 0)
     check("the wing is not recomputed during the drag", abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6)
     QtTest.QTest.mouseRelease(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y) - 40))
     pump()
     after = PE.geometryOf(wing, panels[0])["span"]
-    check("the drag changed the span", abs(after - before) > 1.0, (before, after))
+    check("the drag changed the span in the direction of the mouse", after - before > 1.0, (before, after))
     check("the drag ended", handles.drag is None)
     check("the ghost is gone", handles.root.findChild(handles.ghost) < 0)
     check("the dock shows the new span", abs(dock.edits["span"].value() - after) < 0.06 or dock.currentPanel() is not panels[0], (dock.edits["span"].value(), after))
