@@ -1836,7 +1836,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="178"/>
         <source>Move a junction: %s</source>
-        <translation type="unfinished"></translation>
+        <translation>Déplacer un raccord : %s</translation>
     </message>
 </context>
 <context>
