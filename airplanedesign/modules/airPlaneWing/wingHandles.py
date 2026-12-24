@@ -40,7 +40,7 @@ def available():
 
 def tips(wing):
     """The point of each panel's tip rib (the handle position), in the global frame."""
-    return [p.Ribs[-1].Shape.CenterOfMass for p in wing.WingPanels]
+    return [p.Ribs[-1].Shape.BoundBox.Center for p in wing.WingPanels]  # a rib with cut-outs is a Compound: no CenterOfMass
 
 
 def closestParam(origin, direction, axisPoint, axisDir):
@@ -75,7 +75,9 @@ class Handles:
         self.wing = wing
         try:
             points = tips(wing)
-        except Exception:  # noqa: BLE001 - a wing being rebuilt: keep what is there
+        except Exception:  # noqa: BLE001 - a wing being rebuilt: keep what is there, but say why when there is nothing to show
+            if not self.nodes:
+                FreeCAD.Console.PrintWarning("Wing handles: not shown: %s\n" % traceback.format_exc().splitlines()[-1])
             return
         if len(points) != len(self.nodes):
             self.root.removeAllChildren()
