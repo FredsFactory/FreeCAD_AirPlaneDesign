@@ -56,8 +56,9 @@ def _sketches(wing):
     return sketches
 
 
-def _segments(wing):
-    """For each edge, the segments root to tip as ``(sketch, geo_index, start_pos, end_pos)``; raises if one is not a straight line."""
+def _segments(wing, keys=None):
+    """For each edge (only ``keys`` when given), the segments root to tip as ``(sketch, geo_index, start_pos, end_pos)``; raises if one is not a
+    straight line."""
     from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
 
     root = wingRoot(wing)
@@ -65,6 +66,8 @@ def _segments(wing):
         raise PanelEditError(translate("PanelEdit", "%s has no rib list: it was made with an older release (convert it first)") % wing.Label)
     out = {}
     for key, sketch in _sketches(wing).items():
+        if keys is not None and key not in keys:
+            continue
         if key != "path" and not sketch.Placement.isIdentity():  # the path sketch is turned on purpose: its local X is the span, its local Y the rise
             raise PanelEditError(translate("PanelEdit", "%s is not in the XY plane") % sketch.Label)
         segs = []
@@ -103,6 +106,40 @@ def editableGeometry(wing):
     return True, None
 
 
+def dihedralEditable(wing):
+    """``(True, None)`` when the dihedral of the panels can be edited, else ``(False, reason)``: it only needs the path sketch to be straight,
+    so it still works on a wing whose leading and trailing edges are elliptic."""
+    try:
+        _segments(wing, ("path",))
+    except PanelEditError as exc:
+        return False, str(exc)
+    return True, None
+
+
+def dihedralOf(wing, panel):
+    """The dihedral of ``panel`` (the rise of its path segment), read from the path sketch alone."""
+    segs = _segments(wing, ("path",))
+    i = index(wing, panel)
+    return _pt(segs["path"][i], "end").y - _pt(segs["path"][i], "start").y
+
+
+def _setDihedral(wing, panel, value):
+    """The dihedral of ``panel`` becomes ``value``; the tip of the panel and, rigidly, everything after it rise or fall. Only the path sketch is
+    read and moved: the leading and trailing edges can be curved."""
+    segs = _segments(wing, ("path",))
+    i = index(wing, panel)
+    delta = value - dihedralOf(wing, panel)
+    if abs(delta) < 1e-9:
+        return False
+    for j in range(i, len(segs["path"])):
+        _move(segs["path"][j], "end", dy=delta)
+    sketch = segs["path"][0][0]
+    if sketch.solve() != 0:
+        raise PanelEditError(translate("PanelEdit", "the sketch %s cannot be solved with this value") % sketch.Label)
+    sketch.recompute()
+    return True
+
+
 def geometryOf(wing, panel):
     """The five geometry numbers of ``panel`` (a dict), read from the sketches."""
     segs = _segments(wing)
@@ -132,6 +169,8 @@ def setGeometry(wing, panel, field, value):
     solved and recomputed; the caller recomputes the document inside its undo step. Returns True when something changed."""
     value = float(value)
     check(field, value)
+    if field == "dihedral":
+        return _setDihedral(wing, panel, value)
     segs = _segments(wing)
     i = index(wing, panel)
     n = len(segs["le"])

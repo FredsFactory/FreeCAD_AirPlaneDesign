@@ -130,6 +130,7 @@ While the **Wing panel** shows a wing (see *Show/hide the wing panel*), balls si
 - A drag moves in the **plane of the view**: from above (**Top**) you get X and Y, from the front X and Z. Change the view for the third direction. Hold **Shift** to keep only the main axis of the move.
 - While you drag, only the ball and a **ghost of the wing** (a dashed outline) move. The wing is recomputed **once, when you release the button**, and the whole drag is **one undo step** (*Ctrl+Z*). **Escape** during the drag cancels it.
 - The numbers of the Wing panel follow. A value out of range (a negative chord, for instance) is refused with a message and nothing changes.
+- **Elliptic wings** (curved leading and trailing edges): the shape of the ellipse is changed with *Planform shape*, so the balls only change the **dihedral**, along Z (use a side or front view: from above a tip ball does nothing); the root chord ball is not drawn. The magenta ball still moves the whole wing.
 - The balls are not part of the document: they are drawn by the workbench while the Wing panel is open, and disappear when it is closed.
 
 ## Ribs and profiles

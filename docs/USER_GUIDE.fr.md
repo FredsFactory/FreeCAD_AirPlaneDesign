@@ -130,6 +130,7 @@ Tant que le **panneau d'aile** montre une aile (commande *Afficher/masquer le pa
 - Un glissement se fait dans le **plan de la vue** : vue de dessus (**Haut**) on a X et Y, vue de face X et Z. Changez de vue pour la troisième direction. Maintenez **Maj** pour ne garder que l'axe principal du mouvement.
 - Pendant le glissement, seules la bille et une **aile fantôme** (un contour en pointillés) bougent. L'aile est recalculée **une seule fois, au relâchement du bouton**, et tout le glissement est **une seule étape d'annulation** (*Ctrl+Z*). **Échap** pendant le glissement l'annule.
 - Les valeurs du panneau d'aile suivent. Une valeur hors limites (une corde négative, par exemple) est refusée avec un message et rien ne change.
+- **Ailes elliptiques** (bords d'attaque et de fuite courbes) : la forme de l'ellipse se change avec *Forme de l'aile*, donc les billes ne modifient que le **dièdre**, selon Z (utilisez une vue de côté ou de face : vue de dessus, une bille de bout ne fait rien) ; la bille de la corde à l'emplanture n'est pas dessinée. La bille magenta déplace toujours toute l'aile.
 - Les billes ne font pas partie du document : l'atelier les dessine tant que le panneau d'aile est ouvert, et elles disparaissent à sa fermeture.
 
 ## Nervures et profils

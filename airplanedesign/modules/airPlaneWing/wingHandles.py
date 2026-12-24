@@ -7,6 +7,10 @@ the *root chord*) and a magenta one on the leading edge of the root, the origin 
 placement of its frame (an ``App::Part``, made on the first move if the wing has none: ``wingFrame``), for example to place the wing against a fuselage. While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
 recomputed once, on release. Escape during a drag takes it back.
 
+On a wing whose leading and trailing edges are curved (an elliptic planform) only the *dihedral* (along Z) and the move of the whole wing are possible:
+the root chord ball is not drawn, and the other balls only follow the mouse along Z (so use a side or front view). The shape of the ellipse is changed with the
+planform command.
+
 The Wing panel (``wingDock``) owns them: it calls ``sync(wing)`` when it shows a wing and ``sync(None)`` when it shows nothing, hides or is
 removed. Nothing here is saved in the document: the balls are Coin3D nodes of the view's scene graph. Without an interface everything is a no-op.
 Spike and limits: ``docs/SPIKE_8.1.6_HANDLES.md``.
@@ -60,6 +64,15 @@ def _rotationOf(wing):
     return frame.Placement.Rotation if frame is not None else FreeCAD.Rotation()
 
 
+def capability(wing):
+    """What the handles can edit on ``wing``: ``"full"`` (span, sweep, chords, dihedral), ``"z"`` (the dihedral only: curved edges) or None."""
+    if PE.editableGeometry(wing)[0]:
+        return "full"
+    if PE.dihedralEditable(wing)[0]:
+        return "z"
+    return None
+
+
 def tips(wing):
     """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ..., trailing edge
     of the root rib, leading edge of the root rib]``: at the tip rib of each panel, above the wing (in the open: a click on a ball does not pick the
@@ -103,6 +116,7 @@ class Handles:
         self.sg = view.getSceneGraph()
         self.wing = wing
         self.nodes = []  # (separator, translation, sphere, material) per handle: 2 per panel, leading edge then trailing edge
+        self.zOnly = False
         self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
         self.root.setName("APD_wing_handles")
         # the first node of the group: a ray pick passes here, in the world frame, and leaves us the exact ray of the mouse position
@@ -139,7 +153,9 @@ class Handles:
             if not self.nodes:
                 FreeCAD.Console.PrintWarning("Wing handles: not shown: %s\n" % traceback.format_exc().splitlines()[-1])
             return
-        if len(points) != len(self.nodes):
+        z_only = capability(wing) == "z"
+        if len(points) != len(self.nodes) or z_only != self.zOnly:
+            self.zOnly = z_only
             while self.root.getNumChildren() > 1:  # the first child is the ray grabber
                 self.root.removeChild(1)
             self.nodes = []
@@ -150,7 +166,8 @@ class Handles:
                 mat.emissiveColor.setValue(*rgb)
                 for node in (mat, pos, ball):
                     sep.addChild(node)
-                self.root.addChild(sep)
+                if not (z_only and len(self.nodes) == len(points) - 2):  # curved edges: no root chord ball
+                    self.root.addChild(sep)
                 self.nodes.append((sep, pos, ball, mat))
         for (_sep, pos, _ball, _mat), point in zip(self.nodes, points):
             pos.translation.setValue(point.x, point.y, point.z)
@@ -279,7 +296,8 @@ class Handles:
         step = Step(self.wing.Document, translate("WingHandles", "Move a handle: %s") % panel.Label) if not self._isOrigin(index) else None
         if step is not None:
             step.begin()
-        self.drag.update(step=step, hit0=hit, geo0=PE.geometryOf(self.wing, panel), stations=stations(self.wing))
+        geo0 = {"dihedral": PE.dihedralOf(self.wing, panel)} if self.zOnly else PE.geometryOf(self.wing, panel)
+        self.drag.update(step=step, hit0=hit, geo0=geo0, stations=stations(self.wing))
         self._color(index, COLOR_ACTIVE)
         self._showGhost()
         return True
@@ -294,6 +312,8 @@ class Handles:
         local = self._rotation().inverted().multVec(hit - drag["hit0"])
         if self._isRoot(drag["index"]):
             local = FreeCAD.Vector(local.x, 0, 0)  # the root chord is the only thing this ball changes
+        elif self.zOnly and not self._isOrigin(drag["index"]):
+            local = FreeCAD.Vector(0, 0, local.z)  # curved edges: only the dihedral can be edited
         elif lock:
             axis = max(range(3), key=lambda i: abs(local[i]))
             local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
@@ -357,6 +377,8 @@ class Handles:
         local, geo = drag["local"], drag["geo0"]
         if self._isRoot(drag["index"]):
             return [("root_chord", geo["root_chord"] + local.x)] if abs(local.x) > MIN_MOVE else []
+        if self.zOnly:
+            return [("dihedral", geo["dihedral"] + local.z)] if abs(local.z) > MIN_MOVE else []
         x_field = "sweep" if self._isLeading(drag["index"]) else "tip_chord"
         return [(field, geo[field] + value) for field, value in (("span", local.y), (x_field, local.x), ("dihedral", local.z)) if abs(value) > MIN_MOVE]
 
@@ -485,7 +507,7 @@ def sync(wing):
     if not available():
         return
     try:
-        if wing is None or not M.isAlive(wing) or not M.isReadable(wing) or not PE.editableGeometry(wing)[0]:
+        if wing is None or not M.isAlive(wing) or not M.isReadable(wing) or capability(wing) is None:
             clear()
             return
         view = FreeCADGui.getDocument(wing.Document.Name).ActiveView

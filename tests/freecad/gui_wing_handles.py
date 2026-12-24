@@ -238,6 +238,51 @@ try:
     view.fitAll()
     settle(view)
 
+    # ---- an elliptic wing: curved edges, so only the dihedral and the whole wing can be edited
+    ell = FreeCAD.newDocument("APD_SCN_handles_ell")
+    ell.UndoMode = 1
+    FreeCADGui.setActiveDocument(ell.Name)
+    made2 = A.create_wing({"rows": [
+        {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 3},
+        {"span": 300, "root_chord": 200, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 3},
+    ]}, document=ell.Name)
+    ell.recompute()
+    A.apply_planform(made2["wing"], "elliptic", document=ell.Name)
+    ell.recompute()
+    wing2 = ell.getObject(made2["wing"])
+    panels2 = list(wing2.WingPanels)
+    check("the edges of the elliptic wing are curved", not PE.editableGeometry(wing2)[0] and PE.dihedralEditable(wing2)[0], PE.editableGeometry(wing2))
+    view2 = FreeCADGui.ActiveDocument.ActiveView
+    dock.followSelection([wing2])
+    view2.viewFront()
+    view2.fitAll()
+    settle(view2)
+    handles2 = WH.current()
+    check("the elliptic wing has handles", handles2 is not None and handles2.wing is wing2 and handles2.zOnly, handles2 and handles2.wing)
+    edges = lambda: [repr([(type(g).__name__, tuple(round(c, 6) for c in (g.Location if hasattr(g, "Location") else g.Center)) if hasattr(g, "Location") or hasattr(g, "Center") else None) for g in getattr(wing2, n).Geometry]) for n in ("LeadingEdgeSketch", "TrailingEdgeSketch")]
+    dih = lambda i=0: PE.dihedralOf(wing2, panels2[i])
+    e0, z0, undo0 = edges(), dih(), len(ell.UndoNames)
+    drag_handle(0, 0, -30)
+    z1 = dih()
+    check("elliptic wing, front view, ball up: the dihedral grows", z1 - z0 > 5.0, (z0, z1))
+    check("... the elliptic edges are untouched", edges() == e0)
+    check("... in one undo step", len(ell.UndoNames) == undo0 + 1)
+    ell.undo(); ell.recompute(); pump()
+    check("... and undo restores the dihedral", abs(dih() - z0) < 1e-6)
+    view2.viewTop()
+    view2.fitAll()
+    settle(view2)
+    undo1 = len(ell.UndoNames)
+    drag_handle(0, 30, -30)
+    check("elliptic wing, top view: a tip ball changes nothing (no X, no Y)", abs(dih() - z0) < 1e-6 and edges() == e0 and len(ell.UndoNames) == undo1)
+    drag_handle(len(WH.current().nodes) - 1, 30, -30)
+    frame2 = FF.frameOf(wing2)
+    check("elliptic wing: the magenta ball still moves the whole wing", frame2 is not None and frame2.Placement.Base.x > 5 and edges() == e0, frame2 and frame2.Placement.Base)
+    FreeCAD.closeDocument(ell.Name)
+    pump()
+    dock.followSelection([wing])
+    pump()
+
     # ---- the handles go with the dock
     dock.hide()
     pump()
