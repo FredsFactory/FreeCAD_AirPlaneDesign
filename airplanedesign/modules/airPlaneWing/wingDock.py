@@ -21,7 +21,7 @@ __url__ = "https://fredsfactory.fr"
 
 import traceback
 
-from PySide import QtCore, QtWidgets
+from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign import selection as SEL
 from airplanedesign import theme
@@ -37,6 +37,7 @@ OBJECT_NAME = "AirPlaneDesignWingDock"
 LIST_WIDTH = 150  # the list of panels is this wide to start with (the handle moves it); its minimum
 LIST_MIN_WIDTH = 110
 IDLE_COMMIT_MS = 1500  # a preview step left open this long without a change is committed
+TYPING_PREVIEW_MS = 400  # a number being typed is previewed once the typing pauses this long (and the text is a valid value in range)
 
 
 def _selectedObjects():
@@ -228,9 +229,21 @@ class WingDock(QtWidgets.QDockWidget):
             widget.setDecimals(DECIMALS[field])
             widget.setSingleStep(STEPS[field])
             widget.setSuffix(UNITS[field])
-        widget.setKeyboardTracking(False)  # typing is applied on Enter / focus out, arrows and wheel at each step
+        widget.setKeyboardTracking(False)  # no recompute at each key: arrows and wheel apply at each step, typing after a pause (below), Enter / focus out at once
         widget.valueChanged.connect(lambda value, f=field: self._onChange(f, value))
         widget.editingFinished.connect(self._commitPreview)
+        # typing: the wing follows once the typing pauses, but only for a text that is a whole valid value in range ("2" on the way to "250" is not
+        # one, and the box would round it up while the user is still typing)
+        pause = QtCore.QTimer(widget)
+        pause.setSingleShot(True)
+        pause.setInterval(TYPING_PREVIEW_MS)
+
+        def previewTyped(w=widget):
+            if w.validate(w.lineEdit().text(), 0)[0] == QtGui.QValidator.State.Acceptable:
+                w.interpretText()  # emits valueChanged: the same path as an arrow, in the gesture's open undo step
+
+        pause.timeout.connect(previewTyped)
+        widget.lineEdit().textEdited.connect(lambda _text, t=pause: t.start())
         return widget
 
     # ------------------------------------------------------------------ what is shown

@@ -267,5 +267,39 @@ dock.edits["ribs"].editingFinished.emit()
 check("and the ribs can still be edited, one entry", doc.UndoCount - n0 == 1, doc.UndoCount - n0)
 done(doc, dock)
 
+# ---------------------------------------------------------------- typing is previewed after a pause
+doc, wing, dock = setup("typing")
+from PySide6 import QtTest
+
+dock.edits["span"].setFocus()
+fp0, n0 = UF.fingerprint(doc), doc.UndoCount
+field = dock.edits["span"]
+field.lineEdit().selectAll()
+QtTest.QTest.keyClicks(field.lineEdit(), "345")
+check("typing 345 does not recompute at each key (nothing yet: the pause has not passed)", dock._step is None and abs(span_of(doc, wing, 1) - 300) < 1e-3, (dock._step, span_of(doc, wing, 1)))
+for _ in range(20):
+    QtTest.QTest.qWait(50)
+    settle()
+check("after the pause the wing follows the typed value (the span of panel 2 is 345) in an open undo step, with no Enter", dock._step is not None and abs(span_of(doc, wing, 1) - 345) < 1e-3, (dock._step, span_of(doc, wing, 1)))
+check("the box still shows what was typed (it was not rewritten while typing)", field.lineEdit().text().startswith("345"), field.lineEdit().text())
+dock.keyPressEvent(QtGui.QKeyEvent(QtCore.QEvent.KeyPress, QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier))
+settle()
+check("Escape takes the typed preview back: the model is as before, no entry", dock._step is None and doc.UndoCount == n0 and not UF.diff(fp0, UF.fingerprint(doc)), (doc.UndoCount - n0, UF.diff(fp0, UF.fingerprint(doc))))
+field.lineEdit().selectAll()
+QtTest.QTest.keyClicks(field.lineEdit(), "0")
+for _ in range(20):
+    QtTest.QTest.qWait(50)
+    settle()
+check("a text that is not a value in range (0 mm of span, the minimum is 1) is not applied", dock._step is None and abs(span_of(doc, wing, 1) - 300) < 1e-3, (dock._step, span_of(doc, wing, 1)))
+field.lineEdit().selectAll()
+QtTest.QTest.keyClicks(field.lineEdit(), "360")
+for _ in range(20):
+    QtTest.QTest.qWait(50)
+    settle()
+field.editingFinished.emit()
+settle()
+check("Enter after the preview commits it: ONE entry, the span is 360", dock._step is None and doc.UndoCount - n0 == 1 and abs(span_of(doc, wing, 1) - 360) < 1e-3, (doc.UndoCount - n0, span_of(doc, wing, 1)))
+done(doc, dock)
+
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed
