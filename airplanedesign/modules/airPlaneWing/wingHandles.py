@@ -13,6 +13,7 @@ import math
 import traceback
 
 import FreeCAD
+from PySide import QtCore
 
 from airplanedesign.i18n import translate
 
@@ -27,6 +28,7 @@ from . import panelEdit as PE
 from . import wingDockModel as M
 
 RADIUS_PIXELS = 7.0  # the ball keeps this size on the screen whatever the zoom
+PICK_PIXELS = 9.0  # a press this close to the centre of a ball (logical pixels) takes it
 COLOR = (1.0, 0.45, 0.0)
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 
@@ -74,7 +76,11 @@ class Handles:
         self.drag = None
         self.sensor = None
         self.camera = None
-        self.callback = view.addEventCallbackPivy(coin.SoEvent.getClassTypeId(), self._onEvent)
+        # The mouse is caught on the 3D widget, before FreeCAD's navigation style: the Touchpad style (and others) turns a left press into a
+        # selection rectangle and the scene graph never sees it.
+        self.widget = view.graphicsView().viewport()
+        self.filter = _MouseFilter(self)
+        self.widget.installEventFilter(self.filter)
         self.rebuild(wing)
 
     # ------------------------------------------------------------------ nodes
@@ -137,7 +143,7 @@ class Handles:
             self._endDrag(commit=False)
         self._detachCamera()
         try:
-            self.view.removeEventCallbackPivy(coin.SoEvent.getClassTypeId(), self.callback)
+            self.widget.removeEventFilter(self.filter)
         except Exception:  # noqa: BLE001 - the view is already closed
             pass
         try:
@@ -147,17 +153,19 @@ class Handles:
 
     # ------------------------------------------------------------------ picking and dragging
     def _pick(self, position):
-        action = coin.SoRayPickAction(self.viewer.getSoRenderManager().getViewportRegion())
-        action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
-        action.apply(self.root)
-        hit = action.getPickedPoint()
-        path = hit.getPath() if hit is not None else None
-        if path is None:
-            return None
-        for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes):
-            if path.findNode(sep) >= 0:
-                return i
-        return None
+        """The index of the handle under ``position`` (Coin pixels), or None. Done by projecting the centre of each ball to the screen: a
+        ``SoRayPickAction`` returned nothing on FreeCAD's scene graph, even over a ball that is drawn."""
+        manager = self.viewer.getSoRenderManager()
+        region = manager.getViewportRegion()
+        width, height = region.getViewportSizePixels()
+        volume = manager.getCamera().getViewVolume(region.getViewportAspectRatio())
+        best, best_distance = None, PICK_PIXELS * self.widget.devicePixelRatioF()
+        for i, (_sep, pos, _ball, _mat) in enumerate(self.nodes):
+            screen = volume.projectToScreen(coin.SbVec3f(*pos.translation.getValue().getValue()))
+            distance = math.hypot(screen[0] * width - position[0], screen[1] * height - position[1])
+            if distance <= best_distance:
+                best, best_distance = i, distance
+        return best
 
     def _ray(self, position):
         manager = self.viewer.getSoRenderManager()
@@ -223,32 +231,49 @@ class Handles:
             self.nodes[index][3].diffuseColor.setValue(*rgb)
             self.nodes[index][3].emissiveColor.setValue(*rgb)
 
-    def _onEvent(self, event_cb):
+    def _coin(self, event):
+        """The position of a Qt mouse event in the pixels of the Coin viewport (device pixels, origin at the bottom left)."""
+        point = event.position()
+        ratio = self.widget.devicePixelRatioF()
+        height = self.viewer.getSoRenderManager().getViewportRegion().getViewportSizePixels()[1]
+        return (point.x() * ratio, height - 1 - point.y() * ratio)
+
+    def handle(self, event):
+        """Called for every event of the 3D widget; True when the handles take it (the widget then never sees it)."""
+        kind = event.type()
+        types = QtCore.QEvent.Type
         try:
-            event = event_cb.getEvent()
-            kind = event.getTypeId()
-            if kind.isDerivedFrom(coin.SoMouseButtonEvent.getClassTypeId()):
-                if event.getButton() != coin.SoMouseButtonEvent.BUTTON1:
-                    return
-                position = event.getPosition().getValue()
-                if event.getState() == coin.SoButtonEvent.DOWN and self.drag is None:
-                    index = self._pick(position)
-                    if index is not None and self._beginDrag(index, position):
-                        event_cb.setHandled()
-                elif event.getState() == coin.SoButtonEvent.UP and self.drag is not None:
-                    self._endDrag(commit=True)
-                    event_cb.setHandled()
-            elif self.drag is not None and kind.isDerivedFrom(coin.SoLocation2Event.getClassTypeId()):
-                self._move(event.getPosition().getValue())
-                event_cb.setHandled()
-            elif self.drag is not None and kind.isDerivedFrom(coin.SoKeyboardEvent.getClassTypeId()):
-                if event.getKey() == coin.SoKeyboardEvent.ESCAPE and event.getState() == coin.SoButtonEvent.DOWN:
-                    self._endDrag(commit=False)
-                    event_cb.setHandled()
-        except Exception:  # noqa: BLE001 - never raise into the 3D view
+            if kind == types.MouseButtonPress and event.button() == QtCore.Qt.LeftButton and self.drag is None:
+                if event.modifiers() != QtCore.Qt.NoModifier:
+                    return False
+                position = self._coin(event)
+                index = self._pick(position)
+                return index is not None and self._beginDrag(index, position)
+            if self.drag is None:
+                return False
+            if kind == types.MouseMove:
+                self._move(self._coin(event))
+                return True
+            if kind == types.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
+                self._endDrag(commit=True)
+                return True
+            if kind == types.KeyPress and event.key() == QtCore.Qt.Key_Escape:
+                self._endDrag(commit=False)
+                return True
+        except Exception:  # noqa: BLE001 - never raise into Qt
             FreeCAD.Console.PrintError("Wing handles: %s\n" % traceback.format_exc())
             if self.drag is not None:
                 self._endDrag(commit=False)
+        return False
+
+
+class _MouseFilter(QtCore.QObject):
+    def __init__(self, handles):
+        super().__init__()
+        self.handles = handles
+
+    def eventFilter(self, obj, event):
+        return self.handles.handle(event)
 
 
 def _notify():

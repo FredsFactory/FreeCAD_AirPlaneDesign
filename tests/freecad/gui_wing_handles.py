@@ -34,6 +34,13 @@ def check(name, ok, detail=""):
         failures.append(name)
 
 
+def logical(view, widget, point):
+    """Widget (logical, top left) position of a 3D point: FreeCAD gives Coin pixels (device pixels, origin at the bottom left)."""
+    x, y = view.getPointOnViewport(point)
+    ratio = widget.devicePixelRatioF()
+    return x / ratio, widget.height() - 1 - y / ratio
+
+
 def pump():
     for _ in range(6):
         QtCore.QCoreApplication.sendPostedEvents(None, 0)
@@ -59,12 +66,15 @@ try:
     dock = WD.showDock()
     dock.followSelection([wing])
     pump()
+    view.viewTop()
+    view.fitAll()  # the dock took room from the 3D view: fit again
+    pump()
     handles = WH.current()
     check("one handle per panel", handles is not None and len(handles.nodes) == len(panels), handles and len(handles.nodes))
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
-    x, y = view.getPointOnViewport(tip)
+    x, y = logical(view, widget, tip)
     before = PE.geometryOf(wing, panels[0])["span"]
     undo_before = len(doc.UndoNames)
 
@@ -90,7 +100,7 @@ try:
     check("one undo restores the span", abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6)
 
     # ---- Escape takes a drag back
-    x, y = view.getPointOnViewport(WH.tips(wing)[0])
+    x, y = logical(view, widget, WH.tips(wing)[0])
     QtTest.QTest.mousePress(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y)))
     started = WH.current().drag is not None
     for step in range(1, 7):

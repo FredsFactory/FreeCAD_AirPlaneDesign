@@ -18,3 +18,9 @@
 - `QTest` needs `PySide6` (FreeCAD's `PySide` shim has no `QtTest`): only the test needs it, not the handles.
 
 **Shared with 8.3.3** (picking on the underlay): the same two pieces, the callback with `SoRayPickAction` and the projection `getPointOnViewport` / `getPoint`.
+
+## Findings from the real implementation (2026-12-24)
+
+- **The mouse is caught on the 3D widget (Qt event filter), not in the scene graph.** With the *Touchpad* navigation style (and probably others) a left press never reaches `addEventCallbackPivy`: the style turns it into a selection rectangle. The spike's callback only worked because `QTest` events happened to go through a style that lets them through.
+- **`SoRayPickAction` returned nothing** on FreeCAD's scene graph (not even over the wing), in the implementation. The handles are picked by projecting the centre of each ball to the screen (`SbViewVolume.projectToScreen`) and comparing it with the mouse position.
+- Pixels: `view.getPointOnViewport` returns **Coin pixels** (device pixels, origin at the bottom left); a Qt mouse event is in logical pixels with the origin at the top left (`x * ratio`, `height - 1 - y * ratio`).
