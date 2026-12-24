@@ -102,6 +102,7 @@ class StructurePanel(QtWidgets.QWidget):
         self.list = QtWidgets.QListWidget()
         self.list.setMinimumHeight(60)
         self.list.setMaximumHeight(130)
+        self.list.setIconSize(QtCore.QSize(56, 24))
         self.list.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
         top.addWidget(self.list, 1)
         column = QtWidgets.QVBoxLayout()
@@ -228,6 +229,34 @@ class StructurePanel(QtWidgets.QWidget):
             self.wing.Document.commitTransaction()
         self.refresh()
 
+    def _icon(self, element):
+        """A thumbnail of ``element``: the airfoil of the first rib it crosses and its cut-out in it, in red (a ``QIcon``, or None)."""
+        width, height = 56, 24
+        try:
+            rib = next(r for r in ribsOfWing(self.wing) if element.Proxy.ribSection(element, r))
+            coords = list(rib.Coordinates)
+            faces = element.Proxy.ribSection(element, rib)
+            chord = float(rib.Chord)
+        except Exception:  # noqa: BLE001 - a thumbnail is never worth an error
+            return None
+        if not coords or chord <= 0:
+            return None
+        pixmap = QtGui.QPixmap(width, height)
+        pixmap.fill(QtCore.Qt.transparent)
+        painter = QtGui.QPainter(pixmap)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        scale = (width - 4) / chord
+        zs = [v.z * chord for v in coords]
+        centre = (max(zs) + min(zs)) / 2.0
+        point = lambda x, z: QtCore.QPointF(2 + x * scale, height / 2.0 - (z - centre) * scale)
+        painter.setPen(QtGui.QPen(theme.foreground(self.list.viewport()), 1.2))
+        painter.drawPolygon(QtGui.QPolygonF([point(v.x * chord, v.z * chord) for v in coords]))
+        painter.setPen(QtGui.QPen(QtGui.QColor("#c0392b"), 1.2))
+        for face in faces:
+            painter.drawPolygon(QtGui.QPolygonF([point(v.x, v.z) for v in face.OuterWire.discretize(Deflection=0.1)]))
+        painter.end()
+        return QtGui.QIcon(pixmap)
+
     def setPanel(self, panel):
         """Limit the list and the preview to ``panel`` (a wing panel object), or to the whole wing with None."""
         self.panel = panel
@@ -270,6 +299,9 @@ class StructurePanel(QtWidgets.QWidget):
             for element in self._elements():
                 item = QtWidgets.QListWidgetItem(describe(element))
                 item.setData(QtCore.Qt.UserRole, element.Name)
+                icon = self._icon(element)
+                if icon is not None:
+                    item.setIcon(icon)
                 self.list.addItem(item)
             if 0 <= current < self.list.count():
                 self.list.setCurrentRow(current)

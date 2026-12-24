@@ -202,6 +202,15 @@ def setGeometry(wing, panel, field, value):
     return True
 
 
+def cavityWallOf(panel):
+    """The wall thickness (mm) of the cavity of ``panel`` (the ``CavityWall`` its cavity outputs were made with), or None for a solid panel or a
+    cavity made before the wall was kept."""
+    for obj in getattr(panel, "InList", []):
+        if "CavityWall" in getattr(obj, "PropertiesList", []) and getattr(obj, "Panel", None) is panel:
+            return float(obj.CavityWall)
+    return None
+
+
 def profileSource(rib):
     """The profile of ``rib`` as the wizard reads it in its *Profile* box: ``NACA 2412``, or the path of the ``.dat`` file."""
     naca = str(getattr(rib, "NacaProfil", "") or "").strip()

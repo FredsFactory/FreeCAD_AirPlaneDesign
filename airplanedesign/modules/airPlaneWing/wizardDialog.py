@@ -441,9 +441,11 @@ class WizardDialog(QtWidgets.QDialog):
     def loadWing(self, wing):
         """Fill the table with the panels of ``wing``: the model the Wing panel edits (``panelEdit.rowsOf``). Raises ``PanelEditError`` for a wing it
         cannot read (curved edges, an older release)."""
-        from .panelEdit import rowsOf, wingProfile
+        from .panelEdit import cavityWallOf, rowsOf, wingProfile
 
         rows = rowsOf(wing)
+        for row, panel in zip(rows, wing.WingPanels):
+            row["cavity"] = cavityWallOf(panel)  # None: a solid panel
         text, uniform = wingProfile(wing)
         self.setRows(rows)
         self.profileEdit.setText(text)  # the profile of the wing too: a .dat path is not lost

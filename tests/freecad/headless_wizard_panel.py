@@ -193,6 +193,16 @@ check("a wing whose panels have different profiles: the wizard keeps the root ri
 FreeCAD.closeDocument(mixed_doc.Name)
 dialog.profileEdit.setText(WD.DEFAULT_PROFILE)
 
+# ---- the cavity wall of a panel is read back too (8.1.x), a solid panel gives an empty cell
+cavity_doc = fresh("cavity")
+hollow = WB.buildWing(cavity_doc, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3, "cavity": 2.0}, {"span": 300, "tip_chord": 150, "ribs": 2}], profile="NACA 2412")
+cavity_doc.recompute()
+check("a panel made with a cavity wall gives that wall back, a solid one None", [PE.cavityWallOf(p) for p in hollow.WingPanels] == [2.0, None], [PE.cavityWallOf(p) for p in hollow.WingPanels])
+dialog.loadWing(hollow)
+cavity_column = [r.get("cavity") for r in WB.normalizeRows(dialog.spec()["rows"])]
+check("loadWing fills the Cavity wall column (2 mm for the first panel, empty for the second)", cavity_column == [2.0, None], cavity_column)
+FreeCAD.closeDocument(cavity_doc.Name)
+
 dialog.setRows(WD.EXAMPLE_ROWS)
 dialog.selectedWing = lambda: wing
 dialog.fromWingButton.click()

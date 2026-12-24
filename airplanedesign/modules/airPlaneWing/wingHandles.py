@@ -44,8 +44,9 @@ COLOR_TE = (0.0, 0.75, 1.0)  # trailing edge ball
 COLOR_ORIGIN = (1.0, 0.2, 0.85)  # the ball that moves the whole wing: no influence on any rib
 COLOR_TWIST = (0.3, 0.9, 0.3)  # the ball that twists the tip of a panel
 COLOR_STRUCTURE = (0.65, 0.45, 1.0)  # the balls at the two ends of a spar or a comb: the chord position there
-# the chord positions (% of the local chord) a structure element has at its two ends; a comb that stands beside a spar follows the spar: no ball
-CHORD_FIELDS = {"WingSpar": ("StartChord", "EndChord"), "WingComb": ("ChordPosition", "ChordPositionEnd")}
+# the chord positions (% of the local chord) a structure element has at its two ends (the wing key has one axis: both balls move it); a comb that
+# stands beside a spar follows the spar: no ball
+CHORD_FIELDS = {"WingSpar": ("StartChord", "EndChord"), "WingComb": ("ChordPosition", "ChordPositionEnd"), "WingKey": ("ChordPosition", "ChordPosition")}  # a key has one axis: both balls move it
 TWIST_REACH = 1.1  # the twist ball sits this many chords behind the leading edge of the tip rib, on its chord line
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 MIN_MOVE = 1e-6
@@ -370,14 +371,25 @@ class Handles:
         self._showGhost()
         return True
 
-    def _move(self, position, lock=False):
+    def _depthMove(self, position, hit):
+        """A move along the direction of the view (perpendicular to the screen) from the vertical movement of the mouse: up brings the ball
+        towards you. Returns the world vector, or None when it cannot be read."""
+        above = self._hit((position[0], position[1] + 40.0))  # 40 pixels higher on the screen: which way is up in the plane of the drag
+        if above is None or (above - hit).Length < 1e-9:
+            return None
+        up = (above - hit) * (1.0 / (above - hit).Length)
+        amount = (hit - self.drag["hit0"]).dot(up)
+        return self.drag["normal"] * (-amount)
+
+    def _move(self, position, lock=False, depth=False):
         """The ball and a ghost of the wing (a wire outline) follow the mouse; the wing itself is not touched until the button is released.
-        ``lock`` keeps only the main axis of the move."""
+        ``lock`` keeps only the main axis of the move; ``depth`` (the Alt key) moves along the direction of the view instead of in its plane."""
         drag = self.drag
         hit = self._hit(position)
         if hit is None:
             return
-        local = self._rotation().inverted().multVec(hit - drag["hit0"])
+        moved = self._depthMove(position, hit) if depth else None
+        local = self._rotation().inverted().multVec(moved if moved is not None else hit - drag["hit0"])
         if self._isRoot(drag["index"]):
             local = FreeCAD.Vector(local.x, 0, 0)  # the root chord is the only thing this ball changes
         elif self._isStructure(drag["index"]):
@@ -554,7 +566,7 @@ class Handles:
             if self.drag is None:
                 return False
             if kind == types.MouseMove:
-                self._move(self._coin(event), lock=bool(event.modifiers() & QtCore.Qt.ShiftModifier))
+                self._move(self._coin(event), lock=bool(event.modifiers() & QtCore.Qt.ShiftModifier), depth=bool(event.modifiers() & QtCore.Qt.AltModifier))
                 return True
             if kind == types.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
                 self._endDrag(commit=True)
