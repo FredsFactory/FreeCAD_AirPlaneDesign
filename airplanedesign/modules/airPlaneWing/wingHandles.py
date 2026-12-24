@@ -28,6 +28,7 @@ from . import panelEdit as PE
 from . import wingDockModel as M
 
 RADIUS_FRACTION = 0.008  # radius of a ball: this fraction of the height of the view at the ball (so it keeps its size on the screen at any zoom)
+APPLY_MS = 40  # the wing is recomputed at most this often while a handle is dragged
 PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
 COLOR = (1.0, 0.45, 0.0)
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
@@ -194,18 +195,21 @@ class Handles:
         self._action(position)
         return self.ray
 
+    def _axis(self):
+        return self.wing.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+
     def _param(self, position):
-        """Where the mouse is along the span axis, measured from the handle being dragged (None when the view looks along the span)."""
+        """Where the mouse is along the span axis, measured from where the handle was when the drag began (None when the view looks along
+        the span)."""
         ray = self._ray(position)
         if ray is None:
             return None
         origin, direction = ray
-        axis = self.wing.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
-        return closestParam(origin, direction, tips(self.wing)[self.drag["index"]], axis)
+        return closestParam(origin, direction, self.drag["point0"], self._axis())
 
     def _beginDrag(self, index, position):
         panel = list(self.wing.WingPanels)[index]
-        self.drag = {"index": index, "panel": panel}
+        self.drag = {"index": index, "panel": panel, "point0": tips(self.wing)[index], "delta": 0.0, "applied": 0.0, "scheduled": False}
         offset = self._param(position)
         if offset is None:
             self.drag = None
@@ -214,36 +218,54 @@ class Handles:
 
         step = Step(self.wing.Document, translate("WingHandles", "Move a junction: %s") % panel.Label)
         step.begin()
-        self.drag.update(step=step, offset=offset)
+        self.drag.update(step=step, offset=offset, span0=PE.geometryOf(self.wing, panel)["span"])
         self._color(index, COLOR_ACTIVE)
         return True
 
     def _move(self, position):
+        """The ball follows the mouse at once; the wing follows at the pace of its recomputes (``_apply``, at most every ``APPLY_MS``)."""
         drag = self.drag
-        t = self._param(position)  # from the handle where it is now: the mouse offset minus where it grabbed it is the move to make
+        t = self._param(position)
         if t is None:
             return
-        span = PE.geometryOf(self.wing, drag["panel"])["span"]
-        try:
-            PE.setField(self.wing, drag["panel"], "span", span + t - drag["offset"])
-            drag["step"].refresh()
-        except PE.PanelEditError as exc:
-            FreeCAD.Console.PrintMessage("%s\n" % exc)  # out of range: the handle stays where it was
+        drag["delta"] = t - drag["offset"]
+        point = drag["point0"] + self._axis() * drag["delta"]
+        self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
+        if not drag["scheduled"]:
+            drag["scheduled"] = True
+            QtCore.QTimer.singleShot(APPLY_MS, self._apply)
+
+    def _apply(self):
+        """Give the panel the span the ball stands for (the latest one: moves that came while the wing recomputed are merged)."""
+        drag = self.drag
+        if drag is None:
             return
-        self.rebuild(self.wing)
+        drag["scheduled"] = False
+        if abs(drag["delta"] - drag["applied"]) < 1e-6:
+            return
+        try:
+            PE.setField(self.wing, drag["panel"], "span", drag["span0"] + drag["delta"])
+            drag["step"].refresh()
+            drag["applied"] = drag["delta"]
+        except PE.PanelEditError as exc:
+            FreeCAD.Console.PrintMessage("%s\n" % exc)  # out of range: the wing stays where it was, the ball snaps back at the end
+            return
         _notify()
 
     def _endDrag(self, commit):
-        drag, self.drag = self.drag, None
+        drag = self.drag
         if drag is None:
             return
+        if commit:
+            self._apply()  # the last position of the mouse
+        self.drag = None
         self._color(drag["index"], COLOR)
         try:
             drag["step"].commit() if commit else drag["step"].abort()
         except Exception as exc:  # noqa: BLE001 - the step aborted itself
             FreeCAD.Console.PrintError("Wing handles: %s\n" % exc)
         if M.isAlive(self.wing):
-            self.rebuild(self.wing)
+            self.rebuild(self.wing)  # the ball stands where the wing really is
         _notify()
 
     def _color(self, index, rgb):

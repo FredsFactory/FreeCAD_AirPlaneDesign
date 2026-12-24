@@ -93,6 +93,8 @@ try:
     for step in range(1, 9):
         QtTest.QTest.mouseMove(widget, QtCore.QPoint(int(x), int(y) - 5 * step))
         pump()
+    ball_y = handles.nodes[0][1].translation.getValue().getValue()[1]
+    check("the ball followed the mouse during the drag", abs(ball_y - tip.y) > 1.0, (tip.y, ball_y))
     QtTest.QTest.mouseRelease(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y) - 40))
     pump()
     after = PE.geometryOf(wing, panels[0])["span"]
