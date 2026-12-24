@@ -23,6 +23,7 @@ live.reload()  # the code on disk, not what this session loaded
 
 from airplanedesign import automation as A
 import airplanedesign.modules.airPlaneWing.wingDock as WD
+import airplanedesign.modules.airPlaneWing.wingFrame as FF
 import airplanedesign.modules.airPlaneWing.wingHandles as WH
 from airplanedesign.modules.airPlaneWing import panelEdit as PE
 
@@ -53,6 +54,21 @@ def pump():
         QtCore.QCoreApplication.sendPostedEvents(None, 0)
         QtWidgets.QApplication.processEvents()
         time.sleep(0.02)
+
+
+def settle(view):
+    """Wait until the camera stops moving (FreeCAD animates a change of view): a drag that starts in the middle of it measures the mouse on a
+    camera that is gone."""
+    camera = view.getViewer().getSoRenderManager().getCamera()
+    last, still = None, 0
+    for _ in range(80):
+        pump()
+        state = (tuple(camera.position.getValue().getValue()), float(getattr(camera, "height", None).getValue()) if hasattr(camera, "height") else 0.0)
+        still = still + 1 if state == last else 0
+        last = state
+        if still >= 3:
+            return
+    print("WARNING: the camera never settled")
 
 
 def drag_handle(index, dx, dy, steps=6, escape=False):
@@ -87,16 +103,16 @@ try:
     view = FreeCADGui.ActiveDocument.ActiveView
     view.viewTop()
     view.fitAll()
-    pump()
+    settle(view)
 
     dock = WD.showDock()
     dock.followSelection([wing])
     pump()
     view.viewTop()
     view.fitAll()  # the dock took room from the 3D view: fit again
-    pump()
+    settle(view)
     handles = WH.current()
-    check("two handles per panel (leading and trailing edge) and one on the root rib", handles is not None and len(handles.nodes) == 2 * len(panels) + 1, handles and len(handles.nodes))
+    check("two handles per panel (leading and trailing edge), the root chord one and the one of the whole wing", handles is not None and len(handles.nodes) == 2 * len(panels) + 2, handles and len(handles.nodes))
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
@@ -165,7 +181,7 @@ try:
     check("... and undo restores the sweep", abs(geo()["sweep"] - g0["sweep"]) < 1e-6)
 
     # ---- the root rib: its ball changes the root chord, along X only
-    root_ball = len(WH.current().nodes) - 1
+    root_ball = len(WH.current().nodes) - 2
     r0, undo0 = geo(), len(doc.UndoNames)
     drag_handle(root_ball, 30, -30)  # a diagonal on purpose: only X counts
     r1 = geo()
@@ -173,6 +189,32 @@ try:
     check("... in one undo step", len(doc.UndoNames) == undo0 + 1)
     doc.undo(); doc.recompute(); pump()
     check("... and undo restores the root chord", abs(geo()["root_chord"] - r0["root_chord"]) < 1e-6)
+
+    # ---- the origin ball (magenta): the whole wing, in the plane of the view; the wing gets its frame on the first move
+    origin_ball = len(WH.current().nodes) - 1
+    local0 = [geo(i) for i in range(len(panels))]
+    tip0, undo0 = WH.tips(wing)[0], len(doc.UndoNames)
+    check("the origin ball has a colour of its own", tuple(WH.current().nodes[origin_ball][3].diffuseColor[0].getValue()) not in
+          [tuple(WH.current().nodes[i][3].diffuseColor[0].getValue()) for i in range(origin_ball)])
+    check("the wing has no frame yet", FF.frameOf(wing) is None)
+    drag_handle(origin_ball, 30, -30)
+    frame = FF.frameOf(wing)
+    check("origin ball: the wing is in a frame, moved in X and Y", frame is not None and frame.Placement.Base.x > 5 and frame.Placement.Base.y > 5, frame and frame.Placement.Base)
+    check("... the geometry of the wing is unchanged", all(abs(geo(i)[k] - local0[i][k]) < 1e-6 for i in range(len(panels)) for k in local0[i]))
+    check("... one undo step", len(doc.UndoNames) == undo0 + 1, (undo0, list(doc.UndoNames)))
+    tip1 = WH.tips(wing)[0]
+    check("... and the handles follow the moved wing", frame is not None and abs(tip1.x - tip0.x - frame.Placement.Base.x) < 1e-3 and abs(tip1.y - tip0.y - frame.Placement.Base.y) < 1e-3, (tip0, tip1))
+    base1, undo1 = FreeCAD.Vector(frame.Placement.Base), len(doc.UndoNames)
+    drag_handle(len(WH.current().nodes) - 1, 30, 0)  # the wing already has its frame: only the placement changes
+    check("origin ball again: the frame moves in X, in one undo step", FF.frameOf(wing).Placement.Base.x - base1.x > 5 and len(doc.UndoNames) == undo1 + 1, (base1, FF.frameOf(wing).Placement.Base))
+    doc.undo(); doc.recompute(); pump()
+    check("... undo restores the placement", (FF.frameOf(wing).Placement.Base - base1).Length < 1e-6)
+    s0 = geo()["span"]
+    drag_handle(0, 0, -30)  # a leading edge ball still works in the moved wing
+    check("a tip ball works in the moved wing (the span grows)", geo()["span"] - s0 > 5.0, (s0, geo()["span"]))
+    doc.undo(); doc.recompute(); pump()
+    doc.undo(); doc.recompute(); pump()  # the first move: back to a wing without frame
+    check("undo of the first move: the wing has no frame again", FF.frameOf(wing) is None)
 
     # ---- diagonal in the top view: span and sweep together, Shift keeps only the main axis
     drag_handle(0, 30, -30)
@@ -183,7 +225,7 @@ try:
     # ---- along Z: from the front, the ball goes up and the dihedral grows
     view.viewFront()
     view.fitAll()
-    pump()
+    settle(view)
     d0 = geo()["dihedral"]
     drag_handle(0, 0, -30)
     d1 = geo()["dihedral"]
@@ -194,7 +236,7 @@ try:
     check("Escape in the front view leaves the dihedral alone", abs(geo()["dihedral"] - d0) < 1e-6)
     view.viewTop()
     view.fitAll()
-    pump()
+    settle(view)
 
     # ---- the handles go with the dock
     dock.hide()

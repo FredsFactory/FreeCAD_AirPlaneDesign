@@ -2,8 +2,9 @@
 last one), an orange one on the leading edge and a cyan one on the trailing edge, above the wing. A drag is free in the plane of the view
 (Shift locks it to the main axis) and is made of the three components along the wing: along Y the *span* of the panel, along X the *sweep*
 (leading edge ball) or the *tip chord* (trailing edge ball), along Z the *dihedral*. All through the same code as the Wing panel
-(``panelEdit.setField``), in ONE undo step per drag. One more cyan ball, at the end of the list, sits on the trailing edge of the root rib: along X it
-changes the *root chord* (the leading edge of the root is the origin of the wing, no setting moves it). While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
+(``panelEdit.setField``), in ONE undo step per drag. Two more balls end the list: a cyan one on the trailing edge of the root rib (along X it changes
+the *root chord*) and a magenta one on the leading edge of the root, the origin of the wing: it moves the WHOLE wing, in any direction, by changing the
+placement of its frame (an ``App::Part``, made on the first move if the wing has none: ``wingFrame``), for example to place the wing against a fuselage. While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
 recomputed once, on release. Escape during a drag takes it back.
 
 The Wing panel (``wingDock``) owns them: it calls ``sync(wing)`` when it shows a wing and ``sync(None)`` when it shows nothing, hides or is
@@ -29,12 +30,14 @@ except ImportError:  # pragma: no cover - no interface (freecadcmd): the handles
     coin = None
 
 from . import panelEdit as PE
+from . import wingFrame as FF
 from . import wingDockModel as M
 
 RADIUS_FRACTION = 0.008  # radius of a ball: this fraction of the height of the view at the ball (so it keeps its size on the screen at any zoom)
 PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
 COLOR_LE = (1.0, 0.45, 0.0)  # leading edge ball
 COLOR_TE = (0.0, 0.75, 1.0)  # trailing edge ball
+COLOR_ORIGIN = (1.0, 0.2, 0.85)  # the ball that moves the whole wing: no influence on any rib
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 MIN_MOVE = 1e-6
 
@@ -46,29 +49,42 @@ def available():
     return coin is not None and FreeCADGui is not None and getattr(FreeCAD, "GuiUp", False)
 
 
+def _toGlobal(wing, point):
+    """``point`` (in the frame of the wing: where the shapes of its ribs are) in the global frame."""
+    frame = FF.frameOf(wing)
+    return frame.Placement.multVec(point) if frame is not None else point
+
+
+def _rotationOf(wing):
+    frame = FF.frameOf(wing)
+    return frame.Placement.Rotation if frame is not None else FreeCAD.Rotation()
+
+
 def tips(wing):
     """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ..., trailing edge
-    of the root rib]``: at the tip rib of each panel, above the wing (in the open: a click on a ball does not pick the wing). The bounding box is used: a rib with cut-outs
-    is a Compound, which has no ``CenterOfMass``."""
+    of the root rib, leading edge of the root rib]``: at the tip rib of each panel, above the wing (in the open: a click on a ball does not pick the
+    wing). The two last ones are on the root rib: the root chord ball, then the one that moves the whole wing. The bounding box is used: a rib with
+    cut-outs is a Compound, which has no ``CenterOfMass``."""
     points = []
     for panel in wing.WingPanels:
         box = panel.Ribs[-1].Shape.BoundBox
         y, z = (box.YMin + box.YMax) / 2.0, box.ZMax + max(5.0, 0.15 * box.XLength)
         points += [FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)]
     root = list(wing.WingPanels)[0].Ribs[0].Shape.BoundBox
-    points.append(FreeCAD.Vector(root.XMax, (root.YMin + root.YMax) / 2.0, root.ZMax + max(5.0, 0.15 * root.XLength)))  # the root chord ball
-    return points
+    y, z = (root.YMin + root.YMax) / 2.0, root.ZMax + max(5.0, 0.15 * root.XLength)
+    points += [FreeCAD.Vector(root.XMax, y, z), FreeCAD.Vector(root.XMin, y, z)]
+    return [_toGlobal(wing, point) for point in points]
 
 
 def stations(wing):
-    """The wing as a list of ``(leading edge point, trailing edge point)``: the root of the first panel, then the tip of each panel (from the
-    bounding box of the rib: a ghost does not need the exact outline)."""
+    """The wing as a list of ``(leading edge point, trailing edge point)``, in the global frame: the root of the first panel, then the tip of each
+    panel (from the bounding box of the rib: a ghost does not need the exact outline)."""
     ribs = [list(wing.WingPanels)[0].Ribs[0]] + [p.Ribs[-1] for p in wing.WingPanels]
     out = []
     for rib in ribs:
         box = rib.Shape.BoundBox
         y, z = (box.YMin + box.YMax) / 2.0, (box.ZMin + box.ZMax) / 2.0
-        out.append((FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)))
+        out.append((_toGlobal(wing, FreeCAD.Vector(box.XMin, y, z)), _toGlobal(wing, FreeCAD.Vector(box.XMax, y, z))))
     return out
 
 
@@ -129,7 +145,7 @@ class Handles:
             self.nodes = []
             for _ in points:
                 sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
-                rgb = COLOR_LE if len(self.nodes) % 2 == 0 and len(self.nodes) < len(points) - 1 else COLOR_TE
+                rgb = self._colorOf(len(self.nodes), len(points))
                 mat.diffuseColor.setValue(*rgb)
                 mat.emissiveColor.setValue(*rgb)
                 for node in (mat, pos, ball):
@@ -221,14 +237,23 @@ class Handles:
         self._action(position)
         return self.ray
 
-    def _isRoot(self, index):
+    def _isOrigin(self, index):
         return index == len(self.nodes) - 1
 
+    def _isRoot(self, index):
+        return index == len(self.nodes) - 2
+
     def _isLeading(self, index):
-        return index % 2 == 0 and not self._isRoot(index)
+        return index % 2 == 0 and not self._isRoot(index) and not self._isOrigin(index)
+
+    @staticmethod
+    def _colorOf(index, total):
+        if index == total - 1:
+            return COLOR_ORIGIN
+        return COLOR_LE if index % 2 == 0 and index != total - 2 else COLOR_TE
 
     def _rotation(self):
-        return self.wing.Placement.Rotation
+        return _rotationOf(self.wing)
 
     def _hit(self, position):
         """Where the mouse is, in the plane of the view through the handle being dragged (None when the ray is parallel to it)."""
@@ -239,7 +264,7 @@ class Handles:
         return planeHit(origin, direction, self.drag["point0"], self.drag["normal"])
 
     def _beginDrag(self, index, position):
-        panel = list(self.wing.WingPanels)[0 if self._isRoot(index) else index // 2]
+        panel = list(self.wing.WingPanels)[0 if self._isRoot(index) or self._isOrigin(index) else index // 2]
         ray = self._ray(position)
         if ray is None:
             return False
@@ -251,8 +276,9 @@ class Handles:
             return False
         from airplanedesign.undo import Step
 
-        step = Step(self.wing.Document, translate("WingHandles", "Move a handle: %s") % panel.Label)
-        step.begin()
+        step = Step(self.wing.Document, translate("WingHandles", "Move a handle: %s") % panel.Label) if not self._isOrigin(index) else None
+        if step is not None:
+            step.begin()
         self.drag.update(step=step, hit0=hit, geo0=PE.geometryOf(self.wing, panel), stations=stations(self.wing))
         self._color(index, COLOR_ACTIVE)
         self._showGhost()
@@ -282,6 +308,9 @@ class Handles:
         dihedral) the tip of the panel and, rigidly, everything after it; along X the sweep (leading edge ball) moves them too, the tip chord
         (trailing edge ball) moves the trailing edge of the tip alone."""
         drag = self.drag
+        if self._isOrigin(drag["index"]):  # the whole wing moves by what the mouse moved
+            stations_ = [(le + drag["delta"], te + drag["delta"]) for le, te in drag["stations"]]
+            return self._outline(stations_)
         rot, local = self._rotation(), drag["local"]
         rigid = rot.multVec(FreeCAD.Vector(0, local.y, local.z))
         sweep = rot.multVec(FreeCAD.Vector(local.x, 0, 0))
@@ -300,6 +329,10 @@ class Handles:
                 elif i == first:
                     te = te + sweep
             stations_.append((le, te))
+        return self._outline(stations_)
+
+    @staticmethod
+    def _outline(stations_):
         outline = [le for le, _ in stations_] + [te for _, te in reversed(stations_)] + [stations_[0][0]]
         points, counts = list(outline), [len(outline)]
         for le, te in stations_:
@@ -327,26 +360,48 @@ class Handles:
         x_field = "sweep" if self._isLeading(drag["index"]) else "tip_chord"
         return [(field, geo[field] + value) for field, value in (("span", local.y), (x_field, local.x), ("dihedral", local.z)) if abs(value) > MIN_MOVE]
 
+    def _moveWing(self, drag):
+        """The whole wing by ``drag["delta"]`` (global): the placement of its frame, made now if the wing has none. One undo step."""
+        delta = drag["delta"]
+        frame = FF.frameOf(self.wing)
+        if frame is None:
+            reason = FF.canWrap(self.wing)
+            if reason:
+                FreeCAD.Console.PrintMessage("%s\n" % reason)
+                return
+            FF.wrapWing(self.wing, placement=FreeCAD.Placement(delta, FreeCAD.Rotation()))  # its own undo step: the frame and the move
+            return
+        from airplanedesign.undo import Step
+
+        with Step(self.wing.Document, translate("WingHandles", "Move the wing: %s") % self.wing.Label):
+            frame.Placement = FreeCAD.Placement(frame.Placement.Base + delta, frame.Placement.Rotation)
+
     def _endDrag(self, commit):
         drag = self.drag
         if drag is None:
             return
-        fields = self._fields() if commit else []
+        origin = self._isOrigin(drag["index"])
+        fields = self._fields() if commit and not origin else []
         self.drag = None
-        self._color(drag["index"], COLOR_LE if self._isLeading(drag["index"]) else COLOR_TE)
+        self._color(drag["index"], self._colorOf(drag["index"], len(self.nodes)))
         self._hideGhost()
+        step = drag["step"]
         try:
-            if fields:
+            if origin:
+                if commit and drag["delta"].Length > MIN_MOVE:
+                    self._moveWing(drag)
+            elif fields:
                 for field, value in fields:  # the only recompute of the drag
                     PE.setField(self.wing, drag["panel"], field, value)
-                drag["step"].commit()
+                step.commit()
             else:
-                drag["step"].abort()
+                step.abort()
         except PE.PanelEditError as exc:
-            drag["step"].abort()
+            step.abort()
             FreeCAD.Console.PrintMessage("%s\n" % exc)
         except Exception as exc:  # noqa: BLE001 - the step aborted itself
-            drag["step"].abort()
+            if step is not None:
+                step.abort()
             FreeCAD.Console.PrintError("Wing handles: %s\n" % exc)
         if M.isAlive(self.wing):
             self.rebuild(self.wing)  # the balls stand where the wing really is
