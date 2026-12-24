@@ -726,58 +726,59 @@
         <translation>%s ne garde pas ses bords dans des croquis uniques (convertissez-la d'abord)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="66"/>
         <source>%s has no rib list: it was made with an older release (convert it first)</source>
         <translation>%s n'a pas de liste de nervures : elle a été faite avec une version plus ancienne (convertissez-la d'abord)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="69"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="72"/>
         <source>%s is not in the XY plane</source>
         <translation>%s n'est pas dans le plan XY</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="74"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="77"/>
         <source>the edges of %s are curved (an elliptic planform): change the planform instead</source>
         <translation>les bords de %s sont courbes (forme en plan elliptique) : changez plutôt la forme en plan</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="81"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="84"/>
         <source>the sketches of %s do not hold one segment per panel (rebuild them first)</source>
         <translation>les croquis de %s ne contiennent pas un segment par tronçon (reconstruisez-les d'abord)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="93"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="96"/>
         <source>%s is not a panel of %s</source>
         <translation>%s n'est pas un tronçon de %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="120"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="138"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="200"/>
+        <source>the sketch %s cannot be solved with this value</source>
+        <translation>le croquis %s ne peut pas être résolu avec cette valeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="157"/>
         <source>%s must be between %g and %g</source>
         <translation>%s doit être compris entre %g et %g</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="139"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="178"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="357"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="161"/>
-        <source>the sketch %s cannot be solved with this value</source>
-        <translation>le croquis %s ne peut pas être résolu avec cette valeur</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="179"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="218"/>
         <source>a NACA code is 4 or 5 digits (for example 2412), not %r</source>
         <translation>un code NACA fait 4 ou 5 chiffres (par exemple 2412), pas %r</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="250"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="289"/>
         <source>a wing keeps at least one panel</source>
         <translation>une aile garde au moins un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="254"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="293"/>
         <source>%s cannot be removed (see the report view)</source>
         <translation>%s ne peut pas être supprimé (voir la vue rapport)</translation>
     </message>
@@ -1536,12 +1537,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Assistant d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="230"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="269"/>
         <source>Duplicate a panel</source>
         <translation>Dupliquer un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="252"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="291"/>
         <source>Delete a panel</source>
         <translation>Supprimer un tronçon</translation>
     </message>
@@ -1834,12 +1835,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>WingHandles</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="279"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="296"/>
         <source>Move a handle: %s</source>
         <translation>Déplacer une poignée : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="376"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="398"/>
         <source>Move the wing: %s</source>
         <translation>Déplacer l'aile : %s</translation>
     </message>

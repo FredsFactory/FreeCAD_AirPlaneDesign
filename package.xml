@@ -2,8 +2,8 @@
 <package format="1">
   <name>AirplaneDesign</name>
   <description>A FreeCAD workbench dedicated to Airplane Design.</description>
-  <version>0.8.0</version>
-  <date>2026-12-23</date>
+  <version>0.8.1</version>
+  <date>2026-12-24</date>
   <maintainer email="@fredsfactory.fr">FredsFactory</maintainer>
   <license file="LICENSE">LGPL-2.1</license>
   <url type="repository" branch="master">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign</url>

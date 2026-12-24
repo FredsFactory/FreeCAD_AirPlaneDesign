@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — 0.8.1 (UI reshape, in progress / en cours)
+## 0.8.1 — 2026-12-24 (beta)
+
+UI reshape: the Wing panel, the 3D handles, the shared wizard model. Beta: the interface is new, feedback is welcome. / Refonte de l'interface : le panneau d'aile, les poignées 3D, le modèle de tronçons partagé avec l'assistant. Bêta : l'interface est nouvelle, vos retours sont bienvenus.
 
 ### Changed / Modifié (documentation)
 - **README screenshot**: the README now shows the workbench in FreeCAD (a three-panel wing with its ribs and structure in the 3D view and the Wing panel docked on the right, on its Ribs tab; a Qt grab of the main window, 4112 x 2516), `resources/FreeCADScreenshot.png`; the user guides keep `resources/WingResult.png`. / Capture d'écran du README.
