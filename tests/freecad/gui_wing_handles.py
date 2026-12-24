@@ -55,6 +55,24 @@ def pump():
         time.sleep(0.02)
 
 
+def drag_handle(index, dx, dy, steps=6, escape=False):
+    """Press on the handle ``index``, move by ``(dx, dy)`` logical pixels (a few moves), release (or Escape). Returns the handles used."""
+    handles = WH.current()
+    widget = handles.widget
+    x, y = logical(handles, widget, index)
+    QtTest.QTest.mousePress(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y)))
+    pump()
+    for i in range(1, steps + 1):
+        QtTest.QTest.mouseMove(widget, QtCore.QPoint(int(x + dx * i / steps), int(y + dy * i / steps)))
+        pump()
+    if escape:
+        QtTest.QTest.keyClick(widget, QtCore.Qt.Key_Escape)
+        pump()
+    QtTest.QTest.mouseRelease(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x + dx), int(y + dy)))
+    pump()
+    return handles
+
+
 doc = FreeCAD.newDocument("APD_SCN_handles")
 doc.UndoMode = 1
 try:
@@ -78,7 +96,7 @@ try:
     view.fitAll()  # the dock took room from the 3D view: fit again
     pump()
     handles = WH.current()
-    check("one handle per panel", handles is not None and len(handles.nodes) == len(panels), handles and len(handles.nodes))
+    check("two handles per panel (leading and trailing edge)", handles is not None and len(handles.nodes) == 2 * len(panels), handles and len(handles.nodes))
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
@@ -130,6 +148,43 @@ try:
     check("Escape took the drag back", started and moved_ball and handles.drag is None and abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6
           and len(doc.UndoNames) == undo_now, (started, moved_ball))
     check("the ball is back on the junction after Escape", abs(WH.current().nodes[0][1].translation.getValue().getValue()[1] - WH.tips(wing)[0].y) < 1e-3)
+
+    # ---- along X: the trailing edge ball changes the tip chord, the leading edge ball the sweep (top view: X is to the right)
+    geo = lambda i=0: PE.geometryOf(wing, panels[i])
+    g0, undo0 = geo(), len(doc.UndoNames)
+    drag_handle(1, 30, 0)
+    g1 = geo()
+    check("trailing edge ball, to the right: the tip chord grows", g1["tip_chord"] - g0["tip_chord"] > 5.0 and abs(g1["span"] - g0["span"]) < 1.0 and abs(g1["sweep"] - g0["sweep"]) < 1e-6, (g0, g1))
+    check("... in one undo step", len(doc.UndoNames) == undo0 + 1)
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the chord", abs(geo()["tip_chord"] - g0["tip_chord"]) < 1e-6)
+    drag_handle(0, 30, 0)
+    g2 = geo()
+    check("leading edge ball, to the right: the sweep grows, the chord stays", g2["sweep"] - g0["sweep"] > 5.0 and abs(g2["tip_chord"] - g0["tip_chord"]) < 1e-6, (g0, g2))
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the sweep", abs(geo()["sweep"] - g0["sweep"]) < 1e-6)
+
+    # ---- diagonal in the top view: span and sweep together, Shift keeps only the main axis
+    drag_handle(0, 30, -30)
+    g3 = geo()
+    check("diagonal: span and sweep both change", g3["span"] - g0["span"] > 5.0 and g3["sweep"] - g0["sweep"] > 5.0, (g0, g3))
+    doc.undo(); doc.recompute(); pump()
+
+    # ---- along Z: from the front, the ball goes up and the dihedral grows
+    view.viewFront()
+    view.fitAll()
+    pump()
+    d0 = geo()["dihedral"]
+    drag_handle(0, 0, -30)
+    d1 = geo()["dihedral"]
+    check("front view, up: the dihedral grows", d1 - d0 > 5.0 and abs(geo()["span"] - g0["span"]) < 1.0, (d0, d1))
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the dihedral", abs(geo()["dihedral"] - d0) < 1e-6)
+    drag_handle(0, 0, -30, escape=True)
+    check("Escape in the front view leaves the dihedral alone", abs(geo()["dihedral"] - d0) < 1e-6)
+    view.viewTop()
+    view.fitAll()
+    pump()
 
     # ---- the handles go with the dock
     dock.hide()

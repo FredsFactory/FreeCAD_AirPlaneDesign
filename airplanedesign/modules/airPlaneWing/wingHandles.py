@@ -1,6 +1,9 @@
-"""3D handles on the wing (roadmap 8.1.6): an orange ball on the tip of every panel (the junction with the next panel; the tip of the wing for
-the last one). Drag it along the span: the *span* of that panel changes, through the same code as the Wing panel (``panelEdit.setField``),
-in ONE undo step per drag. Escape during a drag takes it back.
+"""3D handles on the wing (roadmap 8.1.6): two balls on the tip of every panel (the junction with the next panel; the tip of the wing for the
+last one), an orange one on the leading edge and a cyan one on the trailing edge, above the wing. A drag is free in the plane of the view
+(Shift locks it to the main axis) and is made of the three components along the wing: along Y the *span* of the panel, along X the *sweep*
+(leading edge ball) or the *tip chord* (trailing edge ball), along Z the *dihedral*. All through the same code as the Wing panel
+(``panelEdit.setField``), in ONE undo step per drag. While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
+recomputed once, on release. Escape during a drag takes it back.
 
 The Wing panel (``wingDock``) owns them: it calls ``sync(wing)`` when it shows a wing and ``sync(None)`` when it shows nothing, hides or is
 removed. Nothing here is saved in the document: the balls are Coin3D nodes of the view's scene graph. Without an interface everything is a no-op.
@@ -29,8 +32,10 @@ from . import wingDockModel as M
 
 RADIUS_FRACTION = 0.008  # radius of a ball: this fraction of the height of the view at the ball (so it keeps its size on the screen at any zoom)
 PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
-COLOR = (1.0, 0.45, 0.0)
+COLOR_LE = (1.0, 0.45, 0.0)  # leading edge ball
+COLOR_TE = (0.0, 0.75, 1.0)  # trailing edge ball
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
+MIN_MOVE = 1e-6
 
 _state = {"handles": None}
 _listener = [None]
@@ -41,14 +46,14 @@ def available():
 
 
 def tips(wing):
-    """Where the handle of each panel sits, in the global frame: on the leading edge of the panel's tip rib, above the wing (so that it
-    is in the open and a click on it does not pick the wing). The bounding box is used: a rib with cut-outs is a Compound, which has no
-    ``CenterOfMass``."""
+    """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ...]``: at the
+    tip rib of each panel, above the wing (in the open: a click on a ball does not pick the wing). The bounding box is used: a rib with cut-outs
+    is a Compound, which has no ``CenterOfMass``."""
     points = []
     for panel in wing.WingPanels:
         box = panel.Ribs[-1].Shape.BoundBox
-        lift = max(5.0, 0.15 * box.XLength)
-        points.append(FreeCAD.Vector(box.XMin, (box.YMin + box.YMax) / 2.0, box.ZMax + lift))
+        y, z = (box.YMin + box.YMax) / 2.0, box.ZMax + max(5.0, 0.15 * box.XLength)
+        points += [FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)]
     return points
 
 
@@ -64,15 +69,12 @@ def stations(wing):
     return out
 
 
-def closestParam(origin, direction, axisPoint, axisDir):
-    """Parameter ``t`` of the point of the line ``axisPoint + t * axisDir`` nearest to the ray ``origin + s * direction`` (None if parallel)."""
-    w0 = origin - axisPoint  # (ray point) - (axis point): the usual closest-points formula
-    a, b, c = direction.dot(direction), direction.dot(axisDir), axisDir.dot(axisDir)
-    d, e = direction.dot(w0), axisDir.dot(w0)
-    den = a * c - b * b
-    if abs(den) < 1e-12:
+def planeHit(origin, direction, point, normal):
+    """Where the ray ``origin + s * direction`` meets the plane through ``point`` of normal ``normal`` (None if it is parallel to it)."""
+    den = direction.dot(normal)
+    if abs(den) < 1e-9:
         return None
-    return (a * e - b * d) / den
+    return origin + direction * ((point - origin).dot(normal) / den)
 
 
 class Handles:
@@ -81,7 +83,7 @@ class Handles:
         self.viewer = view.getViewer()
         self.sg = view.getSceneGraph()
         self.wing = wing
-        self.nodes = []  # (separator, translation, sphere, material) per panel
+        self.nodes = []  # (separator, translation, sphere, material) per handle: 2 per panel, leading edge then trailing edge
         self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
         self.root.setName("APD_wing_handles")
         # the first node of the group: a ray pick passes here, in the world frame, and leaves us the exact ray of the mouse position
@@ -124,8 +126,9 @@ class Handles:
             self.nodes = []
             for _ in points:
                 sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
-                mat.diffuseColor.setValue(*COLOR)
-                mat.emissiveColor.setValue(*COLOR)
+                rgb = COLOR_LE if len(self.nodes) % 2 == 0 else COLOR_TE
+                mat.diffuseColor.setValue(*rgb)
+                mat.emissiveColor.setValue(*rgb)
                 for node in (mat, pos, ball):
                     sep.addChild(node)
                 self.root.addChild(sep)
@@ -215,51 +218,73 @@ class Handles:
         self._action(position)
         return self.ray
 
-    def _axis(self):
-        return self.wing.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+    def _rotation(self):
+        return self.wing.Placement.Rotation
 
-    def _param(self, position):
-        """Where the mouse is along the span axis, measured from where the handle was when the drag began (None when the view looks along
-        the span)."""
+    def _hit(self, position):
+        """Where the mouse is, in the plane of the view through the handle being dragged (None when the ray is parallel to it)."""
         ray = self._ray(position)
         if ray is None:
             return None
         origin, direction = ray
-        return closestParam(origin, direction, self.drag["point0"], self._axis())
+        return planeHit(origin, direction, self.drag["point0"], self.drag["normal"])
 
     def _beginDrag(self, index, position):
-        panel = list(self.wing.WingPanels)[index]
-        self.drag = {"index": index, "panel": panel, "point0": tips(self.wing)[index], "delta": 0.0}
-        offset = self._param(position)
-        if offset is None:
+        panel = list(self.wing.WingPanels)[index // 2]
+        ray = self._ray(position)
+        if ray is None:
+            return False
+        normal = ray[1] * (1.0 / ray[1].Length)
+        self.drag = {"index": index, "panel": panel, "point0": tips(self.wing)[index], "normal": normal, "delta": FreeCAD.Vector(), "local": FreeCAD.Vector()}
+        hit = self._hit(position)
+        if hit is None:
             self.drag = None
             return False
         from airplanedesign.undo import Step
 
-        step = Step(self.wing.Document, translate("WingHandles", "Move a junction: %s") % panel.Label)
+        step = Step(self.wing.Document, translate("WingHandles", "Move a handle: %s") % panel.Label)
         step.begin()
-        self.drag.update(step=step, offset=offset, span0=PE.geometryOf(self.wing, panel)["span"], stations=stations(self.wing))
+        self.drag.update(step=step, hit0=hit, geo0=PE.geometryOf(self.wing, panel), stations=stations(self.wing))
         self._color(index, COLOR_ACTIVE)
         self._showGhost()
         return True
 
-    def _move(self, position):
-        """The ball and a ghost of the wing (a wire outline) follow the mouse; the wing itself is not touched until the button is released."""
+    def _move(self, position, lock=False):
+        """The ball and a ghost of the wing (a wire outline) follow the mouse; the wing itself is not touched until the button is released.
+        ``lock`` keeps only the main axis of the move."""
         drag = self.drag
-        t = self._param(position)
-        if t is None:
+        hit = self._hit(position)
+        if hit is None:
             return
-        drag["delta"] = t - drag["offset"]
-        point = drag["point0"] + self._axis() * drag["delta"]
+        local = self._rotation().inverted().multVec(hit - drag["hit0"])
+        if lock:
+            axis = max(range(3), key=lambda i: abs(local[i]))
+            local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
+        drag["local"] = local
+        drag["delta"] = self._rotation().multVec(local)
+        point = drag["point0"] + drag["delta"]
         self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
         self._showGhost()
 
     def _ghostPoints(self):
-        """The outline of the wing (leading edge out, trailing edge back) and one chord per station, with the stations beyond the dragged
-        junction moved by the drag (a span change moves the tip of the panel and, rigidly, everything after it)."""
+        """The outline of the wing (leading edge out, trailing edge back) and one chord per station. What follows a handle: along Y and Z (span,
+        dihedral) the tip of the panel and, rigidly, everything after it; along X the sweep (leading edge ball) moves them too, the tip chord
+        (trailing edge ball) moves the trailing edge of the tip alone."""
         drag = self.drag
-        shift = self._axis() * drag["delta"]
-        stations_ = [(le + shift, te + shift) if i > drag["index"] else (le, te) for i, (le, te) in enumerate(drag["stations"])]
+        rot, local = self._rotation(), drag["local"]
+        rigid = rot.multVec(FreeCAD.Vector(0, local.y, local.z))
+        sweep = rot.multVec(FreeCAD.Vector(local.x, 0, 0))
+        first = drag["index"] // 2 + 1  # the station of the tip of the dragged panel
+        leading_edge = drag["index"] % 2 == 0
+        stations_ = []
+        for i, (le, te) in enumerate(drag["stations"]):
+            if i >= first:
+                le, te = le + rigid, te + rigid
+                if leading_edge:
+                    le, te = le + sweep, te + sweep
+                elif i == first:
+                    te = te + sweep
+            stations_.append((le, te))
         outline = [le for le, _ in stations_] + [te for _, te in reversed(stations_)] + [stations_[0][0]]
         points, counts = list(outline), [len(outline)]
         for le, te in stations_:
@@ -278,16 +303,25 @@ class Handles:
         if self.root.findChild(self.ghost) >= 0:
             self.root.removeChild(self.ghost)
 
+    def _fields(self):
+        """The ``(field, value)`` the drag asks of the panel: span (Y), sweep or tip chord (X), dihedral (Z)."""
+        drag = self.drag
+        local, geo = drag["local"], drag["geo0"]
+        x_field = "sweep" if drag["index"] % 2 == 0 else "tip_chord"
+        return [(field, geo[field] + value) for field, value in (("span", local.y), (x_field, local.x), ("dihedral", local.z)) if abs(value) > MIN_MOVE]
+
     def _endDrag(self, commit):
         drag = self.drag
         if drag is None:
             return
+        fields = self._fields() if commit else []
         self.drag = None
-        self._color(drag["index"], COLOR)
+        self._color(drag["index"], COLOR_LE if drag["index"] % 2 == 0 else COLOR_TE)
         self._hideGhost()
         try:
-            if commit and abs(drag["delta"]) > 1e-6:
-                PE.setField(self.wing, drag["panel"], "span", drag["span0"] + drag["delta"])  # the only recompute of the drag
+            if fields:
+                for field, value in fields:  # the only recompute of the drag
+                    PE.setField(self.wing, drag["panel"], field, value)
                 drag["step"].commit()
             else:
                 drag["step"].abort()
@@ -298,7 +332,7 @@ class Handles:
             drag["step"].abort()
             FreeCAD.Console.PrintError("Wing handles: %s\n" % exc)
         if M.isAlive(self.wing):
-            self.rebuild(self.wing)  # the ball stands where the wing really is
+            self.rebuild(self.wing)  # the balls stand where the wing really is
         _notify()
 
     def _color(self, index, rgb):
@@ -327,7 +361,7 @@ class Handles:
             if self.drag is None:
                 return False
             if kind == types.MouseMove:
-                self._move(self._coin(event))
+                self._move(self._coin(event), lock=bool(event.modifiers() & QtCore.Qt.ShiftModifier))
                 return True
             if kind == types.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
                 self._endDrag(commit=True)
