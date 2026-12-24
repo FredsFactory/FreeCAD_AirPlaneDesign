@@ -28,7 +28,6 @@ from . import panelEdit as PE
 from . import wingDockModel as M
 
 RADIUS_FRACTION = 0.008  # radius of a ball: this fraction of the height of the view at the ball (so it keeps its size on the screen at any zoom)
-APPLY_MS = 40  # the wing is recomputed at most this often while a handle is dragged
 PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
 COLOR = (1.0, 0.45, 0.0)
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
@@ -51,6 +50,18 @@ def tips(wing):
         lift = max(5.0, 0.15 * box.XLength)
         points.append(FreeCAD.Vector(box.XMin, (box.YMin + box.YMax) / 2.0, box.ZMax + lift))
     return points
+
+
+def stations(wing):
+    """The wing as a list of ``(leading edge point, trailing edge point)``: the root of the first panel, then the tip of each panel (from the
+    bounding box of the rib: a ghost does not need the exact outline)."""
+    ribs = [list(wing.WingPanels)[0].Ribs[0]] + [p.Ribs[-1] for p in wing.WingPanels]
+    out = []
+    for rib in ribs:
+        box = rib.Shape.BoundBox
+        y, z = (box.YMin + box.YMax) / 2.0, (box.ZMin + box.ZMax) / 2.0
+        out.append((FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)))
+    return out
 
 
 def closestParam(origin, direction, axisPoint, axisDir):
@@ -78,6 +89,15 @@ class Handles:
         grab = coin.SoCallback()
         grab.setCallback(self._grabRay)
         self.root.addChild(grab)
+        # the ghost of the wing shown while a handle is dragged: a dashed wire outline, in the group only during a drag
+        self.ghost = coin.SoSeparator()
+        style, colour = coin.SoDrawStyle(), coin.SoBaseColor()
+        style.lineWidth.setValue(2.0)
+        style.linePattern.setValue(0xF0F0)
+        colour.rgb.setValue(*COLOR_ACTIVE)
+        self.ghostCoords, self.ghostLines = coin.SoCoordinate3(), coin.SoLineSet()
+        for node in (style, colour, self.ghostCoords, self.ghostLines):
+            self.ghost.addChild(node)
         self.sg.addChild(self.root)
         self.drag = None
         self.sensor = None
@@ -209,7 +229,7 @@ class Handles:
 
     def _beginDrag(self, index, position):
         panel = list(self.wing.WingPanels)[index]
-        self.drag = {"index": index, "panel": panel, "point0": tips(self.wing)[index], "delta": 0.0, "applied": 0.0, "scheduled": False}
+        self.drag = {"index": index, "panel": panel, "point0": tips(self.wing)[index], "delta": 0.0}
         offset = self._param(position)
         if offset is None:
             self.drag = None
@@ -218,12 +238,13 @@ class Handles:
 
         step = Step(self.wing.Document, translate("WingHandles", "Move a junction: %s") % panel.Label)
         step.begin()
-        self.drag.update(step=step, offset=offset, span0=PE.geometryOf(self.wing, panel)["span"])
+        self.drag.update(step=step, offset=offset, span0=PE.geometryOf(self.wing, panel)["span"], stations=stations(self.wing))
         self._color(index, COLOR_ACTIVE)
+        self._showGhost()
         return True
 
     def _move(self, position):
-        """The ball follows the mouse at once; the wing follows at the pace of its recomputes (``_apply``, at most every ``APPLY_MS``)."""
+        """The ball and a ghost of the wing (a wire outline) follow the mouse; the wing itself is not touched until the button is released."""
         drag = self.drag
         t = self._param(position)
         if t is None:
@@ -231,38 +252,50 @@ class Handles:
         drag["delta"] = t - drag["offset"]
         point = drag["point0"] + self._axis() * drag["delta"]
         self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
-        if not drag["scheduled"]:
-            drag["scheduled"] = True
-            QtCore.QTimer.singleShot(APPLY_MS, self._apply)
+        self._showGhost()
 
-    def _apply(self):
-        """Give the panel the span the ball stands for (the latest one: moves that came while the wing recomputed are merged)."""
+    def _ghostPoints(self):
+        """The outline of the wing (leading edge out, trailing edge back) and one chord per station, with the stations beyond the dragged
+        junction moved by the drag (a span change moves the tip of the panel and, rigidly, everything after it)."""
         drag = self.drag
-        if drag is None:
-            return
-        drag["scheduled"] = False
-        if abs(drag["delta"] - drag["applied"]) < 1e-6:
-            return
-        try:
-            PE.setField(self.wing, drag["panel"], "span", drag["span0"] + drag["delta"])
-            drag["step"].refresh()
-            drag["applied"] = drag["delta"]
-        except PE.PanelEditError as exc:
-            FreeCAD.Console.PrintMessage("%s\n" % exc)  # out of range: the wing stays where it was, the ball snaps back at the end
-            return
-        _notify()
+        shift = self._axis() * drag["delta"]
+        stations_ = [(le + shift, te + shift) if i > drag["index"] else (le, te) for i, (le, te) in enumerate(drag["stations"])]
+        outline = [le for le, _ in stations_] + [te for _, te in reversed(stations_)] + [stations_[0][0]]
+        points, counts = list(outline), [len(outline)]
+        for le, te in stations_:
+            points += [le, te]
+            counts.append(2)
+        return points, counts
+
+    def _showGhost(self):
+        points, counts = self._ghostPoints()
+        self.ghostCoords.point.setValues(0, len(points), [(p.x, p.y, p.z) for p in points])
+        self.ghostLines.numVertices.setValues(0, len(counts), counts)
+        if self.root.findChild(self.ghost) < 0:
+            self.root.addChild(self.ghost)
+
+    def _hideGhost(self):
+        if self.root.findChild(self.ghost) >= 0:
+            self.root.removeChild(self.ghost)
 
     def _endDrag(self, commit):
         drag = self.drag
         if drag is None:
             return
-        if commit:
-            self._apply()  # the last position of the mouse
         self.drag = None
         self._color(drag["index"], COLOR)
+        self._hideGhost()
         try:
-            drag["step"].commit() if commit else drag["step"].abort()
+            if commit and abs(drag["delta"]) > 1e-6:
+                PE.setField(self.wing, drag["panel"], "span", drag["span0"] + drag["delta"])  # the only recompute of the drag
+                drag["step"].commit()
+            else:
+                drag["step"].abort()
+        except PE.PanelEditError as exc:
+            drag["step"].abort()
+            FreeCAD.Console.PrintMessage("%s\n" % exc)
         except Exception as exc:  # noqa: BLE001 - the step aborted itself
+            drag["step"].abort()
             FreeCAD.Console.PrintError("Wing handles: %s\n" % exc)
         if M.isAlive(self.wing):
             self.rebuild(self.wing)  # the ball stands where the wing really is

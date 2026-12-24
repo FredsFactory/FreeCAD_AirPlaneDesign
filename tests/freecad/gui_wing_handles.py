@@ -95,11 +95,14 @@ try:
         pump()
     ball_y = handles.nodes[0][1].translation.getValue().getValue()[1]
     check("the ball followed the mouse during the drag", abs(ball_y - tip.y) > 1.0, (tip.y, ball_y))
+    check("a ghost of the wing is shown during the drag", handles.root.findChild(handles.ghost) >= 0)
+    check("the wing is not recomputed during the drag", abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6)
     QtTest.QTest.mouseRelease(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y) - 40))
     pump()
     after = PE.geometryOf(wing, panels[0])["span"]
     check("the drag changed the span", abs(after - before) > 1.0, (before, after))
     check("the drag ended", handles.drag is None)
+    check("the ghost is gone", handles.root.findChild(handles.ghost) < 0)
     check("the dock shows the new span", abs(dock.edits["span"].value() - after) < 0.06 or dock.currentPanel() is not panels[0], (dock.edits["span"].value(), after))
     check("one undo step for the whole drag", len(doc.UndoNames) == undo_before + 1, (undo_before, list(doc.UndoNames)))
     moved = WH.tips(wing)[0]
@@ -117,12 +120,15 @@ try:
     for step in range(1, 7):
         QtTest.QTest.mouseMove(widget, QtCore.QPoint(int(x), int(y) - 5 * step))
         pump()
-    changed = abs(PE.geometryOf(wing, panels[0])["span"] - before) > 1.0
+    moved_ball = abs(handles.nodes[0][1].translation.getValue().getValue()[1] - WH.tips(wing)[0].y) > 1.0
+    undo_now = len(doc.UndoNames)
     QtTest.QTest.keyClick(widget, QtCore.Qt.Key_Escape)
     pump()
     QtTest.QTest.mouseRelease(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y) - 30))
     pump()
-    check("Escape took the drag back", changed and abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6, (started, changed))
+    check("Escape took the drag back", started and moved_ball and handles.drag is None and abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6
+          and len(doc.UndoNames) == undo_now, (started, moved_ball))
+    check("the ball is back on the junction after Escape", abs(WH.current().nodes[0][1].translation.getValue().getValue()[1] - WH.tips(wing)[0].y) < 1e-3)
 
     # ---- the handles go with the dock
     dock.hide()
