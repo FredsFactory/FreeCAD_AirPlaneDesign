@@ -97,13 +97,18 @@ class ViewProviderWingRib:
 
     def onDelete(self, feature, subelements):
         """Refuse to delete a rib the wing is built from (see ``ribHolder``)."""
-        holder = ribHolder(feature.Object)
+        from airplanedesign import treeDelete
+
+        rib = feature.Object
+        holder = ribHolder(rib)
         if holder is None:
-            return True
+            # an intermediate or a loose rib: allowed, after a confirmation
+            return treeDelete.confirmRibDelete(rib)
         FreeCAD.Console.PrintError(
             "%s is %s: it was not deleted. Delete the panel instead, or undo.\n"
-            % (feature.Object.Label, holder[1])
+            % (rib.Label, holder[1])
         )
+        treeDelete.refuseRibDelete(rib, holder[1])
         return False
 
     def setEdit(self, vobj, mode):

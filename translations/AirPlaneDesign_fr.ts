@@ -1469,6 +1469,51 @@
     </message>
 </context>
 <context>
+    <name>TreeDelete</name>
+    <message>
+        <location filename="../airplanedesign/treeDelete.py" line="63"/>
+        <source>Delete a wing panel</source>
+        <translation>Supprimer un tronçon d'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/treeDelete.py" line="64"/>
+        <source>Delete the panel %s?
+
+Its span goes to the next panel (or the wing gets shorter if it is the last one) and its ribs (%d) are removed with it. Use Undo to get it back.
+
+To change the wing, the wing panel (dock) is the safer way.</source>
+        <translation>Supprimer le tronçon %s ?
+
+Son envergure passe au tronçon suivant (ou l'aile raccourcit s'il s'agit du dernier) et ses nervures (%d) sont supprimées avec lui. Utilisez Annuler pour le récupérer.
+
+Pour modifier l'aile, le panneau d'aile (dock) est plus sûr.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/treeDelete.py" line="77"/>
+        <location filename="../airplanedesign/treeDelete.py" line="91"/>
+        <source>Delete a rib</source>
+        <translation>Supprimer une nervure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/treeDelete.py" line="78"/>
+        <source>Delete the rib %s?
+
+The panel will have one rib less than its Intermediate ribs setting says, until it is rebuilt (and it then brings the rib back). To change the number of ribs, use the Ribs tab of the wing panel (dock).</source>
+        <translation>Supprimer la nervure %s ?
+
+Le tronçon aura une nervure de moins que son réglage « Nervures intermédiaires », jusqu'à sa reconstruction (qui la remettra). Pour changer le nombre de nervures, utilisez l'onglet Nervures du panneau d'aile (dock).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/treeDelete.py" line="92"/>
+        <source>%s is %s: it was not deleted.
+
+Delete the panel instead, or use Undo.</source>
+        <translation>%s est %s : elle n'a pas été supprimée.
+
+Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
+    </message>
+</context>
+<context>
     <name>UndoStep</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="51"/>
