@@ -112,6 +112,12 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
 
+**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in three tabs:
+
+![Wing panel, Panel tab](images/wing-panel-panel.png)
+![Wing panel, Ribs tab](images/wing-panel-ribs.png)
+![Wing panel, Structure tab](images/wing-panel-structure.png)
+
 **Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo. In the tree, a **confirmation box** asks first (a panel goes with its ribs; *Undo* gets it back); deleting an intermediate rib asks too, and the root and tip ribs of a panel are refused with a message.
 
 ## Moving and shaping a wing with the 3D handles

@@ -112,6 +112,12 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un tronçon**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux tronçons, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
+**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en trois onglets :
+
+![Panneau d'aile, onglet Tronçon](images/fr/wing-panel-panel.png)
+![Panneau d'aile, onglet Nervures](images/fr/wing-panel-ribs.png)
+![Panneau d'aile, onglet Structure](images/fr/wing-panel-structure.png)
+
 **Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez. Dans l'arbre, une **boîte de confirmation** demande d'abord (un tronçon part avec ses nervures ; *Annuler* le rend) ; supprimer une nervure intermédiaire demande aussi, et les nervures racine et de bout d'un tronçon sont refusées avec un message.
 
 ## Déplacer et modeler une aile avec les poignées 3D
