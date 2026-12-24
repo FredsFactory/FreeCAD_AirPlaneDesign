@@ -130,6 +130,8 @@ Tant que le **panneau d'aile** montre une aile (commande *Afficher/masquer le pa
 |---|---|---|
 | **orange** | le bord d'attaque, au bout de chaque tronçon | **selon Y** l'*envergure* du tronçon, **selon X** sa *flèche*, **selon Z** son *dièdre* |
 | **cyan** | le bord de fuite, au bout de chaque tronçon | **selon Y** l'*envergure*, **selon X** la *corde en bout* (la corde de la nervure de jonction), **selon Z** le *dièdre* |
+| **verte** | derrière le bord de fuite de la nervure de bout de chaque tronçon, sur sa ligne de corde | **le vrillage** au bout du tronçon : glissez-la **vers le haut ou vers le bas en vue de face ou de côté** (vers le haut = le bord de fuite monte, un vrillage négatif) |
+| **violette** | à chaque bout de chaque longeron et de chaque peigne libre, dans la section de la première et de la dernière nervure qu'il traverse | **la position sur la corde** à ce bout (un pourcentage de la corde locale) : glissez-la **selon X**, en vue de dessus ou de face. Un peigne fait contre un longeron suit le longeron : il n'a pas de bille |
 | **cyan** (avant-dernière) | le bord de fuite de la nervure racine | **selon X** la *corde à l'emplanture* |
 | **magenta** | le bord d'attaque de la nervure racine | **toute l'aile**, dans toutes les directions de la vue : cela change le placement du repère de l'aile (un `App::Part` créé au premier déplacement), par exemple pour placer l'aile contre un fuselage pas encore modélisé. Aucune nervure n'est modifiée |
 

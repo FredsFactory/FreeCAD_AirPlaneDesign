@@ -249,6 +249,33 @@ try:
     check("... and undo restores the twist", abs(float(panels[0].TipTwist) - tw0) < 1e-6)
     drag_handle(twist_ball, 0, 30, escape=True)
     check("Escape leaves the twist alone", abs(float(panels[0].TipTwist) - tw0) < 1e-6)
+
+    # ---- the structure balls (violet): one at each end of a spar, along the chord
+    import airplanedesign.modules.airPlaneStructure.structure as ST
+
+    view.viewTop()
+    view.fitAll()
+    settle(view)
+    spar = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0)
+    doc.recompute()
+    pump()
+    dock.followSelection([wing])
+    pump()
+    settle(view)
+    handles = WH.current()
+    ends = {sp["end"]: i for i, sp in enumerate(handles.specs) if sp["kind"] == "structure" and sp["element"] == spar.Name}
+    check("a spar has a ball at each end", set(ends) == {"start", "end"}, handles.kinds)
+    s0, e0, undo_st = float(spar.StartChord), float(spar.EndChord), len(doc.UndoNames)
+    drag_handle(ends["end"], 30, 0)
+    check("top view, the tip ball of the spar to the right: its chord position at the tip grows, the root one stays", float(spar.EndChord) - e0 > 2.0 and abs(float(spar.StartChord) - s0) < 1e-6, (s0, e0, float(spar.StartChord), float(spar.EndChord)))
+    check("... in one undo step, and nothing is invalid", len(doc.UndoNames) == undo_st + 1 and not [o.Name for o in doc.Objects if not o.isValid()], list(doc.UndoNames)[-2:])
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the chord position", abs(float(spar.EndChord) - e0) < 1e-6)
+    drag_handle(ends["start"], -30, 0, escape=True)
+    check("Escape leaves the root chord position alone", abs(float(spar.StartChord) - s0) < 1e-6)
+    ST.remove(wing, spar)
+    doc.recompute()
+    pump()
     view.viewTop()
     view.fitAll()
     settle(view)

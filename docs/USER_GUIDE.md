@@ -130,6 +130,8 @@ While the **Wing panel** shows a wing (see *Show/hide the wing panel*), balls si
 |---|---|---|
 | **orange** | the leading edge at the tip of each panel | **along Y** the panel's *span*, **along X** its *sweep*, **along Z** its *dihedral* |
 | **cyan** | the trailing edge at the tip of each panel | **along Y** the *span*, **along X** the *tip chord* (the chord of the junction rib), **along Z** the *dihedral* |
+| **green** | behind the trailing edge of the tip rib of each panel, on its chord line | **the twist** at the tip of the panel: drag it **up or down in the front or the side view** (up = the trailing edge goes up, a negative twist) |
+| **violet** | at each end of every spar and of every free comb, in the section of the first and of the last rib it crosses | **the chord position** at that end (a percentage of the local chord): drag it **along X**, in the top or front view. A comb made beside a spar follows the spar: it has no ball |
 | **cyan** (last but one) | the trailing edge of the root rib | **along X** the *root chord* |
 | **magenta** | the leading edge of the root rib | **the whole wing**, in any direction of the view: it changes the placement of the wing's frame (an `App::Part` made on the first move), for example to place the wing against a fuselage that is not modelled yet. It changes no rib |
 

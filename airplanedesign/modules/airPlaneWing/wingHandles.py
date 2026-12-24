@@ -43,6 +43,9 @@ COLOR_LE = (1.0, 0.45, 0.0)  # leading edge ball
 COLOR_TE = (0.0, 0.75, 1.0)  # trailing edge ball
 COLOR_ORIGIN = (1.0, 0.2, 0.85)  # the ball that moves the whole wing: no influence on any rib
 COLOR_TWIST = (0.3, 0.9, 0.3)  # the ball that twists the tip of a panel
+COLOR_STRUCTURE = (0.65, 0.45, 1.0)  # the balls at the two ends of a spar or a comb: the chord position there
+# the chord positions (% of the local chord) a structure element has at its two ends; a comb that stands beside a spar follows the spar: no ball
+CHORD_FIELDS = {"WingSpar": ("StartChord", "EndChord"), "WingComb": ("ChordPosition", "ChordPositionEnd")}
 TWIST_REACH = 1.1  # the twist ball sits this many chords behind the leading edge of the tip rib, on its chord line
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 MIN_MOVE = 1e-6
@@ -75,10 +78,41 @@ def capability(wing):
     return None
 
 
+def _structureSpecs(wing):
+    """The balls of the structure: for each spar and each free comb (in the *chord* orientation: a percentage of the chord), one at each end of its
+    span, in the section of the first / last rib it crosses, to move along the chord (X)."""
+    from airplanedesign.modules.airPlaneStructure import structure as ST
+    from airplanedesign.modules.airPlaneStructure.spar import ribsOfWing
+
+    out = []
+    try:
+        elements = ST.elements(wing)
+        ribs = sorted(ribsOfWing(wing), key=lambda r: r.Placement.Base.y)
+    except Exception:  # noqa: BLE001 - a wing without structure
+        return out
+    for element in elements:
+        fields = CHORD_FIELDS.get(type(element.Proxy).__name__)
+        if fields is None or getattr(element, "Spar", None) is not None or str(getattr(element, "Orientation", "chord")) != "chord":
+            continue
+        covered = [r for r in ribs if element.Proxy.covers(element, r.Placement.Base.y)]
+        if len(covered) < 2:
+            continue
+        for end, rib, field in (("start", covered[0], fields[0]), ("end", covered[-1], fields[1])):
+            sections = element.Proxy.ribSection(element, rib)
+            if not sections:
+                continue
+            centre = rib.Placement.multVec(sections[0].CenterOfMass)
+            value = float(getattr(element, field))
+            if value < 0:  # a comb with ChordPositionEnd = -1 follows its start
+                value = float(getattr(element, fields[0]))
+            out.append({"kind": "structure", "panel": 0, "element": element.Name, "end": end, "field": field, "value": value, "chord": float(rib.Chord), "point": _toGlobal(wing, centre)})
+    return out
+
+
 def specs(wing):
     """The handles of ``wing``, in order, each ``{"kind", "point" (global), ...}``: for each panel its leading edge ball and its trailing edge ball
     (``le``, ``te``, at the tip rib, above the wing: in the open, a click on a ball does not pick the wing), then for each panel its twist ball
-    (``twist``, behind the tip rib, on its chord line), then the root chord ball (``root``) and the ball that moves the whole wing (``origin``).
+    (``twist``, behind the tip rib, on its chord line), then two per spar or free comb (``structure``), then the root chord ball (``root``) and the ball that moves the whole wing (``origin``).
     The bounding box is used: a rib with cut-outs is a Compound, which has no ``CenterOfMass``."""
     out = []
     panels = list(wing.WingPanels)
@@ -93,6 +127,7 @@ def specs(wing):
         out.append({"kind": "twist", "panel": i, "chord": chord, "point": _toGlobal(wing, rib.Placement.multVec(FreeCAD.Vector(TWIST_REACH * chord, 0, 0)))})
     root = panels[0].Ribs[0].Shape.BoundBox
     y, z = (root.YMin + root.YMax) / 2.0, root.ZMax + max(5.0, 0.15 * root.XLength)
+    out += _structureSpecs(wing)
     out.append({"kind": "root", "panel": 0, "point": _toGlobal(wing, FreeCAD.Vector(root.XMax, y, z))})
     out.append({"kind": "origin", "panel": 0, "point": _toGlobal(wing, FreeCAD.Vector(root.XMin, y, z))})
     return out
@@ -291,8 +326,11 @@ class Handles:
     def _isTwist(self, index):
         return self._kind(index) == "twist"
 
+    def _isStructure(self, index):
+        return self._kind(index) == "structure"
+
     def _colorOf(self, index):
-        return {"le": COLOR_LE, "te": COLOR_TE, "root": COLOR_TE, "origin": COLOR_ORIGIN, "twist": COLOR_TWIST}.get(self._kind(index), COLOR_LE)
+        return {"le": COLOR_LE, "te": COLOR_TE, "root": COLOR_TE, "origin": COLOR_ORIGIN, "twist": COLOR_TWIST, "structure": COLOR_STRUCTURE}.get(self._kind(index), COLOR_LE)
 
     def _rotation(self):
         return _rotationOf(self.wing)
@@ -324,6 +362,10 @@ class Handles:
         geo0 = {"dihedral": PE.dihedralOf(self.wing, panel)} if self.zOnly else PE.geometryOf(self.wing, panel)
         geo0["twist"] = float(panel.TipTwist)
         self.drag.update(step=step, hit0=hit, geo0=geo0, stations=stations(self.wing))
+        if self._isStructure(index):
+            spec = self.specs[index]
+            ends = {sp["end"]: sp["point"] for sp in self.specs if sp["kind"] == "structure" and sp["element"] == spec["element"]}
+            self.drag["ends"] = (ends.get("start"), ends.get("end"))
         self._color(index, COLOR_ACTIVE)
         self._showGhost()
         return True
@@ -338,6 +380,8 @@ class Handles:
         local = self._rotation().inverted().multVec(hit - drag["hit0"])
         if self._isRoot(drag["index"]):
             local = FreeCAD.Vector(local.x, 0, 0)  # the root chord is the only thing this ball changes
+        elif self._isStructure(drag["index"]):
+            local = FreeCAD.Vector(local.x, 0, 0)  # a structure ball moves along the chord only
         elif self._isTwist(drag["index"]):
             local = FreeCAD.Vector(0, 0, local.z)  # the twist is read from the rise of the ball, along Z
         elif self.zOnly and not self._isOrigin(drag["index"]):
@@ -346,6 +390,9 @@ class Handles:
             axis = max(range(3), key=lambda i: abs(local[i]))
             local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
         drag["local"] = local
+        if self._isStructure(drag["index"]):
+            spec = self.specs[drag["index"]]
+            drag["value"] = min(100.0, max(0.0, spec["value"] + 100.0 * local.x / max(spec["chord"], 1e-6)))
         if self._isTwist(drag["index"]):
             drag["twist"] = -math.degrees(math.atan2(local.z, self.specs[drag["index"]]["chord"] * TWIST_REACH))  # a ball that goes up: the trailing edge goes up
         drag["delta"] = self._rotation().multVec(local)
@@ -362,6 +409,13 @@ class Handles:
             stations_ = [(le + drag["delta"], te + drag["delta"]) for le, te in drag["stations"]]
             return self._outline(stations_)
         rot, local = self._rotation(), drag["local"]
+        if self._isStructure(drag["index"]):  # the axis of the element, from its root end to its tip end, with the moved end where the ball is
+            start, end = drag["ends"]
+            if self.specs[drag["index"]]["end"] == "start":
+                start = start + drag["delta"]
+            else:
+                end = end + drag["delta"]
+            return [start, end], [2]
         if self._isTwist(drag["index"]):  # the chord of the tip of the panel turns about its leading edge
             turn = FreeCAD.Rotation(FreeCAD.Vector(0, 1, 0), drag.get("twist", 0.0))
             stations_ = list(drag["stations"])
@@ -450,6 +504,13 @@ class Handles:
             if origin:
                 if commit and drag["delta"].Length > MIN_MOVE:
                     self._moveWing(drag)
+            elif self._isStructure(drag["index"]):
+                spec = self.specs[drag["index"]] if drag["index"] < len(self.specs) else None
+                if commit and spec is not None and abs(drag.get("value", spec["value"]) - spec["value"]) > MIN_MOVE:
+                    setattr(self.wing.Document.getObject(spec["element"]), spec["field"], drag["value"])  # the only recompute of the drag
+                    step.commit()
+                else:
+                    step.abort()
             elif fields:
                 for field, value in fields:  # the only recompute of the drag
                     PE.setField(self.wing, drag["panel"], field, value)
