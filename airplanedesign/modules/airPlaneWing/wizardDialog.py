@@ -441,9 +441,13 @@ class WizardDialog(QtWidgets.QDialog):
     def loadWing(self, wing):
         """Fill the table with the panels of ``wing``: the model the Wing panel edits (``panelEdit.rowsOf``). Raises ``PanelEditError`` for a wing it
         cannot read (curved edges, an older release)."""
-        from .panelEdit import rowsOf
+        from .panelEdit import rowsOf, wingProfile
 
-        self.setRows(rowsOf(wing))
+        rows = rowsOf(wing)
+        text, uniform = wingProfile(wing)
+        self.setRows(rows)
+        self.profileEdit.setText(text)  # the profile of the wing too: a .dat path is not lost
+        return uniform
 
     def loadSelectedWing(self):
         from .panelEdit import PanelEditError
@@ -453,7 +457,8 @@ class WizardDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "Select a wing (or one of its panels or ribs) in the tree first."))
             return
         try:
-            self.loadWing(wing)
+            if not self.loadWing(wing):
+                QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "The ribs of %s do not all have the same profile: the wizard has one profile for the whole wing, it keeps the one of the root rib. The Wing panel sets a profile per panel or per rib.") % wing.Label)
         except PanelEditError as exc:
             QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), str(exc))
 

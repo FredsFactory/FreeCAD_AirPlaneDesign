@@ -202,6 +202,23 @@ def setGeometry(wing, panel, field, value):
     return True
 
 
+def profileSource(rib):
+    """The profile of ``rib`` as the wizard reads it in its *Profile* box: ``NACA 2412``, or the path of the ``.dat`` file."""
+    naca = str(getattr(rib, "NacaProfil", "") or "").strip()
+    return "NACA %s" % naca if naca else str(rib.RibProfil)
+
+
+def wingProfile(wing):
+    """``(text, uniform)``: the profile of the wing as the wizard wants it (``profileSource`` of the root rib) and whether every rib of every
+    panel has it. A wing whose ribs differ (a profile set for one panel or one rib in the Wing panel) has no single profile: the wizard has one."""
+    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+
+    root = wingRoot(wing)
+    text = profileSource(root if root is not None else list(wing.WingPanels)[0].Ribs[0])
+    ribs = {r.Name: r for p in wing.WingPanels for r in p.Ribs}
+    return text, all(profileSource(r) == text for r in ribs.values())
+
+
 def profileOf(panel):
     """The airfoil of the first rib of ``panel``, as the dock shows it (see ``wingDockModel.profileName``)."""
     from .wingDockModel import profileOf as _profileOf

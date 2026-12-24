@@ -168,6 +168,31 @@ check("loadWing: the table shows the wing's panels (the rows of the wizard = row
 made2 = WZ.createFromSpec(doc, dialog.spec(), None)[0]
 check("and creating from that table gives a wing with the same rows (a copy of the wing)", same_rows(PE.rowsOf(made2), WB.normalizeRows(EXAMPLE)), PE.rowsOf(made2))
 
+# ---- the profile of the wing is read back too (8.1.x: a .dat path used to be lost)
+for given, expected in (("NACA 4412", "NACA 4412"), (os.path.join(WB.PROFILE_DIR, "naca", "naca2412.dat"), os.path.join(WB.PROFILE_DIR, "naca", "naca2412.dat"))):
+    profile_doc = fresh("profile")
+    profiled = WB.buildWing(profile_doc, EXAMPLE, profile=given)
+    profile_doc.recompute()
+    uniform = dialog.loadWing(profiled)
+    check("loadWing reads the profile of the wing back (%s)" % os.path.basename(given), dialog.profileEdit.text() == expected and uniform is True, (dialog.profileEdit.text(), uniform))
+    copy = WZ.createFromSpec(profile_doc, dialog.spec(), None)[0]
+    check("... and a wing created from the table has that profile on every rib", {PE.profileSource(r) for p in copy.WingPanels for r in p.Ribs} == {expected}, {PE.profileSource(r) for p in copy.WingPanels for r in p.Ribs})
+    FreeCAD.closeDocument(profile_doc.Name)
+mixed_doc = fresh("mixed")
+mixed = WB.buildWing(mixed_doc, EXAMPLE, profile="NACA 2412")
+mixed_doc.recompute()
+from airplanedesign.modules.airPlaneRib import ribProfile as RP
+
+one_rib = list(mixed.WingPanels)[1].Ribs[2]  # one rib only (a panel's own profile would also reach the junction rib it shares with the previous panel)
+spec = RP.specOfRib(one_rib)
+spec["source"], spec["naca"] = "naca", "4415"
+RP.apply(one_rib, spec, "rib", chord=False)
+mixed_doc.recompute()
+uniform = dialog.loadWing(mixed)
+check("a wing whose panels have different profiles: the wizard keeps the root rib's and says it is not uniform", dialog.profileEdit.text() == "NACA 2412" and uniform is False, (dialog.profileEdit.text(), uniform))
+FreeCAD.closeDocument(mixed_doc.Name)
+dialog.profileEdit.setText(WD.DEFAULT_PROFILE)
+
 dialog.setRows(WD.EXAMPLE_ROWS)
 dialog.selectedWing = lambda: wing
 dialog.fromWingButton.click()

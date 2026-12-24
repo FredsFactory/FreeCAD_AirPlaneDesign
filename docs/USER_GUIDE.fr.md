@@ -52,7 +52,7 @@ Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan
 
 1. Créez un document et choisissez l'atelier **Air Plane Design**.
 2. **Créer un avion**, puis sélectionnez-le dans l'arbre.
-3. Ouvrez l'**Assistant d'aile**, appuyez sur **Remplir avec un exemple** si vous le souhaitez, puis sur **Créer**.
+3. Ouvrez l'**Assistant d'aile**, appuyez sur **Remplir avec un exemple** si vous le souhaitez, puis sur **Créer**. **Depuis l'aile sélectionnée** remplit le tableau, et la case *Profil* (le code NACA ou le chemin du `.dat`), d'après l'aile sélectionnée dans l'arbre, pour en faire une copie ou une variante (une aile dont les nervures ont des profils différents donne celui de la racine, avec un message).
 4. **Double-cliquez sur l'aile** pour changer son profil, sa forme en plan et ses nervures, et pour ajouter de la structure.
 5. **Double-cliquez sur une nervure** pour changer son profil ou lui donner une épaisseur.
 

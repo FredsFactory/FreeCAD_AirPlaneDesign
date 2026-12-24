@@ -83,7 +83,7 @@ Select the plane (or nothing), then open **Wing wizard**. The dialog has a name,
 | Ribs | ribs between the root rib and the tip rib of the panel |
 | Cavity wall | wall of a hollow panel (mm); empty = solid panel |
 
-The planform and a read-out (half span, area, aspect ratio, panels and ribs) update as you type. **+** adds a panel at the tip, **-** removes the selected one, **Fill with an example** restores the demo wing. **Copy table** and **Paste table** exchange the table with a spreadsheet (tab separated text; a decimal comma is accepted; a header line is optional). The wizard **remembers the settings of the last wing** (name, profile, table, elliptical tab).
+The planform and a read-out (half span, area, aspect ratio, panels and ribs) update as you type. **+** adds a panel at the tip, **-** removes the selected one, **Fill with an example** restores the demo wing. **From the selected wing** fills the table, and the *Profile* box (the NACA code or the `.dat` path), from the wing selected in the tree, to make a copy or a variation of it (a wing whose ribs have different profiles gives the root rib's, with a message). **Copy table** and **Paste table** exchange the table with a spreadsheet (tab separated text; a decimal comma is accepted; a header line is optional). The wizard **remembers the settings of the last wing** (name, profile, table, elliptical tab).
 
 ![Wing wizard, Elliptical wing tab](images/wizard-elliptical-tab.png)
 

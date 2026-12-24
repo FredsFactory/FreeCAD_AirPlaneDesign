@@ -768,17 +768,17 @@
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="218"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="235"/>
         <source>a NACA code is 4 or 5 digits (for example 2412), not %r</source>
         <translation>un code NACA fait 4 ou 5 chiffres (par exemple 2412), pas %r</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="289"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="306"/>
         <source>a wing keeps at least one panel</source>
         <translation>une aile garde au moins un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="293"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="310"/>
         <source>%s cannot be removed (see the report view)</source>
         <translation>%s ne peut pas être supprimé (voir la vue rapport)</translation>
     </message>
@@ -1547,12 +1547,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Assistant d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="269"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="286"/>
         <source>Duplicate a panel</source>
         <translation>Dupliquer un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="291"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="308"/>
         <source>Delete a panel</source>
         <translation>Supprimer un tronçon</translation>
     </message>
@@ -1975,8 +1975,8 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="125"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="453"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="588"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="457"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="593"/>
         <source>Wing wizard</source>
         <translation>Assistant d'aile</translation>
     </message>
@@ -2116,33 +2116,38 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Copier les stations de cette aile dans l'onglet Aile, pour les y modifier ; les bords sont alors droits entre les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="453"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="457"/>
         <source>Select a wing (or one of its panels or ribs) in the tree first.</source>
         <translation>Sélectionnez d'abord une aile (ou l'un de ses tronçons ou nervures) dans l'arbre.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="462"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="461"/>
+        <source>The ribs of %s do not all have the same profile: the wizard has one profile for the whole wing, it keeps the one of the root rib. The Wing panel sets a profile per panel or per rib.</source>
+        <translation>Les nervures de %s n'ont pas toutes le même profil : l'assistant n'a qu'un profil pour toute l'aile, il garde celui de la nervure racine. Le panneau d'aile règle un profil par tronçon ou par nervure.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="467"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="134"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="462"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="467"/>
         <source>Profiles (*.dat)</source>
         <translation>Profils (*.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="489"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="494"/>
         <source>the profile is empty</source>
         <translation>le profil est vide</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="512"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="517"/>
         <source>Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)</source>
         <translation>Demi-envergure %.0f mm · corde à l'emplanture %.0f mm · corde en bout %.0f mm · surface de demi-aile %.1f dm² · allongement %.2f · %d tronçon(s), %d nervure(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="517"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="522"/>
         <source> · ideal ellipse %.1f dm² (the panels reach %.1f %%)</source>
         <translation> · ellipse idéale %.1f dm² (les tronçons en atteignent %.1f %%)</translation>
     </message>
