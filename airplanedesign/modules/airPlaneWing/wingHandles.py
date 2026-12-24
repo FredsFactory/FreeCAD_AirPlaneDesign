@@ -1,0 +1,290 @@
+"""3D handles on the wing (roadmap 8.1.6): an orange ball on the tip of every panel (the junction with the next panel; the tip of the wing for
+the last one). Drag it along the span: the *span* of that panel changes, through the same code as the Wing panel (``panelEdit.setField``),
+in ONE undo step per drag. Escape during a drag takes it back.
+
+The Wing panel (``wingDock``) owns them: it calls ``sync(wing)`` when it shows a wing and ``sync(None)`` when it shows nothing, hides or is
+removed. Nothing here is saved in the document: the balls are Coin3D nodes of the view's scene graph. Without an interface everything is a no-op.
+Spike and limits: ``docs/SPIKE_8.1.6_HANDLES.md``.
+"""
+
+__title__ = "AirPlaneDesign - 3D handles of the wing"
+
+import math
+import traceback
+
+import FreeCAD
+
+from airplanedesign.i18n import translate
+
+try:
+    import FreeCADGui
+    from pivy import coin
+except ImportError:  # pragma: no cover - no interface (freecadcmd): the handles do nothing
+    FreeCADGui = None
+    coin = None
+
+from . import panelEdit as PE
+from . import wingDockModel as M
+
+RADIUS_PIXELS = 7.0  # the ball keeps this size on the screen whatever the zoom
+COLOR = (1.0, 0.45, 0.0)
+COLOR_ACTIVE = (1.0, 0.85, 0.1)
+
+_state = {"handles": None}
+_listener = [None]
+
+
+def available():
+    return coin is not None and FreeCADGui is not None and getattr(FreeCAD, "GuiUp", False)
+
+
+def tips(wing):
+    """The point of each panel's tip rib (the handle position), in the global frame."""
+    return [p.Ribs[-1].Shape.CenterOfMass for p in wing.WingPanels]
+
+
+def closestParam(origin, direction, axisPoint, axisDir):
+    """Parameter ``t`` of the point of the line ``axisPoint + t * axisDir`` nearest to the ray ``origin + s * direction`` (None if parallel)."""
+    w0 = axisPoint - origin
+    a, b, c = direction.dot(direction), direction.dot(axisDir), axisDir.dot(axisDir)
+    d, e = direction.dot(w0), axisDir.dot(w0)
+    den = a * c - b * b
+    if abs(den) < 1e-12:
+        return None
+    return (a * e - b * d) / den
+
+
+class Handles:
+    def __init__(self, view, wing):
+        self.view = view
+        self.viewer = view.getViewer()
+        self.sg = view.getSceneGraph()
+        self.wing = wing
+        self.nodes = []  # (separator, translation, sphere, material) per panel
+        self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
+        self.root.setName("APD_wing_handles")
+        self.sg.addChild(self.root)
+        self.drag = None
+        self.sensor = None
+        self.camera = None
+        self.callback = view.addEventCallbackPivy(coin.SoEvent.getClassTypeId(), self._onEvent)
+        self.rebuild(wing)
+
+    # ------------------------------------------------------------------ nodes
+    def rebuild(self, wing):
+        self.wing = wing
+        try:
+            points = tips(wing)
+        except Exception:  # noqa: BLE001 - a wing being rebuilt: keep what is there
+            return
+        if len(points) != len(self.nodes):
+            self.root.removeAllChildren()
+            self.nodes = []
+            for _ in points:
+                sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
+                mat.diffuseColor.setValue(*COLOR)
+                mat.emissiveColor.setValue(*COLOR)
+                for node in (mat, pos, ball):
+                    sep.addChild(node)
+                self.root.addChild(sep)
+                self.nodes.append((sep, pos, ball, mat))
+        for (_sep, pos, _ball, _mat), point in zip(self.nodes, points):
+            pos.translation.setValue(point.x, point.y, point.z)
+        self._attachCamera()
+        self.rescale()
+
+    def _attachCamera(self):
+        camera = self.viewer.getSoRenderManager().getCamera()
+        if camera is self.camera and self.sensor is not None:
+            return
+        self._detachCamera()
+        self.camera = camera
+        if camera is not None:
+            self.sensor = coin.SoNodeSensor(lambda *args: self.rescale(), None)
+            self.sensor.attach(camera)
+
+    def _detachCamera(self):
+        if self.sensor is not None:
+            self.sensor.detach()
+        self.sensor = self.camera = None
+
+    def rescale(self):
+        """Radius = ``RADIUS_PIXELS`` on the screen for every ball (the size of one pixel at the ball)."""
+        manager = self.viewer.getSoRenderManager()
+        camera = manager.getCamera()
+        if camera is None:
+            return
+        pixels = max(1.0, float(manager.getViewportRegion().getViewportSizePixels()[1]))
+        for _sep, pos, ball, _mat in self.nodes:
+            if camera.isOfType(coin.SoOrthographicCamera.getClassTypeId()):
+                world = camera.height.getValue() / pixels
+            else:
+                distance = (coin.SbVec3f(*pos.translation.getValue().getValue()) - camera.position.getValue()).length()
+                world = 2.0 * distance * math.tan(camera.heightAngle.getValue() / 2.0) / pixels
+            ball.radius.setValue(RADIUS_PIXELS * world)
+
+    def remove(self):
+        if self.drag is not None:
+            self._endDrag(commit=False)
+        self._detachCamera()
+        try:
+            self.view.removeEventCallbackPivy(coin.SoEvent.getClassTypeId(), self.callback)
+        except Exception:  # noqa: BLE001 - the view is already closed
+            pass
+        try:
+            self.sg.removeChild(self.root)
+        except Exception:  # noqa: BLE001
+            pass
+
+    # ------------------------------------------------------------------ picking and dragging
+    def _pick(self, position):
+        action = coin.SoRayPickAction(self.viewer.getSoRenderManager().getViewportRegion())
+        action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
+        action.apply(self.root)
+        hit = action.getPickedPoint()
+        path = hit.getPath() if hit is not None else None
+        if path is None:
+            return None
+        for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes):
+            if path.findNode(sep) >= 0:
+                return i
+        return None
+
+    def _ray(self, position):
+        manager = self.viewer.getSoRenderManager()
+        region = manager.getViewportRegion()
+        width, height = region.getViewportSizePixels()
+        volume = manager.getCamera().getViewVolume(region.getViewportAspectRatio())
+        line = volume.projectPointToLine(coin.SbVec2f(position[0] / float(width), position[1] / float(height)))
+        p0, p1 = (line[0], line[1]) if isinstance(line, (tuple, list)) else (line.getPosition(), line.getPosition() + line.getDirection())
+        origin = FreeCAD.Vector(*p0.getValue())
+        return origin, FreeCAD.Vector(*p1.getValue()) - origin
+
+    def _param(self, position):
+        """Where the mouse is along the span axis, measured from the handle being dragged (None when the view looks along the span)."""
+        origin, direction = self._ray(position)
+        axis = self.wing.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
+        return closestParam(origin, direction, tips(self.wing)[self.drag["index"]], axis)
+
+    def _beginDrag(self, index, position):
+        panel = list(self.wing.WingPanels)[index]
+        self.drag = {"index": index, "panel": panel}
+        offset = self._param(position)
+        if offset is None:
+            self.drag = None
+            return False
+        from airplanedesign.undo import Step
+
+        step = Step(self.wing.Document, translate("WingHandles", "Move a junction: %s") % panel.Label)
+        step.begin()
+        self.drag.update(step=step, offset=offset)
+        self._color(index, COLOR_ACTIVE)
+        return True
+
+    def _move(self, position):
+        drag = self.drag
+        t = self._param(position)  # from the handle where it is now: the mouse offset minus where it grabbed it is the move to make
+        if t is None:
+            return
+        span = PE.geometryOf(self.wing, drag["panel"])["span"]
+        try:
+            PE.setField(self.wing, drag["panel"], "span", span + t - drag["offset"])
+            drag["step"].refresh()
+        except PE.PanelEditError as exc:
+            FreeCAD.Console.PrintMessage("%s\n" % exc)  # out of range: the handle stays where it was
+            return
+        self.rebuild(self.wing)
+        _notify()
+
+    def _endDrag(self, commit):
+        drag, self.drag = self.drag, None
+        if drag is None:
+            return
+        self._color(drag["index"], COLOR)
+        try:
+            drag["step"].commit() if commit else drag["step"].abort()
+        except Exception as exc:  # noqa: BLE001 - the step aborted itself
+            FreeCAD.Console.PrintError("Wing handles: %s\n" % exc)
+        if M.isAlive(self.wing):
+            self.rebuild(self.wing)
+        _notify()
+
+    def _color(self, index, rgb):
+        if 0 <= index < len(self.nodes):
+            self.nodes[index][3].diffuseColor.setValue(*rgb)
+            self.nodes[index][3].emissiveColor.setValue(*rgb)
+
+    def _onEvent(self, event_cb):
+        try:
+            event = event_cb.getEvent()
+            kind = event.getTypeId()
+            if kind.isDerivedFrom(coin.SoMouseButtonEvent.getClassTypeId()):
+                if event.getButton() != coin.SoMouseButtonEvent.BUTTON1:
+                    return
+                position = event.getPosition().getValue()
+                if event.getState() == coin.SoButtonEvent.DOWN and self.drag is None:
+                    index = self._pick(position)
+                    if index is not None and self._beginDrag(index, position):
+                        event_cb.setHandled()
+                elif event.getState() == coin.SoButtonEvent.UP and self.drag is not None:
+                    self._endDrag(commit=True)
+                    event_cb.setHandled()
+            elif self.drag is not None and kind.isDerivedFrom(coin.SoLocation2Event.getClassTypeId()):
+                self._move(event.getPosition().getValue())
+                event_cb.setHandled()
+            elif self.drag is not None and kind.isDerivedFrom(coin.SoKeyboardEvent.getClassTypeId()):
+                if event.getKey() == coin.SoKeyboardEvent.ESCAPE and event.getState() == coin.SoButtonEvent.DOWN:
+                    self._endDrag(commit=False)
+                    event_cb.setHandled()
+        except Exception:  # noqa: BLE001 - never raise into the 3D view
+            FreeCAD.Console.PrintError("Wing handles: %s\n" % traceback.format_exc())
+            if self.drag is not None:
+                self._endDrag(commit=False)
+
+
+def _notify():
+    if _listener[0] is not None:
+        try:
+            _listener[0]()
+        except Exception:  # noqa: BLE001
+            FreeCAD.Console.PrintError("Wing handles: %s\n" % traceback.format_exc())
+
+
+def onChange(listener):
+    """``listener()`` is called after a drag changed the wing (the dock redraws its numbers); None removes it."""
+    _listener[0] = listener
+
+
+def current():
+    return _state["handles"]
+
+
+def clear():
+    handles, _state["handles"] = _state["handles"], None
+    if handles is not None:
+        handles.remove()
+
+
+def sync(wing):
+    """Show the handles of ``wing`` in its document's 3D view, or none when ``wing`` is None / cannot be edited."""
+    if not available():
+        return
+    try:
+        if wing is None or not M.isAlive(wing) or not M.isReadable(wing) or not PE.editableGeometry(wing)[0]:
+            clear()
+            return
+        view = FreeCADGui.getDocument(wing.Document.Name).ActiveView
+        if not hasattr(view, "getSceneGraph"):
+            clear()
+            return
+        handles = _state["handles"]
+        if handles is not None and handles.drag is not None:
+            return  # a drag is moving them
+        if handles is None or handles.view is not view:
+            clear()
+            _state["handles"] = Handles(view, wing)
+        else:
+            handles.rebuild(wing)
+    except Exception:  # noqa: BLE001 - the handles are a convenience: never break the dock
+        FreeCAD.Console.PrintError("Wing handles: %s\n" % traceback.format_exc())
+        clear()

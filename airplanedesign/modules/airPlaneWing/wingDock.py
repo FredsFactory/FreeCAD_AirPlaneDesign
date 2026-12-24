@@ -30,6 +30,7 @@ from airplanedesign.undo import Step
 
 from . import panelEdit as PE
 from . import wingDockModel as M
+from . import wingHandles as HANDLES
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path
 
 OBJECT_NAME = "AirPlaneDesignWingDock"
@@ -243,6 +244,7 @@ class WingDock(QtWidgets.QDockWidget):
 
     def showNothing(self, text=None):
         self._abortPreview()
+        HANDLES.sync(None)
         self.wing = None
         self.rows = []
         self._syncing = True
@@ -290,6 +292,7 @@ class WingDock(QtWidgets.QDockWidget):
             self.detailBox.setEnabled(False)
             for button in self.buttons.values():
                 button.setEnabled(False)
+            HANDLES.sync(None)
             return
         if wing is not self._structureWing:
             self._dropStructure()
@@ -308,6 +311,7 @@ class WingDock(QtWidgets.QDockWidget):
             self.buttons[key].setEnabled(True)
         self.buttons["delete"].setEnabled(len(self.rows) > 1)
         self._showRow(self.list.currentRow())
+        HANDLES.sync(wing)
 
     def _update(self, skip=None):
         """Redraw from the model without rebuilding the list when the panels are the same (so the selection and the focus stay)."""
@@ -322,6 +326,7 @@ class WingDock(QtWidgets.QDockWidget):
         for i, row in enumerate(self.rows):
             self.list.item(i).setText(M.title(row))
         self._showRow(self.list.currentRow(), skip=skip)
+        HANDLES.sync(wing)
 
     def _currentName(self):
         i = self.list.currentRow()
@@ -563,6 +568,7 @@ class WingDock(QtWidgets.QDockWidget):
 
     def hideEvent(self, event):
         self._abortPreview()
+        HANDLES.sync(None)
         super().hideEvent(event)
 
     def _panelButton(self, key):
@@ -691,6 +697,7 @@ def showDock(parent=None):
             pass
         FreeCAD.addDocumentObserver(watcher)
         _state["dock"], _state["watcher"] = dock, watcher
+        HANDLES.onChange(dock._update)
     dock.show()
     dock.raise_()
     dock.followSelection()
@@ -710,6 +717,8 @@ def shutdown():
     visible, so that the reload can open it again."""
     dock, watcher = _state["dock"], _state["watcher"]
     _state["dock"] = _state["watcher"] = None
+    HANDLES.onChange(None)
+    HANDLES.clear()
     if dock is None:
         return False
     was = dock.isVisible()
