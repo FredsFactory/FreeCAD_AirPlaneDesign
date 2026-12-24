@@ -21,10 +21,22 @@ __title__ = "FreeCAD Airplane Design - planeCommand"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .planeCommon import FreeCAD, FreeCADGui, QtCore, os, smWB_icons_path  # noqa: F401
 from .planeObject import Plane
 from .planeViewProvider import ViewProviderPlane
+
+
+def createPlane(doc):
+    """The work of the *Create a Plane* command, as ONE undo step. Returns the plane."""
+    with undoStep(doc, translate("UndoStep", "Create a plane")):
+        plane = doc.addObject("App::DocumentObjectGroupPython", "plane")
+        plane.Group = []
+        Plane(plane)
+        if plane.ViewObject is not None:  # no view without the interface
+            ViewProviderPlane(plane.ViewObject)
+    return plane
 
 
 class CommandPlane:
@@ -41,12 +53,7 @@ class CommandPlane:
         return not FreeCAD.ActiveDocument is None
 
     def Activated(self):
-        # a=FreeCAD.ActiveDocument.addObject("Part::FeaturePython","plane")
-        a = FreeCAD.ActiveDocument.addObject("App::DocumentObjectGroupPython", "plane")
-        a.Group = []
-        Plane(a)
-        ViewProviderPlane(a.ViewObject)
-        FreeCAD.ActiveDocument.recompute()
+        createPlane(FreeCAD.ActiveDocument)
 
 
 if FreeCAD.GuiUp:

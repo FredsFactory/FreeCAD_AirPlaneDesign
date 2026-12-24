@@ -20,7 +20,7 @@ import sys
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP
 
-# (module, command) in toolbar order; InitGui builds the toolbar from this list
+# (module, command) of the commands that have an icon; ``TOOLBARS`` below says in which toolbar each one is
 COMMAND_MODULES = [
     ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlaneDesignPlane"),
     ("airplanedesign.modules.airPlaneWing.airPlaneWing", "airPlaneDesignWing"),
@@ -29,6 +29,13 @@ COMMAND_MODULES = [
     (
         "airplanedesign.modules.airPlaneWing.airPlaneWingWizard",
         "airPlaneDesignWingWizard",
+    ),
+    ("airplanedesign.modules.airPlaneWing.wingDock", "airPlaneDesignWingDock"),
+    ("airplanedesign.modules.airPlaneWing.editCommands", "airPlaneDesignEditWing"),
+    ("airplanedesign.modules.airPlaneWing.editCommands", "airPlaneDesignEditRib"),
+    (
+        "airplanedesign.modules.airPlaneStructure.structureEditor",
+        "airPlaneDesignStructure",
     ),
     (
         "airplanedesign.modules.airPlaneNacelle.airPlaneNacelle",
@@ -40,25 +47,80 @@ COMMAND_MODULES = [
     ),
 ]
 
-# Sub-menus of the "Air Plane Design" menu: (name, commands). The commands of a sub-menu leave
-# the main menu (they stay in the toolbar). FreeCAD translates the title of a menu in the
-# "Workbench" context (like "&Sketch"), not in ours: with our own context the title stayed English.
-MENU_SUBMENUS = [
-    (QT_TRANSLATE_NOOP("Workbench", "Others"), ["airPlaneDesignNacelle"]),
+# The toolbars (roadmap 8.1.1): one per domain, so the nacelle and the cavity no longer sit among the wing icons. FreeCAD
+# translates the name of a toolbar or of a menu in the "Workbench" context, not in ours. The plane belongs to the first
+# one: every surface hangs from it.
+TOOLBARS = [
+    (
+        QT_TRANSLATE_NOOP("Workbench", "Wing"),
+        [
+            "airPlaneDesignPlane",
+            "airPlaneDesignWing",
+            "airPlaneDesignWingPanel",
+            "airPlaneDesignWRib",
+            "airPlaneDesignWingWizard",
+            "airPlaneDesignWingDock",
+            "airPlaneDesignEditWing",
+            "airPlaneDesignEditRib",
+            "airPlaneDesignStructure",
+        ],
+    ),
+    (QT_TRANSLATE_NOOP("Workbench", "Nacelle"), ["airPlaneDesignNacelle"]),
+    (QT_TRANSLATE_NOOP("Workbench", "Cavity"), ["airPlaneDesignCavity"]),
 ]
+
+# The "Air Plane Design" menu: groups of commands separated by a line (the plane; create; edit; the wing tools that have no
+# icon), then one sub-menu per domain. Every loaded command appears exactly once: one that is in no group is added at the end.
+MENU_GROUPS = [
+    ["airPlaneDesignPlane"],
+    ["airPlaneDesignWing", "airPlaneDesignWingPanel", "airPlaneDesignWRib", "airPlaneDesignWingWizard"],
+    ["airPlaneDesignWingDock", "airPlaneDesignEditWing", "airPlaneDesignEditRib", "airPlaneDesignStructure"],
+    [
+        "airPlaneDesignConvertWing",
+        "airPlaneDesignSplitPanel",
+        "airPlaneDesignRibsPerSection",
+        "airPlaneDesignPlanform",
+        "airPlaneDesignEllipticWing",
+        "airPlaneDesignRebuildSketches",
+        "airPlaneDesignWingFrame",
+    ],
+]
+MENU_SUBMENUS = [
+    (QT_TRANSLATE_NOOP("Workbench", "Nacelle"), ["airPlaneDesignNacelle"]),
+    (QT_TRANSLATE_NOOP("Workbench", "Cavity"), ["airPlaneDesignCavity"]),
+]
+SEPARATOR = "Separator"
+
+
+def toolbar_layout(loaded):
+    """The toolbars as ``[(name, commands), ...]`` with only the commands that loaded; empty toolbars are dropped."""
+    present = set(loaded)
+    layout = [(name, [c for c in commands if c in present]) for name, commands in TOOLBARS]
+    return [(name, commands) for name, commands in layout if commands]
 
 
 def menu_layout(toolbar_commands, menu_only_commands, loaded=None):
     """The menu as ``(main_commands, [(submenu_name, commands), ...])``.
 
-    ``toolbar_commands`` and ``menu_only_commands`` are the commands that loaded, in order; a
-    command listed in ``MENU_SUBMENUS`` is moved to its sub-menu. Sub-menus left empty (their
-    commands failed to load) are dropped. ``loaded`` is only a filter for the sub-menu commands
-    (default: the commands given)."""
+    ``toolbar_commands`` and ``menu_only_commands`` are the commands that loaded; the main menu lists ``MENU_GROUPS``
+    separated by ``SEPARATOR``, a command that is in no group and no sub-menu goes at the end, and a sub-menu left
+    empty (its commands failed to load) is dropped. ``loaded`` is only a filter for the sub-menu commands (default: the
+    commands given)."""
     available = list(toolbar_commands) + list(menu_only_commands)
     present = set(available if loaded is None else loaded)
-    moved = {c for _name, commands in MENU_SUBMENUS for c in commands}
-    main = [c for c in available if c not in moved]
+    in_submenus = {c for _name, commands in MENU_SUBMENUS for c in commands}
+    grouped = {c for group in MENU_GROUPS for c in group}
+    main, seen = [], set()
+    for group in MENU_GROUPS:
+        shown = [c for c in group if c in available]
+        if shown:
+            if main:
+                main.append(SEPARATOR)
+            main += shown
+            seen.update(shown)
+    rest = [c for c in available if c not in grouped and c not in in_submenus and c not in seen]
+    if rest:
+        main += ([SEPARATOR] if main else []) + rest
     submenus = []
     for name, commands in MENU_SUBMENUS:
         shown = [c for c in commands if c in present]
@@ -96,10 +158,6 @@ MENU_MODULES = [
     (
         "airplanedesign.modules.airPlaneWing.wingFrame",
         "airPlaneDesignWingFrame",
-    ),
-    (
-        "airplanedesign.modules.airPlaneStructure.structureEditor",
-        "airPlaneDesignStructure",
     ),
 ]
 
@@ -171,8 +229,21 @@ def purge_modules():
     return gone
 
 
+def _close_dock():
+    """The wing panel (dock) keeps the classes it was made with and its observers: close it before the modules are purged.
+    Returns True when it was open, so that ``reload`` opens it again on the new code."""
+    module = sys.modules.get("airplanedesign.modules.airPlaneWing.wingDock")
+    if module is None:
+        return False
+    try:
+        return bool(module.shutdown())
+    except Exception:  # noqa: BLE001 - a broken dock must not stop the reload
+        return False
+
+
 def reload():
     """Reload the code of all command modules; returns ``(loaded, failed)``."""
+    dock_was_open = _close_dock()
     purged = purge_modules()
     loaded, failed = [], {}
     for module_name, command in COMMAND_MODULES + MENU_MODULES:
@@ -182,6 +253,11 @@ def reload():
         except Exception as exc:  # keep going: one broken module must not hide the rest
             failed[command] = "%s: %s" % (type(exc).__name__, exc)
     register_reload_command()  # the menu entry itself follows the new code too
+    if dock_was_open:
+        try:
+            importlib.import_module("airplanedesign.modules.airPlaneWing.wingDock").showDock()
+        except Exception as exc:  # noqa: BLE001
+            failed["airPlaneDesignWingDock"] = "%s: %s" % (type(exc).__name__, exc)
     try:
         import FreeCAD
 

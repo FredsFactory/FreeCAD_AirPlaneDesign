@@ -11,6 +11,7 @@ import FreeCAD
 from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import profile as core
+from airplanedesign import theme
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.core.airfoil_dat import write_dat_file
 from airplanedesign.paths import PROFILE_DIR, user_profile_dir
@@ -236,7 +237,7 @@ class ProfilePanel(QtWidgets.QWidget):
 
     def _draw(self, pts, info):
         width = 560.0
-        text = self.palette().color(QtGui.QPalette.WindowText)
+        text = theme.foreground(self.view.viewport())  # the colour that reads on what the view really shows (not the palette: see theme.py)
         outline = QtGui.QPen(text)
         outline.setWidthF(1.8)
         thin = QtGui.QPen(text)
@@ -262,11 +263,40 @@ class ProfilePanel(QtWidgets.QWidget):
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-12, -12, 12, 12))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh()  # drawn again once it is on screen: the colours are read from what is shown
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self.scene.items():
             self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 
+
+
+def profileIcon(rib, width=56, height=22, color=None):
+    """A small drawing of the airfoil of ``rib`` (a ``QIcon``), or None when the profile cannot be drawn (a missing ``.dat``, a wrong code):
+    the thumbnail of the *Ribs* list of the wing panel."""
+    try:
+        pts = core.points(RP.specOfRib(rib))
+    except Exception:  # noqa: BLE001 - a thumbnail is never worth an error
+        return None
+    xs = [x for x, _z in pts]
+    zs = [z for _x, z in pts]
+    if not pts or max(xs) - min(xs) < 1e-9:
+        return None
+    pixmap = QtGui.QPixmap(width, height)
+    pixmap.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(pixmap)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    color = color if color is not None else QtWidgets.QApplication.palette().color(QtGui.QPalette.WindowText)
+    painter.setPen(QtGui.QPen(color, 1.3))
+    scale = (width - 4) / (max(xs) - min(xs))
+    mid = (max(zs) + min(zs)) / 2
+    poly = QtGui.QPolygonF([QtCore.QPointF(2 + (x - min(xs)) * scale, height / 2 - (z - mid) * scale) for x, z in pts])
+    painter.drawPolygon(poly)
+    painter.end()
+    return QtGui.QIcon(pixmap)
 
 
 def openRibEditor(rib, parent=None, report=None):
@@ -291,16 +321,17 @@ def openRibEditor(rib, parent=None, report=None):
             QtWidgets.QMessageBox.critical(parent, title, text)
 
 
-class RibEditor(QtWidgets.QDialog):
-    """Edit the profile of ``rib``. *OK* / *Apply* apply the settings to the ribs
-    chosen under *Apply to*; *Cancel* closes without touching anything."""
+class RibForm(QtWidgets.QWidget):
+    """Edit the profile of ``rib``: the body of the rib editor. It is shown by the ``RibEditor`` dialog and, since 8.1.5, by the *Ribs* tab of the
+    wing panel (the dock), so the same code serves both. ``applyNow`` applies the settings to the ribs chosen under *Apply to* as ONE undo step;
+    a wrong setting is refused with a message and nothing changes. ``buttons=True`` adds its own *Apply* and *XFoil...* (the dock); the dialog has its
+    own button box. ``setRib`` points the form at another rib."""
 
-    def __init__(self, rib, parent=None):
+    def __init__(self, rib, parent=None, buttons=False):
         super().__init__(parent)
         self.rib = rib
-        self.setWindowTitle(translate("RibEditor", "Rib editor - %s") % rib.Label)
-        self.resize(640, 700)
         outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
         self.banner = QtWidgets.QLabel("")
         self.banner.setWordWrap(True)
         outer.addWidget(self.banner)
@@ -321,29 +352,24 @@ class RibEditor(QtWidgets.QDialog):
             scope_row.addWidget(b)
         outer.addWidget(scope_box)
 
-        # ---- buttons
-        self.buttonBox = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
-        )
-        self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
-        outer.addWidget(self.buttonBox)
+        self.applyButton = self.xfoilButton = None
+        if buttons:
+            row = QtWidgets.QHBoxLayout()
+            self.applyButton = QtWidgets.QPushButton(translate("RibEditor", "Apply"))
+            self.xfoilButton = QtWidgets.QPushButton(translate("RibEditor", "XFoil..."))
+            row.addWidget(self.applyButton)
+            row.addWidget(self.xfoilButton)
+            row.addStretch(1)
+            outer.addLayout(row)
+            self.applyButton.clicked.connect(self.applyNow)
+            self.xfoilButton.clicked.connect(self._xfoil)
 
-        self.setObjectName("ribEditor")
         self.banner.setObjectName("ribBanner")
         for key, button in self.scopeButtons.items():
             button.setObjectName("scope" + key.capitalize())  # scopeRib, scopePanel, scopeWing
-        for standard, name in ((QtWidgets.QDialogButtonBox.Ok, "okButton"), (QtWidgets.QDialogButtonBox.Apply, "applyButton"),
-                               (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
-            self.buttonBox.button(standard).setObjectName(name)
-        self.xfoilButton.setObjectName("xfoilButton")
-        for button in self.scopeButtons.values():
             button.toggled.connect(lambda _checked: self._scopeChanged())
         self._load()
         self._scopeChanged()
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.applyNow)
-        self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
-        self.xfoilButton.clicked.connect(self._xfoil)
         self.panel.refresh()
 
     def __getattr__(self, name):
@@ -353,8 +379,19 @@ class RibEditor(QtWidgets.QDialog):
             raise AttributeError(name)
         return getattr(panel, name)
 
+    def setRib(self, rib):
+        """Show another rib (the form is reloaded: its profile, its banner, the scopes it allows)."""
+        self.rib = rib
+        self._load()
+        self._scopeChanged()
+        self.panel.refresh()
+
     # ---------------------------------------------------------------- state
     def _load(self):
+        self.panel.chordSpin.setEnabled(True)  # a form is reused for another rib: undo what the last one switched off
+        self.panel.chordSpin.setToolTip("")
+        for button in self.scopeButtons.values():
+            button.setEnabled(True)
         self.panel.loadSpec(RP.specOfRib(self.rib))
         panels = RP.panelsOf(self.rib)
         if panels:
@@ -422,11 +459,46 @@ class RibEditor(QtWidgets.QDialog):
         FreeCAD.Console.PrintMessage("Rib editor: profile applied to %d rib(s)\n" % len(changed))
         return True
 
-    def _ok(self):
-        if self.applyNow():
-            self.accept()
-
     def _xfoil(self):
         from .ribXfoil import xfoilSimulation
 
         xfoilSimulation(self.rib)
+
+
+class RibEditor(QtWidgets.QDialog):
+    """Edit the profile of ``rib``: a dialog around a ``RibForm``. *OK* / *Apply* apply the settings to the ribs chosen under *Apply to*; *Cancel*
+    closes without touching anything. Every attribute of the form (``scopeButtons``, ``banner``, ``applyNow``, the profile widgets...) is reachable
+    from the dialog."""
+
+    def __init__(self, rib, parent=None):
+        super().__init__(parent)
+        self.rib = rib
+        self.setWindowTitle(translate("RibEditor", "Rib editor - %s") % rib.Label)
+        self.resize(640, 700)
+        outer = QtWidgets.QVBoxLayout(self)
+        self.form = RibForm(rib)
+        outer.addWidget(self.form, 1)
+        self.buttonBox = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
+        )
+        self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
+        outer.addWidget(self.buttonBox)
+        self.setObjectName("ribEditor")
+        for standard, name in ((QtWidgets.QDialogButtonBox.Ok, "okButton"), (QtWidgets.QDialogButtonBox.Apply, "applyButton"),
+                               (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
+            self.buttonBox.button(standard).setObjectName(name)
+        self.xfoilButton.setObjectName("xfoilButton")
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.form.applyNow)
+        self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
+        self.xfoilButton.clicked.connect(self.form._xfoil)
+
+    def __getattr__(self, name):
+        form = self.__dict__.get("form")
+        if form is None or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(form, name)
+
+    def _ok(self):
+        if self.form.applyNow():
+            self.accept()

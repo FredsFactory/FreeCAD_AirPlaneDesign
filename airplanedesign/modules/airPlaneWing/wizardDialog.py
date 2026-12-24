@@ -42,6 +42,7 @@ COLUMNS = (
     ("dihedral", QT_TRANSLATE_NOOP("WingWizard", "Dihedral")),
     ("twist", QT_TRANSLATE_NOOP("WingWizard", "Twist")),
     ("ribs", QT_TRANSLATE_NOOP("WingWizard", "Ribs")),
+    ("rib_thickness", QT_TRANSLATE_NOOP("WingWizard", "Rib thickness")),
     ("cavity", QT_TRANSLATE_NOOP("WingWizard", "Cavity wall")),
 )
 TOOLTIPS = {
@@ -52,14 +53,15 @@ TOOLTIPS = {
     "dihedral": QT_TRANSLATE_NOOP("WingWizard", "Height gained over the span (mm)"),
     "twist": QT_TRANSLATE_NOOP("WingWizard", "Twist at the tip, absolute, in degrees (negative = nose down, washout)"),
     "ribs": QT_TRANSLATE_NOOP("WingWizard", "Ribs between the root rib and the tip rib of the panel"),
+    "rib_thickness": QT_TRANSLATE_NOOP("WingWizard", "Thickness of the ribs of the panel (mm); 0 = flat profiles. Set per panel, like in the Wing panel"),
     "cavity": QT_TRANSLATE_NOOP("WingWizard", "Wall thickness of a hollow panel (mm); empty = solid panel (needs a NACA profile with enough points)"),
 }
 EXAMPLE_ROWS = [
-    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2},
-    {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1},
-    {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0},
+    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2, "rib_thickness": 0},
+    {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1, "rib_thickness": 0},
+    {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0, "rib_thickness": 0},
 ]
-NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1}
+NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1, "rib_thickness": 0}
 DEFAULT_PROFILE = "NACA 2412"
 ELLIPTIC_SHAPES = (
     ("elliptic", QT_TRANSLATE_NOOP("WingWizard", "Elliptic (leading and trailing edges, quarter-chord line straight)")),
@@ -70,6 +72,20 @@ ELLIPTIC_SPLITS = (
     ("equal", QT_TRANSLATE_NOOP("WingWizard", "Equal spans")),
     ("tip", QT_TRANSLATE_NOOP("WingWizard", "Finer towards the tip")),
 )
+
+
+def _selectedWing():
+    """The wing of the tree selection (``airplanedesign.selection``), or None."""
+    try:
+        import FreeCAD
+        import FreeCADGui
+
+        from airplanedesign import selection as SEL
+
+        wing, _reason = SEL.wingFor([s.Object for s in FreeCADGui.Selection.getSelectionEx()], FreeCAD.ActiveDocument.Objects if FreeCAD.ActiveDocument else ())
+        return wing
+    except Exception:  # noqa: BLE001 - no interface or no document
+        return None
 
 
 PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/Wizard"
@@ -149,6 +165,9 @@ class WizardDialog(QtWidgets.QDialog):
         self.removeButton = QtWidgets.QPushButton("-")
         self.removeButton.setToolTip(translate("WingWizard", "Remove the selected panel"))
         self.exampleButton = QtWidgets.QPushButton(translate("WingWizard", "Fill with an example"))
+        self.fromWingButton = QtWidgets.QPushButton(translate("WingWizard", "From the selected wing"))
+        self.fromWingButton.setToolTip(translate("WingWizard", "Fill the table with the panels of the wing (or the panel, rib...) selected in the tree: the same numbers the Wing panel shows"))
+        self.selectedWing = _selectedWing  # replaced by the tests
         self.copyButton = QtWidgets.QPushButton(translate("WingWizard", "Copy table"))
         self.copyButton.setToolTip(translate("WingWizard", "Copy the table to the clipboard as tab separated text (a spreadsheet can paste it)"))
         self.pasteButton = QtWidgets.QPushButton(translate("WingWizard", "Paste table"))
@@ -158,7 +177,8 @@ class WizardDialog(QtWidgets.QDialog):
         self.addButton.clicked.connect(self.addRow)
         self.removeButton.clicked.connect(self.removeRow)
         self.exampleButton.clicked.connect(self.fillExample)
-        for b in (self.addButton, self.removeButton, self.exampleButton, self.copyButton, self.pasteButton):
+        self.fromWingButton.clicked.connect(self.loadSelectedWing)
+        for b in (self.addButton, self.removeButton, self.exampleButton, self.fromWingButton, self.copyButton, self.pasteButton):
             buttons.addWidget(b)
         buttons.addStretch(1)
         table_layout.addLayout(buttons)
@@ -417,6 +437,32 @@ class WizardDialog(QtWidgets.QDialog):
 
     def fillExample(self):
         self.setRows(EXAMPLE_ROWS)
+
+    def loadWing(self, wing):
+        """Fill the table with the panels of ``wing``: the model the Wing panel edits (``panelEdit.rowsOf``). Raises ``PanelEditError`` for a wing it
+        cannot read (curved edges, an older release)."""
+        from .panelEdit import cavityWallOf, rowsOf, wingProfile
+
+        rows = rowsOf(wing)
+        for row, panel in zip(rows, wing.WingPanels):
+            row["cavity"] = cavityWallOf(panel)  # None: a solid panel
+        text, uniform = wingProfile(wing)
+        self.setRows(rows)
+        self.profileEdit.setText(text)  # the profile of the wing too: a .dat path is not lost
+        return uniform
+
+    def loadSelectedWing(self):
+        from .panelEdit import PanelEditError
+
+        wing = self.selectedWing()
+        if wing is None:
+            QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "Select a wing (or one of its panels or ribs) in the tree first."))
+            return
+        try:
+            if not self.loadWing(wing):
+                QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "The ribs of %s do not all have the same profile: the wizard has one profile for the whole wing, it keeps the one of the root rib. The Wing panel sets a profile per panel or per rib.") % wing.Label)
+        except PanelEditError as exc:
+            QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), str(exc))
 
     def browseProfile(self):
         start = os.path.join(PROFILE_DIR, "naca")

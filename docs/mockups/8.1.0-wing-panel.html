@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wing panel mock-ups 8.1.0</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#ffffff;--ink:#1d2330;--mute:#5d6678;--line:#d5d9e2;--accent:#2f6fd6;--accent-soft:#e3edfb;--field:#f7f8fa}
+@media (prefers-color-scheme:dark){:root{--bg:#161a22;--panel:#1f2430;--ink:#e6e9f0;--mute:#9aa4b8;--line:#343b4b;--accent:#6aa0ff;--accent-soft:#25324d;--field:#262c3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}h3{font-size:13px;margin:12px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.note{color:var(--mute);margin:0 0 8px}
+main{padding:16px;max-width:1180px;margin:0 auto}
+.tabs{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.tabs label{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+input[name=v]{position:absolute;opacity:0}
+#va:checked~.tabs label[for=va],#vb:checked~.tabs label[for=vb]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.view{display:none}#va:checked~.viewA,#vb:checked~.viewB{display:block}
+.app{display:grid;grid-template-columns:180px 1fr;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px}
+.tree,.three{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:8px;font-size:13px}
+.tree ul{list-style:none;margin:0;padding-left:14px}.tree>ul{padding-left:0}
+.tree li{padding:2px 4px;border-radius:4px;white-space:nowrap}.tree li.sel{background:var(--accent-soft);font-weight:600}
+.stage{display:grid;grid-template-columns:1fr;gap:10px}
+.dockrow{display:grid;grid-template-columns:210px 1fr;gap:10px}
+.list{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.list .row{padding:9px 10px;border-bottom:1px solid var(--line)}.list .row:last-child{border-bottom:0}
+.list .row.sel{background:var(--accent-soft);border-left:3px solid var(--accent);padding-left:7px}
+.list .row small{display:block;color:var(--mute)}
+.list .actions{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--field)}
+.btn{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.detail{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:8px 12px}
+.f label{display:block;font-size:12px;color:var(--mute)}.f .v{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:5px 8px;gap:6px}
+.f .v b{font-weight:600}.f .v i{color:var(--mute);font-style:normal;margin-left:auto}
+.f.lock .v{opacity:.6}
+.check{display:flex;gap:8px;align-items:center;margin:10px 0;padding:8px 10px;background:var(--accent-soft);border-radius:8px}
+.box{display:inline-block;width:14px;height:14px;border:1.5px solid var(--accent);border-radius:3px}
+.sections{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 9px;border-radius:99px;background:var(--field);border:1px solid var(--line);font-size:12px}
+svg{max-width:100%;height:auto}.hint{color:var(--mute);font-size:12px;margin-top:8px}
+.task{width:340px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.task .head{padding:8px 10px;background:var(--accent);color:#fff;border-radius:10px 10px 0 0;font-weight:600}
+.task details{border-bottom:1px solid var(--line);padding:8px 10px}
+.task summary{cursor:pointer;font-weight:600}.task .grid{grid-template-columns:1fr 1fr;margin-top:8px}
+.task .foot{display:flex;gap:6px;padding:8px 10px;background:var(--field);border-radius:0 0 10px 10px}
+.paths{width:100%;border-collapse:collapse;margin-top:12px}.paths th,.paths td{border:1px solid var(--line);padding:6px 8px;text-align:left;font-size:13px}.paths th{background:var(--field)}
+@media (max-width:760px){.app,.dockrow,.sections{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wing panel — mock-ups for 8.1.0</h1>
+  <p class="note">Pictures, nothing is wired. The fields are the real ones of today: chord, span, sweep, dihedral, twist, profile, intermediate ribs, rib thickness (per panel), structure. Variant <b>A</b> is the dock the audit recommends, <b>B</b> the FreeCAD task panel.</p>
+</header>
+<main>
+<input type="radio" name="v" id="va" checked>
+<input type="radio" name="v" id="vb">
+<div class="tabs"><label for="va">A — dockable panel (recommended)</label><label for="vb">B — task panel (narrow column)</label></div>
+
+<section class="view viewA">
+  <h2>A — The dock: the panel is a view of the model, next to the tree and the 3D view</h2>
+  <div class="app">
+    <div class="tree">
+      <b>Model</b>
+      <ul>
+        <li>▾ Plane</li>
+        <ul>
+          <li>▾ Wing (wing)</li>
+          <ul>
+            <li>Panel 1</li>
+            <li class="sel">Panel 2 ◂ selected</li>
+            <li>Panel 3</li>
+          </ul>
+          <li>▸ Fin (frame)</li>
+          <li>▸ Stabiliser (frame)</li>
+        </ul>
+      </ul>
+      <p class="hint">Selecting in the tree selects in the dock, and the other way round.</p>
+    </div>
+    <div class="stage">
+      <div class="three">
+        <b>3D view</b> — the selected panel is highlighted; handles (●) at the junctions and the end chords <i>(if the spike says go)</i>
+        <svg viewBox="0 0 520 150" role="img" aria-label="Plan view of a three-panel wing with the second panel highlighted">
+          <g stroke="var(--mute)" fill="none" stroke-width="1.5">
+            <path d="M20 120 L170 105 L330 82 L470 60 L470 78 L330 108 L170 128 L20 140 Z"/>
+          </g>
+          <path d="M170 105 L330 82 L330 108 L170 128 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <g fill="var(--accent)"><circle cx="170" cy="105" r="6"/><circle cx="330" cy="82" r="6"/><circle cx="170" cy="128" r="5"/><circle cx="330" cy="108" r="5"/></g>
+          <text x="196" y="122" fill="var(--ink)" font-size="12">Panel 2</text>
+        </svg>
+      </div>
+      <div class="dockrow">
+        <div class="list">
+          <div class="row">1 · Panel 1<small>400 mm · 250 → 200</small></div>
+          <div class="row sel">2 · Panel 2<small>300 mm · 200 → 150</small></div>
+          <div class="row">3 · Panel 3<small>200 mm · 150 → 80</small></div>
+          <div class="actions"><span class="btn">Insert</span><span class="btn">Duplicate</span><span class="btn">Delete</span></div>
+        </div>
+        <div class="detail">
+          <h2>Panel 2 <span class="chip">junction with Panel 1 shared</span></h2>
+          <h3>Planform</h3>
+          <div class="grid">
+            <div class="f lock"><label>Root chord</label><div class="v"><b>200</b><i>mm · from panel 1</i></div></div>
+            <div class="f"><label>Tip chord</label><div class="v"><b>150</b><i>mm</i></div></div>
+            <div class="f"><label>Span</label><div class="v"><b>300</b><i>mm</i></div></div>
+            <div class="f"><label>Sweep</label><div class="v"><b>40</b><i>mm</i></div></div>
+            <div class="f"><label>Dihedral</label><div class="v"><b>60</b><i>mm</i></div></div>
+            <div class="f"><label>Twist at the tip</label><div class="v"><b>−2</b><i>°</i></div></div>
+          </div>
+          <div class="check"><span class="box"></span> <span>Apply to the whole wing <span class="note">(off: only this panel changes)</span></span></div>
+          <div class="sections">
+            <div>
+              <h3>Profile</h3>
+              <div class="f"><div class="v"><b>NACA 2412</b><i>for this panel</i></div></div>
+              <svg viewBox="0 0 220 60" role="img" aria-label="Profile thumbnail"><path d="M10 32 C 40 8, 120 6, 210 30 C 120 40, 50 44, 10 32 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/></svg>
+              <p class="hint">Blended between the root and the tip rib of the panel when they differ.</p>
+              <h3>Ribs</h3>
+              <div class="grid" style="grid-template-columns:1fr 1fr">
+                <div class="f"><label>Intermediate ribs</label><div class="v"><b>3</b></div></div>
+                <div class="f"><label>Rib thickness</label><div class="v"><b>2.0</b><i>mm</i></div></div>
+              </div>
+            </div>
+            <div>
+              <h3>Structure of this panel</h3>
+              <div class="chips"><span class="chip">Strip spar 5 × 5 · chord 30 %</span><span class="chip">Comb · chord 60 %</span><span class="chip">+ Add…</span></div>
+              <p class="hint">The elements that cross the panel; one click opens its parameters below.</p>
+              <h3>Preview</h3>
+              <div class="hint">cut-outs of the root and the tip rib, as today's Structure tab.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="paths">
+    <tr><th>Path</th><th>Today (counted in the code)</th><th>With the dock</th></tr>
+    <tr><td>Change the profile of one panel</td><td>6 gestures</td><td>2 (select the panel, type the code)</td></tr>
+    <tr><td>Add an intermediate rib</td><td>5</td><td>2</td></tr>
+    <tr><td>Add a spar</td><td>5</td><td>2</td></tr>
+    <tr><td>Change the span of panel 2</td><td>8 or more</td><td>2</td></tr>
+  </table>
+</section>
+
+<section class="view viewB">
+  <h2>B — The task panel: one narrow column in the combo view, one section at a time</h2>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+    <div class="task">
+      <div class="head">Wing · Panel 2 of 3</div>
+      <details open><summary>Panels</summary>
+        <div class="list" style="margin-top:8px">
+          <div class="row">1 · Panel 1<small>400 mm</small></div>
+          <div class="row sel">2 · Panel 2<small>300 mm</small></div>
+          <div class="row">3 · Panel 3<small>200 mm</small></div>
+        </div>
+      </details>
+      <details open><summary>Planform</summary>
+        <div class="grid">
+          <div class="f lock"><label>Root chord</label><div class="v"><b>200</b></div></div>
+          <div class="f"><label>Tip chord</label><div class="v"><b>150</b></div></div>
+          <div class="f"><label>Span</label><div class="v"><b>300</b></div></div>
+          <div class="f"><label>Sweep</label><div class="v"><b>40</b></div></div>
+          <div class="f"><label>Dihedral</label><div class="v"><b>60</b></div></div>
+          <div class="f"><label>Twist</label><div class="v"><b>−2</b></div></div>
+        </div>
+        <div class="check"><span class="box"></span> Apply to the whole wing</div>
+      </details>
+      <details><summary>Profile</summary></details>
+      <details><summary>Ribs</summary></details>
+      <details><summary>Structure</summary></details>
+      <div class="foot"><span class="btn primary">Apply</span><span class="btn">Close</span></div>
+    </div>
+    <div style="flex:1;min-width:240px">
+      <p class="note"><b>What changes compared with A:</b> the list of panels and the detail share one column, so the list is a folded section; only one task at a time (opening the plane or the nacelle closes it); it ends with <i>Apply / Close</i>, so it is an <i>edit</i>, not a view that stays beside the model. It looks like the plane and nacelle panels of today.</p>
+      <p class="note">It is the fallback for narrow screens, and the form of the object-specific editors.</p>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

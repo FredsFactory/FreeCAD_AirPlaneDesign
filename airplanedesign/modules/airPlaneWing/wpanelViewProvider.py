@@ -77,7 +77,11 @@ class ViewProviderPanel:
     def onDelete(self, feature, subelements):
         # the proxy unlinks what crashes FreeCAD, and takes the panel's segment
         # out of the wing sketches (see WingPanel.prepareRemoval)
+        from airplanedesign import treeDelete
+
         panel = feature.Object
+        if not treeDelete.confirmPanelDelete(panel):
+            return False
         proxy = getattr(panel, "Proxy", None)
         if proxy is not None and hasattr(proxy, "prepareRemoval"):
             return bool(proxy.prepareRemoval(panel))

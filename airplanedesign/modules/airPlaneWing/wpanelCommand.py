@@ -37,7 +37,8 @@ except ImportError:
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from PySide import QtGui, QtCore
 import math
 import os
@@ -195,6 +196,28 @@ def appendSegmentPanel(wing, items=None):
     return buildSegmentPanel(wing, segment, items)
 
 
+class PanelError(Exception):
+    """A panel cannot be added to this wing (the reason is the message)."""
+
+
+def addPanel(wing):
+    """The work of the *Create/Add a wing panel* command, as ONE undo step: a panel at the tip of ``wing`` (the first one if it has none).
+    Raises ``PanelError`` (nothing changed) when this cannot be done. Returns the new panel."""
+    last = wing.WingPanels[-1] if wing.WingPanels else None
+    if not _hasSketches(wing):
+        raise PanelError(
+            "%s was made before the single-sketch release (one sketch per panel). Convert it first: menu Air Plane Design > \"Convert a wing to single sketches\"." % wing.Label
+        )
+    if last is None and getattr(wing, "RootRib", None) is None:
+        raise PanelError("%s has no root rib" % wing.Label)
+    if last is not None and int(getattr(last, "Segment", -1)) < 0:
+        raise PanelError(
+            "the panels of %s do not read the wing sketches: convert the wing (menu \"Convert a wing to single sketches\")" % wing.Label
+        )
+    with undoStep(wing.Document, translate("UndoStep", "Add a wing panel")):
+        return buildSegmentPanel(wing, 0) if last is None else appendSegmentPanel(wing)
+
+
 class CommandWPanel:
     "the WingPanel command definition"
 
@@ -216,26 +239,10 @@ class CommandWPanel:
         if wing is None or not hasattr(wing, "WingPanels"):
             FreeCAD.Console.PrintError("Wing panel: select a Wing, then click\n")
             return
-        last = wing.WingPanels[-1] if wing.WingPanels else None
-        if not _hasSketches(wing):
-            FreeCAD.Console.PrintError(
-                "Wing panel: %s was made before the single-sketch release (one sketch per "
-                "panel). Convert it first: menu Air Plane Design > \"Convert a wing to "
-                "single sketches\".\n" % wing.Label
-            )
-            return
-        if last is None:
-            if getattr(wing, "RootRib", None) is None:
-                FreeCAD.Console.PrintError("Wing panel: %s has no root rib\n" % wing.Label)
-                return
-            buildSegmentPanel(wing, 0)  # no panel yet: start from the root rib
-        elif int(getattr(last, "Segment", -1)) >= 0:
-            appendSegmentPanel(wing)  # one more segment in the 3 sketches
-        else:
-            FreeCAD.Console.PrintError(
-                "Wing panel: the panels of %s do not read the wing sketches: convert the wing "
-                "(menu \"Convert a wing to single sketches\")\n" % wing.Label
-            )
+        try:
+            addPanel(wing)
+        except PanelError as exc:
+            FreeCAD.Console.PrintError("Wing panel: %s\n" % exc)
             return
         FreeCAD.Gui.activeDocument().activeView().viewAxonometric()
         FreeCAD.Gui.SendMsgToActiveView("ViewFit")

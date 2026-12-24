@@ -16,7 +16,8 @@ __title__ = "FreeCAD Airplane Design - check and rebuild the wing sketches"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .panelGeometry import orientedSegments
 
@@ -180,6 +181,12 @@ def rebuildWingSketches(wing, force=False):
     return rebuilt
 
 
+def repairWing(wing):
+    """The work of the menu command: ``rebuildWingSketches`` as ONE undo step. Returns the list of what was rebuilt."""
+    with undoStep(wing.Document, translate("UndoStep", "Rebuild wing path and edges")):
+        return rebuildWingSketches(wing)
+
+
 class CommandRebuildSketches:
     "Menu command: check the wing sketches and rebuild what is wrong or missing."
 
@@ -210,7 +217,7 @@ class CommandRebuildSketches:
                 return
             for _prop, message in problems:
                 FreeCAD.Console.PrintWarning("%s: %s\n" % (wing.Label, message))
-            done = rebuildWingSketches(wing)
+            done = repairWing(wing)
         except RepairError as exc:
             FreeCAD.Console.PrintError("Rebuild wing path and edges: %s\n" % exc)
             return

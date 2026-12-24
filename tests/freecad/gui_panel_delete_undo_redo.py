@@ -12,6 +12,9 @@ the properties one by one, and ``WingPanel.onChanged`` rebuilt the ribs in the m
 Cases: the middle panel, the first panel, the tip panel, the middle panel of a wing with a spar.
 Only creates and closes documents named ``APD_SCN_*``. Prints a JSON result and ``ALL OK`` / ``FAILED``."""
 import json
+import os
+
+os.environ["AIRPLANEDESIGN_NO_CONFIRM"] = "1"  # our own confirmation is not what this scenario tests
 
 import FreeCAD
 import FreeCADGui

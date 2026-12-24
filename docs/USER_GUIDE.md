@@ -11,18 +11,21 @@ For installation and a quick start, see the [README](../README.md). This guide c
 3. [Creating a plane](#creating-a-plane)
 4. [Creating a wing](#creating-a-wing)
 5. [Changing a wing](#changing-a-wing)
-6. [Ribs and profiles](#ribs-and-profiles)
-7. [Wing structure](#wing-structure)
-8. [Example wings](#example-wings)
-9. [Nacelles](#nacelles)
-10. [Cavity voids](#cavity-voids)
-11. [Languages](#languages)
-12. [Documents made with an older release](#documents-made-with-an-older-release)
-13. [Reloading code during development](#reloading-code-during-development)
+6. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+7. [Ribs and profiles](#ribs-and-profiles)
+8. [Wing structure](#wing-structure)
+9. [Example wings](#example-wings)
+10. [Nacelles](#nacelles)
+11. [Cavity voids](#cavity-voids)
+12. [Languages](#languages)
+13. [Documents made with an older release](#documents-made-with-an-older-release)
+14. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
-The **Air Plane Design** menu holds every command; the toolbar has the first seven.
+The **Air Plane Design** menu holds every command, in groups (the plane; create; edit; wing tools) with a sub-menu for the nacelle and one for the cavity. The commands that have an icon are in three toolbars: **Wing** (the plane, wing, panel, rib, wizard and the editors), **Nacelle** and **Cavity**.
+
+**What an editing icon does with the selection.** *Edit the wing...* and *Wing structure...* take the wing of the selection: the wing itself, one of its panels, ribs, sketches or structure elements; with nothing selected they take the only wing of the document (and are greyed out when there are several). *Edit the rib...* takes the selected rib. An icon that does not know what to edit is greyed out, and its tooltip says what it needs. A double click on a wing or a rib still opens its editor.
 
 | Command | What it does |
 |---|---|
@@ -30,8 +33,11 @@ The **Air Plane Design** menu holds every command; the toolbar has the first sev
 | **Create/Add a wing to plane** | Creates a wing with its root rib and a first panel, hung on the selected plane. |
 | **Create/Add a wing panel** | Adds a panel at the tip of the selected wing. |
 | **Create a Rib** | Creates a single rib from a `.dat` file or a NACA code. |
+| **Show/hide the wing panel** | Shows or hides a dockable panel beside the tree and the 3D view (a double click on a wing opens it too): the panels of the selected wing on the left, the selected one on the right. Edit its **root chord** (first panel only), **tip chord**, **span**, **sweep**, **dihedral**, **twist**, **intermediate ribs**, **rib thickness** and **NACA profile**; tick *Apply to the whole wing* to give every panel the value; *Insert*, *Duplicate*, *Delete* a panel. A span, sweep or dihedral moves the tip and the later panels follow; a tip chord moves the junction only. One gesture (an arrow held, a value typed) is **one undo step**; a number you type is previewed on the wing as soon as you pause (about half a second) on a valid value, Enter confirms it, Escape cancels it. Wings with an elliptic planform are edited with *Planform shape*. The panel has three tabs: **Panel** (these numbers), **Ribs** (the ribs of the selected panel with a thumbnail of each airfoil, and the rib editor: *Apply to* this rib, its panel or the whole wing; a double click on a rib opens it) and **Structure** (the spars, wing key and combs that run along the selected panel, with the preview of the cut-outs in its root and tip ribs; untick *Only the selected panel* for the whole wing). |
+| **Edit the wing...** | Opens the wing editor on the wing of the selection (see the rule above). |
+| **Edit the rib...** | Opens the rib editor on the selected rib. |
 | **Wing wizard** | Creates a whole wing from a table of panels, with a preview. |
-| **Create a nacelle** (menu *Air Plane Design > Others*; also in the toolbar), **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
+| **Create a nacelle** (menu *Air Plane Design > Nacelle*; also in the *Nacelle* toolbar), **Create cavity void** | See [Nacelles](#nacelles) and [Cavity voids](#cavity-voids). |
 | *Convert wing to single sketches* | Brings a wing made with an older release up to date. |
 | *Insert a panel (cut the selected panel in two)* | Cuts the selected panel in two, with one more rib at the cut. |
 | *Ribs per section...* | Sets the number of ribs of the selected panels (or of every panel of the selected wing). |
@@ -77,7 +83,7 @@ Select the plane (or nothing), then open **Wing wizard**. The dialog has a name,
 | Ribs | ribs between the root rib and the tip rib of the panel |
 | Cavity wall | wall of a hollow panel (mm); empty = solid panel |
 
-The planform and a read-out (half span, area, aspect ratio, panels and ribs) update as you type. **+** adds a panel at the tip, **-** removes the selected one, **Fill with an example** restores the demo wing. **Copy table** and **Paste table** exchange the table with a spreadsheet (tab separated text; a decimal comma is accepted; a header line is optional). The wizard **remembers the settings of the last wing** (name, profile, table, elliptical tab).
+The planform and a read-out (half span, area, aspect ratio, panels and ribs) update as you type. **+** adds a panel at the tip, **-** removes the selected one, **Fill with an example** restores the demo wing. **From the selected wing** fills the table, and the *Profile* box (the NACA code or the `.dat` path), from the wing selected in the tree, to make a copy or a variation of it (a wing whose ribs have different profiles gives the root rib's, with a message), and the *Cavity wall* column from the cavities the wing was made with. **Copy table** and **Paste table** exchange the table with a spreadsheet (tab separated text; a decimal comma is accepted; a header line is optional). The wizard **remembers the settings of the last wing** (name, profile, table, elliptical tab).
 
 ![Wing wizard, Elliptical wing tab](images/wizard-elliptical-tab.png)
 
@@ -106,7 +112,34 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
 
-**Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo.
+**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in three tabs:
+
+![Wing panel, Panel tab](images/wing-panel-panel.png)
+![Wing panel, Ribs tab](images/wing-panel-ribs.png)
+![Wing panel, Structure tab](images/wing-panel-structure.png)
+
+**Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo. In the tree, a **confirmation box** asks first (a panel goes with its ribs; *Undo* gets it back); deleting an intermediate rib asks too, and the root and tip ribs of a panel are refused with a message.
+
+## Moving and shaping a wing with the 3D handles
+
+While the **Wing panel** shows a wing (see *Show/hide the wing panel*), balls sit above the wing in the 3D view. Drag one with the left mouse button:
+
+![Animation: a wing, its structure, then the 3D handles used on it](images/wing-demo.gif)
+
+| Ball | Where | What a drag does |
+|---|---|---|
+| **orange** | the leading edge at the tip of each panel | **along Y** the panel's *span*, **along X** its *sweep*, **along Z** its *dihedral* |
+| **cyan** | the trailing edge at the tip of each panel | **along Y** the *span*, **along X** the *tip chord* (the chord of the junction rib), **along Z** the *dihedral* |
+| **green** | behind the trailing edge of the tip rib of each panel, on its chord line | **the twist** at the tip of the panel: drag it **up or down in the front or the side view** (up = the trailing edge goes up, a negative twist) |
+| **violet** | at each end of every spar, of every free comb and of the wing key, in the section of the first and of the last rib it crosses | **the chord position** at that end (a percentage of the local chord): drag it **along X**, in the top or front view. A comb made beside a spar follows the spar: it has no ball; the wing key has one axis: both balls move it |
+| **cyan** (last but one) | the trailing edge of the root rib | **along X** the *root chord* |
+| **magenta** | the leading edge of the root rib | **the whole wing**, in any direction of the view: it changes the placement of the wing's frame (an `App::Part` made on the first move), for example to place the wing against a fuselage that is not modelled yet. It changes no rib |
+
+- A drag moves in the **plane of the view**: from above (**Top**) you get X and Y, from the front X and Z. Change the view for the third direction. Hold **Shift** to keep only the main axis of the move, **Alt** (Option) to move **along the direction of the view** instead (up on the screen brings the ball towards you): that gives the third direction without changing the view.
+- While you drag, only the ball and a **ghost of the wing** (a dashed outline) move. The wing is recomputed **once, when you release the button**, and the whole drag is **one undo step** (*Ctrl+Z*). **Escape** during the drag cancels it.
+- The numbers of the Wing panel follow. A value out of range (a negative chord, for instance) is refused with a message and nothing changes.
+- **Elliptic wings** (curved leading and trailing edges): the shape of the ellipse is changed with *Planform shape*, so the balls only change the **dihedral**, along Z (use a side or front view: from above a tip ball does nothing); the root chord ball is not drawn. The magenta ball still moves the whole wing.
+- The balls are not part of the document: they are drawn by the workbench while the Wing panel is open, and disappear when it is closed.
 
 ## Ribs and profiles
 

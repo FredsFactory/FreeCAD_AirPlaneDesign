@@ -97,18 +97,32 @@ class ViewProviderWingRib:
 
     def onDelete(self, feature, subelements):
         """Refuse to delete a rib the wing is built from (see ``ribHolder``)."""
-        holder = ribHolder(feature.Object)
+        from airplanedesign import treeDelete
+
+        rib = feature.Object
+        holder = ribHolder(rib)
         if holder is None:
-            return True
+            # an intermediate or a loose rib: allowed, after a confirmation
+            return treeDelete.confirmRibDelete(rib)
         FreeCAD.Console.PrintError(
             "%s is %s: it was not deleted. Delete the panel instead, or undo.\n"
-            % (feature.Object.Label, holder[1])
+            % (rib.Label, holder[1])
         )
+        treeDelete.refuseRibDelete(rib, holder[1])
         return False
 
     def setEdit(self, vobj, mode):
-        """Double click: the rib editor (a dialog; it applies and closes by itself)."""
-        openRibEditor(vobj.Object, FreeCADGui.getMainWindow())  # shows the error if it cannot open
+        """Double click: the wing panel (dock), on the *Ribs* tab, for a rib of a wing it can show; for a loose rib, or a wing it cannot show (an
+        older release), the rib editor dialog (it applies and closes by itself). The dialog also stays one release as *Edit the rib...*."""
+        from airplanedesign import selection as SEL
+        from airplanedesign.modules.airPlaneWing import wingDock, wingDockModel
+
+        rib = vobj.Object
+        wing = SEL.wingOf(rib)
+        if wing is not None and wingDockModel.isReadable(wing):
+            wingDock.showDock().followSelection([rib])
+        else:
+            openRibEditor(rib, FreeCADGui.getMainWindow())  # shows the error if it cannot open
         FreeCADGui.ActiveDocument.resetEdit()
         return True
 

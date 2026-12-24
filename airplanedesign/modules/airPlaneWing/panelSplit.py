@@ -16,7 +16,8 @@ __title__ = "FreeCAD Airplane Design - split a wing panel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 import math
 
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
@@ -403,6 +404,12 @@ def mergePanelIntoNext(panel):
     return following
 
 
+def insertPanel(panel, fraction=0.5):
+    """The work of the menu command: ``splitPanel`` as ONE undo step (it used to leave none: *Insert a panel* could not be undone)."""
+    with undoStep(panel.Document, translate("UndoStep", "Insert a panel")):
+        return splitPanel(panel, fraction)
+
+
 class CommandSplitPanel:
     "Menu command: cut the selected wing panel in two."
 
@@ -424,7 +431,7 @@ class CommandSplitPanel:
             FreeCAD.Console.PrintError("Insert a panel: select one wing panel\n")
             return
         try:
-            new = splitPanel(panel)
+            new = insertPanel(panel)
         except SplitError as exc:
             FreeCAD.Console.PrintError("Insert a panel: %s\n" % exc)
             return

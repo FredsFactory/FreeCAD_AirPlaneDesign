@@ -230,3 +230,53 @@ def test_the_thickness_of_the_ribs_is_set_per_panel_and_not_for_the_whole_wing()
     belongs to the panel before it), the rib editor scopes, the wing editor's thickness per panel, the facade, the wizard
     row key, old documents and the examples unchanged."""
     assert_passes(run_script(FREECAD_DIR / "headless_panel_thickness.py", timeout=900))
+
+
+@needs_freecad
+def test_the_selection_rule_of_the_editing_commands_holds_on_real_objects():
+    """tests/freecad/headless_edit_commands.py: the wing, a panel, a rib, a structure element give the wing (global frame and own
+    frame), the rib command takes only a rib, nothing selected takes the only wing, and the toolbars and the menu name only
+    commands that exist."""
+    assert_passes(run_script(FREECAD_DIR / "headless_edit_commands.py", timeout=600))
+
+
+@needs_freecad
+def test_the_wing_dock_follows_the_selection_and_the_documents():
+    """tests/freecad/headless_wing_dock.py: what the dockable wing panel shows (chords, span, ribs), the selection both ways, the
+    document observer (recompute, other document, deleted wing, closed document), an older wing, and shutdown (live.reload)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock.py", timeout=600))
+
+
+@needs_freecad
+def test_every_menu_command_that_writes_is_one_undo_step():
+    """tests/freecad/headless_menu_undo.py: insert / add a panel, ribs per section, planform, elliptic wing, create a plane / wing, rebuild,
+    convert: ONE undo entry, one Undo and one Redo restore the whole document; a failing command leaves nothing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_menu_undo.py", timeout=900))
+
+
+@needs_freecad
+def test_one_wing_panel_is_edited_by_its_numbers_in_one_undo_step():
+    """tests/freecad/headless_panel_edit.py: chords, span, sweep, dihedral, twist, ribs, thickness and NACA profile of ONE panel (what follows
+    rigidly, what moves only the junction), apply to the whole wing, refused values, curved edges, one undo entry per edit."""
+    assert_passes(run_script(FREECAD_DIR / "headless_panel_edit.py", timeout=900))
+
+
+@needs_freecad
+def test_the_wing_dock_edits_a_panel_in_one_undo_step_per_gesture():
+    """tests/freecad/headless_wing_dock_edit.py: a field of the dock changes the model, one gesture is ONE undo step (committed on Enter / focus
+    out / idle), Escape, hiding and another document abort it, apply to the whole wing, the profile, Insert / Duplicate / Delete, an elliptic wing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_edit.py", timeout=900))
+
+
+@needs_freecad
+def test_the_ribs_and_the_structure_are_views_of_the_wing_panel():
+    """tests/freecad/headless_wing_dock_ribs.py: the ribs list with thumbnails, the shared RibForm (this rib / its panel / the whole wing, one undo
+    step), the structure tab (a spar in one step, Undo, another wing), and the rib editor dialog being the same form."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wing_dock_ribs.py", timeout=900))
+
+
+@needs_freecad
+def test_the_wizard_and_the_wing_panel_share_one_panel_model():
+    """tests/freecad/headless_wizard_panel.py: rows -> wing -> rows parity (rib thickness too), a panel edit is a table edit, the wizard creates the
+    wing in one undo step, the Rib thickness column, From the selected wing."""
+    assert_passes(run_script(FREECAD_DIR / "headless_wizard_panel.py", timeout=900))

@@ -293,6 +293,9 @@ def addCavityToPanel(doc, panel, wall, nPts=41):
     shell = outer.cut(void)
     created = addCavityObjects(doc, outer, void, shell,
                                label_prefix=panel.Label, panel=panel)
+    for obj in created:  # the wall the cavity was made with: the wizard reads it back (roadmap 8.1.7)
+        obj.addProperty("App::PropertyFloat", "CavityWall", "Cavity", "Wall thickness (mm) this cavity was made with")
+        obj.CavityWall = float(wall)
     from airplanedesign.modules.airPlaneWing.wingFrame import syncFrame, wingOfPanel
 
     wing = wingOfPanel(panel)

@@ -11,6 +11,11 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.modules.airPlaneRib import ribProfile  # noqa: F401  (keeps the rib package loaded)
 
+import os
+
+from airplanedesign import selection as SEL
+from airplanedesign import theme
+from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.propertyform import PropertyForm
 
@@ -70,6 +75,9 @@ SPECS = {
 }
 
 
+BUTTON_WIDTH = 124  # the column of buttons: the same width for all, short texts
+
+
 class StructurePanel(QtWidgets.QWidget):
     """The structure of a wing: its elements, the buttons that add and remove them, the
     parameters of the selected one and a preview of the cut-outs. Shown by the *Wing
@@ -79,49 +87,80 @@ class StructurePanel(QtWidgets.QWidget):
     def __init__(self, wing, parent=None):
         super().__init__(parent)
         self.wing = wing
+        self.panel = None  # the wing panel the list is limited to (the Wing panel sets it): None = the whole wing
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
+        self.onlyPanel = QtWidgets.QCheckBox(translate("StructurePanel", "Only the selected panel"))
+        self.onlyPanel.setToolTip(translate("StructurePanel", "Show the elements that run along the selected panel, and its own root and tip ribs in the preview; untick for the whole wing"))
+        self.onlyPanel.setChecked(True)
+        self.onlyPanel.setVisible(False)
+        self.onlyPanel.toggled.connect(lambda _on: self.refresh())
+        outer.addWidget(self.onlyPanel)
+        ignore = QtWidgets.QSizePolicy.Ignored  # the big children give their size to the window, not the other way round: the tab does not grow it
+        # ---- the elements on the left, the buttons in one column on the right (short texts, the full sentence is the tooltip)
+        top = QtWidgets.QHBoxLayout()
         self.list = QtWidgets.QListWidget()
+        self.list.setMinimumHeight(60)
         self.list.setMaximumHeight(130)
-        outer.addWidget(self.list)
-        row = QtWidgets.QHBoxLayout()
+        self.list.setIconSize(QtCore.QSize(56, 24))
+        self.list.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
+        top.addWidget(self.list, 1)
+        column = QtWidgets.QVBoxLayout()
+        column.setSpacing(2)
+        column.addWidget(QtWidgets.QLabel(translate("StructurePanel", "Add")))
         self.buttons = {}
-        for key, label in (
-            ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
-            ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
-            ("key", QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
-            ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
-            ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
-            ("front", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
-            ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
+        for key, label, tip in (
+            ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Strip spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
+            ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Tube spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
+            ("key", QT_TRANSLATE_NOOP("StructurePanel", "Wing key"), QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
+            ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Comb"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
+            ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Combs around"), QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
+            ("front", QT_TRANSLATE_NOOP("StructurePanel", "Comb in front"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
+            ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Comb behind"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
         ):
             b = QtWidgets.QPushButton(translate("StructurePanel", label))
+            b.setToolTip(translate("StructurePanel", tip))
+            b.setFixedWidth(BUTTON_WIDTH)
             self.buttons[key] = b
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
-            row.addWidget(b)
+            column.addWidget(b)
+        column.addStretch(1)
         self.removeButton = QtWidgets.QPushButton(translate("StructurePanel", "Remove"))
+        self.removeButton.setToolTip(translate("StructurePanel", "Remove the selected element"))
+        self.removeButton.setFixedWidth(BUTTON_WIDTH)
         self.removeButton.clicked.connect(self.removeSelected)
-        row.addWidget(self.removeButton)
-        outer.addLayout(row)
+        column.addWidget(self.removeButton)
+        top.addLayout(column)
+        outer.addLayout(top)
         self.combBox = QtWidgets.QGroupBox(translate("StructurePanel", "Selected element"))
         box_layout = QtWidgets.QVBoxLayout(self.combBox)
         self.form = PropertyForm(onChange=self.refresh, context="StructureFields")
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.form)
-        scroll.setMinimumHeight(220)
+        self.form.setAutoFillBackground(False)  # QScrollArea.setWidget turns it on: the palette's Window is white, the theme's is not
+        scroll.viewport().setAutoFillBackground(False)
+        scroll.setMinimumHeight(110)
+        scroll.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         box_layout.addWidget(scroll)
         outer.addWidget(self.combBox, 3)
         hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
         hint.setWordWrap(True)
+        hint.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
         outer.addWidget(hint)
+        # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setMinimumHeight(160)
+        self.view.setMinimumHeight(108)  # 120 before the tick box *Only the selected panel*: the panel keeps asking for at most 400 px
+        self.view.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
-        outer.addWidget(self.view, 2)
+        outer.addWidget(self.view, 3)
         self.list.itemSelectionChanged.connect(self.showComb)
         self.refresh()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._draw()  # again once it is on screen: the colours are read from what is shown
 
     def selected(self):
         item = self.list.currentItem()
@@ -190,14 +229,79 @@ class StructurePanel(QtWidgets.QWidget):
             self.wing.Document.commitTransaction()
         self.refresh()
 
+    def _icon(self, element):
+        """A thumbnail of ``element``: the airfoil of the first rib it crosses and its cut-out in it, in red (a ``QIcon``, or None)."""
+        width, height = 56, 24
+        try:
+            rib = next(r for r in ribsOfWing(self.wing) if element.Proxy.ribSection(element, r))
+            coords = list(rib.Coordinates)
+            faces = element.Proxy.ribSection(element, rib)
+            chord = float(rib.Chord)
+        except Exception:  # noqa: BLE001 - a thumbnail is never worth an error
+            return None
+        if not coords or chord <= 0:
+            return None
+        pixmap = QtGui.QPixmap(width, height)
+        pixmap.fill(QtCore.Qt.transparent)
+        painter = QtGui.QPainter(pixmap)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        scale = (width - 4) / chord
+        zs = [v.z * chord for v in coords]
+        centre = (max(zs) + min(zs)) / 2.0
+        point = lambda x, z: QtCore.QPointF(2 + x * scale, height / 2.0 - (z - centre) * scale)
+        painter.setPen(QtGui.QPen(theme.foreground(self.list.viewport()), 1.2))
+        painter.drawPolygon(QtGui.QPolygonF([point(v.x * chord, v.z * chord) for v in coords]))
+        painter.setPen(QtGui.QPen(QtGui.QColor("#c0392b"), 1.2))
+        for face in faces:
+            painter.drawPolygon(QtGui.QPolygonF([point(v.x, v.z) for v in face.OuterWire.discretize(Deflection=0.1)]))
+        painter.end()
+        return QtGui.QIcon(pixmap)
+
+    def setPanel(self, panel):
+        """Limit the list and the preview to ``panel`` (a wing panel object), or to the whole wing with None."""
+        self.panel = panel
+        self.onlyPanel.setVisible(panel is not None)
+        self.refresh()
+
+    def _panelRange(self):
+        """``(y_start, y_end, ribs)`` of the panel the list is limited to, or None for the whole wing."""
+        if self.panel is None or not self.onlyPanel.isChecked() or not getattr(self.panel, "Ribs", None):
+            return None
+        ribs = sorted(self.panel.Ribs, key=lambda r: r.Placement.Base.y)
+        return ribs[0].Placement.Base.y, ribs[-1].Placement.Base.y, ribs
+
+    def _elements(self):
+        """The elements shown: all of them, or those that run along the panel (a strict overlap: one that only touches the junction is not
+        of this panel)."""
+        elements = ST.elements(self.wing)
+        limit = self._panelRange()
+        if limit is None:
+            return elements
+        y0, y1, ribs = limit
+        ys = [r.Placement.Base.y for r in ribs]
+        middles = [(a + b) / 2.0 for a, b in zip(ys, ys[1:])] or ys
+        shown = []
+        for element in elements:
+            try:
+                start, end = float(element.YStart), float(element.YEnd)
+                crosses = min(end, y1) - max(start, y0) > 1e-6
+            except (AttributeError, TypeError, ValueError):
+                crosses = any(element.Proxy.covers(element, y) for y in middles)
+            if crosses:
+                shown.append(element)
+        return shown
+
     def refresh(self):
         current = self.list.currentRow()
         self.list.blockSignals(True)  # rebuilding the list must not trigger anything
         try:
             self.list.clear()
-            for element in ST.elements(self.wing):
+            for element in self._elements():
                 item = QtWidgets.QListWidgetItem(describe(element))
                 item.setData(QtCore.Qt.UserRole, element.Name)
+                icon = self._icon(element)
+                if icon is not None:
+                    item.setIcon(icon)
                 self.list.addItem(item)
             if 0 <= current < self.list.count():
                 self.list.setCurrentRow(current)
@@ -207,30 +311,39 @@ class StructurePanel(QtWidgets.QWidget):
         self._draw()
 
     def _draw(self):
-        """The root and tip sections: the profile, and each element's cut-out in the rib."""
+        """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib."""
         self.scene.clear()
         ribs = ribsOfWing(self.wing)
-        text = self.palette().color(QtGui.QPalette.WindowText)
+        limit = self._panelRange()
+        if limit is not None:  # the root and the tip of the panel, not those of the wing
+            ribs = [r for r in ribs if limit[0] - 1e-6 <= r.Placement.Base.y <= limit[1] + 1e-6] or ribs
+            ribs.sort(key=lambda r: r.Placement.Base.y)
+        text = theme.foreground(self.view.viewport())  # reads on what the view really shows (see theme.py)
         pen = QtGui.QPen(text)
         pen.setWidthF(1.4)
         accent = QtGui.QPen(QtGui.QColor("#c0392b"))
         accent.setWidthF(1.2)
         width = 360.0
-        for column, rib in enumerate((ribs[0], max(ribs, key=lambda r: r.Placement.Base.y))):
+        scale = width / max(float(ribs[0].Chord), 1.0)
+        y = 0.0  # the top of the next section: the root section first, the tip section below it
+        for name, rib in ((translate("StructurePanel", "Root"), ribs[0]), (translate("StructurePanel", "Tip"), max(ribs, key=lambda r: r.Placement.Base.y))):
             coords = list(rib.Coordinates)
             if not coords:
                 continue
             chord = float(rib.Chord)
-            scale = width / max(float(ribs[0].Chord), 1.0)
-            dx = column * (width + 40)
-            poly = QtGui.QPolygonF([QtCore.QPointF(dx + v.x * chord * scale, -v.z * chord * scale) for v in coords])
-            self.scene.addPolygon(poly, pen)
+            points = [(v.x * chord * scale, -v.z * chord * scale) for v in coords]
+            top, bottom = min(py for _px, py in points), max(py for _px, py in points)
+            dy = y - top
+            self.scene.addPolygon(QtGui.QPolygonF([QtCore.QPointF(px, py + dy) for px, py in points]), pen)
+            label = self.scene.addText(name)
+            label.setDefaultTextColor(text)
+            label.setPos(-4, y - 26)
             for element in ST.elements(self.wing):
                 for face in element.Proxy.ribSection(element, rib):
-                    pts = [QtCore.QPointF(dx + v.x * scale, -v.z * scale)
-                           for v in face.OuterWire.discretize(Deflection=0.1)]
+                    pts = [QtCore.QPointF(v.x * scale, -v.z * scale + dy) for v in face.OuterWire.discretize(Deflection=0.1)]
                     if len(pts) >= 3:
                         self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+            y = bottom + dy + 50
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
 
@@ -259,23 +372,27 @@ class StructureEditor(QtWidgets.QDialog):
 
 
 class CommandStructure:
-    "Menu command: the structure (spars, wing key, combs) of the selected wing."
+    "Toolbar and menu command: the structure (spars, wing key, combs) of the selected wing."
 
     def GetResources(self):
         # FreeCAD translates MenuText / ToolTip with the name of the command as the context
         return {
+            "Pixmap": os.path.join(ICONS_DIR, "panel.png"),
             "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Wing structure..."),
             "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignStructure", "Add or remove spars, the wing key and combs of the selected wing; they cut the ribs"),
         }
 
+    def _wing(self):
+        doc = FreeCAD.ActiveDocument
+        if doc is None:
+            return None, SEL.NO_SELECTION
+        return SEL.wingFor([s.Object for s in FreeCADGui.Selection.getSelectionEx()], doc.Objects)
+
     def IsActive(self):
-        return FreeCAD.ActiveDocument is not None
+        return self._wing()[0] is not None
 
     def Activated(self):
-        wing = None
-        for s in FreeCADGui.Selection.getSelectionEx():
-            obj = s.Object
-            wing = obj if "WingPanels" in obj.PropertiesList else next((w for w in obj.InList if "WingPanels" in w.PropertiesList), None)
+        wing, _reason = self._wing()
         if wing is None:
             FreeCAD.Console.PrintError(translate("StructurePanel", "Wing structure: select a wing") + "\n")
             return

@@ -23,7 +23,8 @@ __title__ = "FreeCAD airPlaneRib - rib command"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.undo import undoStep
 import freecad_imports
 
 # Import des modules FreeCAD avec autocomplétion
@@ -42,6 +43,40 @@ from .ribObject import WingRib
 from .ribViewProvider import ViewProviderWingRib
 
 
+def createRib(doc, editor):
+    """Create the rib the dialog describes (a ``.dat`` file, or a NACA code). The caller makes it ONE undo step. Returns the rib."""
+    common = (0, 0, 0, 1, 0, 0, 0)  # x, y, z, rotation axis (x, y, z) and angle: a rib at the origin
+    rib = doc.addObject("Part::FeaturePython", "wrib")
+    if editor.naca() == "":
+        WingRib(
+            rib,
+            editor.filePath,
+            False,
+            0,
+            editor.form.chord.value(),
+            *common,
+            editor.form.thickness.value(),
+            editor.form.useSpline.isChecked(),
+            _splitSpline=editor.form.splitSpline.isChecked(),
+        )
+    else:
+        WingRib(
+            rib,
+            editor.naca(),
+            True,
+            int(editor.form.nacaNbrPoint.value()),
+            editor.form.chord.value(),
+            *common,
+            editor.form.thickness.value(),
+            editor.form.useSpline.isChecked(),
+            editor.form.finite_TE.isChecked(),
+            editor.form.splitSpline.isChecked(),
+        )
+    if rib.ViewObject is not None:  # no view without the interface
+        ViewProviderWingRib(rib.ViewObject)
+    return rib
+
+
 class CommandWingRib:
     "the WingPanel command definition"
 
@@ -58,54 +93,11 @@ class CommandWingRib:
     def Activated(self):
         editor = SelectObjectUI()
         editor.setupUi()
-        r = editor.form.exec_()
-        if r:
-            if editor.naca() == "":
-                b = editor.filePath
-                a = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "wrib")
-                WingRib(
-                    a,
-                    b,
-                    False,
-                    0,
-                    editor.form.chord.value(),
-                    0,
-                    0,
-                    0,
-                    1,
-                    0,
-                    0,
-                    0,
-                    editor.form.thickness.value(),
-                    editor.form.useSpline.isChecked(),
-                    _splitSpline=editor.form.splitSpline.isChecked(),
-                )
-                ViewProviderWingRib(a.ViewObject)
-            else:
-                b = editor.form.NACANumber
-                a = FreeCAD.ActiveDocument.addObject("Part::FeaturePython", "wrib")
-                WingRib(
-                    a,
-                    editor.naca(),
-                    True,
-                    int(editor.form.nacaNbrPoint.value()),
-                    editor.form.chord.value(),
-                    0,
-                    0,
-                    0,
-                    1,
-                    0,
-                    0,
-                    0,
-                    editor.form.thickness.value(),
-                    editor.form.useSpline.isChecked(),
-                    editor.form.finite_TE.isChecked(),
-                    editor.form.splitSpline.isChecked(),
-                )
-                ViewProviderWingRib(a.ViewObject)
-            FreeCAD.ActiveDocument.recompute()
-        else:
+        if not editor.form.exec_():
             FreeCAD.Console.PrintMessage("Rib creation canceled")
+            return
+        with undoStep(FreeCAD.ActiveDocument, translate("UndoStep", "Create a rib")):
+            createRib(FreeCAD.ActiveDocument, editor)
 
 
 if FreeCAD.GuiUp:

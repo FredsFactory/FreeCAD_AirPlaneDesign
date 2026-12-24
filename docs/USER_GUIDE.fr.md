@@ -11,30 +11,36 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 3. [Créer un avion](#créer-un-avion)
 4. [Créer une aile](#créer-une-aile)
 5. [Modifier une aile](#modifier-une-aile)
-6. [Nervures et profils](#nervures-et-profils)
-7. [Structure de l'aile](#structure-de-laile)
-8. [Ailes d'exemple](#ailes-dexemple)
-9. [Nacelles](#nacelles)
-10. [Vides de cavité](#vides-de-cavité)
-11. [Langues](#langues)
-12. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-13. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+6. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+7. [Nervures et profils](#nervures-et-profils)
+8. [Structure de l'aile](#structure-de-laile)
+9. [Ailes d'exemple](#ailes-dexemple)
+10. [Nacelles](#nacelles)
+11. [Vides de cavité](#vides-de-cavité)
+12. [Langues](#langues)
+13. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+14. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
-Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils en a les sept premières.
+Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan ; créer ; éditer ; outils d'aile) avec un sous-menu pour la nacelle et un pour la cavité. Les commandes qui ont une icône sont dans trois barres d'outils : **Aile** (le plan, l'aile, le tronçon, la nervure, l'assistant et les éditeurs), **Nacelle** et **Cavité**.
+
+**Ce que fait une icône d'édition de la sélection.** *Éditer l'aile...* et *Structure de l'aile...* prennent l'aile de la sélection : l'aile elle-même, l'un de ses tronçons, nervures, croquis ou éléments de structure ; sans sélection, l'unique aile du document (grisées s'il y en a plusieurs). *Éditer la nervure...* prend la nervure sélectionnée. Une icône qui ne sait pas quoi éditer est grisée et son infobulle dit ce qu'il lui faut. Le double-clic sur une aile ou une nervure ouvre toujours son éditeur.
 
 | Commande | Ce qu'elle fait |
 |---|---|
 | **Créer un avion** (*Create a Plane*) | Crée un avion (un groupe qui contient ses ailes, avec les dimensions du fuselage ; il n'est pas dessiné). |
-| **Créer / ajouter une aile à l'avion** (*Create/Add a wing to plane*) | Crée une aile avec sa nervure d'emplanture et un premier panneau, accrochée à l'avion sélectionné. |
-| **Créer / ajouter un panneau d'aile** (*Create/Add a wing panel*) | Ajoute un panneau en bout de l'aile sélectionnée. |
+| **Créer / ajouter une aile à l'avion** (*Create/Add a wing to plane*) | Crée une aile avec sa nervure d'emplanture et un premier tronçon, accrochée à l'avion sélectionné. |
+| **Créer / ajouter un tronçon d'aile** (*Create/Add a wing panel*) | Ajoute un tronçon en bout de l'aile sélectionnée. |
 | **Créer une nervure** (*Create a Rib*) | Crée une nervure seule à partir d'un fichier `.dat` ou d'un code NACA. |
-| **Assistant d'aile** (*Wing wizard*) | Crée toute une aile à partir d'une table de panneaux, avec un aperçu. |
-| **Créer une nacelle** (menu *Air Plane Design > Autres* ; aussi dans la barre d'outils), **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
+| **Assistant d'aile** (*Wing wizard*) | Crée toute une aile à partir d'une table de tronçons, avec un aperçu. |
+| **Afficher/masquer le panneau d'aile** (*Show/hide the wing panel*) | Affiche ou masque un panneau ancrable à côté de l'arbre et de la vue 3D (un double-clic sur une aile l'ouvre aussi) : les tronçons de l'aile sélectionnée à gauche, celui qui est sélectionné à droite. Modifiez sa **corde à l'emplanture** (premier tronçon seulement), **corde en bout**, **envergure**, **flèche**, **dièdre**, **vrillage**, **nervures intermédiaires**, **épaisseur des nervures** et **profil NACA** ; cochez *Appliquer à toute l'aile* pour donner la valeur à chaque tronçon ; *Insérer*, *Dupliquer*, *Supprimer* un tronçon. Une envergure, une flèche ou un dièdre déplace le bout et les tronçons suivants suivent ; une corde en bout ne déplace que le raccord. Un geste (une flèche maintenue, une valeur saisie) est **un pas d'annulation** ; un nombre que vous tapez est prévisualisé sur l'aile dès que vous faites une pause (environ une demi-seconde) sur une valeur valide, Entrée le confirme, Échap l'annule. Les ailes à forme en plan elliptique se règlent avec *Forme en plan*. Le panneau a trois onglets : **Tronçon** (ces valeurs), **Nervures** (les nervures du tronçon sélectionné avec une miniature de chaque profil, et l'éditeur de nervure : *Appliquer à* cette nervure, son tronçon ou toute l'aile ; un double-clic sur une nervure l'ouvre) et **Structure** (les longerons, la clef d'aile et les peignes qui longent le tronçon sélectionné, avec l'aperçu des découpes dans ses nervures racine et de bout ; décochez *Seulement le tronçon sélectionné* pour toute l'aile). |
+| **Éditer l'aile...** (*Edit the wing...*) | Ouvre l'éditeur d'aile sur l'aile de la sélection (règle ci-dessus). |
+| **Éditer la nervure...** (*Edit the rib...*) | Ouvre l'éditeur de la nervure sélectionnée. |
+| **Créer une nacelle** (menu *Air Plane Design > Nacelle* ; aussi dans la barre d'outils *Nacelle*), **Créer un vide de cavité** | Voir [Nacelles](#nacelles) et [Vides de cavité](#vides-de-cavité). |
 | *Convertir l'aile en croquis uniques* | Met à jour une aile faite avec une version plus ancienne. |
-| *Insérer un panneau (couper le panneau sélectionné en deux)* | Coupe le panneau sélectionné en deux, avec une nervure de plus à la coupure. |
-| *Nervures par section...* | Fixe le nombre de nervures des panneaux sélectionnés (ou de chaque panneau de l'aile sélectionnée). |
+| *Insérer un tronçon (couper le tronçon sélectionné en deux)* | Coupe le tronçon sélectionné en deux, avec une nervure de plus à la coupure. |
+| *Nervures par section...* | Fixe le nombre de nervures des tronçons sélectionnés (ou de chaque tronçon de l'aile sélectionnée). |
 | *Forme en plan...* | Donne à l'aile sélectionnée des bords d'attaque et de fuite droits ou elliptiques. |
 | *Nouvelle aile elliptique* | Crée une aile de forme en plan elliptique. |
 | *Reconstruire le chemin et les bords de l'aile* | Vérifie les croquis de l'aile et reconstruit ce qui a été supprimé ou ne correspond pas. |
@@ -46,7 +52,7 @@ Le menu **Air Plane Design** contient toutes les commandes ; la barre d'outils e
 
 1. Créez un document et choisissez l'atelier **Air Plane Design**.
 2. **Créer un avion**, puis sélectionnez-le dans l'arbre.
-3. Ouvrez l'**Assistant d'aile**, appuyez sur **Remplir avec un exemple** si vous le souhaitez, puis sur **Créer**.
+3. Ouvrez l'**Assistant d'aile**, appuyez sur **Remplir avec un exemple** si vous le souhaitez, puis sur **Créer**. **Depuis l'aile sélectionnée** remplit le tableau, et la case *Profil* (le code NACA ou le chemin du `.dat`), d'après l'aile sélectionnée dans l'arbre, pour en faire une copie ou une variante (une aile dont les nervures ont des profils différents donne celui de la racine, avec un message), et la colonne *Paroi de cavité* d'après les cavités avec lesquelles l'aile a été faite.
 4. **Double-cliquez sur l'aile** pour changer son profil, sa forme en plan et ses nervures, et pour ajouter de la structure.
 5. **Double-cliquez sur une nervure** pour changer son profil ou lui donner une épaisseur.
 
@@ -64,28 +70,28 @@ Sélectionnez l'avion (ou rien), puis ouvrez l'**Assistant d'aile**. La boîte c
 
 ![Assistant d'aile, onglet Aile](images/fr/wizard-wing-tab.png)
 
-**Onglet Aile** : une ligne par panneau.
+**Onglet Aile** : une ligne par tronçon.
 
 | Colonne | Signification |
 |---|---|
-| Envergure | longueur du panneau le long de l'envergure (mm) |
-| Corde emplant. | corde à l'emplanture du panneau ; seule celle du premier panneau est à fixer, les suivants partent de la corde en bout du panneau précédent (ils partagent une nervure) |
-| Corde en bout | corde en bout de panneau (mm) |
+| Envergure | longueur du tronçon le long de l'envergure (mm) |
+| Corde emplant. | corde à l'emplanture du tronçon ; seule celle du premier tronçon est à fixer, les suivants partent de la corde en bout du tronçon précédent (ils partagent une nervure) |
+| Corde en bout | corde en bout de tronçon (mm) |
 | Flèche | décalage vers l'arrière du nez en bout (mm) |
 | Dièdre | hauteur gagnée sur l'envergure (mm) |
 | Vrillage | vrillage en bout, en degrés, absolu (négatif = nez vers le bas) |
-| Nervures | nervures entre la nervure d'emplanture et la nervure de bout du panneau |
-| Paroi de la cavité | épaisseur de paroi d'un panneau creux (mm) ; vide = panneau plein |
+| Nervures | nervures entre la nervure d'emplanture et la nervure de bout du tronçon |
+| Paroi de la cavité | épaisseur de paroi d'un tronçon creux (mm) ; vide = tronçon plein |
 
-La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, panneaux et nervures) se mettent à jour pendant la saisie. **+** ajoute un panneau en bout, **-** supprime le panneau sélectionné, **Remplir avec un exemple** rétablit l'aile de démonstration. **Copier la table** et **Coller la table** échangent la table avec un tableur (texte séparé par des tabulations ; la virgule décimale est acceptée ; la ligne d'en-tête est facultative). L'assistant **se souvient des réglages de la dernière aile** (nom, profil, table, onglet elliptique).
+La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, tronçons et nervures) se mettent à jour pendant la saisie. **+** ajoute un tronçon en bout, **-** supprime le tronçon sélectionné, **Remplir avec un exemple** rétablit l'aile de démonstration. **Copier la table** et **Coller la table** échangent la table avec un tableur (texte séparé par des tabulations ; la virgule décimale est acceptée ; la ligne d'en-tête est facultative). L'assistant **se souvient des réglages de la dernière aile** (nom, profil, table, onglet elliptique).
 
 ![Assistant d'aile, onglet Aile elliptique](images/fr/wizard-elliptical-tab.png)
 
-**Onglet Aile elliptique** : donnez la corde à l'emplanture, la demi-envergure, la forme (deux bords elliptiques, ou seulement le bord de fuite ou le bord d'attaque), le nombre de panneaux et leur découpe (envergures égales, ou plus fins vers le bout), les nervures par panneau, le dièdre et le vrillage. **Utiliser comme table** copie les stations dans l'onglet Aile, avec des bords droits, pour les modifier à la main.
+**Onglet Aile elliptique** : donnez la corde à l'emplanture, la demi-envergure, la forme (deux bords elliptiques, ou seulement le bord de fuite ou le bord d'attaque), le nombre de tronçons et leur découpe (envergures égales, ou plus fins vers le bout), les nervures par tronçon, le dièdre et le vrillage. **Utiliser comme table** copie les stations dans l'onglet Aile, avec des bords droits, pour les modifier à la main.
 
 ### Pas à pas
 
-**Créer / ajouter une aile à l'avion** fait une aile avec sa nervure d'emplanture et un panneau ; sélectionnez l'aile et utilisez **Créer / ajouter un panneau d'aile** pour ajouter des panneaux en bout. **Nouvelle aile elliptique** fait de même avec une forme en plan elliptique. Une aile garde son bord d'attaque, son bord de fuite et son chemin dans **trois croquis uniques** (un segment par panneau), que vous pouvez aussi modifier directement.
+**Créer / ajouter une aile à l'avion** fait une aile avec sa nervure d'emplanture et un tronçon ; sélectionnez l'aile et utilisez **Créer / ajouter un tronçon d'aile** pour ajouter des tronçons en bout. **Nouvelle aile elliptique** fait de même avec une forme en plan elliptique. Une aile garde son bord d'attaque, son bord de fuite et son chemin dans **trois croquis uniques** (un segment par tronçon), que vous pouvez aussi modifier directement.
 
 ## Modifier une aile
 
@@ -93,20 +99,47 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 ![Éditeur d'aile, onglet Profil](images/fr/wing-editor-profile.png)
 
-- **Profil** : le profil (code NACA ou fichier `.dat`) et ses réglages principaux (options de spline), avec un dessin en direct ; il est donné à toutes les nervures de l'aile. **L'épaisseur des nervures n'en fait pas partie : elle se règle par panneau**, dans l'onglet *Nervures* (une valeur par panneau), ou depuis une nervure avec la portée *Toutes les nervures de son panneau*.
+- **Profil** : le profil (code NACA ou fichier `.dat`) et ses réglages principaux (options de spline), avec un dessin en direct ; il est donné à toutes les nervures de l'aile. **L'épaisseur des nervures n'en fait pas partie : elle se règle par tronçon**, dans l'onglet *Nervures* (une valeur par tronçon), ou depuis une nervure avec la portée *Toutes les nervures de son tronçon*.
 - **Forme en plan** : *garder les bords actuels*, *droite*, ou *elliptique* (deux bords, bord de fuite seul, ou bord d'attaque seul). Les croquis des bords d'attaque et de fuite sont réécrits.
 
 ![Éditeur d'aile, onglet Forme en plan](images/fr/wing-editor-planform.png)
 
-- **Nervures** : le nombre de nervures intermédiaires de chaque panneau, ou le même nombre pour tous.
+- **Nervures** : le nombre de nervures intermédiaires de chaque tronçon, ou le même nombre pour tous.
 
 ![Éditeur d'aile, onglet Nervures](images/fr/wing-editor-ribs.png)
 
 - **Structure** : les longerons, la clé d'aile et les peignes de l'aile (voir [Structure de l'aile](#structure-de-laile)). Les changements de cet onglet s'appliquent immédiatement.
 
-Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un panneau**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux panneaux, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
+Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un tronçon**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux tronçons, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
-**Supprimer un panneau.** Sélectionnez-le et supprimez-le. Un panneau du milieu (ou le premier) est fusionné dans le suivant : le panneau suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le panneau de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un panneau sont protégées : supprimez plutôt le panneau, ou annulez.
+**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en trois onglets :
+
+![Panneau d'aile, onglet Tronçon](images/fr/wing-panel-panel.png)
+![Panneau d'aile, onglet Nervures](images/fr/wing-panel-ribs.png)
+![Panneau d'aile, onglet Structure](images/fr/wing-panel-structure.png)
+
+**Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez. Dans l'arbre, une **boîte de confirmation** demande d'abord (un tronçon part avec ses nervures ; *Annuler* le rend) ; supprimer une nervure intermédiaire demande aussi, et les nervures racine et de bout d'un tronçon sont refusées avec un message.
+
+## Déplacer et modeler une aile avec les poignées 3D
+
+Tant que le **panneau d'aile** montre une aile (commande *Afficher/masquer le panneau d'aile*), des billes sont posées au-dessus de l'aile dans la vue 3D. Faites-en glisser une avec le bouton gauche de la souris :
+
+![Animation : une aile, sa structure, puis les poignées 3D utilisées dessus](images/wing-demo.gif)
+
+| Bille | Où | Ce que fait un glissement |
+|---|---|---|
+| **orange** | le bord d'attaque, au bout de chaque tronçon | **selon Y** l'*envergure* du tronçon, **selon X** sa *flèche*, **selon Z** son *dièdre* |
+| **cyan** | le bord de fuite, au bout de chaque tronçon | **selon Y** l'*envergure*, **selon X** la *corde en bout* (la corde de la nervure de jonction), **selon Z** le *dièdre* |
+| **verte** | derrière le bord de fuite de la nervure de bout de chaque tronçon, sur sa ligne de corde | **le vrillage** au bout du tronçon : glissez-la **vers le haut ou vers le bas en vue de face ou de côté** (vers le haut = le bord de fuite monte, un vrillage négatif) |
+| **violette** | à chaque bout de chaque longeron, de chaque peigne libre et de la clef d'aile, dans la section de la première et de la dernière nervure qu'il traverse | **la position sur la corde** à ce bout (un pourcentage de la corde locale) : glissez-la **selon X**, en vue de dessus ou de face. Un peigne fait contre un longeron suit le longeron : il n'a pas de bille ; la clef d'aile a un seul axe : les deux billes le déplacent |
+| **cyan** (avant-dernière) | le bord de fuite de la nervure racine | **selon X** la *corde à l'emplanture* |
+| **magenta** | le bord d'attaque de la nervure racine | **toute l'aile**, dans toutes les directions de la vue : cela change le placement du repère de l'aile (un `App::Part` créé au premier déplacement), par exemple pour placer l'aile contre un fuselage pas encore modélisé. Aucune nervure n'est modifiée |
+
+- Un glissement se fait dans le **plan de la vue** : vue de dessus (**Haut**) on a X et Y, vue de face X et Z. Changez de vue pour la troisième direction. Maintenez **Maj** pour ne garder que l'axe principal du mouvement, **Alt** (Option) pour vous déplacer **selon la direction de la vue** au lieu de son plan (vers le haut de l'écran la bille vient vers vous) : cela donne la troisième direction sans changer de vue.
+- Pendant le glissement, seules la bille et une **aile fantôme** (un contour en pointillés) bougent. L'aile est recalculée **une seule fois, au relâchement du bouton**, et tout le glissement est **une seule étape d'annulation** (*Ctrl+Z*). **Échap** pendant le glissement l'annule.
+- Les valeurs du panneau d'aile suivent. Une valeur hors limites (une corde négative, par exemple) est refusée avec un message et rien ne change.
+- **Ailes elliptiques** (bords d'attaque et de fuite courbes) : la forme de l'ellipse se change avec *Forme de l'aile*, donc les billes ne modifient que le **dièdre**, selon Z (utilisez une vue de côté ou de face : vue de dessus, une bille de bout ne fait rien) ; la bille de la corde à l'emplanture n'est pas dessinée. La bille magenta déplace toujours toute l'aile.
+- Les billes ne font pas partie du document : l'atelier les dessine tant que le panneau d'aile est ouvert, et elles disparaissent à sa fermeture.
 
 ## Nervures et profils
 
@@ -132,15 +165,15 @@ L'atelier fournit des profils dans [`wingribprofil`](../wingribprofil/), dont l'
 ![Éditeur de nervure](images/fr/rib-editor.png)
 
 - **Profil** : un code NACA (avec le nombre de points et un bord de fuite d'épaisseur finie en option) ou un fichier `.dat` (parcourir, ou rechercher parmi les profils fournis avec l'atelier).
-- **Corde**, **Épaisseur** et **Côté de l'épaisseur** (`+Y`, `centered`, `-Y`) : une épaisseur transforme la nervure plate en plaque ; le côté dit où se place la plaque par rapport au plan de la nervure. L'épaisseur se règle **par panneau, jamais pour toute l'aile** : avec la portée *Cette nervure* elle est propre à cette nervure (jusqu'à ce que son panneau reconstruise ses nervures), avec *Toutes les nervures de son panneau* elle devient l'*Épaisseur des nervures* du panneau (ses nervures la gardent quand elles sont reconstruites ; la nervure de jonction partagée avec le panneau précédent garde l'épaisseur du panneau précédent), avec *Toute l'aile* les champs d'épaisseur sont désactivés. La corde d'une nervure générée par un panneau est verrouillée : c'est l'aile qui la fixe.
+- **Corde**, **Épaisseur** et **Côté de l'épaisseur** (`+Y`, `centered`, `-Y`) : une épaisseur transforme la nervure plate en plaque ; le côté dit où se place la plaque par rapport au plan de la nervure. L'épaisseur se règle **par tronçon, jamais pour toute l'aile** : avec la portée *Cette nervure* elle est propre à cette nervure (jusqu'à ce que son tronçon reconstruise ses nervures), avec *Toutes les nervures de son tronçon* elle devient l'*Épaisseur des nervures* du tronçon (ses nervures la gardent quand elles sont reconstruites ; la nervure de jonction partagée avec le tronçon précédent garde l'épaisseur du tronçon précédent), avec *Toute l'aile* les champs d'épaisseur sont désactivés. La corde d'une nervure générée par un tronçon est verrouillée : c'est l'aile qui la fixe.
 - **Dessiner le contour en B-splines**, **Une spline par côté** : la façon de dessiner le contour.
 - Le dessin montre la corde, la ligne de cambrure et l'épaisseur maximale ; la ligne en dessous donne l'épaisseur, la cambrure et leurs positions.
-- **Appliquer à** : cette nervure, toutes les nervures de son panneau, ou toute l'aile, en une seule étape d'annulation. Un réglage faux est refusé par un message et laisse la nervure comme elle était.
+- **Appliquer à** : cette nervure, toutes les nervures de son tronçon, ou toute l'aile, en une seule étape d'annulation. Un réglage faux est refusé par un message et laisse la nervure comme elle était.
 - **Profils différents à l'emplanture et au bout** : appliquez un autre profil à la *seule nervure de bout* (portée *cette nervure*, par exemple NACA 4412 sur une aile NACA 2412). Les nervures entre les deux prennent un profil mélangé entre les deux, en proportion de leur position, et la peau passe en douceur d'un profil à l'autre. Leur éditeur le dit : modifiez la nervure racine ou la nervure de bout, pas celles du milieu. Appliquez de nouveau le même profil aux deux bouts et les nervures du milieu retrouvent exactement ce profil.
 - **Enregistrer en .dat...** écrit le profil affiché (NACA ou `.dat`) dans un fichier au format Selig : pour garder un profil NACA sous forme de fichier, le partager ou partir de lui. L'éditeur propose votre propre dossier de profils (`AirPlaneDesign/profiles` dans le dossier de données utilisateur de FreeCAD, que la mise à jour de l'atelier ne touche pas), et sa liste de recherche montre vos profils à côté de ceux de l'atelier.
 - **XFoil...** ouvre l'analyse XFoil du profil (indisponible sur Apple Silicon).
 
-Donnez une épaisseur aux nervures (par exemple 2 mm, panneau par panneau : l'onglet *Nervures* de l'éditeur d'aile a une valeur par panneau) avant d'ajouter de la structure : les encoches n'ont de sens que dans une plaque.
+Donnez une épaisseur aux nervures (par exemple 2 mm, tronçon par tronçon : l'onglet *Nervures* de l'éditeur d'aile a une valeur par tronçon) avant d'ajouter de la structure : les encoches n'ont de sens que dans une plaque.
 
 ## Structure de l'aile
 
@@ -151,7 +184,7 @@ Des longerons, une clé d'aile et des peignes découpent les nervures et ont cha
 - **Longerons** : un *plat* (rectangle) ou un *tube* (tige, ou creux avec une paroi). Choisissez sa place sur la corde, sa hauteur dans le profil (centré sur la ligne moyenne, libre, ou à fleur de l'extrados ou de l'intrados) et son **orientation** : *perpendiculaire* à la nervure d'emplanture (par défaut), *bord d'attaque* (parallèle à lui) ou *corde* (un pourcentage de la corde locale).
 - **Clé d'aile** : une tige avec son fourreau depuis l'emplanture, droite ou inclinée comme le bord d'attaque ; elle fait un trou rond dans les nervures qu'elle traverse.
 - **Peignes** : une âme mince perpendiculaire aux nervures, fendue à chaque nervure alors que les nervures sont encochées, pour qu'elles s'emboîtent. Un peigne peut se placer autour d'un longeron ou à côté (devant ou derrière), peut suivre le profil de l'intrados à l'extrados, peut ouvrir ses fentes en haut ou en bas, et peut être coupé en plusieurs parties assemblées par des dents.
-- Sélectionnez un élément dans la liste pour modifier tous ses paramètres ; chaque changement est une étape d'annulation. Les nouvelles nervures (quand vous ajoutez des nervures à un panneau, coupez un panneau ou changez la forme en plan) sont découpées par les éléments qui les couvrent.
+- Sélectionnez un élément dans la liste pour modifier tous ses paramètres ; chaque changement est une étape d'annulation. Les nouvelles nervures (quand vous ajoutez des nervures à un tronçon, coupez un tronçon ou changez la forme en plan) sont découpées par les éléments qui les couvrent.
 
 ![Un longeron avec un peigne dessous et dessus, un peigne derrière et la clé d'aile](images/structure-wing.png)
 
@@ -169,8 +202,8 @@ L'atelier comprend aussi un générateur de nacelles.
 
 ## Vides de cavité
 
-- Sans sélection, **Créer un vide de cavité** ouvre un panneau de tâche pour une section NACA, une forme en plan et une épaisseur de paroi. Sélectionnez d'abord une aile ou un panneau d'aile Airplane Design pour créer la cavité à partir de la liste de ses nervures.
-- Dans l'assistant d'aile, laissez la colonne **Paroi de la cavité** vide ou mettez `N/A` pour un panneau plein ; saisissez une épaisseur de paroi en mm pour un panneau creux.
+- Sans sélection, **Créer un vide de cavité** ouvre un panneau de tâche pour une section NACA, une forme en plan et une épaisseur de paroi. Sélectionnez d'abord une aile ou un tronçon d'aile Airplane Design pour créer la cavité à partir de la liste de ses nervures.
+- Dans l'assistant d'aile, laissez la colonne **Paroi de la cavité** vide ou mettez `N/A` pour un tronçon plein ; saisissez une épaisseur de paroi en mm pour un tronçon creux.
 - [`cavity-void-example.FCStd`](../examples/cavity-void-example.FCStd) est un document prêt à l'emploi. La coque creuse est visible ; activez ou masquez **OuterSkin** ou **CavityVoid** dans l'arbre pour les examiner.
 - [`Tail-example.FCStd`](../examples/Tail-example.FCStd) est une aile principale avec un **empennage en T** : une dérive (une seule surface, son envergure pointe vers le haut) et un stabilisateur (une moitié et son image en miroir), chacun dans son propre repère. Déplacez le *Placement* d'un repère pour déplacer la surface, double-cliquez une nervure pour l'éditer. [`tail-example.py`](../examples/tail-example.py) le construit (à lancer dans l'interface de FreeCAD, pour que les vues soient enregistrées ; `buildTail(doc, t_tail=False)` donne un empennage classique).
 - [`cavity-void-example.py`](../examples/cavity-void-example.py) construit une aile NACA 0015 et découpe sa cavité. Lancez `freecadcmd examples/cavity-void-example.py` depuis la racine du dépôt ; les fichiers générés sont écrits dans le dossier courant.
@@ -183,10 +216,10 @@ L'atelier suit la langue de FreeCAD (**Préférences → Général → Langue**)
 
 ## Documents faits avec une version plus ancienne
 
-- Une aile faite **avant la version à croquis uniques** (un croquis par panneau) ne peut plus recevoir de panneaux : lancez une fois **Convertir l'aile en croquis uniques** depuis le menu. Les anciennes commandes de création d'aile et leur boîte ont été supprimées ; l'assistant d'aile les remplace.
-- **Double-cliquer sur une aile faite avec une version plus ancienne** (panneaux sans liste de nervures, comme dans les anciens documents `Plane-example` et `HawkerTempest`) ne peut pas ouvrir l'éditeur d'aile : un message l'explique et renvoie à la conversion. Une aile convertie s'ouvre normalement. Certaines très anciennes ailes ne peuvent pas être converties ; chacune de leurs nervures reste modifiable par un double-clic. Si l'éditeur échoue pour une autre raison, la boîte de message affiche l'erreur et les détails sont dans la vue Rapport.
+- Une aile faite **avant la version à croquis uniques** (un croquis par tronçon) ne peut plus recevoir de tronçons : lancez une fois **Convertir l'aile en croquis uniques** depuis le menu. Les anciennes commandes de création d'aile et leur boîte ont été supprimées ; l'assistant d'aile les remplace.
+- **Double-cliquer sur une aile faite avec une version plus ancienne** (tronçons sans liste de nervures, comme dans les anciens documents `Plane-example` et `HawkerTempest`) ne peut pas ouvrir l'éditeur d'aile : un message l'explique et renvoie à la conversion. Une aile convertie s'ouvre normalement. Certaines très anciennes ailes ne peuvent pas être converties ; chacune de leurs nervures reste modifiable par un double-clic. Si l'éditeur échoue pour une autre raison, la boîte de message affiche l'erreur et les détails sont dans la vue Rapport.
 - Les anciennes nervures, ailes et éléments de structure continuent de fonctionner. Un longeron ou un peigne fait avant que l'orientation soit au choix s'ouvre en orientation *corde*, comme avant ; un nouveau est *perpendiculaire* à la nervure d'emplanture sauf choix contraire.
-- Quand le premier panneau d'une aile a un dièdre, ce panneau a sa propre nervure d'emplanture inclinée à côté de la nervure d'emplanture plate de l'aile : les deux figurent dans l'arbre.
+- Quand le premier tronçon d'une aile a un dièdre, ce tronçon a sa propre nervure d'emplanture inclinée à côté de la nervure d'emplanture plate de l'aile : les deux figurent dans l'arbre.
 
 ## Recharger le code pendant le développement
 
