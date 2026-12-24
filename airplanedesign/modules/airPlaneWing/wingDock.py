@@ -465,7 +465,7 @@ class WingDock(QtWidgets.QDockWidget):
         if self.wing is None or not M.isAlive(self.wing) or not M.isReadable(self.wing):
             return
         if self.structurePanel is not None and self._structureWing is self.wing:
-            self.structurePanel.refresh()
+            self.structurePanel.setPanel(self.currentPanel())  # the panel may have changed: its elements and its ribs
             return
         self._dropStructure()
         from airplanedesign.modules.airPlaneStructure import structure as ST
@@ -475,6 +475,7 @@ class WingDock(QtWidgets.QDockWidget):
         self.structurePanel = StructurePanel(self.wing)
         self.structureLayout.addWidget(self.structurePanel)
         self._structureWing = self.wing
+        self.structurePanel.setPanel(self.currentPanel())
 
     def _tabChanged(self, i):
         self._commitPreview()

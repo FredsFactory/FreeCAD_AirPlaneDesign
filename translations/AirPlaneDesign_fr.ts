@@ -1328,143 +1328,153 @@
         <translation>%s : envergure %.0f-%.0f mm, à %.0f %% de la corde, âme de %.1f mm d'épaisseur, fentes %s, ouvertes sur le %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="102"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="93"/>
+        <source>Only the selected panel</source>
+        <translation>Seulement le tronçon sélectionné</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="94"/>
+        <source>Show the elements that run along the selected panel, and its own root and tip ribs in the preview; untick for the whole wing</source>
+        <translation>Montrer les éléments qui longent le tronçon sélectionné, et ses propres nervures racine et de bout dans l'aperçu ; décochez pour toute l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="112"/>
         <source>Strip spar</source>
         <translation>Longeron plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="105"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="112"/>
         <source>Add a strip spar</source>
         <translation>Ajouter un longeron plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="113"/>
         <source>Tube spar</source>
         <translation>Longeron tube</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="113"/>
         <source>Add a tube spar</source>
         <translation>Ajouter un longeron tube</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="114"/>
         <source>Wing key</source>
         <translation>Clé d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="107"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="114"/>
         <source>Add the wing key</source>
         <translation>Ajouter la clé d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="115"/>
         <source>Comb</source>
         <translation>Peigne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="108"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="115"/>
         <source>Add a comb</source>
         <translation>Ajouter un peigne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="116"/>
         <source>Combs around</source>
         <translation>Peignes autour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="109"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="116"/>
         <source>Add combs around the selected spar</source>
         <translation>Ajouter des peignes autour du longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="117"/>
         <source>Comb in front</source>
         <translation>Peigne avant</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="117"/>
         <source>Add a comb in front of the selected spar</source>
         <translation>Ajouter un peigne devant le longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="111"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="118"/>
         <source>Comb behind</source>
         <translation>Peigne arrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="111"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="118"/>
         <source>Add a comb behind the selected spar</source>
         <translation>Ajouter un peigne derrière le longeron sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="120"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="127"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="121"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="128"/>
         <source>Remove the selected element</source>
         <translation>Supprimer l'élément sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="127"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="134"/>
         <source>Selected element</source>
         <translation>Élément sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="139"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="146"/>
         <source>Select an element in the list to edit its parameters; each change is one undo step.</source>
         <translation>Sélectionnez un élément dans la liste pour modifier ses paramètres ; chaque changement est une étape d'annulation.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="188"/>
         <source>Add structure</source>
         <translation>Ajouter de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="193"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="201"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="200"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="208"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="193"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="200"/>
         <source>Select a spar in the list first: the comb stands beside it.</source>
         <translation>Sélectionnez d'abord un longeron dans la liste : le peigne se place à côté de lui.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="201"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="208"/>
         <source>Select a strip spar in the list first: the two combs (under and over) enclose it.</source>
         <translation>Sélectionnez d'abord un longeron plat dans la liste : les deux peignes (dessous et dessus) l'entourent.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="219"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="226"/>
         <source>Remove structure</source>
         <translation>Supprimer de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="252"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="297"/>
         <source>Root</source>
         <translation>Emplanture</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="252"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="297"/>
         <source>Tip</source>
         <translation>Saumon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="279"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="324"/>
         <source>Structure - %s</source>
         <translation>Structure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="320"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="365"/>
         <source>Wing structure: select a wing</source>
         <translation>Structure d'aile : sélectionnez une aile</translation>
     </message>
@@ -1666,13 +1676,13 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="501"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="528"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="502"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="529"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="565"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="566"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -2288,12 +2298,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignStructure</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="304"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="349"/>
         <source>Wing structure...</source>
         <translation>Structure de l'aile...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="305"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="350"/>
         <source>Add or remove spars, the wing key and combs of the selected wing; they cut the ribs</source>
         <translation>Ajouter ou supprimer les longerons, la clé d'aile et les peignes de l'aile sélectionnée ; ils découpent les nervures</translation>
     </message>
@@ -2317,12 +2327,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="751"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="752"/>
         <source>Show/hide the wing panel</source>
         <translation>Afficher/masquer le panneau d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="752"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="753"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>

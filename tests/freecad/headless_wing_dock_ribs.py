@@ -251,5 +251,41 @@ editor.close()
 editor.deleteLater()
 done(doc, dock)
 
+# ---------------------------------------------------------------- the structure tab follows the selected panel (8.1.x)
+doc, wing, dock, selected = setup("panel_structure")
+panels = list(wing.WingPanels)
+ys = [[round(r.Placement.Base.y) for r in p.Ribs] for p in panels]
+whole = ST.addSpar(wing, "strip", start_chord=30.0, end_chord=30.0)
+first = ST.addSpar(wing, "strip", y_start=0.0, y_end=float(ys[0][-1]), start_chord=45.0, end_chord=45.0, name="SparFirst")
+last = ST.addSpar(wing, "strip", y_start=float(ys[2][0]), y_end=float(ys[2][-1]), start_chord=60.0, end_chord=60.0, name="SparLast")
+doc.recompute()
+dock.tabs.setCurrentWidget(dock.structureTab)
+settle()
+sp = dock.structurePanel
+
+
+def shown():
+    return sorted(sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count()))
+
+
+dock.list.setCurrentRow(1)
+settle()
+check("panel 2 (the middle one): only the spar of the whole wing, and the tick box is shown", shown() == sorted([whole.Name]) and sp.onlyPanel.isVisibleTo(sp), (shown(), whole.Name))
+dock.list.setCurrentRow(0)
+settle()
+check("panel 1: the spar of the whole wing and the one of panel 1 (the one of panel 3 is not there)", shown() == sorted([whole.Name, first.Name]), (shown(), first.Name))
+dock.list.setCurrentRow(2)
+settle()
+check("panel 3: the spar of the whole wing and the one of panel 3 (a spar that only touches the junction is not of panel 2)", shown() == sorted([whole.Name, last.Name]), (shown(), last.Name))
+polys = sorted((i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsPolygonItem) and i.polygon().boundingRect().width() > 100), key=lambda i: i.polygon().boundingRect().top())
+check("the preview still draws a root and a tip section for the panel", len(polys) >= 2)
+sp.onlyPanel.setChecked(False)
+settle()
+check("the tick box off: the whole wing again (three elements)", len(shown()) == 3, shown())
+sp.onlyPanel.setChecked(True)
+settle()
+check("... and on again: the panel's elements", shown() == sorted([whole.Name, last.Name]), shown())
+done(doc, dock)
+
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

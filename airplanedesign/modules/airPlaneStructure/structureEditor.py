@@ -87,8 +87,15 @@ class StructurePanel(QtWidgets.QWidget):
     def __init__(self, wing, parent=None):
         super().__init__(parent)
         self.wing = wing
+        self.panel = None  # the wing panel the list is limited to (the Wing panel sets it): None = the whole wing
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
+        self.onlyPanel = QtWidgets.QCheckBox(translate("StructurePanel", "Only the selected panel"))
+        self.onlyPanel.setToolTip(translate("StructurePanel", "Show the elements that run along the selected panel, and its own root and tip ribs in the preview; untick for the whole wing"))
+        self.onlyPanel.setChecked(True)
+        self.onlyPanel.setVisible(False)
+        self.onlyPanel.toggled.connect(lambda _on: self.refresh())
+        outer.addWidget(self.onlyPanel)
         ignore = QtWidgets.QSizePolicy.Ignored  # the big children give their size to the window, not the other way round: the tab does not grow it
         # ---- the elements on the left, the buttons in one column on the right (short texts, the full sentence is the tooltip)
         top = QtWidgets.QHBoxLayout()
@@ -143,7 +150,7 @@ class StructurePanel(QtWidgets.QWidget):
         # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setMinimumHeight(120)
+        self.view.setMinimumHeight(108)  # 120 before the tick box *Only the selected panel*: the panel keeps asking for at most 400 px
         self.view.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
         outer.addWidget(self.view, 3)
@@ -221,12 +228,46 @@ class StructurePanel(QtWidgets.QWidget):
             self.wing.Document.commitTransaction()
         self.refresh()
 
+    def setPanel(self, panel):
+        """Limit the list and the preview to ``panel`` (a wing panel object), or to the whole wing with None."""
+        self.panel = panel
+        self.onlyPanel.setVisible(panel is not None)
+        self.refresh()
+
+    def _panelRange(self):
+        """``(y_start, y_end, ribs)`` of the panel the list is limited to, or None for the whole wing."""
+        if self.panel is None or not self.onlyPanel.isChecked() or not getattr(self.panel, "Ribs", None):
+            return None
+        ribs = sorted(self.panel.Ribs, key=lambda r: r.Placement.Base.y)
+        return ribs[0].Placement.Base.y, ribs[-1].Placement.Base.y, ribs
+
+    def _elements(self):
+        """The elements shown: all of them, or those that run along the panel (a strict overlap: one that only touches the junction is not
+        of this panel)."""
+        elements = ST.elements(self.wing)
+        limit = self._panelRange()
+        if limit is None:
+            return elements
+        y0, y1, ribs = limit
+        ys = [r.Placement.Base.y for r in ribs]
+        middles = [(a + b) / 2.0 for a, b in zip(ys, ys[1:])] or ys
+        shown = []
+        for element in elements:
+            try:
+                start, end = float(element.YStart), float(element.YEnd)
+                crosses = min(end, y1) - max(start, y0) > 1e-6
+            except (AttributeError, TypeError, ValueError):
+                crosses = any(element.Proxy.covers(element, y) for y in middles)
+            if crosses:
+                shown.append(element)
+        return shown
+
     def refresh(self):
         current = self.list.currentRow()
         self.list.blockSignals(True)  # rebuilding the list must not trigger anything
         try:
             self.list.clear()
-            for element in ST.elements(self.wing):
+            for element in self._elements():
                 item = QtWidgets.QListWidgetItem(describe(element))
                 item.setData(QtCore.Qt.UserRole, element.Name)
                 self.list.addItem(item)
@@ -241,6 +282,10 @@ class StructurePanel(QtWidgets.QWidget):
         """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib."""
         self.scene.clear()
         ribs = ribsOfWing(self.wing)
+        limit = self._panelRange()
+        if limit is not None:  # the root and the tip of the panel, not those of the wing
+            ribs = [r for r in ribs if limit[0] - 1e-6 <= r.Placement.Base.y <= limit[1] + 1e-6] or ribs
+            ribs.sort(key=lambda r: r.Placement.Base.y)
         text = theme.foreground(self.view.viewport())  # reads on what the view really shows (see theme.py)
         pen = QtGui.QPen(text)
         pen.setWidthF(1.4)
