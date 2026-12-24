@@ -88,6 +88,7 @@ MENU_GROUPS = [
 MENU_SUBMENUS = [
     (QT_TRANSLATE_NOOP("Workbench", "Nacelle"), ["airPlaneDesignNacelle"]),
     (QT_TRANSLATE_NOOP("Workbench", "Cavity"), ["airPlaneDesignCavity"]),
+    (QT_TRANSLATE_NOOP("Workbench", "Plans"), ["airPlaneDesignPlanImage"]),
 ]
 SEPARATOR = "Separator"
 
@@ -158,6 +159,10 @@ MENU_MODULES = [
     (
         "airplanedesign.modules.airPlaneWing.wingFrame",
         "airPlaneDesignWingFrame",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.planCommand",
+        "airPlaneDesignPlanImage",
     ),
 ]
 

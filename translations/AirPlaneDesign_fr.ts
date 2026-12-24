@@ -784,6 +784,89 @@
     </message>
 </context>
 <context>
+    <name>PlanCommand</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="18"/>
+        <source>Top (from above: X to the right, Y up)</source>
+        <translation>Dessus (vu d'en haut : X vers la droite, Y vers le haut)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="19"/>
+        <source>Front (X to the right, Z up)</source>
+        <translation>Face (X vers la droite, Z vers le haut)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="20"/>
+        <source>Side (right view: Y to the right, Z up)</source>
+        <translation>Côté (vue de droite : Y vers la droite, Z vers le haut)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="29"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="52"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="63"/>
+        <source>Add a plan image</source>
+        <translation>Ajouter une image de plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="52"/>
+        <source>View of the plan:</source>
+        <translation>Vue du plan :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="56"/>
+        <source>Image of the plan</source>
+        <translation>Image du plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="56"/>
+        <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
+    </message>
+</context>
+<context>
+    <name>PlanImages</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <source>Top plan</source>
+        <translation>Plan de dessus</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <source>Front plan</source>
+        <translation>Plan de face</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <source>Side plan</source>
+        <translation>Plan de côté</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="41"/>
+        <source>the view must be one of: %s</source>
+        <translation>la vue doit être l'une de : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="48"/>
+        <source>a PDF cannot be drawn: convert it to PNG or JPG first (%s)</source>
+        <translation>un PDF ne peut pas être dessiné : convertissez-le d'abord en PNG ou JPG (%s)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="50"/>
+        <source>%s is not a file</source>
+        <translation>%s n'est pas un fichier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="55"/>
+        <source>%s is not an image that can be read (PNG, JPG)</source>
+        <translation>%s n'est pas une image lisible (PNG, JPG)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="82"/>
+        <source>the width must be positive</source>
+        <translation>la largeur doit être positive</translation>
+    </message>
+</context>
+<context>
     <name>Planform</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="33"/>
@@ -2171,6 +2254,11 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <source>Cavity</source>
         <translation>Cavité</translation>
     </message>
+    <message>
+        <location filename="../airplanedesign/live.py" line="91"/>
+        <source>Plans</source>
+        <translation>Plans</translation>
+    </message>
 </context>
 <context>
     <name>airPlaneDesignCavity</name>
@@ -2238,6 +2326,19 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="37"/>
         <source>Create a nacelle</source>
         <translation>Créer une nacelle</translation>
+    </message>
+</context>
+<context>
+    <name>airPlaneDesignPlanImage</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="39"/>
+        <source>Add a plan image...</source>
+        <translation>Ajouter une image de plan...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="40"/>
+        <source>Choose a view (top, front or side) then an image (PNG, JPG): it is drawn as a transparent underlay to draw the wing, the stabiliser and the fin from. The image is stored in the document</source>
+        <translation>Choisissez une vue (dessus, face ou côté) puis une image (PNG, JPG) : elle est dessinée en fond transparent pour y dessiner l'aile, le stabilisateur et la dérive. L'image est conservée dans le document</translation>
     </message>
 </context>
 <context>

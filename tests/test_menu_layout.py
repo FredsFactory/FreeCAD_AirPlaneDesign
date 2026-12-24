@@ -19,7 +19,7 @@ def flat(main, submenus):
 def test_the_nacelle_and_the_cavity_have_a_submenu_each_and_leave_the_main_menu():
     main, submenus = live.menu_layout(COMMANDS, MENU_ONLY)
     assert "airPlaneDesignNacelle" not in main and "airPlaneDesignCavity" not in main
-    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"])]
+    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"]), ("Plans", ["airPlaneDesignPlanImage"])]
 
 
 def test_no_command_is_lost_or_duplicated():
@@ -48,7 +48,7 @@ def test_a_command_that_is_in_no_group_is_added_at_the_end_not_lost():
 def test_a_group_or_submenu_whose_commands_failed_to_load_is_dropped():
     without = [c for c in COMMANDS if c not in ("airPlaneDesignNacelle", "airPlaneDesignPlane")]
     main, submenus = live.menu_layout(without, MENU_ONLY)
-    assert [name for name, _c in submenus] == ["Cavity"]
+    assert [name for name, _c in submenus] == ["Cavity", "Plans"]
     assert main[0] != live.SEPARATOR and "airPlaneDesignPlane" not in main
 
 
