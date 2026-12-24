@@ -39,8 +39,15 @@ def available():
 
 
 def tips(wing):
-    """The point of each panel's tip rib (the handle position), in the global frame."""
-    return [p.Ribs[-1].Shape.BoundBox.Center for p in wing.WingPanels]  # a rib with cut-outs is a Compound: no CenterOfMass
+    """Where the handle of each panel sits, in the global frame: on the leading edge of the panel's tip rib, above the wing (so that it
+    is in the open and a click on it does not pick the wing). The bounding box is used: a rib with cut-outs is a Compound, which has no
+    ``CenterOfMass``."""
+    points = []
+    for panel in wing.WingPanels:
+        box = panel.Ribs[-1].Shape.BoundBox
+        lift = max(5.0, 0.15 * box.XLength)
+        points.append(FreeCAD.Vector(box.XMin, (box.YMin + box.YMax) / 2.0, box.ZMax + lift))
+    return points
 
 
 def closestParam(origin, direction, axisPoint, axisDir):
