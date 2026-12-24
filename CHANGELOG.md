@@ -3,6 +3,7 @@
 ## Unreleased — 0.8.3 (plans, in progress / en cours)
 
 ### Added / Ajouté
+- **Scale of the plans** (8.3.2): *Plans > Calibrate a plan image...* — click two points whose real distance you know, give it, the plan is scaled about the first point (one undo step); a plan calibrated on a length another calibrated plan also shows is cross-checked against it (difference in mm and %). / **Échelle des plans** : *Plans > Étalonner une image de plan...* — cliquez deux points dont vous connaissez la distance réelle, donnez-la, le plan est mis à l'échelle autour du premier point (une étape d'annulation) ; un plan étalonné sur une longueur qu'un autre plan étalonné montre aussi est comparé à lui (écart en mm et en %).
 - **Plan images** (8.3.1): menu *Air Plane Design > Plans > Add a plan image...* puts the image of a view (top, front or side; PNG or JPG) as a transparent underlay in the group *Plans*, to draw the wing, the stabiliser and the fin from. The image is stored in the document. / **Images de plan** : le menu *Plans > Ajouter une image de plan...* pose l'image d'une vue (dessus, face ou côté ; PNG ou JPG) en fond transparent dans le groupe *Plans*, pour y dessiner l'aile, le stabilisateur et la dérive. L'image est conservée dans le document.
 
 ## 0.8.1 — 2026-12-24 (beta)

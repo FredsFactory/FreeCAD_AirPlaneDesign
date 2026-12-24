@@ -63,7 +63,94 @@ class CommandAddPlanImage:
             QtWidgets.QMessageBox.warning(main, translate("PlanCommand", "Add a plan image"), str(exc))
 
 
+VIEW_COMMANDS = {"top": "viewTop", "front": "viewFront", "side": "viewRight"}
+_active = {"picker": None}  # the picker waiting for clicks (kept alive here)
+
+
+def calibrate(doc, plane, a, b, real_mm):
+    """Calibrate ``plane`` on the points ``a`` and ``b`` and ``real_mm``, in one undo step; returns ``(factor, checks)`` where ``checks`` is the
+    cross-check of this plan with the other calibrated ones (``planScale.crossCheckWith``)."""
+    from airplanedesign.undo import undoStep
+
+    from . import planScale as PS
+
+    with undoStep(doc, translate("PlanCommand", "Calibrate a plan image")):
+        factor = PS.calibrate(plane, a, b, real_mm)
+    return factor, PS.crossCheckWith(doc, plane)
+
+
+def describe(checks, view):
+    """The cross-check lines for the report view: ``view`` is the plan that was just calibrated."""
+    return [translate("PlanCommand", "Along %s the %s plan says %.1f mm and the %s plan says %.1f mm: difference %+.1f mm (%+.2f %%)")
+            % (c["axis"], c["view"], c["length_b"], view, c["length_a"], c["difference_mm"], c["difference_percent"]) for c in checks]
+
+
+class CommandCalibratePlan:
+    "Set the scale of a plan image from a length known in the real model."
+
+    def GetResources(self):
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlanScale", "Calibrate a plan image..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignPlanScale", "Click two points on a plan image whose real distance you know (the span, the length of the "
+                                         "fuselage), then give that distance: the plan is scaled to it. A plan calibrated on a length that another plan also shows is "
+                                         "checked against it (the difference is written in the report view)"),
+        }
+
+    def IsActive(self):
+        from . import planImages as PI
+
+        return FreeCAD.ActiveDocument is not None and bool(PI.plans(FreeCAD.ActiveDocument))
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        from . import planImages as PI
+        from .planPicker import PlanPicker
+
+        doc = FreeCAD.ActiveDocument
+        main = FreeCADGui.getMainWindow()
+        found = PI.plans(doc)
+        views = [v for v in PI.VIEWS if v in found]
+        if len(views) == 1:
+            view = views[0]
+        else:
+            labels = [translate("PlanCommand", dict(VIEW_NAMES)[v]) for v in views]
+            label, ok = QtWidgets.QInputDialog.getItem(main, translate("PlanCommand", "Calibrate a plan image"), translate("PlanCommand", "Plan to calibrate:"), labels, 0, False)
+            if not ok:
+                return
+            view = views[labels.index(label)]
+        plane = found[view]
+        gui_view = FreeCADGui.ActiveDocument.ActiveView
+        getattr(gui_view, VIEW_COMMANDS[view])()  # look at the plan straight on
+        gui_view.fitAll()
+        main.statusBar().showMessage(translate("PlanCommand", "Click two points on the plan whose real distance you know (Escape cancels)"))
+
+        def done(points):
+            main.statusBar().clearMessage()
+            _active["picker"] = None
+            length, ok = QtWidgets.QInputDialog.getDouble(main, translate("PlanCommand", "Calibrate a plan image"),
+                                                          translate("PlanCommand", "Real distance between the two points (mm):"), 1000.0, 0.001, 1.0e6, 3)
+            if not ok:
+                return
+            try:
+                factor, checks = calibrate(doc, plane, points[0], points[1], length)
+            except PI.PlanError as exc:
+                FreeCAD.Console.PrintError("%s\n" % exc)
+                QtWidgets.QMessageBox.warning(main, translate("PlanCommand", "Calibrate a plan image"), str(exc))
+                return
+            FreeCAD.Console.PrintMessage(translate("PlanCommand", "%s: scaled by %.4f (the plan is now %.0f mm wide)") % (plane.Label, factor, plane.XSize.Value) + "\n")
+            for line in describe(checks, plane.PlanView):
+                FreeCAD.Console.PrintMessage(line + "\n")
+
+        def cancelled():
+            main.statusBar().clearMessage()
+            _active["picker"] = None
+
+        _active["picker"] = PlanPicker(gui_view, plane, 2, done, cancelled)
+
+
 if FreeCAD.GuiUp:
     from airplanedesign.live import register
 
     register("airPlaneDesignPlanImage", CommandAddPlanImage())
+    register("airPlaneDesignPlanScale", CommandCalibratePlan())

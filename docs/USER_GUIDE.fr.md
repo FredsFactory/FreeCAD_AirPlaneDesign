@@ -14,12 +14,13 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 6. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
 7. [Nervures et profils](#nervures-et-profils)
 8. [Structure de l'aile](#structure-de-laile)
-9. [Ailes d'exemple](#ailes-dexemple)
-10. [Nacelles](#nacelles)
-11. [Vides de cavité](#vides-de-cavité)
-12. [Langues](#langues)
-13. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-14. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+9. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
+10. [Ailes d'exemple](#ailes-dexemple)
+11. [Nacelles](#nacelles)
+12. [Vides de cavité](#vides-de-cavité)
+13. [Langues](#langues)
+14. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+15. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -189,6 +190,14 @@ Des longerons, une clé d'aile et des peignes découpent les nervures et ont cha
 ![Un longeron avec un peigne dessous et dessus, un peigne derrière et la clé d'aile](images/structure-wing.png)
 
 Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque paramètre.
+
+## Plans : les trois vues d'un modèle
+
+Pour dessiner une aile, un stabilisateur et une dérive d'après les plans d'un modèle réel, posez ses trois vues derrière la vue 3D en fonds transparents (menu *Air Plane Design > Plans*) :
+
+- **Ajouter une image de plan...** demande la vue (**dessus**, **face** ou **côté**) puis une image (PNG, JPG, BMP ; un PDF doit d'abord être converti). L'image est conservée **dans le document** et montrée dans le groupe *Plans* : le plan de dessus est dans le plan XY (X vers la droite, Y vers le haut), celui de face dans XZ, celui de côté dans YZ (Y vers la droite, Z vers le haut). Ajouter le plan d'une vue qui en a déjà un le remplace, en une étape d'annulation.
+- **Étalonner une image de plan...** règle l'échelle : cliquez **deux points dont vous connaissez la distance réelle** (l'envergure de l'aile, la longueur du fuselage), puis donnez cette distance en mm. Le plan est mis à l'échelle autour du premier point, en une étape d'annulation (*Ctrl+Z*), et le facteur est gardé sur le plan (`PlanScale`). Pendant le relevé, un clic gauche relève un point (glissez avec un autre bouton pour tourner la vue, Échap annule).
+- **Contrôle croisé** : quand vous étalonnez un plan sur une longueur qu'un autre plan étalonné montre aussi (par exemple le fuselage en vue de dessus et en vue de face : tous deux donnent sa longueur selon X), la vue rapport dit de combien les deux vues diffèrent, en mm et en pourcentage.
 
 ## Ailes d'exemple
 

@@ -14,12 +14,13 @@ For installation and a quick start, see the [README](../README.md). This guide c
 6. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
 7. [Ribs and profiles](#ribs-and-profiles)
 8. [Wing structure](#wing-structure)
-9. [Example wings](#example-wings)
-10. [Nacelles](#nacelles)
-11. [Cavity voids](#cavity-voids)
-12. [Languages](#languages)
-13. [Documents made with an older release](#documents-made-with-an-older-release)
-14. [Reloading code during development](#reloading-code-during-development)
+9. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
+10. [Example wings](#example-wings)
+11. [Nacelles](#nacelles)
+12. [Cavity voids](#cavity-voids)
+13. [Languages](#languages)
+14. [Documents made with an older release](#documents-made-with-an-older-release)
+15. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -189,6 +190,14 @@ Spars, a wing key and combs cut the ribs and have a solid body of their own, rea
 ![A spar with a comb under and over it, a comb behind it and the wing key](images/structure-wing.png)
 
 The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
+
+## Plans: the three views of a model
+
+To draw a wing, a stabiliser and a fin from the plans of a real model, put its three views behind the 3D view as transparent underlays (menu *Air Plane Design > Plans*):
+
+- **Add a plan image...** asks for the view (**top**, **front** or **side**) then for an image (PNG, JPG, BMP; a PDF has to be converted first). The image is stored **inside the document** and shown in the group *Plans*: the top plan lies in the XY plane (X to the right, Y up), the front one in XZ, the side one in YZ (Y to the right, Z up). Adding the plan of a view that already has one replaces it, in one undo step.
+- **Calibrate a plan image...** sets the scale: click **two points whose real distance you know** (the span of the wing, the length of the fuselage), then give that distance in mm. The plan is scaled about the first point, in one undo step (*Ctrl+Z*), and the factor is kept on the plan (`PlanScale`). While you pick, a left click is a pick (drag with another button to turn the view, Escape cancels).
+- **Cross-check**: when you calibrate a plan on a length that another calibrated plan also shows (for instance the fuselage in the top view and in the front view: both give its length along X), the report view tells how far apart the two views are, in mm and in percent.
 
 ## Example wings
 

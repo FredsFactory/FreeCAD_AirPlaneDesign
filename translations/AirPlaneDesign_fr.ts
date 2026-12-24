@@ -822,6 +822,38 @@
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="118"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="131"/>
+        <source>Calibrate a plan image</source>
+        <translation>Étalonner une image de plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="84"/>
+        <source>Along %s the %s plan says %.1f mm and the %s plan says %.1f mm: difference %+.1f mm (%+.2f %%)</source>
+        <translation>Selon %s le plan %s donne %.1f mm et le plan %s donne %.1f mm : écart %+.1f mm (%+.2f %%)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="118"/>
+        <source>Plan to calibrate:</source>
+        <translation>Plan à étalonner :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="126"/>
+        <source>Click two points on the plan whose real distance you know (Escape cancels)</source>
+        <translation>Cliquez deux points sur le plan dont vous connaissez la distance réelle (Échap annule)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="132"/>
+        <source>Real distance between the two points (mm):</source>
+        <translation>Distance réelle entre les deux points (mm) :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="141"/>
+        <source>%s: scaled by %.4f (the plan is now %.0f mm wide)</source>
+        <translation>%s : mis à l'échelle par %.4f (le plan fait maintenant %.0f mm de large)</translation>
+    </message>
 </context>
 <context>
     <name>PlanImages</name>
@@ -864,6 +896,24 @@
         <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="82"/>
         <source>the width must be positive</source>
         <translation>la largeur doit être positive</translation>
+    </message>
+</context>
+<context>
+    <name>PlanScale</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planScale.py" line="58"/>
+        <source>the real length must be positive</source>
+        <translation>la longueur réelle doit être positive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planScale.py" line="61"/>
+        <source>the two points are the same: pick two points far apart on the plan</source>
+        <translation>les deux points sont les mêmes : prenez deux points éloignés sur le plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planScale.py" line="113"/>
+        <source>two different views are needed (top, front or side)</source>
+        <translation>il faut deux vues différentes (dessus, face ou côté)</translation>
     </message>
 </context>
 <context>
@@ -1928,12 +1978,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>WingHandles</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="360"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="361"/>
         <source>Move a handle: %s</source>
         <translation>Déplacer une poignée : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="502"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingHandles.py" line="503"/>
         <source>Move the wing: %s</source>
         <translation>Déplacer l'aile : %s</translation>
     </message>
@@ -2339,6 +2389,19 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="40"/>
         <source>Choose a view (top, front or side) then an image (PNG, JPG): it is drawn as a transparent underlay to draw the wing, the stabiliser and the fin from. The image is stored in the document</source>
         <translation>Choisissez une vue (dessus, face ou côté) puis une image (PNG, JPG) : elle est dessinée en fond transparent pour y dessiner l'aile, le stabilisateur et la dérive. L'image est conservée dans le document</translation>
+    </message>
+</context>
+<context>
+    <name>airPlaneDesignPlanScale</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="93"/>
+        <source>Calibrate a plan image...</source>
+        <translation>Étalonner une image de plan...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="94"/>
+        <source>Click two points on a plan image whose real distance you know (the span, the length of the fuselage), then give that distance: the plan is scaled to it. A plan calibrated on a length that another plan also shows is checked against it (the difference is written in the report view)</source>
+        <translation>Cliquez deux points sur une image de plan dont vous connaissez la distance réelle (l'envergure, la longueur du fuselage), puis donnez cette distance : le plan est mis à l'échelle. Un plan étalonné sur une longueur qu'un autre plan montre aussi est comparé à lui (l'écart est écrit dans la vue rapport)</translation>
     </message>
 </context>
 <context>

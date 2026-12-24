@@ -88,6 +88,16 @@ def addPlanImage(doc, view, path, width=DEFAULT_WIDTH, label=None, transparency=
     plane.Label = label or translate("PlanImages", LABELS[view])
     plane.addProperty("App::PropertyString", "PlanView", "Plan", "The view this image is the plan of: top, front or side")
     plane.PlanView = view
+    plane.addProperty("App::PropertyInteger", "PixelWidth", "Plan", "Width of the image in pixels (the scale is calibrated from it)")
+    plane.PixelWidth = pixels[0]
+    plane.addProperty("App::PropertyInteger", "PixelHeight", "Plan", "Height of the image in pixels")
+    plane.PixelHeight = pixels[1]
+    plane.addProperty("App::PropertyFloat", "PlanScale", "Plan", "How much the plan was scaled since it was added (1 = as added; see planScale.calibrate)")
+    plane.PlanScale = 1.0
+    plane.addProperty("App::PropertyBool", "Calibrated", "Plan", "True once the scale was set from a length known in the real model")
+    plane.Calibrated = False
+    plane.setEditorMode("PixelWidth", 1)
+    plane.setEditorMode("PixelHeight", 1)
     plane.addProperty("App::PropertyString", "SourceFile", "Plan", "Where the image came from (the image itself is stored in the document)")
     plane.SourceFile = os.path.abspath(path)
     plane.setEditorMode("PlanView", 1)

@@ -19,7 +19,7 @@ def flat(main, submenus):
 def test_the_nacelle_and_the_cavity_have_a_submenu_each_and_leave_the_main_menu():
     main, submenus = live.menu_layout(COMMANDS, MENU_ONLY)
     assert "airPlaneDesignNacelle" not in main and "airPlaneDesignCavity" not in main
-    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"]), ("Plans", ["airPlaneDesignPlanImage"])]
+    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"]), ("Plans", ["airPlaneDesignPlanImage", "airPlaneDesignPlanScale"])]
 
 
 def test_no_command_is_lost_or_duplicated():
