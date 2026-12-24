@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 0.8.3 (plans, in progress / en cours)
+
+### Added / Ajouté
+- **Plan images** (8.3.1): menu *Air Plane Design > Plans > Add a plan image...* puts the image of a view (top, front or side; PNG or JPG) as a transparent underlay in the group *Plans*, to draw the wing, the stabiliser and the fin from. The image is stored in the document. / **Images de plan** : le menu *Plans > Ajouter une image de plan...* pose l'image d'une vue (dessus, face ou côté ; PNG ou JPG) en fond transparent dans le groupe *Plans*, pour y dessiner l'aile, le stabilisateur et la dérive. L'image est conservée dans le document.
+
 ## 0.8.1 — 2026-12-24 (beta)
 
 UI reshape: the Wing panel, the 3D handles, the shared wizard model. Beta: the interface is new, feedback is welcome. / Refonte de l'interface : le panneau d'aile, les poignées 3D, le modèle de tronçons partagé avec l'assistant. Bêta : l'interface est nouvelle, vos retours sont bienvenus.
