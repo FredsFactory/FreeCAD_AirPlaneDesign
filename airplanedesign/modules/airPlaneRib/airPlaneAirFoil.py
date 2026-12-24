@@ -128,10 +128,10 @@ def process(
     myScale.scale(scale, scale, scale)  # issue31
     face = face.transformGeometry(myScale)  # issue31
 
-    face.Placement.Rotation.Axis.x = rotX
-    face.Placement.Rotation.Axis.y = rotY
-    face.Placement.Rotation.Axis.z = rotZ
-    face.Placement.Rotation.Angle = rot
+    # The face stays in the frame of the rib: the rib's own Placement moves it, as for a NACA profile (``generateNaca``, which has these four
+    # lines commented out). Setting the axis and the angle here turned the face by the angle of the rib read as RADIANS (it is in degrees): a
+    # profile read from a file was rotated in the rib's frame, so a spar or a comb cut a rib of a panel with a dihedral in the wrong place.
+    # (rotX, rotY, rotZ and rot are kept in the signature: the callers pass them.)
 
     # face.Placement(FreeCAD.Vector(0,0,0),FreeCAD.Rotation(FreeCAD.Vector(rotX,rotY,rotZ),rot))
     # face.rotate([0,0,0],FreeCAD.Vector(rotX, rotY, rotZ),rot)
