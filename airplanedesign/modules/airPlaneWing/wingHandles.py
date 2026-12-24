@@ -27,8 +27,8 @@ except ImportError:  # pragma: no cover - no interface (freecadcmd): the handles
 from . import panelEdit as PE
 from . import wingDockModel as M
 
-RADIUS_PIXELS = 7.0  # the ball keeps this size on the screen whatever the zoom
-PICK_PIXELS = 9.0  # a press this close to the centre of a ball (logical pixels) takes it
+RADIUS_FRACTION = 0.008  # radius of a ball: this fraction of the height of the view at the ball (so it keeps its size on the screen at any zoom)
+PICK_PIXELS = 7.0  # a press this close to a ball (logical pixels) takes it
 COLOR = (1.0, 0.45, 0.0)
 COLOR_ACTIVE = (1.0, 0.85, 0.1)
 
@@ -72,6 +72,11 @@ class Handles:
         self.nodes = []  # (separator, translation, sphere, material) per panel
         self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
         self.root.setName("APD_wing_handles")
+        # the first node of the group: a ray pick passes here, in the world frame, and leaves us the exact ray of the mouse position
+        self.ray = None
+        grab = coin.SoCallback()
+        grab.setCallback(self._grabRay)
+        self.root.addChild(grab)
         self.sg.addChild(self.root)
         self.drag = None
         self.sensor = None
@@ -93,7 +98,8 @@ class Handles:
                 FreeCAD.Console.PrintWarning("Wing handles: not shown: %s\n" % traceback.format_exc().splitlines()[-1])
             return
         if len(points) != len(self.nodes):
-            self.root.removeAllChildren()
+            while self.root.getNumChildren() > 1:  # the first child is the ray grabber
+                self.root.removeChild(1)
             self.nodes = []
             for _ in points:
                 sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
@@ -124,19 +130,17 @@ class Handles:
         self.sensor = self.camera = None
 
     def rescale(self):
-        """Radius = ``RADIUS_PIXELS`` on the screen for every ball (the size of one pixel at the ball)."""
-        manager = self.viewer.getSoRenderManager()
-        camera = manager.getCamera()
+        """Radius of every ball: ``RADIUS_FRACTION`` of the height of the view at the ball."""
+        camera = self.viewer.getSoRenderManager().getCamera()
         if camera is None:
             return
-        pixels = max(1.0, float(manager.getViewportRegion().getViewportSizePixels()[1]))
         for _sep, pos, ball, _mat in self.nodes:
             if camera.isOfType(coin.SoOrthographicCamera.getClassTypeId()):
-                world = camera.height.getValue() / pixels
+                seen = camera.height.getValue()
             else:
                 distance = (coin.SbVec3f(*pos.translation.getValue().getValue()) - camera.position.getValue()).length()
-                world = 2.0 * distance * math.tan(camera.heightAngle.getValue() / 2.0) / pixels
-            ball.radius.setValue(RADIUS_PIXELS * world)
+                seen = 2.0 * distance * math.tan(camera.heightAngle.getValue() / 2.0)
+            ball.radius.setValue(RADIUS_FRACTION * seen)
 
     def remove(self):
         if self.drag is not None:
@@ -152,34 +156,50 @@ class Handles:
             pass
 
     # ------------------------------------------------------------------ picking and dragging
-    def _pick(self, position):
-        """The index of the handle under ``position`` (Coin pixels), or None. Done by projecting the centre of each ball to the screen: a
-        ``SoRayPickAction`` returned nothing on FreeCAD's scene graph, even over a ball that is drawn."""
+    def _grabRay(self, data, action):
+        if not action.isOfType(coin.SoRayPickAction.getClassTypeId()):
+            return
+        try:
+            line = coin.cast(action, "SoRayPickAction").getLine()  # in the world frame: first node of a group that has no transform
+            self.ray = (FreeCAD.Vector(*line.getPosition().getValue()), FreeCAD.Vector(*line.getDirection().getValue()))
+        except Exception:  # noqa: BLE001 - once is enough: the pick itself goes on
+            if not getattr(self, "_rayError", False):
+                self._rayError = True
+                FreeCAD.Console.PrintError("Wing handles: %s\n" % traceback.format_exc())
+
+    def _action(self, position):
         manager = self.viewer.getSoRenderManager()
-        region = manager.getViewportRegion()
-        width, height = region.getViewportSizePixels()
-        volume = manager.getCamera().getViewVolume(region.getViewportAspectRatio())
-        best, best_distance = None, PICK_PIXELS * self.widget.devicePixelRatioF()
-        for i, (_sep, pos, _ball, _mat) in enumerate(self.nodes):
-            screen = volume.projectToScreen(coin.SbVec3f(*pos.translation.getValue().getValue()))
-            distance = math.hypot(screen[0] * width - position[0], screen[1] * height - position[1])
-            if distance <= best_distance:
-                best, best_distance = i, distance
-        return best
+        action = coin.SoRayPickAction(manager.getViewportRegion())
+        action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
+        action.setRadius(PICK_PIXELS * self.widget.devicePixelRatioF())
+        self.ray = None
+        action.apply(manager.getSceneGraph())
+        return action
+
+    def _pick(self, position):
+        """The index of the handle under ``position`` (Coin pixels), or None. The pick is applied to the render manager's own scene graph: it is
+        what the screen shows (``view.getSceneGraph()`` and a projection computed from the camera are tens of pixels off)."""
+        action = self._action(position)  # kept alive while the picked point is read: it belongs to the action
+        hit = action.getPickedPoint()
+        path = hit.getPath() if hit is not None else None
+        if path is None:
+            return None
+        for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes):
+            if path.findNode(sep) >= 0:
+                return i
+        return None
 
     def _ray(self, position):
-        manager = self.viewer.getSoRenderManager()
-        region = manager.getViewportRegion()
-        width, height = region.getViewportSizePixels()
-        volume = manager.getCamera().getViewVolume(region.getViewportAspectRatio())
-        line = volume.projectPointToLine(coin.SbVec2f(position[0] / float(width), position[1] / float(height)))
-        p0, p1 = (line[0], line[1]) if isinstance(line, (tuple, list)) else (line.getPosition(), line.getPosition() + line.getDirection())
-        origin = FreeCAD.Vector(*p0.getValue())
-        return origin, FreeCAD.Vector(*p1.getValue()) - origin
+        """The ray ``(origin, direction)`` of a mouse position, in the world frame."""
+        self._action(position)
+        return self.ray
 
     def _param(self, position):
         """Where the mouse is along the span axis, measured from the handle being dragged (None when the view looks along the span)."""
-        origin, direction = self._ray(position)
+        ray = self._ray(position)
+        if ray is None:
+            return None
+        origin, direction = ray
         axis = self.wing.Placement.Rotation.multVec(FreeCAD.Vector(0, 1, 0))
         return closestParam(origin, direction, tips(self.wing)[self.drag["index"]], axis)
 

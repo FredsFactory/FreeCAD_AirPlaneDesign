@@ -5,6 +5,7 @@ Checks: a handle per panel when the dock shows the wing; a real mouse drag (pres
 panel and the dock shows it; the whole drag is ONE undo step; Escape takes a drag back; the handles go when the dock hides."""
 import os
 import sys
+import time
 
 import FreeCAD
 import FreeCADGui
@@ -34,17 +35,24 @@ def check(name, ok, detail=""):
         failures.append(name)
 
 
-def logical(view, widget, point):
-    """Widget (logical, top left) position of a 3D point: FreeCAD gives Coin pixels (device pixels, origin at the bottom left)."""
-    x, y = view.getPointOnViewport(point)
+def logical(handles, widget, index):
+    """Widget (logical, top left) position of the handle ``index``, found where the pick hits it (the only reliable reference: the screen
+    does not follow a projection computed from the camera). Scans around the centre of the view; None when it is not on the screen."""
+    width, height = handles.viewer.getSoRenderManager().getViewportRegion().getViewportSizePixels()
+    hits = [(x, y) for x in range(0, int(width), 12) for y in range(0, int(height), 12) if handles._pick((x, y)) == index]
+    if not hits:
+        return None
+    x = sum(p[0] for p in hits) / len(hits)
+    y = sum(p[1] for p in hits) / len(hits)
     ratio = widget.devicePixelRatioF()
     return x / ratio, widget.height() - 1 - y / ratio
 
 
 def pump():
-    for _ in range(6):
+    for _ in range(8):  # the view needs a few real event loops to follow a resize or a fit
         QtCore.QCoreApplication.sendPostedEvents(None, 0)
         QtWidgets.QApplication.processEvents()
+        time.sleep(0.02)
 
 
 doc = FreeCAD.newDocument("APD_SCN_handles")
@@ -74,7 +82,7 @@ try:
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
-    x, y = logical(view, widget, tip)
+    x, y = logical(handles, widget, 0)
     before = PE.geometryOf(wing, panels[0])["span"]
     undo_before = len(doc.UndoNames)
 
@@ -100,7 +108,8 @@ try:
     check("one undo restores the span", abs(PE.geometryOf(wing, panels[0])["span"] - before) < 1e-6)
 
     # ---- Escape takes a drag back
-    x, y = logical(view, widget, WH.tips(wing)[0])
+    handles = WH.current()  # the undo may have rebuilt them
+    x, y = logical(handles, widget, 0)
     QtTest.QTest.mousePress(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(int(x), int(y)))
     started = WH.current().drag is not None
     for step in range(1, 7):
