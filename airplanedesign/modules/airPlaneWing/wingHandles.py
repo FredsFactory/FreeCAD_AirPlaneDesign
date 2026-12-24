@@ -2,7 +2,8 @@
 last one), an orange one on the leading edge and a cyan one on the trailing edge, above the wing. A drag is free in the plane of the view
 (Shift locks it to the main axis) and is made of the three components along the wing: along Y the *span* of the panel, along X the *sweep*
 (leading edge ball) or the *tip chord* (trailing edge ball), along Z the *dihedral*. All through the same code as the Wing panel
-(``panelEdit.setField``), in ONE undo step per drag. While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
+(``panelEdit.setField``), in ONE undo step per drag. One more cyan ball, at the end of the list, sits on the trailing edge of the root rib: along X it
+changes the *root chord* (the leading edge of the root is the origin of the wing, no setting moves it). While dragging only the ball and a ghost of the wing (a wire outline) move: the wing is
 recomputed once, on release. Escape during a drag takes it back.
 
 The Wing panel (``wingDock``) owns them: it calls ``sync(wing)`` when it shows a wing and ``sync(None)`` when it shows nothing, hides or is
@@ -46,14 +47,16 @@ def available():
 
 
 def tips(wing):
-    """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ...]``: at the
-    tip rib of each panel, above the wing (in the open: a click on a ball does not pick the wing). The bounding box is used: a rib with cut-outs
+    """Where the handles sit, in the global frame, as ``[leading edge of panel 0, trailing edge of panel 0, leading edge of panel 1, ..., trailing edge
+    of the root rib]``: at the tip rib of each panel, above the wing (in the open: a click on a ball does not pick the wing). The bounding box is used: a rib with cut-outs
     is a Compound, which has no ``CenterOfMass``."""
     points = []
     for panel in wing.WingPanels:
         box = panel.Ribs[-1].Shape.BoundBox
         y, z = (box.YMin + box.YMax) / 2.0, box.ZMax + max(5.0, 0.15 * box.XLength)
         points += [FreeCAD.Vector(box.XMin, y, z), FreeCAD.Vector(box.XMax, y, z)]
+    root = list(wing.WingPanels)[0].Ribs[0].Shape.BoundBox
+    points.append(FreeCAD.Vector(root.XMax, (root.YMin + root.YMax) / 2.0, root.ZMax + max(5.0, 0.15 * root.XLength)))  # the root chord ball
     return points
 
 
@@ -126,7 +129,7 @@ class Handles:
             self.nodes = []
             for _ in points:
                 sep, pos, mat, ball = coin.SoSeparator(), coin.SoTranslation(), coin.SoMaterial(), coin.SoSphere()
-                rgb = COLOR_LE if len(self.nodes) % 2 == 0 else COLOR_TE
+                rgb = COLOR_LE if len(self.nodes) % 2 == 0 and len(self.nodes) < len(points) - 1 else COLOR_TE
                 mat.diffuseColor.setValue(*rgb)
                 mat.emissiveColor.setValue(*rgb)
                 for node in (mat, pos, ball):
@@ -218,6 +221,12 @@ class Handles:
         self._action(position)
         return self.ray
 
+    def _isRoot(self, index):
+        return index == len(self.nodes) - 1
+
+    def _isLeading(self, index):
+        return index % 2 == 0 and not self._isRoot(index)
+
     def _rotation(self):
         return self.wing.Placement.Rotation
 
@@ -230,7 +239,7 @@ class Handles:
         return planeHit(origin, direction, self.drag["point0"], self.drag["normal"])
 
     def _beginDrag(self, index, position):
-        panel = list(self.wing.WingPanels)[index // 2]
+        panel = list(self.wing.WingPanels)[0 if self._isRoot(index) else index // 2]
         ray = self._ray(position)
         if ray is None:
             return False
@@ -257,7 +266,9 @@ class Handles:
         if hit is None:
             return
         local = self._rotation().inverted().multVec(hit - drag["hit0"])
-        if lock:
+        if self._isRoot(drag["index"]):
+            local = FreeCAD.Vector(local.x, 0, 0)  # the root chord is the only thing this ball changes
+        elif lock:
             axis = max(range(3), key=lambda i: abs(local[i]))
             local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
         drag["local"] = local
@@ -274,11 +285,15 @@ class Handles:
         rot, local = self._rotation(), drag["local"]
         rigid = rot.multVec(FreeCAD.Vector(0, local.y, local.z))
         sweep = rot.multVec(FreeCAD.Vector(local.x, 0, 0))
-        first = drag["index"] // 2 + 1  # the station of the tip of the dragged panel
-        leading_edge = drag["index"] % 2 == 0
+        root = self._isRoot(drag["index"])
+        first = 0 if root else drag["index"] // 2 + 1  # the station of the tip of the dragged panel (the root for the root ball)
+        leading_edge = self._isLeading(drag["index"])
         stations_ = []
         for i, (le, te) in enumerate(drag["stations"]):
-            if i >= first:
+            if root:
+                if i == 0:
+                    te = te + sweep  # the root chord: the trailing edge of the root alone
+            elif i >= first:
                 le, te = le + rigid, te + rigid
                 if leading_edge:
                     le, te = le + sweep, te + sweep
@@ -307,7 +322,9 @@ class Handles:
         """The ``(field, value)`` the drag asks of the panel: span (Y), sweep or tip chord (X), dihedral (Z)."""
         drag = self.drag
         local, geo = drag["local"], drag["geo0"]
-        x_field = "sweep" if drag["index"] % 2 == 0 else "tip_chord"
+        if self._isRoot(drag["index"]):
+            return [("root_chord", geo["root_chord"] + local.x)] if abs(local.x) > MIN_MOVE else []
+        x_field = "sweep" if self._isLeading(drag["index"]) else "tip_chord"
         return [(field, geo[field] + value) for field, value in (("span", local.y), (x_field, local.x), ("dihedral", local.z)) if abs(value) > MIN_MOVE]
 
     def _endDrag(self, commit):
@@ -316,7 +333,7 @@ class Handles:
             return
         fields = self._fields() if commit else []
         self.drag = None
-        self._color(drag["index"], COLOR_LE if drag["index"] % 2 == 0 else COLOR_TE)
+        self._color(drag["index"], COLOR_LE if self._isLeading(drag["index"]) else COLOR_TE)
         self._hideGhost()
         try:
             if fields:

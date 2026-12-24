@@ -96,7 +96,7 @@ try:
     view.fitAll()  # the dock took room from the 3D view: fit again
     pump()
     handles = WH.current()
-    check("two handles per panel (leading and trailing edge)", handles is not None and len(handles.nodes) == 2 * len(panels), handles and len(handles.nodes))
+    check("two handles per panel (leading and trailing edge) and one on the root rib", handles is not None and len(handles.nodes) == 2 * len(panels) + 1, handles and len(handles.nodes))
 
     widget = view.graphicsView().viewport()
     tip = WH.tips(wing)[0]
@@ -163,6 +163,16 @@ try:
     check("leading edge ball, to the right: the sweep grows, the chord stays", g2["sweep"] - g0["sweep"] > 5.0 and abs(g2["tip_chord"] - g0["tip_chord"]) < 1e-6, (g0, g2))
     doc.undo(); doc.recompute(); pump()
     check("... and undo restores the sweep", abs(geo()["sweep"] - g0["sweep"]) < 1e-6)
+
+    # ---- the root rib: its ball changes the root chord, along X only
+    root_ball = len(WH.current().nodes) - 1
+    r0, undo0 = geo(), len(doc.UndoNames)
+    drag_handle(root_ball, 30, -30)  # a diagonal on purpose: only X counts
+    r1 = geo()
+    check("root ball, to the right: the root chord grows, nothing else", r1["root_chord"] - r0["root_chord"] > 5.0 and abs(r1["span"] - r0["span"]) < 1e-6 and abs(r1["sweep"] - r0["sweep"]) < 1e-6 and abs(r1["dihedral"] - r0["dihedral"]) < 1e-6, (r0, r1))
+    check("... in one undo step", len(doc.UndoNames) == undo0 + 1)
+    doc.undo(); doc.recompute(); pump()
+    check("... and undo restores the root chord", abs(geo()["root_chord"] - r0["root_chord"]) < 1e-6)
 
     # ---- diagonal in the top view: span and sweep together, Shift keeps only the main axis
     drag_handle(0, 30, -30)
