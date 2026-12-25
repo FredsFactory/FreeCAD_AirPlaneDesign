@@ -1,0 +1,172 @@
+"""Real-GUI scenario (roadmap 0.8.4): the aircraft wizard, page by page. Run it INSIDE a FreeCAD with its interface, on a dedicated instance (MCP
+``execute_python_file``). Creates and closes the documents ``APD_SCN_aircraft*``.
+
+Three synthetic plans of KNOWN scale are given to the wizard (2 mm per pixel once calibrated); the picks are answered with ``PickSequence.feed`` (the mouse on a
+plan is proved by ``gui_plan_trace``), and the aircraft that comes out is compared with the numbers the pixels stand for. Also: a V tail, a wrong page 1 that
+keeps the wizard where it is, and Cancel that takes the aircraft made for the plans away."""
+import os
+import sys
+import tempfile
+import time
+
+import FreeCAD
+import FreeCADGui
+from PySide import QtCore, QtGui, QtWidgets
+
+ROOT = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from airplanedesign import live
+
+live.reload()  # the code on disk, not what this session loaded
+
+from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
+from airplanedesign.modules.airPlaneAircraft import aircraftWizard as AWZ
+from airplanedesign.modules.airPlanePlans import planCommand as PC
+from airplanedesign.modules.airPlanePlans import planImages as PI
+from airplanedesign.modules.airPlanePlans import planScale as PS
+from airplanedesign.modules.airPlaneWing import panelEdit as PE
+from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else " - %s" % (detail,)), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def pump(n=6):
+    for _ in range(n):
+        QtCore.QCoreApplication.sendPostedEvents(None, 0)
+        QtWidgets.QApplication.processEvents()
+        time.sleep(0.02)
+
+
+def near(a, b, tol=2.0):
+    return abs(a - b) < tol
+
+
+folder = tempfile.mkdtemp(prefix="apd_aircraft_gui_")
+images = {}
+for view, size in (("top", (2000, 1000)), ("side", (2000, 600)), ("front", (2000, 600))):
+    images[view] = os.path.join(folder, view + ".png")
+    image = QtGui.QImage(size[0], size[1], QtGui.QImage.Format_RGB32)
+    image.fill(QtGui.QColor(235, 235, 235))
+    image.save(images[view])
+
+doc = FreeCAD.newDocument("APD_SCN_aircraft")
+try:
+    FreeCADGui.setActiveDocument(doc.Name)
+    before = len(doc.Objects)
+    wizard = AWZ.makeWizard(doc, FreeCADGui.getMainWindow())
+    wizard.quiet = True  # no message box: they are read in ``wizard.messages``
+    wizard.show()
+    pump(5)
+    check("the wizard opens on page 1 with the defaults of a new spec", wizard.currentId() == 0 and wizard.spanSpin.value() == 1600.0 and wizard.profileEdits["wing"].text() == "NACA 2412" and wizard.conventional.isChecked())
+
+    # page 1: a name is needed
+    wizard.nameEdit.setText(" ")
+    check("a spec without a name keeps the wizard on page 1 and says why", wizard.validateCurrentPage() is False and bool(wizard.messages), wizard.messages)
+    wizard.nameEdit.setText("Trainer")
+    wizard.descriptionEdit.setPlainText("A test aircraft")
+    wizard.spanSpin.setValue(1600)
+    wizard.profileEdits["stabiliser"].setText("NACA 0010")
+    check("the V tail choice hides the fin and says V tail; the conventional choice brings them back", True)
+    label_conventional = wizard.stabLabel.text()
+    wizard.vtail.setChecked(True)
+    check("... a V tail: no fin profile, the angle can be set, the label of the profile changes", wizard.profileEdits["fin"].isHidden() and wizard.vangle.isEnabled() and wizard.stabLabel.text() != label_conventional)
+    wizard.conventional.setChecked(True)
+    check("... conventional again: the fin profile is back", not wizard.profileEdits["fin"].isHidden() and not wizard.vangle.isEnabled())
+    check("the plank profiles are announced and not selectable yet", not wizard.plank.model().item(1).isEnabled())
+    check("page 1 is valid: the spec holds what was typed", wizard.validateCurrentPage() is True and wizard.spec["name"] == "Trainer" and wizard.spec["span"] == 1600.0 and wizard.spec["profiles"]["stabiliser"] == "NACA 0010" and wizard.spec["description"] == "A test aircraft", wizard.spec)
+    check("nothing is in the document yet (the aircraft is made when the first plan comes)", len(doc.Objects) == before and wizard._plane is None)
+
+    # page 2: the plans
+    plane = wizard.plane()
+    plans = {view: PC.addPlan(doc, view, images[view], plane) for view in ("top", "side", "front")}
+    doc.recompute()
+    check("the aircraft made for the plans holds them in its tree, under the name of the spec", plane.Label == "Trainer" and set(PI.plans(doc, plane)) == {"top", "side", "front"})
+
+    def px(view, x, y):
+        return PS.worldOf(plans[view], (x, y))
+
+    wizard.runStep("scale")
+    pump(3)
+    check("the scale step hides the wizard and waits for the wing tips on the top plan", not wizard.isVisible() and wizard.sequence is not None and wizard.sequence.picker is not None)
+    wizard.sequence.feed([px("top", 500, 100), px("top", 500, 900)])  # 800 px tip to tip = 1600 mm: 2 mm per pixel
+    check("the top plan is scaled on the span (2 mm per pixel)", plans["top"].Calibrated and near(PS.mmPerPixel(plans["top"]), 2.0, 0.01), PS.mmPerPixel(plans["top"]))
+    wizard.sequence.feed([px("side", 300, 300), px("side", 1100, 300)])
+    check("the nose-on plan is scaled on the same span", plans["side"].Calibrated and near(PS.mmPerPixel(plans["side"]), 2.0, 0.01), PS.mmPerPixel(plans["side"]))
+    wizard.sequence.feed([px("top", 200, 500), px("top", 1800, 500)])  # nose to tail on the top plan: 3200 mm
+    wizard.sequence.feed([px("front", 100, 300), px("front", 1700, 300)])  # the same on the profile: 1600 px
+    pump(3)
+    check("the profile is scaled on the length the top plan gives (3200 mm over 1600 px: 2 mm per pixel) and the wizard is back", plans["front"].Calibrated and near(PS.mmPerPixel(plans["front"]), 2.0, 0.01) and wizard.isVisible(), PS.mmPerPixel(plans["front"]))
+    check("the step says it is done", wizard.steps["scale"][1].text() in ("done", "fait"))
+
+    wizard.runStep("points")
+    for key, pixel in (("nose", (100, 300)), ("wing", (500, 300)), ("stabiliser", (1400, 280)), ("fin", (1380, 300))):
+        wizard.sequence.feed([px("front", *pixel)])
+    pump(3)
+    check("the four main points are in the spec as (x, z) read on the profile", set(wizard.spec["points"]) == {"nose", "wing", "stabiliser", "fin"} and near(wizard.spec["points"]["stabiliser"][0] - wizard.spec["points"]["wing"][0], 1800.0) and near(wizard.spec["points"]["stabiliser"][1] - wizard.spec["points"]["wing"][1], 40.0), wizard.spec["points"])
+
+    wizard._run(AWZ.planformFlow(wizard, "wing", 1), "wing")
+    for pixel in ((700, 500), (1000, 500), (760, 100), (940, 100)):  # root leading and trailing edge, tip leading and trailing edge
+        wizard.sequence.feed([px("top", *pixel)])
+    for pixel in ((600, 300), (1100, 280)):  # the dihedral on the nose-on plan: the tip is 20 pixels higher than the root
+        wizard.sequence.feed([px("side", *pixel)])
+    pump(3)
+    row = wizard.spec["planforms"]["wing"][0]
+    check("the planform of the wing read on the plans: span 800, chords 600 and 360, sweep 120 (the pixels at 2 mm)", near(row["span"], 800.0) and near(row["root_chord"], 600.0) and near(row["tip_chord"], 360.0) and near(row["sweep"], 120.0) and near(row["dihedral"], 40.0), row)
+
+    # page 3: the summary and the generation
+    wizard.next()
+    wizard.next()
+    pump(3)
+    text = wizard.summary.toPlainText()
+    check("the summary names the aircraft and the profiles, and says for each of the three surfaces where its shape comes from", "Trainer" in text and "NACA 0010" in text and text.count("[") == 3, text)
+    result = wizard.build()
+    doc.recompute()
+    built = result["surfaces"] if result else {}
+    check("the wing, the stabiliser and the fin are built in the aircraft that held the plans (the same one)", result is not None and result["plane"] is plane and set(built) == {"wing", "stabiliser", "fin"} and len(plane.Wings) == 3)
+    check("the wing has the dimensions that were read (half span 800, root chord 600)", near(PE.geometryOf(built["wing"], built["wing"].WingPanels[0])["span"], 800.0) and near(PE.geometryOf(built["wing"], built["wing"].WingPanels[0])["root_chord"], 600.0))
+    stab, fin = WF.frameOf(built["stabiliser"]), WF.frameOf(built["fin"])
+    check("the tail surfaces are where the points were clicked, relative to the wing root (stabiliser x=1800 z=40, fin x=1760 z=0)", near(stab.Placement.Base.x, 1800.0) and near(stab.Placement.Base.z, 40.0) and near(fin.Placement.Base.x, 1760.0) and near(fin.Placement.Base.z, 0.0), (stab.Placement.Base, fin.Placement.Base))
+    check("the stabiliser has the proportions (no plan read), the profile of page 1", near(PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0])["span"], 280.0), PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0]))
+    check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()])
+    wizard.close()
+
+    # a V tail from the proportions, and Cancel
+    doc2 = FreeCAD.newDocument("APD_SCN_aircraft2")
+    FreeCADGui.setActiveDocument(doc2.Name)
+    wizard2 = AWZ.makeWizard(doc2, FreeCADGui.getMainWindow())
+    wizard2.quiet = True
+    wizard2.show()
+    pump(3)
+    wizard2.nameEdit.setText("Glider")
+    wizard2.vtail.setChecked(True)
+    wizard2.vangle.setValue(35)
+    wizard2.profileEdits["stabiliser"].setText("NACA 0008")
+    check("page 1 holds a V tail of 35 degrees", wizard2.validateCurrentPage() and wizard2.spec["tail"] == "v" and wizard2.spec["vangle"] == 35.0)
+    result2 = wizard2.build()
+    check("a V tail aircraft from the proportions only: the wing and one tail surface turned by 35 degrees", result2 is not None and set(result2["surfaces"]) == {"wing", "vtail"} and abs(WF.frameOf(result2["surfaces"]["vtail"]).Placement.Rotation.Angle - 35 * 3.14159265 / 180) < 1e-6)
+    wizard2.close()
+    FreeCAD.closeDocument(doc2.Name)
+
+    doc3 = FreeCAD.newDocument("APD_SCN_aircraft3")
+    FreeCADGui.setActiveDocument(doc3.Name)
+    n3 = len(doc3.Objects)
+    wizard3 = AWZ.makeWizard(doc3, FreeCADGui.getMainWindow())
+    wizard3.plane()
+    PC.addPlan(doc3, "top", images["top"], wizard3._plane)
+    check("the aircraft made for a plan is in the document before Cancel", len(doc3.Objects) > n3)
+    wizard3.reject()
+    pump(3)
+    check("Cancel takes the aircraft, its plans and their group away", len(doc3.Objects) == n3, [o.Name for o in doc3.Objects])
+    FreeCAD.closeDocument(doc3.Name)
+finally:
+    FreeCAD.closeDocument(doc.Name)
+
+print("AIRCRAFT WIZARD GUI DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

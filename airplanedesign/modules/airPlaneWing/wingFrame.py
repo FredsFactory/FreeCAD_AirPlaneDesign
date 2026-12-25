@@ -131,8 +131,9 @@ def wrapWing(wing, placement=None, label=None):
     for panel in wing.WingPanels:
         if "Ribs" not in panel.PropertiesList:
             raise FrameError("%s is a panel of an older format (it holds no ribs): rebuild the wing with the wizard first" % panel.Label)
-    doc.openTransaction("Wing frame")
-    try:
+    from airplanedesign.undo import undoStep
+
+    with undoStep(doc, "Wing frame"):  # re-entrant: inside the step of a command that builds several surfaces it is part of that step
         linkCavityOutputs(wing)  # inside the transaction: undone with the rest
         reason = _closureProblem(wing)
         if reason:
@@ -143,11 +144,6 @@ def wrapWing(wing, placement=None, label=None):
         part.Group = members
         if placement is not None:
             part.Placement = placement
-    except Exception:
-        doc.abortTransaction()
-        raise
-    doc.commitTransaction()
-    doc.recompute()
     return part
 
 

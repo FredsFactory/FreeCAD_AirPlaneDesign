@@ -9,18 +9,19 @@ For installation and a quick start, see the [README](../README.md). This guide c
 1. [The commands](#the-commands)
 2. [A first wing in five steps](#a-first-wing-in-five-steps)
 3. [Creating a plane](#creating-a-plane)
-4. [Creating a wing](#creating-a-wing)
-5. [Changing a wing](#changing-a-wing)
-6. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
-7. [Ribs and profiles](#ribs-and-profiles)
-8. [Wing structure](#wing-structure)
-9. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
-10. [Example wings](#example-wings)
-11. [Nacelles](#nacelles)
-12. [Cavity voids](#cavity-voids)
-13. [Languages](#languages)
-14. [Documents made with an older release](#documents-made-with-an-older-release)
-15. [Reloading code during development](#reloading-code-during-development)
+4. [The aircraft wizard](#the-aircraft-wizard)
+5. [Creating a wing](#creating-a-wing)
+6. [Changing a wing](#changing-a-wing)
+7. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+8. [Ribs and profiles](#ribs-and-profiles)
+9. [Wing structure](#wing-structure)
+10. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
+11. [Example wings](#example-wings)
+12. [Nacelles](#nacelles)
+13. [Cavity voids](#cavity-voids)
+14. [Languages](#languages)
+15. [Documents made with an older release](#documents-made-with-an-older-release)
+16. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -62,6 +63,14 @@ The **Air Plane Design** menu holds every command, in groups (the plane; create;
 ## Creating a plane
 
 Use **Create a Plane**. The plane is a group in the model tree: select it before creating a wing so that the wing is hung on it. Its fuselage dimensions are properties of the plane (**Fuselage Length**, **Height**, **Width**) and can be edited in the property view; the fuselage itself is not drawn.
+
+## The aircraft wizard
+
+*Air Plane Design > Aircraft wizard...* makes a whole aircraft in three pages (you can go back):
+
+1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default).
+2. **The three views** (optional; without them the surfaces take the proportions of the span: a wing of aspect ratio 7, a stabiliser of 35 % of the span, a fin of 14 %): *a* cut the three-view sheet, *b* scale the plans (click the two wing tips: the target span is the length; then the nose and the tail on the top plan and on the profile), *c* click on the profile the nose and the leading edge of the root of the wing, of the stabiliser (or V tail) and of the fin, *d, e, f* read the shape of each surface (leading and trailing edge of each station). Each step can be done again; the plans go in the tree of the aircraft, which is made when the first plan arrives.
+3. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces in frames of their own at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
 
 ## Creating a wing
 

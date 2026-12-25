@@ -9,18 +9,19 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 1. [Les commandes](#les-commandes)
 2. [Une première aile en cinq étapes](#une-première-aile-en-cinq-étapes)
 3. [Créer un avion](#créer-un-avion)
-4. [Créer une aile](#créer-une-aile)
-5. [Modifier une aile](#modifier-une-aile)
-6. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
-7. [Nervures et profils](#nervures-et-profils)
-8. [Structure de l'aile](#structure-de-laile)
-9. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
-10. [Ailes d'exemple](#ailes-dexemple)
-11. [Nacelles](#nacelles)
-12. [Vides de cavité](#vides-de-cavité)
-13. [Langues](#langues)
-14. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-15. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+4. [L'assistant d'avion](#lassistant-davion)
+5. [Créer une aile](#créer-une-aile)
+6. [Modifier une aile](#modifier-une-aile)
+7. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+8. [Nervures et profils](#nervures-et-profils)
+9. [Structure de l'aile](#structure-de-laile)
+10. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
+11. [Ailes d'exemple](#ailes-dexemple)
+12. [Nacelles](#nacelles)
+13. [Vides de cavité](#vides-de-cavité)
+14. [Langues](#langues)
+15. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+16. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -62,6 +63,14 @@ Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan
 ## Créer un avion
 
 Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sélectionnez-le avant de créer une aile pour que l'aile y soit accrochée. Les dimensions de son fuselage sont des propriétés de l'avion (**Fuselage Length**, **Height**, **Width**), modifiables dans la vue des propriétés ; le fuselage lui-même n'est pas dessiné.
+
+## L'assistant d'avion
+
+*Air Plane Design > Assistant d'avion...* fabrique un avion entier en trois pages (on peut revenir en arrière) :
+
+1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut).
+2. **Les trois vues** (facultatif ; sans elles les surfaces prennent les proportions de l'envergure : une aile d'allongement 7, un stabilisateur de 35 % de l'envergure, une dérive de 14 %) : *a* découper la planche trois vues, *b* mettre les plans à l'échelle (cliquez les deux bouts d'aile : l'envergure cible est la longueur ; puis le nez et la queue sur le plan de dessus et sur le profil), *c* cliquer sur le profil le nez et le bord d'attaque d'emplanture de l'aile, du stabilisateur (ou de l'empennage en V) et de la dérive, *d, e, f* relever la forme de chaque surface (bord d'attaque et de fuite de chaque station). Chaque étape peut être refaite ; les plans vont dans l'arbre de l'avion, créé quand le premier plan arrive.
+3. **La génération** : un résumé dit ce qui vient des plans et ce qui vient des proportions ; *Générer l'avion* fait l'aile à l'origine et les surfaces d'empennage dans des repères propres, aux points cliqués, en une étape d'annulation. Annuler retire l'avion que l'assistant a fait pour les plans.
 
 ## Créer une aile
 

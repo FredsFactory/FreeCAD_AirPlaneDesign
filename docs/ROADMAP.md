@@ -14,6 +14,7 @@
 | **0.8.0** | Multi-surface model: wing, stabiliser and fin (local frame, symmetry, incidence) | High | 0.7 |
 | **0.8.1** | UI reshape: wing, panels, ribs, structure, wizard | High | 0.8.0 |
 | **0.8.3** | Three-view underlays, scale | Medium–High | 0.8.1 |
+| **0.8.4** | Aircraft wizard: description, three views, wing + tail generation | Medium | 0.8.3 |
 | **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 |
 | **0.8.7** | Fuselage and recomputation of all model quantities | High | 0.8.3 |
 | *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 |
@@ -123,6 +124,17 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 **Open:** image formats (PNG / JPG / PDF / SVG); model origin (nose? root leading edge?); one multi-view image or three files.
 
+## V0.8.4 — Aircraft wizard
+
+**Goal (maintainer's request):** one wizard that takes an aircraft from its description and its three views to a wing, a stabiliser and a fin (or a V tail).
+
+| Step | Content | Verification | Status |
+|------|---------|--------------|---|
+| 8.4.1 | **Core without interface** (`aircraftSpec.py`): the spec (name, description, target span, profiles, tail conventional or V, angle of the V, anchor points, planforms), defaults in proportion to the span, checks, `buildAircraft` as one undo step (the frames of the tail surfaces at their anchor points, a fin up, a V tail a symmetric surface turned by the V angle). `wingFrame.wrapWing` now uses the re-entrant undo step | `headless_aircraft_wizard` | done 2026-12-26 |
+| 8.4.2 | **Wizard in three pages** (`aircraftWizard.py`, menu *Aircraft wizard...*): 1 the aircraft; 2 the three views, optional (cut the sheet, scale on the target span, main points on the profile, planform of each surface); 3 summary and generation. The aircraft is made when the first plan comes (the plans live in its tree) and removed by Cancel | `gui_aircraft_wizard` | done 2026-12-26 |
+| 8.4.3 | **Reopen the wizard on an aircraft** (the spec is kept in the plane, `AircraftSpec`) and regenerate its surfaces | | to do |
+| 8.4.4 | **Plank (flat plate) profiles**, announced in page 1 | | to do |
+
 ## V0.8.5 — Replace XFoil by flexfoil (Rust)
 
 **Facts.** `libxfoil.dylib` is x86_64 only. Only the rib editor calls XFoil (`ribEditor.py:358` → `ribXfoil.py`), and `xfoilSimulation` computes **a single point** (alpha 0, three Reynolds numbers), not a polar. **No XFoil test runs in pytest or CI**, so there is no existing reference. `airplanedesign/xfoil/` is GPL-3 inside an LGPL-2.1 workbench: removing it also fixes that inconsistency. Nothing is assumed about flexfoil before the spike (7.9).
@@ -190,6 +202,7 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.0** | Modèle multi-surfaces : aile, stabilisateur et dérive (repère local, symétrie, incidence) | Élevé | 0.7 |
 | **0.8.1** | Refonte de l'UI : aile, tronçons, nervures, structure, assistant | Élevé | 0.8.0 |
 | **0.8.3** | Plans 3 vues en calque, échelle | Moyen–Élevé | 0.8.1 |
+| **0.8.4** | Assistant d'avion : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 |
 | **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 |
 | **0.8.7** | Fuselage et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 |
 | *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 |
@@ -298,6 +311,17 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 | 8.3.6 | **Découpe assistée d'une planche trois vues** (demande du mainteneur) : un assistant montre la planche, l'utilisateur trace un rectangle autour de chaque vue (ou clique un rectangle proposé), la tourne (0/90/180/270) et **vérifie les aperçus** avant que les plans soient ajoutés à l'avion sélectionné, en une étape d'annulation | planche synthétique de vues connues ; la vraie planche du CAP 10B | faite 2026-12-25 (`sheetCut.py` : `cropImage`, `addSheetPlans`, `suggestBoxes` ; `sheetWizard.py` ; menu *Plans > Découper une planche trois vues...* ; `headless_sheet_cut` 23 PASS, `gui_sheet_wizard` avec de vrais glisser à la souris 17 PASS). **Rouvrable et corrigeable** (*Modifier la découpe trois vues...*, planche et découpes gardées dans l'avion), **rotation libre** (angle quelconque ; *Tourner une image de plan...* pour un plan déjà posé). **Une découpe entièrement automatique a été essayée et ne marche pas** sur les trois planches d'exemple (des vues qui se touchent font un bloc, un dessin fragmenté plusieurs) : la proposition n'est qu'une aide, l'utilisateur décide |
 
 **Ouvert :** formats d'image (PNG / JPG / PDF / SVG) ; origine du modèle (nez ? bord d'attaque de l'emplanture ?) ; une image multi-vues ou trois fichiers.
+
+## V0.8.4 — Assistant d'avion
+
+**Objectif (demande du mainteneur) :** un assistant qui mène un avion de sa description et de ses trois vues à une aile, un stabilisateur et une dérive (ou un empennage en V).
+
+| Étape | Contenu | Vérification | État |
+|-------|---------|--------------|---|
+| 8.4.1 | **Noyau sans interface** (`aircraftSpec.py`) : la spec (nom, description, envergure cible, profils, empennage classique ou en V, angle du V, points d'ancrage, contours), valeurs par défaut en proportion de l'envergure, vérifications, `buildAircraft` en une étape d'annulation (les repères des surfaces d'empennage à leurs points d'ancrage, une dérive vers le haut, un V une surface symétrique tournée de l'angle du V). `wingFrame.wrapWing` utilise maintenant l'étape d'annulation réentrante | `headless_aircraft_wizard` | faite 2026-12-26 |
+| 8.4.2 | **Assistant en trois pages** (`aircraftWizard.py`, menu *Assistant d'avion...*) : 1 l'avion ; 2 les trois vues, facultatif (découper la planche, mettre à l'échelle sur l'envergure cible, points principaux sur le profil, contour de chaque surface) ; 3 résumé et génération. L'avion est créé quand le premier plan arrive (les plans vivent dans son arbre) et retiré par Annuler | `gui_aircraft_wizard` | faite 2026-12-26 |
+| 8.4.3 | **Rouvrir l'assistant sur un avion** (la spec est gardée dans le plan, `AircraftSpec`) et régénérer ses surfaces | | à faire |
+| 8.4.4 | **Profils planche (plaque plane)**, annoncés en page 1 | | à faire |
 
 ## V0.8.5 — Remplacer XFoil par flexfoil (Rust)
 

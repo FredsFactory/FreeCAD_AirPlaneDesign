@@ -1,0 +1,123 @@
+"""The aircraft wizard without its interface (roadmap 0.8.4), in ``freecadcmd``: a spec becomes a plane with a wing, a stabiliser and a fin (or a V tail) at the
+anchor points, the proportions fill what the plans do not give, what was read on the plans wins, the whole is ONE undo step, and a wrong spec builds nothing.
+
+    freecadcmd tests/freecad/headless_aircraft_wizard.py        # prints PASS / FAIL lines and ALL OK
+"""
+import json
+import os
+import sys
+
+import FreeCAD
+
+ROOT = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/AirPlaneDesign"
+try:
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+except NameError:
+    pass
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
+from airplanedesign.modules.airPlaneWing import panelEdit as PE
+from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else " - %s" % (detail,)), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def near(a, b, tol=1e-3):
+    return abs(a - b) < tol
+
+
+V = FreeCAD.Vector
+
+
+def tipOf(wing):
+    """The centre of the tip rib of the last panel, in the model (the frame of the surface applied)."""
+    rib = wing.WingPanels[-1].Ribs[-1]
+    centre = rib.Shape.CenterOfMass
+    frame = WF.frameOf(wing)
+    return frame.Placement.multVec(centre) if frame is not None else centre
+
+
+# ---- defaults and checks
+spec = AS.newSpec()
+spec["span"] = 1600.0
+check("a new spec is valid as it is", AS.checkSpec(spec) == [], AS.checkSpec(spec))
+rows = AS.defaultRows("wing", 1600.0)
+check("the default wing is a trapezoid of half the target span, an aspect ratio of 7 (mean chord span / 7)", len(rows) == 1 and near(rows[0]["span"], 800.0) and near((rows[0]["root_chord"] + rows[0]["tip_chord"]) / 2.0, 1600.0 / 7.0, 0.01), rows)
+check("the default tail surfaces are in proportion (stabiliser 35 % of the span, fin 14 %, V halves 20 %)", near(AS.defaultRows("stabiliser", 1600.0)[0]["span"], 280.0) and near(AS.defaultRows("fin", 1600.0)[0]["span"], 224.0) and near(AS.defaultRows("vtail", 1600.0)[0]["span"], 320.0))
+for name, change in (("an empty name", {"name": " "}), ("a span of 5 mm", {"span": 5}), ("an unknown tail", {"tail": "t"}), ("a V angle of 5 degrees", {"tail": "v", "vangle": 5}), ("a surface without profile", {"profiles": {"wing": "", "stabiliser": "NACA 0009", "fin": "NACA 0009"}})):
+    bad = dict(AS.newSpec(), **change)
+    check("%s is refused with a reason" % name, bool(AS.checkSpec(bad)), AS.checkSpec(bad))
+
+# ---- a conventional aircraft from the defaults
+doc = FreeCAD.newDocument("aircraft_a")
+doc.UndoMode = 1
+spec["name"], spec["description"] = "Trainer", "A high-wing trainer"
+result = AS.buildAircraft(doc, spec)
+doc.recompute()
+plane, surfaces = result["plane"], result["surfaces"]
+check("the plane has its name and its description, and holds the three surfaces", plane.Label == "Trainer" and plane.Description == "A high-wing trainer" and set(surfaces) == {"wing", "stabiliser", "fin"} and len(plane.Wings) == 3, (plane.Label, list(surfaces)))
+check("the roles are wing, stabiliser, fin; the fin is one surface, the others a half and its mirror image", surfaces["wing"].Role == "wing" and surfaces["stabiliser"].Role == "stabiliser" and surfaces["fin"].Role == "fin" and surfaces["fin"].Symmetric is False and surfaces["wing"].Symmetric is True)
+half = sum(PE.geometryOf(surfaces["wing"], p)["span"] for p in surfaces["wing"].WingPanels)
+check("the wing is as wide as the target span (half span x 2 = 1600 mm)", near(2 * half, 1600.0, 0.5), 2 * half)
+points = AS.pointsOf(spec)
+stab_frame, fin_frame = WF.frameOf(surfaces["stabiliser"]), WF.frameOf(surfaces["fin"])
+check("the stabiliser frame is at its anchor point and not turned, the fin frame points up from its own", near((stab_frame.Placement.Base - V(points["stabiliser"][0], 0, points["stabiliser"][1])).Length, 0.0) and near(stab_frame.Placement.Rotation.Angle, 0.0) and near((fin_frame.Placement.Rotation.multVec(V(0, 1, 0)) - V(0, 0, 1)).Length, 0.0, 1e-9) and WF.frameOf(surfaces["wing"]) is None)
+fin_tip = tipOf(surfaces["fin"])
+check("the tip of the fin is above its root by its height (224 mm)", near(fin_tip.z, 224.0, 1.0), fin_tip)
+check("the fuselage length is from the nose to the end of the tail", near(float(plane.fuselageLength), points["stabiliser"][0] + AS.defaultRows("stabiliser", 1600.0)[0]["root_chord"] + 0.3 * 1600.0, 1.0), float(plane.fuselageLength))
+check("the spec is kept in the plane (JSON) to reopen the wizard on it", json.loads(plane.AircraftSpec)["name"] == "Trainer")
+check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()], [o.Name for o in doc.Objects if not o.isValid()])
+doc.undo()
+doc.recompute()
+check("ONE undo takes the whole aircraft away", not [o for o in doc.Objects if o.TypeId.startswith("Part::") or o.Name.lower().startswith("plane") or "Wing" in o.Name], [o.Name for o in doc.Objects][:6])
+FreeCAD.closeDocument(doc.Name)
+
+# ---- a V tail, and what was read on the plans wins
+doc = FreeCAD.newDocument("aircraft_b")
+spec = AS.newSpec()
+spec.update({"name": "Glider", "span": 2000.0, "tail": "v", "vangle": 35.0})
+spec["profiles"]["vtail"] = "NACA 0008"
+spec["points"] = {"nose": (-500.0, 20.0), "wing": (100.0, 30.0), "vtail": (1300.0, 60.0)}  # read on the profile
+spec["planforms"] = {"wing": [{"span": 400, "root_chord": 200, "tip_chord": 180, "sweep": 10, "dihedral": 0, "twist": 0, "ribs": 3},
+                              {"span": 600, "root_chord": 180, "tip_chord": 90, "sweep": 40, "dihedral": 30, "twist": 0, "ribs": 3}]}
+result = AS.buildAircraft(doc, spec)
+doc.recompute()
+plane, surfaces = result["plane"], result["surfaces"]
+check("a V tail has the wing and ONE tail surface (no fin)", set(surfaces) == {"wing", "vtail"} and len(plane.Wings) == 2)
+check("what was read on the plans is used: the two panels of the wing", len(surfaces["wing"].WingPanels) == 2 and near(PE.geometryOf(surfaces["wing"], surfaces["wing"].WingPanels[1])["span"], 600.0))
+vframe = WF.frameOf(surfaces["vtail"])
+check("the V tail is a stabiliser surface (symmetric, so its mirror makes the V) turned by the angle of the V about X", surfaces["vtail"].Role == "stabiliser" and surfaces["vtail"].Symmetric is True and near(vframe.Placement.Rotation.Angle, 35.0 * 3.14159265 / 180.0, 1e-6))
+tail_tip = tipOf(surfaces["vtail"])
+length = AS.defaultRows("vtail", 2000.0)[0]["span"]
+check("the tip of each half is up and out: y = L cos 35, z = L sin 35 above the root (the V rises)", near(tail_tip.y, length * 0.81915, 1.0) and near(tail_tip.z - (60.0 - 30.0), length * 0.57358, 1.0), tail_tip)
+check("the anchor points are relative to the root of the wing (the origin): the V tail root is at x = 1200, z = 30", near(vframe.Placement.Base.x, 1200.0) and near(vframe.Placement.Base.z, 30.0), vframe.Placement.Base)
+check("the wing starts at the origin", WF.frameOf(surfaces["wing"]) is None)
+FreeCAD.closeDocument(doc.Name)
+
+# ---- a wrong spec builds nothing
+doc = FreeCAD.newDocument("aircraft_c")
+bad = AS.newSpec()
+bad["planforms"] = {"fin": [{"span": 0, "root_chord": 100, "tip_chord": 80, "sweep": 0, "dihedral": 0, "twist": 0, "ribs": 2}]}
+before = len(doc.Objects)
+try:
+    AS.buildAircraft(doc, bad)
+    check("a fin of span 0 is refused", False, "no error")
+except AS.SpecError as exc:
+    check("a fin of span 0 is refused with the surface named", "fin" in str(exc).lower(), exc)
+check("... and the document holds nothing of the aircraft (the step was aborted)", len(doc.Objects) == before, [o.Name for o in doc.Objects][:5])
+try:
+    AS.buildAircraft(doc, dict(AS.newSpec(), span=3))
+    check("a span of 3 mm is refused", False, "no error")
+except AS.SpecError:
+    check("a span of 3 mm is refused", True)
+FreeCAD.closeDocument(doc.Name)
+
+print("AIRCRAFT WIZARD DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

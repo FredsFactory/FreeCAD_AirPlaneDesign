@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 0.8.4 (aircraft wizard, in progress / en cours)
+
+### Added / Ajouté
+- **Aircraft wizard** (8.4.1, 8.4.2): *Air Plane Design > Aircraft wizard...* in three pages. **1** The aircraft: name, description, target span, the profile of the wing, of the stabiliser and of the fin, a conventional tail (stabiliser and fin) or a **V tail** (one symmetric surface turned by the angle of the V); plank profiles are announced for later. **2** The three views, optional: cut the sheet, scale the plans on the target span, click the nose and the leading edge of the root of each surface on the profile, read the shape of each surface; what is not read comes from the proportions of the span. **3** A summary, then the wing and the tail with their frames in one undo step. The aircraft is made when the first plan arrives (the plans are in its tree) and Cancel removes it. The wizard is kept in the plane (`Description`, `AircraftSpec`). / **Assistant d'avion** : *Air Plane Design > Assistant d'avion...* en trois pages. **1** L'avion : nom, description, envergure cible, profil de l'aile, du stabilisateur et de la dérive, empennage classique (stabilisateur et dérive) ou **en V** (une surface symétrique tournée de l'angle du V) ; les profils planche sont annoncés pour plus tard. **2** Les trois vues, facultatif : découper la planche, mettre les plans à l'échelle sur l'envergure cible, cliquer le nez et le bord d'attaque d'emplanture de chaque surface sur le profil, relever la forme de chaque surface ; ce qui n'est pas relevé vient des proportions de l'envergure. **3** Un résumé, puis l'aile et l'empennage avec leurs repères en une étape d'annulation. L'avion est créé quand le premier plan arrive (les plans sont dans son arbre) et Annuler le retire.
+
+### Fixed / Corrigé
+- **Undo of a command that builds several framed surfaces**: `wingFrame.wrapWing` opened its own FreeCAD transaction, which closed the step of the command around it (two *Wing frame* entries and an Undo that left the aircraft half there); it now uses the re-entrant undo step. / **Annulation d'une commande qui construit plusieurs surfaces avec repère** : `wingFrame.wrapWing` ouvrait sa propre transaction FreeCAD, qui fermait l'étape de la commande englobante ; elle utilise maintenant l'étape d'annulation réentrante.
+
 ## 0.8.3 — 2026-12-25 (beta)
 
 Plans: the three views of a model as underlays of an aircraft, scale, reading the wing, stabiliser and fin off them, 1:n scale of the model. Beta: the plan tools are new, feedback is welcome. / Plans : les trois vues d'un modèle en calque d'un avion, échelle, relevé de l'aile, du stabilisateur et de la dérive dessus, mise à l'échelle 1:n du modèle. Bêta : les outils de plans sont nouveaux, vos retours sont bienvenus.
