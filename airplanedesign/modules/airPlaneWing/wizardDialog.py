@@ -168,6 +168,8 @@ class WizardDialog(QtWidgets.QDialog):
         self.fromWingButton = QtWidgets.QPushButton(translate("WingWizard", "From the selected wing"))
         self.fromWingButton.setToolTip(translate("WingWizard", "Fill the table with the panels of the wing (or the panel, rib...) selected in the tree: the same numbers the Wing panel shows"))
         self.selectedWing = _selectedWing  # replaced by the tests
+        self.fromPlansButton = QtWidgets.QPushButton(translate("WingWizard", "Read from the plans"))
+        self.fromPlansButton.setToolTip(translate("WingWizard", "Click the leading and the trailing edge of each station of the wing (root, junctions, tip) on the top plan, and the stations on the side plan for the dihedral: the table is filled with what you clicked. The plans (menu Plans) must be added and calibrated first"))
         self.copyButton = QtWidgets.QPushButton(translate("WingWizard", "Copy table"))
         self.copyButton.setToolTip(translate("WingWizard", "Copy the table to the clipboard as tab separated text (a spreadsheet can paste it)"))
         self.pasteButton = QtWidgets.QPushButton(translate("WingWizard", "Paste table"))
@@ -178,7 +180,8 @@ class WizardDialog(QtWidgets.QDialog):
         self.removeButton.clicked.connect(self.removeRow)
         self.exampleButton.clicked.connect(self.fillExample)
         self.fromWingButton.clicked.connect(self.loadSelectedWing)
-        for b in (self.addButton, self.removeButton, self.exampleButton, self.fromWingButton, self.copyButton, self.pasteButton):
+        self.fromPlansButton.clicked.connect(self.readFromPlans)
+        for b in (self.addButton, self.removeButton, self.exampleButton, self.fromWingButton, self.fromPlansButton, self.copyButton, self.pasteButton):
             buttons.addWidget(b)
         buttons.addStretch(1)
         table_layout.addLayout(buttons)
@@ -463,6 +466,49 @@ class WizardDialog(QtWidgets.QDialog):
                 QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), translate("WingWizard", "The ribs of %s do not all have the same profile: the wizard has one profile for the whole wing, it keeps the one of the root rib. The Wing panel sets a profile per panel or per rib.") % wing.Label)
         except PanelEditError as exc:
             QtWidgets.QMessageBox.information(self, translate("WingWizard", "Wing wizard"), str(exc))
+
+    def readFromPlans(self):
+        """Fill the table from clicks on the plans (roadmap 8.3.3): the dialog steps aside while the 3D view is clicked, then comes back with the rows."""
+        import FreeCAD
+        import FreeCADGui
+
+        from airplanedesign.modules.airPlanePlans import planImages as PI
+        from airplanedesign.modules.airPlanePlans.planTrace import PlanformTracer
+
+        doc = FreeCAD.ActiveDocument
+        found = PI.plans(doc) if doc is not None else {}
+        title = translate("WingWizard", "Read from the plans")
+        if "top" not in found:
+            QtWidgets.QMessageBox.information(self, title, translate("WingWizard", "There is no top plan in the document: add one first (menu Air Plane Design > Plans > Add a plan image...), then calibrate it."))
+            return
+        if not found["top"].Calibrated:
+            QtWidgets.QMessageBox.information(self, title, translate("WingWizard", "The top plan is not calibrated: the dimensions read from it are those of its guessed scale. Calibrate it first (menu Plans > Calibrate a plan image...) for real millimetres."))
+        panels, ok = QtWidgets.QInputDialog.getInt(self, title, translate("WingWizard", "Number of panels to read:"), max(2, self.table.rowCount() or 3), 1, 20)
+        if not ok:
+            return
+        side = found.get("side")
+        if side is not None:
+            answer = QtWidgets.QMessageBox.question(self, title, translate("WingWizard", "Also read the dihedral on the side plan? (one more click per station)"), QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No)
+            side = side if answer == QtWidgets.QMessageBox.Yes else None
+        view = FreeCADGui.ActiveDocument.ActiveView
+        view.viewTop()
+        view.fitAll()
+        main = FreeCADGui.getMainWindow()
+        self.hide()
+
+        def back():
+            main.statusBar().clearMessage()
+            self.show()
+            self.raise_()
+
+        def done(rows, report):
+            self.setRows(rows)
+            back()
+            gaps = [g for g in report["station_y_gap"] if g > 0.02 * max(r["span"] for r in rows)]
+            if gaps:
+                QtWidgets.QMessageBox.information(self, title, translate("WingWizard", "The stations of the side plan are up to %.1f mm away from those of the top plan: check that both plans are calibrated and aligned.") % max(gaps))
+
+        self.tracer = PlanformTracer(view, found["top"], panels, side, done=done, prompt=lambda text: main.statusBar().showMessage(text) if text else main.statusBar().clearMessage(), cancelled=back)
 
     def browseProfile(self):
         start = os.path.join(PROFILE_DIR, "naca")

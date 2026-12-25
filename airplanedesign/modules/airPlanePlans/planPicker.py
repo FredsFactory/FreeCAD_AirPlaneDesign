@@ -4,7 +4,7 @@
 mouse meets the plane of the plan, and a small marker is drawn there. The clicks are taken on the widget of the view before FreeCAD's navigation (as
 the wing handles do: the Touchpad style would turn them into a selection rectangle); a click that moves more than a few pixels is not a click, a drag
 with another button still turns the view. Escape cancels. ``done(points)`` is called with the world points when the last one is clicked,
-``cancelled()`` when Escape is pressed.
+``cancelled()`` when Escape is pressed; ``onPoint(index, point)`` after each click.
 """
 
 __title__ = "AirPlaneDesign - picking points on a plan image"
@@ -13,6 +13,8 @@ import traceback
 
 import FreeCAD
 from PySide import QtCore
+
+from airplanedesign.pickplane import PickPlane
 
 try:
     from pivy import coin
@@ -23,41 +25,24 @@ CLICK_PIXELS = 5  # a press and a release closer than this (logical pixels) make
 MARKER_FRACTION = 0.006  # radius of a marker: this fraction of the height of the view
 
 
-def planeHit(origin, direction, point, normal):
-    den = direction.dot(normal)
-    if abs(den) < 1e-9:
-        return None
-    return origin + direction * ((point - origin).dot(normal) / den)
-
-
 class PlanPicker:
-    def __init__(self, view, plane, count, done, cancelled=None):
+    def __init__(self, view, plane, count, done, cancelled=None, onPoint=None):
         self.view, self.plane, self.count, self.done, self.cancelled = view, plane, count, done, cancelled
+        self.onPoint = onPoint  # onPoint(index, point) after each click, before the last one ends the pick
         self.viewer = view.getViewer()
         self.sg = view.getSceneGraph()
         self.points = []
-        self.ray = None
         self.root = coin.SoAnnotation()
-        self.root.pickCulling.setValue(coin.SoSeparator.OFF)  # a ray that misses the markers must still pass the callback that reads the ray
-        grab = coin.SoCallback()
-        grab.setCallback(self._grabRay)
-        self.root.addChild(grab)
+        self.root.pickCulling.setValue(coin.SoSeparator.OFF)
         self.sg.addChild(self.root)
+        # the plane of the plan as an invisible object of the scene: its picked point is in the world frame, wherever the image is placed
+        self.pickPlane = PickPlane(self.viewer, self.root)
+        self.pickPlane.setPlane(plane.Placement.Base, plane.Placement.Rotation.multVec(FreeCAD.Vector(0, 0, 1)))
         self.widget = view.graphicsView().viewport()
         self.filter = _Filter(self)
         self.widget.installEventFilter(self.filter)
         self.pressed = None
         self.finished = False
-
-    # ------------------------------------------------------------------ the ray of a mouse position
-    def _grabRay(self, data, action):
-        if not action.isOfType(coin.SoRayPickAction.getClassTypeId()):
-            return
-        try:
-            line = coin.cast(action, "SoRayPickAction").getLine()  # in the world frame: first node of a group that has no transform
-            self.ray = (FreeCAD.Vector(*line.getPosition().getValue()), FreeCAD.Vector(*line.getDirection().getValue()))
-        except Exception:  # noqa: BLE001
-            FreeCAD.Console.PrintError("Plan picker: %s\n" % traceback.format_exc())
 
     def _coin(self, event):
         point = event.position()
@@ -66,16 +51,8 @@ class PlanPicker:
         return (point.x() * ratio, height - 1 - point.y() * ratio)
 
     def worldPoint(self, position):
-        """Where the mouse ray at ``position`` (Coin pixels) meets the plane of the plan, or None."""
-        manager = self.viewer.getSoRenderManager()
-        action = coin.SoRayPickAction(manager.getViewportRegion())
-        action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
-        self.ray = None
-        action.apply(manager.getSceneGraph())  # the action stays alive while the callback reads it
-        if self.ray is None:
-            return None
-        normal = self.plane.Placement.Rotation.multVec(FreeCAD.Vector(0, 0, 1))
-        return planeHit(self.ray[0], self.ray[1], self.plane.Placement.Base, normal)
+        """Where the mouse at ``position`` (Coin pixels) is on the plane of the plan, or None."""
+        return self.pickPlane.hit(position)
 
     # ------------------------------------------------------------------ markers and events
     def _marker(self, point):
@@ -93,6 +70,8 @@ class PlanPicker:
     def add(self, point):
         self.points.append(point)
         self._marker(point)
+        if self.onPoint is not None:
+            self.onPoint(len(self.points) - 1, point)
         if len(self.points) >= self.count:
             self.finish()
 
