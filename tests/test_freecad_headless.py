@@ -6,6 +6,8 @@ installs FreeCAD): then a missing FreeCAD fails the run. Each script is judged o
 exit code *and* its marker, see ``freecad_runner.py``."""
 from pathlib import Path
 
+import pytest
+
 from freecad_runner import assert_passes, needs_freecad, run_script, verdict
 
 FREECAD_DIR = Path(__file__).resolve().parent / "freecad"
@@ -280,3 +282,10 @@ def test_the_wizard_and_the_wing_panel_share_one_panel_model():
     """tests/freecad/headless_wizard_panel.py: rows -> wing -> rows parity (rib thickness too), a panel edit is a table edit, the wizard creates the
     wing in one undo step, the Rib thickness column, From the selected wing."""
     assert_passes(run_script(FREECAD_DIR / "headless_wizard_panel.py", timeout=900))
+
+
+@needs_freecad
+@pytest.mark.parametrize("script", ["headless_plans.py", "headless_plan_scale.py", "headless_plan_trace.py", "headless_model_scale.py"])
+def test_the_plans_and_the_model_scale_hold(script):
+    """Roadmap 8.3: the plan images of an aircraft (8.3.1), their scale (8.3.2), the planform read off them (8.3.3) and the 1:n scale of the model (8.3.4)."""
+    assert_passes(run_script(FREECAD_DIR / script, timeout=600))

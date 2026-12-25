@@ -38,7 +38,7 @@ def test_the_main_menu_has_its_groups_separated_by_one_line_and_never_starts_or_
 def test_the_menu_goes_dock_plane_plans_then_the_wing_then_the_panels_then_the_ribs():
     main, _ = live.menu_layout(COMMANDS, MENU_ONLY)
     plans = [i for i, item in enumerate(main) if isinstance(item, tuple) and item[0] == "Plans"]
-    assert plans and main.index("airPlaneDesignWingDock") < main.index("airPlaneDesignPlane") < plans[0]
+    assert plans and main.index("airPlaneDesignWingDock") < main.index("airPlaneDesignPlane") < main.index("airPlaneDesignModelScale") < plans[0]
     wing = [main.index(c) for c in ("airPlaneDesignWing", "airPlaneDesignWingWizard", "airPlaneDesignEditWing", "airPlaneDesignConvertWing", "airPlaneDesignWingFrame")]
     panels = [main.index(c) for c in ("airPlaneDesignWingPanel", "airPlaneDesignSplitPanel")]
     ribs = [main.index(c) for c in ("airPlaneDesignWRib", "airPlaneDesignEditRib", "airPlaneDesignRibsPerSection")]

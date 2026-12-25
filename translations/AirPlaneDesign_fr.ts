@@ -674,6 +674,56 @@
     </message>
 </context>
 <context>
+    <name>ModelScale</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="53"/>
+        <source>'%s' is not a scale: write 1:5 (a model five times smaller), or just 5</source>
+        <translation>« %s » n'est pas une échelle : écrivez 1:5 (une maquette cinq fois plus petite), ou simplement 5</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="61"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="142"/>
+        <source>the scale must be positive</source>
+        <translation>l'échelle doit être positive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="118"/>
+        <source>%s cannot be scaled by %g: %s</source>
+        <translation>%s ne peut pas être mis à l'échelle de %g : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="179"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="147"/>
+        <source>Scale the model</source>
+        <translation>Mettre le modèle à l'échelle</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="184"/>
+        <source>Select an aircraft (or a wing) in the tree first.</source>
+        <translation>Sélectionnez d'abord un avion (ou une aile) dans l'arbre.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="186"/>
+        <source>Scale of %s (1:5 = five times smaller; 2:1 = twice as big):</source>
+        <translation>Échelle de %s (1:5 = cinq fois plus petit ; 2:1 = deux fois plus grand) :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="191"/>
+        <source>Scale the material too?</source>
+        <translation>Mettre aussi le matériau à l'échelle ?</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="192"/>
+        <source>No (recommended): the rib thickness, the section of the spars and the slots keep their value, as the balsa of a small model is still as thick. Yes: everything is scaled.</source>
+        <translation>Non (recommandé) : l'épaisseur des nervures, la section des longerons et les fentes gardent leur valeur, le balsa d'une petite maquette ayant la même épaisseur. Oui : tout est mis à l'échelle.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="205"/>
+        <source>%s scaled %s: %d wing(s), %d panel(s), %d value(s) changed</source>
+        <translation>%s mis à l'échelle %s : %d aile(s), %d tronçon(s), %d valeur(s) changée(s)</translation>
+    </message>
+</context>
+<context>
     <name>PanelEdit</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="35"/>
@@ -2467,6 +2517,19 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="258"/>
         <source>New elliptic wing</source>
         <translation>Nouvelle aile elliptique</translation>
+    </message>
+</context>
+<context>
+    <name>airPlaneDesignModelScale</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="165"/>
+        <source>Scale the model...</source>
+        <translation>Mettre le modèle à l'échelle...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="166"/>
+        <source>Scale the selected aircraft (or wing) 1:n, in one undo step: the dimensions and the positions of the structure follow, the material (rib thickness, section of the spars, slots) keeps its value unless you ask to scale it too</source>
+        <translation>Met l'avion (ou l'aile) sélectionné à l'échelle 1:n, en une étape d'annulation : les dimensions et les positions de la structure suivent, le matériau (épaisseur de nervure, section des longerons, fentes) garde sa valeur sauf si vous demandez de le mettre aussi à l'échelle</translation>
     </message>
 </context>
 <context>
