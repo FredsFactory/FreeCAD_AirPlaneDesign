@@ -76,7 +76,7 @@ TOOLBARS = [
 MENU_GROUPS = [
     ["airPlaneDesignWingDock"],
     ["airPlaneDesignPlane", "airPlaneDesignModelScale"],
-    (QT_TRANSLATE_NOOP("Workbench", "Plans"), ["airPlaneDesignPlanImage", "airPlaneDesignPlanScale"]),
+    (QT_TRANSLATE_NOOP("Workbench", "Plans"), ["airPlaneDesignPlanSheet", "airPlaneDesignPlanImage", "airPlaneDesignPlanScale"]),
     [
         "airPlaneDesignWing",
         "airPlaneDesignWingWizard",
@@ -176,6 +176,10 @@ MENU_MODULES = [
     (
         "airplanedesign.modules.airPlanePlans.planCommand",
         "airPlaneDesignPlanScale",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.sheetWizard",
+        "airPlaneDesignPlanSheet",
     ),
     (
         "airplanedesign.modules.airPlanePlans.modelScale",

@@ -10,10 +10,8 @@ the tables of the wing, the stabiliser and the fin and the three surfaces are bu
 """
 import os
 import sys
-import tempfile
 
 import FreeCAD
-from PySide import QtGui
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -21,8 +19,10 @@ if ROOT not in sys.path:
 
 from airplanedesign.modules.airPlanePlane import planeCommand as PLC
 from airplanedesign.modules.airPlanePlans import planCommand as PC
+from airplanedesign.modules.airPlanePlans import planImages as PI
 from airplanedesign.modules.airPlanePlans import planScale as PS
 from airplanedesign.modules.airPlanePlans import planTrace as PT
+from airplanedesign.modules.airPlanePlans import sheetCut as SC
 from airplanedesign.modules.airPlaneWing import airPlaneWingWizard as AW
 
 V = FreeCAD.Vector
@@ -33,7 +33,7 @@ OUT = next((a for a in paths_given if a.lower().endswith(".fcstd")), os.path.joi
 SPAN_MM = 8060.0  # the real span of the CAP 10B
 
 # the three views on the sheet: box in the sheet (pixels), then in each cut image the pixels of what is clicked
-CUTS = {"top": (46, 490, 1706, 2418), "side": (520, 153, 2432, 742), "front": (76, 2754, 1713, 3366)}
+CUTS = {"top": ((46, 490, 1706, 2418), 0), "nose": ((520, 153, 2432, 742), 0), "profile": ((76, 2754, 1713, 3366), 0)}  # (rectangle, rotation): what the sheet wizard asks
 SPAN_TOP = ((555, 4), (555, 1921))  # the two wing tips in the top view
 SPAN_NOSE_ON = ((3, 283), (1897, 283))  # the two wing tips in the nose-on view
 NOSE_TAIL_TOP = ((9, 957), (1650, 957))  # nose and tail of the fuselage in the top view: the length the profile is calibrated on
@@ -47,27 +47,17 @@ FIN_PROFILE = [(1290, 367), (1589, 367), (1382, 237), (1469, 237)]
 WING_LEVEL_PROFILE = 383  # the height of the wing in the profile: Z = 0
 
 
-def cut(sheet, folder):
-    image = QtGui.QImage(sheet)
-    paths = {}
-    for view, (x0, y0, x1, y1) in CUTS.items():
-        paths[view] = os.path.join(folder, view + ".png")
-        image.copy(x0, y0, x1 - x0, y1 - y0).save(paths[view])
-    return paths
-
-
 def calibrate(doc, plane, pixels, real):
     PC.calibrate(doc, plane, PS.worldOf(plane, pixels[0]), PS.worldOf(plane, pixels[1]), real)
 
 
 def main():
-    folder = tempfile.mkdtemp(prefix="apd_cap10_")
-    paths = cut(SHEET, folder)
     doc = FreeCAD.newDocument("CAP10_from_plans")
     doc.UndoMode = 1
     aircraft = PLC.createPlane(doc)
     aircraft.Label = "CAP 10B"
-    plans = {view: PC.addPlan(doc, view, paths[view], aircraft) for view in ("top", "side", "front")}
+    SC.addSheetPlans(doc, aircraft, SHEET, CUTS)  # what the wizard does once the rectangles are drawn
+    plans = PI.plans(doc, aircraft)
     doc.recompute()
     calibrate(doc, plans["top"], SPAN_TOP, SPAN_MM)
     calibrate(doc, plans["side"], SPAN_NOSE_ON, SPAN_MM)

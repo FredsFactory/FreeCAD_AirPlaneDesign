@@ -1,0 +1,331 @@
+"""The wizard that cuts a three-view sheet (roadmap 8.3.6): *Air Plane Design > Plans > Cut a three-view sheet...*
+
+The sheet is shown whole. For each view (top, nose-on, profile) the user draws a rectangle around it with the mouse (or clicks a rectangle the program
+proposed, dashed grey), picks the rotation that puts it the right way (the nose to the left) and CHECKS the preview next to it: the plans are added only when
+at least one view is cut and the user has said the previews are right. The cut views become the plans of the selected aircraft, in one undo step.
+"""
+
+__title__ = "AirPlaneDesign - three-view sheet wizard"
+
+import FreeCAD
+
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+
+try:
+    import FreeCADGui
+except ImportError:  # pragma: no cover - no interface
+    FreeCADGui = None
+
+from . import planImages as PI
+from . import sheetCut as SC
+
+VIEWS = (  # name, label, what the preview must look like
+    ("top", QT_TRANSLATE_NOOP("SheetWizard", "Top view"), QT_TRANSLATE_NOOP("SheetWizard", "from above, the nose to the left, the wing tips up and down")),
+    ("nose", QT_TRANSLATE_NOOP("SheetWizard", "Nose-on view"), QT_TRANSLATE_NOOP("SheetWizard", "seen from the front, the right wing on the right, up is up")),
+    ("profile", QT_TRANSLATE_NOOP("SheetWizard", "Profile"), QT_TRANSLATE_NOOP("SheetWizard", "from the side, the nose to the left, up is up")),
+)
+COLOURS = {"top": (220, 40, 40), "nose": (30, 150, 60), "profile": (40, 70, 220)}
+PREVIEW = (240, 130)  # size of a preview, pixels
+DRAG_PIXELS = 6  # a press and a release closer than this (on the screen) are a click
+
+
+def _widgets():
+    from PySide import QtCore, QtGui, QtWidgets
+
+    return QtCore, QtGui, QtWidgets
+
+
+def _viewClass():
+    QtCore, QtGui, QtWidgets = _widgets()
+
+    class SheetView(QtWidgets.QGraphicsView):
+        """The sheet, with the rectangle of each view and the proposed ones; drawing a rectangle or clicking a proposal calls ``chosen(box)``."""
+
+        def __init__(self, pixmap, chosen, parent=None):
+            super().__init__(parent)
+            self.chosen = chosen
+            self.scene_ = QtWidgets.QGraphicsScene(self)
+            self.setScene(self.scene_)
+            self.item = self.scene_.addPixmap(pixmap)
+            self.scene_.setSceneRect(self.item.boundingRect())
+            self.setRenderHint(QtGui.QPainter.SmoothPixmapTransform)
+            self.setMouseTracking(True)
+            self.boxes = {}  # view -> rectangle item
+            self.proposals = []  # (box, item)
+            self.start = None
+            self.rubber = None
+            self.zoomed = False
+
+        def fit(self):
+            self.fitInView(self.scene_.sceneRect(), QtCore.Qt.KeepAspectRatio)
+            self.zoomed = False
+
+        def resizeEvent(self, event):
+            super().resizeEvent(event)
+            if not self.zoomed:
+                self.fit()
+
+        def wheelEvent(self, event):
+            self.zoomed = True
+            factor = 1.2 if event.angleDelta().y() > 0 else 1 / 1.2
+            self.scale(factor, factor)
+
+        def setBox(self, view, box):
+            item = self.boxes.pop(view, None)
+            if item is not None:
+                self.scene_.removeItem(item)
+            if box is None:
+                return
+            x0, y0, x1, y1 = box
+            item = self.scene_.addRect(QtCore.QRectF(x0, y0, x1 - x0, y1 - y0), QtGui.QPen(QtGui.QColor(*COLOURS[view]), 0))
+            pen = item.pen()
+            pen.setCosmetic(True)
+            pen.setWidth(3)
+            item.setPen(pen)
+            label = self.scene_.addSimpleText(dict((n, translate("SheetWizard", t)) for n, t, _h in VIEWS)[view])
+            label.setBrush(QtGui.QBrush(QtGui.QColor(*COLOURS[view])))
+            label.setParentItem(item)
+            label.setPos(x0 + 6, y0 + 4)
+            label.setScale(max(1.0, (x1 - x0) / 400.0))
+            self.boxes[view] = item
+
+        def setProposals(self, boxes):
+            for _box, item in self.proposals:
+                self.scene_.removeItem(item)
+            self.proposals = []
+            for box in boxes:
+                pen = QtGui.QPen(QtGui.QColor(120, 120, 120))
+                pen.setStyle(QtCore.Qt.DashLine)
+                pen.setCosmetic(True)
+                pen.setWidth(2)
+                item = self.scene_.addRect(QtCore.QRectF(box[0], box[1], box[2] - box[0], box[3] - box[1]), pen)
+                self.proposals.append((box, item))
+
+        def _clamped(self, point):
+            rect = self.scene_.sceneRect()
+            return QtCore.QPointF(min(max(point.x(), rect.left()), rect.right()), min(max(point.y(), rect.top()), rect.bottom()))
+
+        def mousePressEvent(self, event):
+            if event.button() == QtCore.Qt.LeftButton:
+                self.start = event.position()
+                self.startScene = self._clamped(self.mapToScene(event.position().toPoint()))
+                self.rubber = self.scene_.addRect(QtCore.QRectF(self.startScene, self.startScene), QtGui.QPen(QtGui.QColor(255, 160, 0), 0))
+                event.accept()
+                return
+            super().mousePressEvent(event)
+
+        def mouseMoveEvent(self, event):
+            if self.rubber is not None:
+                end = self._clamped(self.mapToScene(event.position().toPoint()))
+                self.rubber.setRect(QtCore.QRectF(self.startScene, end).normalized())
+                event.accept()
+                return
+            super().mouseMoveEvent(event)
+
+        def mouseReleaseEvent(self, event):
+            if event.button() == QtCore.Qt.LeftButton and self.rubber is not None:
+                self.scene_.removeItem(self.rubber)
+                self.rubber = None
+                end = self._clamped(self.mapToScene(event.position().toPoint()))
+                if (event.position() - self.start).manhattanLength() > DRAG_PIXELS:
+                    rect = QtCore.QRectF(self.startScene, end).normalized()
+                    self.chosen((int(rect.left()), int(rect.top()), int(rect.right()), int(rect.bottom())))
+                else:  # a click: the smallest proposal under it
+                    under = [box for box, _item in self.proposals if box[0] <= end.x() <= box[2] and box[1] <= end.y() <= box[3]]
+                    if under:
+                        self.chosen(min(under, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])))
+                event.accept()
+                return
+            super().mouseReleaseEvent(event)
+
+    return SheetView
+
+
+def makeDialog(sheet_path, parent=None):
+    """The wizard dialog for ``sheet_path`` (``PI.PlanError`` when the sheet cannot be read)."""
+    QtCore, QtGui, QtWidgets = _widgets()
+    sheet = SC.loadSheet(sheet_path)
+    SheetView = _viewClass()
+
+    class SheetWizard(QtWidgets.QDialog):
+        def __init__(self):
+            super().__init__(parent)
+            self.setWindowTitle(translate("SheetWizard", "Cut a three-view sheet"))
+            self.resize(1100, 760)
+            self.sheet, self.path = sheet, sheet_path
+            self.boxes = {}  # view -> (x0, y0, x1, y1)
+            self.current = "top"
+            outer = QtWidgets.QVBoxLayout(self)
+            self.help = QtWidgets.QLabel()
+            self.help.setWordWrap(True)
+            outer.addWidget(self.help)
+            body = QtWidgets.QHBoxLayout()
+            outer.addLayout(body, 1)
+            self.view = SheetView(QtGui.QPixmap.fromImage(sheet), self.draw)
+            body.addWidget(self.view, 3)
+            side = QtWidgets.QVBoxLayout()
+            body.addLayout(side, 1)
+            self.radios, self.rotations, self.previews, self.clears = {}, {}, {}, {}
+            group = QtWidgets.QButtonGroup(self)
+            for name, label, hint in VIEWS:
+                box = QtWidgets.QGroupBox()
+                column = QtWidgets.QVBoxLayout(box)
+                radio = QtWidgets.QRadioButton(translate("SheetWizard", label))
+                radio.setToolTip(translate("SheetWizard", "Draw the rectangle of this view on the sheet"))
+                radio.toggled.connect(lambda on, n=name: on and self.select(n))
+                group.addButton(radio)
+                self.radios[name] = radio
+                column.addWidget(radio)
+                note = QtWidgets.QLabel(translate("SheetWizard", hint))
+                note.setWordWrap(True)
+                column.addWidget(note)
+                row = QtWidgets.QHBoxLayout()
+                row.addWidget(QtWidgets.QLabel(translate("SheetWizard", "Rotation")))
+                combo = QtWidgets.QComboBox()
+                for degrees in SC.ROTATIONS:
+                    combo.addItem("%d°" % degrees, degrees)
+                combo.setToolTip(translate("SheetWizard", "Turn the view clockwise until it is the right way up (the nose to the left)"))
+                combo.currentIndexChanged.connect(lambda _i, n=name: self.refresh(n))
+                self.rotations[name] = combo
+                row.addWidget(combo)
+                clear = QtWidgets.QPushButton(translate("SheetWizard", "Clear"))
+                clear.clicked.connect(lambda _c=False, n=name: self.clear(n))
+                self.clears[name] = clear
+                row.addWidget(clear)
+                column.addLayout(row)
+                preview = QtWidgets.QLabel()
+                preview.setFixedSize(*PREVIEW)
+                preview.setAlignment(QtCore.Qt.AlignCenter)
+                preview.setStyleSheet("background: #444; color: #ccc;")
+                self.previews[name] = preview
+                column.addWidget(preview)
+                side.addWidget(box)
+            self.suggestButton = QtWidgets.QPushButton(translate("SheetWizard", "Suggest rectangles"))
+            self.suggestButton.setToolTip(translate("SheetWizard", "Draw in dashed grey the blocks of the drawing the program found; click one to give it to the chosen view. Views that touch make one block: draw those yourself"))
+            self.suggestButton.clicked.connect(self.suggest)
+            side.addWidget(self.suggestButton)
+            side.addStretch(1)
+            self.checked = QtWidgets.QCheckBox(translate("SheetWizard", "I checked the previews: each view is whole and the right way up"))
+            outer.addWidget(self.checked)
+            self.buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
+            self.ok = self.buttons.button(QtWidgets.QDialogButtonBox.Ok)
+            self.ok.setText(translate("SheetWizard", "Add the plans"))
+            self.buttons.accepted.connect(self.accept)
+            self.buttons.rejected.connect(self.reject)
+            outer.addWidget(self.buttons)
+            self.checked.toggled.connect(self.update)
+            self.radios["top"].setChecked(True)
+            self.update()
+
+        # ------------------------------------------------------------------ the rectangles
+        def select(self, name):
+            self.current = name
+            self.help.setText(translate("SheetWizard", "Draw a rectangle around the %s on the sheet (drag with the left button; the wheel zooms), or click a dashed rectangle. Then turn it until the preview is the right way up.") % translate("SheetWizard", dict((n, l) for n, l, _h in VIEWS)[name]).lower())
+
+        def draw(self, box):
+            """A rectangle was drawn (or a proposal clicked) for the chosen view."""
+            self.setBox(self.current, box)
+            nxt = next((n for n, _l, _h in VIEWS if n not in self.boxes), None)
+            if nxt:
+                self.radios[nxt].setChecked(True)
+
+        def setBox(self, view, box):
+            try:
+                box = SC.checkBox(box, (self.sheet.width(), self.sheet.height()))
+            except PI.PlanError as exc:
+                self.previews[view].setText(str(exc))
+                return False
+            self.boxes[view] = box
+            self.view.setBox(view, box)
+            self.checked.setChecked(False)  # a new rectangle has to be looked at again
+            self.refresh(view)
+            return True
+
+        def clear(self, view):
+            self.boxes.pop(view, None)
+            self.view.setBox(view, None)
+            self.refresh(view)
+            self.radios[view].setChecked(True)
+
+        def rotation(self, view):
+            return self.rotations[view].currentData()
+
+        def setRotation(self, view, degrees):
+            self.rotations[view].setCurrentIndex(SC.ROTATIONS.index(degrees))
+
+        def refresh(self, view):
+            """The preview of a view: the crop as it will become the plan."""
+            label = self.previews[view]
+            if view in self.boxes:
+                crop = SC.cropImage(self.sheet, self.boxes[view], self.rotation(view))
+                label.setPixmap(QtGui.QPixmap.fromImage(crop).scaled(label.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
+            else:
+                label.setPixmap(QtGui.QPixmap())
+                label.setText(translate("SheetWizard", "no rectangle yet"))
+            self.checked.setChecked(False)
+            self.update()
+
+        def suggest(self):
+            self.view.setProposals(SC.suggestBoxes(self.path))
+            self.proposed = [b for b, _i in self.view.proposals]
+            return self.proposed
+
+        def update(self):
+            ready = bool(self.boxes) and self.checked.isChecked()
+            self.ok.setEnabled(ready)
+            self.checked.setEnabled(bool(self.boxes))
+
+        # ------------------------------------------------------------------ result
+        def cuts(self):
+            """``{view: (box, rotation)}`` for ``sheetCut.addSheetPlans``."""
+            return {view: (box, self.rotation(view)) for view, box in self.boxes.items()}
+
+        def showEvent(self, event):
+            super().showEvent(event)
+            self.view.fit()
+
+    return SheetWizard()
+
+
+class CommandCutSheet:
+    "Cut a three-view sheet into the plans of the selected aircraft."
+
+    def GetResources(self):
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlanSheet", "Cut a three-view sheet..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignPlanSheet", "Choose the image of a three-view drawing, draw a rectangle around each view, check the previews: the views are "
+                                         "added as the plans of the selected aircraft"),
+        }
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        main = FreeCADGui.getMainWindow()
+        title = translate("SheetWizard", "Cut a three-view sheet")
+        plane = PI.planeOfSelection()
+        if plane is None:
+            QtWidgets.QMessageBox.information(main, title, translate("SheetWizard", "Select an aircraft (or something of it: a wing, a panel...) in the tree first: the plans are added to its tree."))
+            return
+        path, _filter = QtWidgets.QFileDialog.getOpenFileName(main, translate("SheetWizard", "Image of the three-view sheet"), "", translate("SheetWizard", "Images (*.png *.jpg *.jpeg *.bmp)"))
+        if not path:
+            return
+        try:
+            dialog = makeDialog(path, main)
+            if not dialog.exec():
+                return
+            SC.addSheetPlans(FreeCAD.ActiveDocument, plane, path, dialog.cuts())
+        except PI.PlanError as exc:
+            FreeCAD.Console.PrintError("%s\n" % exc)
+            QtWidgets.QMessageBox.warning(main, title, str(exc))
+            return
+        FreeCAD.ActiveDocument.recompute()
+        FreeCAD.Console.PrintMessage(translate("SheetWizard", "%d plan(s) added to %s: calibrate them next (Plans > Calibrate a plan image...)") % (len(dialog.cuts()), plane.Label) + "\n")
+
+
+if FreeCAD.GuiUp:
+    from airplanedesign.live import register
+
+    register("airPlaneDesignPlanSheet", CommandCutSheet())

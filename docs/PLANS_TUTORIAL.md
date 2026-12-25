@@ -3,8 +3,8 @@
 Draw an aircraft (wing, stabiliser, fin) from the three-view drawing of a real model, with the mouse. The example is a CAP 10B; the same steps work with any drawing.
 *Dessiner un avion (aile, stabilisateur, dérive) d'après le trois-vues d'un modèle réel, à la souris. L'exemple est un CAP 10B ; les mêmes étapes valent pour n'importe quel dessin.*
 
-You need one image per view (PNG, JPG or BMP; a PDF has to be converted first). A sheet with the three views on it is cut in three images with any image editor: **top** (nose to the left), **nose-on** (seen from the front) and **profile** (nose to the left). The clicks are as good as the drawing.
-*Il faut une image par vue (PNG, JPG ou BMP ; un PDF doit d'abord être converti). Une planche qui porte les trois vues se découpe en trois images avec n'importe quel éditeur : **dessus** (nez à gauche), **de face** (vue de l'avant) et **profil** (nez à gauche).*
+You need the image of the drawing (PNG, JPG or BMP; a PDF has to be converted first). If the three views are on ONE sheet, **Plans > Cut a three-view sheet...** (aircraft selected) cuts it for you: draw a rectangle around the **top** view, the **nose-on** view (seen from the front) and the **profile**, turn each until the nose is to the left, check the three previews, and the plans are added. You can also cut the sheet in three images yourself and add them one by one (step 1). The clicks are as good as the drawing.
+*Il faut l'image du dessin (PNG, JPG ou BMP ; un PDF doit d'abord être converti). Si les trois vues sont sur UNE planche, **Plans > Découper une planche trois vues...** (avion sélectionné) la découpe : tracez un rectangle autour de la vue de **dessus**, de la vue **de face** (vue de l'avant) et du **profil**, tournez chacune jusqu'à avoir le nez à gauche, vérifiez les trois aperçus, et les plans sont ajoutés. Vous pouvez aussi découper la planche vous-même en trois images et les ajouter une à une (étape 1).*
 
 The script `scripts/build_plans_example.py` does every step below from a sheet such as `examples/planes/cap10_3vues.jpg` (the pixel positions it uses are those of that sheet):
 

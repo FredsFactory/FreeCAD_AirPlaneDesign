@@ -285,7 +285,7 @@ def test_the_wizard_and_the_wing_panel_share_one_panel_model():
 
 
 @needs_freecad
-@pytest.mark.parametrize("script", ["headless_plans.py", "headless_plan_scale.py", "headless_plan_trace.py", "headless_model_scale.py"])
+@pytest.mark.parametrize("script", ["headless_plans.py", "headless_plan_scale.py", "headless_plan_trace.py", "headless_model_scale.py", "headless_sheet_cut.py"])
 def test_the_plans_and_the_model_scale_hold(script):
     """Roadmap 8.3: the plan images of an aircraft (8.3.1), their scale (8.3.2), the planform read off them (8.3.3) and the 1:n scale of the model (8.3.4)."""
     assert_passes(run_script(FREECAD_DIR / script, timeout=600))
