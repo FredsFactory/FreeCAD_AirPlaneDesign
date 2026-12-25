@@ -3,6 +3,10 @@
 The sheet is shown whole. For each view (top, nose-on, profile) the user draws a rectangle around it with the mouse (or clicks a rectangle the program
 proposed, dashed grey), picks the rotation that puts it the right way (the nose to the left) and CHECKS the preview next to it: the plans are added only when
 at least one view is cut and the user has said the previews are right. The cut views become the plans of the selected aircraft, in one undo step.
+
+The rotation is free: a quarter turn for a view drawn sideways, a fraction of a degree for a crooked scan (the corners that appear are white). The sheet and
+the cuts stay in the aircraft, so *Edit the three-view cut...* reopens the wizard on them, to correct a rectangle or an angle; the plans are then cut again
+(a plan that was calibrated has to be calibrated again).
 """
 
 __title__ = "AirPlaneDesign - three-view sheet wizard"
@@ -141,8 +145,9 @@ def _viewClass():
     return SheetView
 
 
-def makeDialog(sheet_path, parent=None):
-    """The wizard dialog for ``sheet_path`` (``PI.PlanError`` when the sheet cannot be read)."""
+def makeDialog(sheet_path, parent=None, initial=None):
+    """The wizard dialog for ``sheet_path`` (``PI.PlanError`` when the sheet cannot be read). ``initial``: ``{view: (box, rotation)}`` the dialog starts
+    with (the cuts a sheet was cut with before)."""
     QtCore, QtGui, QtWidgets = _widgets()
     sheet = SC.loadSheet(sheet_path)
     SheetView = _viewClass()
@@ -181,13 +186,21 @@ def makeDialog(sheet_path, parent=None):
                 column.addWidget(note)
                 row = QtWidgets.QHBoxLayout()
                 row.addWidget(QtWidgets.QLabel(translate("SheetWizard", "Rotation")))
-                combo = QtWidgets.QComboBox()
-                for degrees in SC.ROTATIONS:
-                    combo.addItem("%d°" % degrees, degrees)
-                combo.setToolTip(translate("SheetWizard", "Turn the view clockwise until it is the right way up (the nose to the left)"))
-                combo.currentIndexChanged.connect(lambda _i, n=name: self.refresh(n))
-                self.rotations[name] = combo
-                row.addWidget(combo)
+                spin = QtWidgets.QDoubleSpinBox()
+                spin.setRange(-SC.MAX_ROTATION, SC.MAX_ROTATION)
+                spin.setDecimals(1)
+                spin.setSingleStep(0.5)
+                spin.setSuffix("°")
+                spin.setToolTip(translate("SheetWizard", "Turn the view clockwise, by any angle: a quarter turn until it is the right way up (the nose to the left), then a fraction of a degree to straighten a crooked scan"))
+                spin.valueChanged.connect(lambda _v, n=name: self.refresh(n))
+                self.rotations[name] = spin
+                row.addWidget(spin)
+                for step in (-90, 90):
+                    quarter = QtWidgets.QPushButton("%+d°" % step)
+                    quarter.setFixedWidth(46)
+                    quarter.setToolTip(translate("SheetWizard", "A quarter turn"))
+                    quarter.clicked.connect(lambda _c=False, n=name, s=step: self.setRotation(n, (self.rotation(n) + s + 180) % 360 - 180))
+                    row.addWidget(quarter)
                 clear = QtWidgets.QPushButton(translate("SheetWizard", "Clear"))
                 clear.clicked.connect(lambda _c=False, n=name: self.clear(n))
                 self.clears[name] = clear
@@ -216,6 +229,10 @@ def makeDialog(sheet_path, parent=None):
             self.checked.toggled.connect(self.update)
             self.radios["top"].setChecked(True)
             self.update()
+            for view, (box, rotation) in (initial or {}).items():
+                self.setRotation(view, rotation if rotation <= 180 else rotation - 360)
+                self.setBox(view, box)
+            self.checked.setChecked(False)  # whatever it starts with, the user looks at the previews
 
         # ------------------------------------------------------------------ the rectangles
         def select(self, name):
@@ -248,10 +265,10 @@ def makeDialog(sheet_path, parent=None):
             self.radios[view].setChecked(True)
 
         def rotation(self, view):
-            return self.rotations[view].currentData()
+            return self.rotations[view].value()
 
         def setRotation(self, view, degrees):
-            self.rotations[view].setCurrentIndex(SC.ROTATIONS.index(degrees))
+            self.rotations[view].setValue(float(degrees))
 
         def refresh(self, view):
             """The preview of a view: the crop as it will become the plan."""
@@ -287,6 +304,23 @@ def makeDialog(sheet_path, parent=None):
     return SheetWizard()
 
 
+def _apply(main, plane, path, dialog, title):
+    """Cut the sheet with what the dialog holds, after warning about the plans it replaces that were calibrated. True when the plans were added."""
+    from PySide import QtWidgets
+
+    doc = FreeCAD.ActiveDocument
+    cuts = dialog.cuts()
+    calibrated = [p.Label for view, p in PI.plans(doc, plane).items() if p.Calibrated and any(SC.VIEW_OF[v] == view for v in cuts)]
+    if calibrated:
+        answer = QtWidgets.QMessageBox.question(main, title, translate("SheetWizard", "Cutting again replaces the calibrated plan(s) %s: they have to be calibrated again. Continue?") % ", ".join(calibrated))
+        if answer != QtWidgets.QMessageBox.Yes:
+            return False
+    SC.addSheetPlans(doc, plane, path, cuts)
+    doc.recompute()
+    FreeCAD.Console.PrintMessage(translate("SheetWizard", "%d plan(s) added to %s: calibrate them next (Plans > Calibrate a plan image...)") % (len(cuts), plane.Label) + "\n")
+    return True
+
+
 class CommandCutSheet:
     "Cut a three-view sheet into the plans of the selected aircraft."
 
@@ -314,18 +348,50 @@ class CommandCutSheet:
             return
         try:
             dialog = makeDialog(path, main)
-            if not dialog.exec():
-                return
-            SC.addSheetPlans(FreeCAD.ActiveDocument, plane, path, dialog.cuts())
+            if dialog.exec():
+                _apply(main, plane, path, dialog, title)
         except PI.PlanError as exc:
             FreeCAD.Console.PrintError("%s\n" % exc)
             QtWidgets.QMessageBox.warning(main, title, str(exc))
+
+
+class CommandEditSheetCut:
+    "Reopen the cut of the sheet of the selected aircraft, to correct a rectangle or an angle."
+
+    def GetResources(self):
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlanSheetEdit", "Edit the three-view cut..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignPlanSheetEdit", "Reopen the wizard on the sheet the plans of the selected aircraft were cut from, with its rectangles "
+                                         "and angles: correct them and the plans are cut again (a calibrated plan has to be calibrated again)"),
+        }
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        main = FreeCADGui.getMainWindow()
+        title = translate("SheetWizard", "Edit the three-view cut")
+        plane = PI.planeOfSelection()
+        if plane is None:
+            QtWidgets.QMessageBox.information(main, title, translate("SheetWizard", "Select an aircraft (or something of it: a wing, a panel...) in the tree first: the plans are added to its tree."))
             return
-        FreeCAD.ActiveDocument.recompute()
-        FreeCAD.Console.PrintMessage(translate("SheetWizard", "%d plan(s) added to %s: calibrate them next (Plans > Calibrate a plan image...)") % (len(dialog.cuts()), plane.Label) + "\n")
+        sheet = SC.sheetOf(plane)
+        if sheet is None:
+            QtWidgets.QMessageBox.information(main, title, translate("SheetWizard", "The plans of %s were not cut from a sheet: use Cut a three-view sheet... first.") % plane.Label)
+            return
+        try:
+            dialog = makeDialog(sheet.ImageFile, main, initial=SC.cutsOf(sheet))
+            if dialog.exec():
+                _apply(main, plane, sheet.ImageFile, dialog, title)
+        except PI.PlanError as exc:
+            FreeCAD.Console.PrintError("%s\n" % exc)
+            QtWidgets.QMessageBox.warning(main, title, str(exc))
 
 
 if FreeCAD.GuiUp:
     from airplanedesign.live import register
 
     register("airPlaneDesignPlanSheet", CommandCutSheet())
+    register("airPlaneDesignPlanSheetEdit", CommandEditSheetCut())

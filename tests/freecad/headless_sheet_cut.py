@@ -76,8 +76,18 @@ check("turned by 180 degrees the corner goes bottom-right", red(SC.cropImage(ima
 check("turned by 270 degrees the corner goes bottom-left", red(SC.cropImage(image, top_box, 270), 25, 500 - 25))
 check("a rectangle drawn from the bottom-right to the top-left is the same crop", SC.cropImage(image, (540, 380, 40, 40)).size() == crop.size())
 
+# ---- a free rotation: any angle, the new corners white, nothing lost
+free = SC.cropImage(image, top_box, 45)
+expected = int(round((500 + 340) / 2 ** 0.5))
+check("turned by 45 degrees the picture holds the turned rectangle (about %d x %d)" % (expected, expected), abs(free.width() - expected) <= 3 and abs(free.height() - expected) <= 3, (free.width(), free.height()))
+check("... its new corners are white, not black or transparent", QtGui.QColor(free.pixel(1, 1)).getRgb()[:3] == (255, 255, 255) and QtGui.QColor(free.pixel(free.width() - 2, free.height() - 2)).getRgb()[:3] == (255, 255, 255))
+check("... and the red square is still there", any(red(free, x, y) for x in range(0, free.width(), 3) for y in range(0, free.height(), 3)))
+small = SC.cropImage(image, top_box, 0.5)
+check("a crooked scan is straightened by half a degree: the picture grows by a few pixels only", 500 < small.width() < 520 and 340 < small.height() < 360, (small.width(), small.height()))
+check("a negative angle is the same as its complement (-90 is 270)", SC.cropImage(image, top_box, -90).size() == SC.cropImage(image, top_box, 270).size() and red(SC.cropImage(image, top_box, -90), 25, 500 - 25))
+
 # ---- the refusals
-for name, box, rotation in (("a rectangle outside the sheet", (900, 600, 1200, 800), 0), ("an empty rectangle", (50, 50, 50, 300), 0), ("a tiny rectangle", (50, 50, 60, 60), 0), ("a rotation of 45 degrees", top_box, 45)):
+for name, box, rotation in (("a rectangle outside the sheet", (900, 600, 1200, 800), 0), ("an empty rectangle", (50, 50, 50, 300), 0), ("a tiny rectangle", (50, 50, 60, 60), 0), ("a rotation beyond a full turn", top_box, 400), ("a rotation that is not a number", top_box, "abc")):
     try:
         SC.cropImage(image, box, rotation)
         check("%s is refused" % name, False, "no error")
@@ -99,6 +109,8 @@ doc.recompute()
 check("the three views are the plans top, side (nose-on) and front (profile) of the aircraft", set(added) == {"top", "nose", "profile"} and set(PI.plans(doc, plane)) == {"top", "side", "front"} and all(p in PI.plansGroup(doc, False, plane).Group for p in added.values()), set(PI.plans(doc, plane)))
 check("each plan has the size of its crop in pixels", (added["top"].PixelWidth, added["top"].PixelHeight) == (500, 340) and (added["nose"].PixelWidth, added["nose"].PixelHeight) == (340, 220) and (added["profile"].PixelWidth, added["profile"].PixelHeight) == (700, 240))
 check("the plan remembers the sheet, the rectangle and the rotation it was cut with", "sheet.png" in added["top"].SourceFile and "rotation 0" in added["top"].SourceFile and "40, 40, 540, 380" in added["top"].SourceFile, added["top"].SourceFile)
+sheet_object = SC.sheetOf(plane)
+check("the sheet is kept in the aircraft (hidden, embedded, not a plan) with the cuts it was cut with", sheet_object is not None and set(PI.plans(doc, plane)) == {"top", "side", "front"} and os.path.exists(sheet_object.ImageFile) and set(SC.cutsOf(sheet_object)) == {"top", "nose", "profile"} and SC.cutsOf(sheet_object)["top"] == ((40, 40, 540, 380), 0.0), SC.cutsOf(sheet_object) if sheet_object else None)
 doc.undo()
 doc.recompute()
 check("one undo takes the three plans and their group back", PI.plans(doc, plane) == {} and PI.plansGroup(doc, create=False, plane=plane) is None, PI.plans(doc, plane))
@@ -106,6 +118,18 @@ doc.redo()
 doc.recompute()
 SC.addSheetPlans(doc, plane, sheet, {"top": (VIEWS["top"][0], 90)})
 check("cutting a view again replaces its plan (and only that one), now turned", len(PI.plans(doc, plane)) == 3 and (PI.plans(doc, plane)["top"].PixelWidth, PI.plans(doc, plane)["top"].PixelHeight) == (340, 500), {k: (v.PixelWidth, v.PixelHeight) for k, v in PI.plans(doc, plane).items()})
+# ---- the cut is reopened and corrected: the sheet and the cuts come back, a new cut replaces the plans and keeps ONE sheet
+path = os.path.join(folder, "aircraft.FCStd")
+doc.saveAs(path)
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+plane = next(o for o in doc.Objects if PI.isPlane(o))
+sheet_object = SC.sheetOf(plane)
+check("reopened: the sheet is still in the aircraft, with its image and its cuts", sheet_object is not None and os.path.exists(sheet_object.ImageFile) and SC.cutsOf(sheet_object)["top"] == ((40, 40, 540, 380), 90.0), SC.cutsOf(sheet_object) if sheet_object else None)
+corrected = dict(SC.cutsOf(sheet_object))
+corrected["top"] = ((40, 40, 540, 380), 12.5)
+SC.addSheetPlans(doc, plane, sheet_object.ImageFile, corrected)
+check("cutting again from the kept sheet: still ONE sheet, the new angle is kept, the plan is the turned crop", len([o for o in doc.Objects if "PlanSheet" in o.PropertiesList]) == 1 and SC.cutsOf(SC.sheetOf(plane))["top"] == ((40, 40, 540, 380), 12.5) and PI.plans(doc, plane)["top"].PixelWidth > 500, SC.cutsOf(SC.sheetOf(plane)))
 before = {k: v.Name for k, v in PI.plans(doc, plane).items()}
 for name, cuts_bad in (("an unknown view", {"back": (top_box, 0)}), ("no view at all", {}), ("one bad rectangle among good ones", {"top": (top_box, 0), "nose": ((900, 600, 1200, 800), 0)})):
     try:

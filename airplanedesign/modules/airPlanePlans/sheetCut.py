@@ -1,7 +1,8 @@
 """Cut a sheet that holds the three views into the plans of an aircraft (roadmap 8.3.6).
 
-A three-view drawing is usually ONE image. ``cropImage`` cuts a rectangle out of it and turns it in steps of 90 degrees (the top view is often drawn
-sideways: the plans want the nose to the left); ``addSheetPlans`` adds the cut views as the plans of an aircraft, in one undo step; ``suggestBoxes`` proposes
+A three-view drawing is usually ONE image. ``cropImage`` cuts a rectangle out of it and turns it by ANY angle (a quarter turn for a view drawn sideways, a
+fraction of a degree for a crooked scan; the corners that appear are white); ``addSheetPlans`` adds the cut views as the plans of an aircraft, in one undo step,
+and keeps the sheet and the cuts in the aircraft (``sheetOf``, ``cutsOf``) so the cut can be reopened and corrected (``sheetWizard``); ``suggestBoxes`` proposes
 rectangles from the blocks of ink on the sheet. The proposal is only a help: views that touch or interlock (the top and the underside of a CAP 10 do) make
 one block, a fragmented drawing makes many, so the user always checks and corrects the rectangles (``sheetWizard``).
 
@@ -14,12 +15,15 @@ __title__ = "AirPlaneDesign - cutting a three-view sheet"
 import os
 import tempfile
 
+import FreeCAD
+
 from airplanedesign.i18n import translate
 
 from . import planImages as PI
 
 VIEW_OF = {"top": "top", "nose": "side", "profile": "front"}  # the name the user sees -> the view of the plan
-ROTATIONS = (0, 90, 180, 270)  # degrees, clockwise
+MAX_ROTATION = 360.0  # degrees, clockwise: any angle between -360 and 360
+SHEET_NAME = "Sheet"
 
 
 def _qt():
@@ -47,24 +51,87 @@ def checkBox(box, size):
     return x0, y0, x1, y1
 
 
+def normalRotation(rotation):
+    """``rotation`` as a float of degrees in [0, 360); ``PI.PlanError`` when it is not a number or is beyond a full turn."""
+    try:
+        value = float(rotation)
+    except (TypeError, ValueError):
+        raise PI.PlanError(translate("SheetCut", "the rotation must be a number of degrees"))
+    if not -MAX_ROTATION <= value <= MAX_ROTATION or value != value:
+        raise PI.PlanError(translate("SheetCut", "the rotation must be between -360 and 360 degrees"))
+    return value % 360.0
+
+
 def cropImage(image, box, rotation=0):
-    """The part ``box`` of the ``QImage`` ``image``, turned ``rotation`` degrees clockwise (0, 90, 180, 270)."""
-    if rotation not in ROTATIONS:
-        raise PI.PlanError(translate("SheetCut", "the rotation must be 0, 90, 180 or 270 degrees"))
+    """The part ``box`` of the ``QImage`` ``image``, turned ``rotation`` degrees clockwise (any angle). A quarter turn is exact; another angle makes
+    the picture bigger (it has to hold the turned rectangle) and the new corners are white."""
+    angle = normalRotation(rotation)
     x0, y0, x1, y1 = checkBox(box, (image.width(), image.height()))
     part = image.copy(x0, y0, x1 - x0, y1 - y0)
-    if rotation:
-        _core, gui = _qt()
-        transform = gui.QTransform()
-        transform.rotate(rotation)
-        part = part.transformed(transform)
-    return part
+    if angle == 0.0:
+        return part
+    core, gui = _qt()
+    transform = gui.QTransform()
+    transform.rotate(angle)
+    if angle in (90.0, 180.0, 270.0):
+        return part.transformed(transform)
+    turned = part.convertToFormat(gui.QImage.Format_ARGB32).transformed(transform, core.Qt.SmoothTransformation)
+    out = gui.QImage(turned.size(), gui.QImage.Format_RGB32)
+    out.fill(gui.QColor(255, 255, 255))
+    painter = gui.QPainter(out)
+    painter.drawImage(0, 0, turned)
+    painter.end()
+    return out
+
+
+def sheetOf(plane):
+    """The object that holds the sheet inside the aircraft ``plane`` (a hidden image, the sheet embedded in the document), or None."""
+    group = PI.plansGroup(plane.Document, create=False, plane=plane)
+    for obj in (group.Group if group is not None else []):
+        if "PlanSheet" in obj.PropertiesList:
+            return obj
+    return None
+
+
+def cutsOf(sheet):
+    """What the sheet was cut with, ``{view: (box, rotation)}`` (empty when unknown)."""
+    import json
+
+    try:
+        raw = json.loads(sheet.SheetCuts)
+    except (ValueError, AttributeError):
+        return {}
+    return {view: (tuple(box), float(rotation)) for view, (box, rotation) in raw.items() if view in VIEW_OF}
+
+
+def _keepSheet(doc, plane, sheet_path, cuts, size):
+    """Keep the sheet (embedded in the document) and the cuts in the aircraft, so the cut can be reopened. Inside the caller's undo step."""
+    import json
+
+    sheet = sheetOf(plane)
+    if sheet is None:
+        sheet = doc.addObject("Image::ImagePlane", SHEET_NAME)
+        sheet.Label = translate("SheetCut", "Three-view sheet")
+        sheet.addProperty("App::PropertyBool", "PlanSheet", "Plan", "Marks the sheet the plans of this aircraft were cut from")
+        sheet.PlanSheet = True
+        sheet.addProperty("App::PropertyString", "SheetCuts", "Plan", "The rectangle and the rotation each view was cut with (JSON)")
+        PI.plansGroup(doc, plane=plane).addObject(sheet)
+    if sheet.ImageFile != sheet_path and os.path.abspath(sheet.ImageFile or "") != os.path.abspath(sheet_path):
+        sheet.ImageFile = sheet_path
+    sheet.XSize, sheet.YSize = 100.0, 100.0 * size[1] / size[0]
+    sheet.SheetCuts = json.dumps({view: [list(checkBox(box, size)), normalRotation(rotation)] for view, (box, rotation) in cuts.items()})
+    if FreeCAD.GuiUp:
+        try:
+            sheet.ViewObject.Visibility = False  # a reference, not a plan: not drawn
+        except Exception:  # noqa: BLE001 - cosmetic
+            pass
+    return sheet
 
 
 def addSheetPlans(doc, plane, sheet_path, cuts, folder=None):
     """Cut the sheet and add each cut view as the plan of the aircraft ``plane`` (a plan already there for that view is replaced), as ONE undo step.
-    ``cuts``: ``{view: (box, rotation)}`` with ``view`` in ``VIEW_OF`` (``top``, ``nose``, ``profile``). Returns ``{view: plan object}``. Every cut is checked
-    before anything is touched."""
+    ``cuts``: ``{view: (box, rotation)}`` with ``view`` in ``VIEW_OF`` (``top``, ``nose``, ``profile``); the rotation is any angle in degrees. The sheet and the
+    cuts are kept in the aircraft (``sheetOf``). Returns ``{view: plan object}``. Every cut is checked before anything is touched."""
     from airplanedesign.undo import undoStep
 
     unknown = [v for v in cuts if v not in VIEW_OF]
@@ -87,8 +154,9 @@ def addSheetPlans(doc, plane, sheet_path, cuts, folder=None):
         for view, (path, box, rotation) in crops.items():
             PI.removePlanImage(doc, VIEW_OF[view], plane)
             plan = PI.addPlanImage(doc, VIEW_OF[view], path, plane=plane)
-            plan.SourceFile = "%s %s rotation %d" % (os.path.abspath(sheet_path), list(checkBox(box, (sheet.width(), sheet.height()))), rotation)
+            plan.SourceFile = "%s %s rotation %g" % (os.path.abspath(sheet_path), list(checkBox(box, (sheet.width(), sheet.height()))), normalRotation(rotation))
             added[view] = plan
+        _keepSheet(doc, plane, sheet_path, cuts, (sheet.width(), sheet.height()))
     return added
 
 

@@ -90,6 +90,58 @@ def describe(checks, view):
             % (c["axis"], c["view"], c["length_b"], view, c["length_a"], c["difference_mm"], c["difference_percent"]) for c in checks]
 
 
+def turnPlan(doc, plane, degrees):
+    """Turn the plan ``degrees`` clockwise about its centre (any angle), in one undo step."""
+    from airplanedesign.undo import undoStep
+
+    from . import planScale as PS
+
+    with undoStep(doc, translate("PlanCommand", "Turn a plan image")):
+        PS.turn(plane, degrees)
+    return plane
+
+
+class CommandTurnPlan:
+    "Turn a plan image by any angle, to straighten a crooked scan."
+
+    def GetResources(self):
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignPlanTurn", "Turn a plan image..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignPlanTurn", "Turn the selected plan image (or the one you choose) clockwise by any angle, about its centre, to "
+                                         "straighten a crooked scan: 0.5 degree is enough to see. One undo step; its calibration turns with it"),
+        }
+
+    def IsActive(self):
+        from . import planImages as PI
+
+        return FreeCAD.ActiveDocument is not None and bool(PI.plans(FreeCAD.ActiveDocument))
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        from . import planImages as PI
+
+        doc = FreeCAD.ActiveDocument
+        main = FreeCADGui.getMainWindow()
+        title = translate("PlanCommand", "Turn a plan image")
+        plan = next((o for o in FreeCADGui.Selection.getSelection() if o.TypeId == "Image::ImagePlane" and "PlanView" in o.PropertiesList), None)
+        if plan is None:
+            found = PI.plans(doc, PI.planeOfSelection())
+            views = [v for v in PI.VIEWS if v in found]
+            if not views:
+                QtWidgets.QMessageBox.information(main, title, translate("PlanCommand", "There is no plan image to turn: add one first."))
+                return
+            labels = [translate("PlanCommand", dict(VIEW_NAMES)[v]) for v in views]
+            label, ok = QtWidgets.QInputDialog.getItem(main, title, translate("PlanCommand", "Plan to turn:"), labels, 0, False)
+            if not ok:
+                return
+            plan = found[views[labels.index(label)]]
+        degrees, ok = QtWidgets.QInputDialog.getDouble(main, title, translate("PlanCommand", "Angle (degrees, clockwise; negative = counter-clockwise):"), 1.0, -360.0, 360.0, 2)
+        if ok:
+            turnPlan(doc, plan, degrees)
+            doc.recompute()
+
+
 class CommandCalibratePlan:
     "Set the scale of a plan image from a length known in the real model."
 
@@ -160,3 +212,4 @@ if FreeCAD.GuiUp:
 
     register("airPlaneDesignPlanImage", CommandAddPlanImage())
     register("airPlaneDesignPlanScale", CommandCalibratePlan())
+    register("airPlaneDesignPlanTurn", CommandTurnPlan())

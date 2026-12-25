@@ -124,6 +124,25 @@ try:
     check("the cuts become the plans of the aircraft, in its tree", set(PI.plans(doc, plane)) == {"top", "side", "front"} and all(p in PI.plansGroup(doc, False, plane).Group for p in added.values()))
     dialog.close()
 
+    # a free rotation, the quarter-turn buttons, and reopening the wizard on the cuts that were kept
+    reopened = SW.makeDialog(sheet, FreeCADGui.getMainWindow(), initial={"top": (VIEWS["top"], 3.5), "profile": (VIEWS["profile"], 270)})
+    reopened.show()
+    pump(5)
+    check("reopened on the kept cuts: the boxes and the angles are back, the previews are to be checked again", reopened.boxes.get("top") == VIEWS["top"] and abs(reopened.rotation("top") - 3.5) < 1e-6 and abs(reopened.rotation("profile") - (-90)) < 1e-6 and not reopened.checked.isChecked() and not reopened.ok.isEnabled(), (reopened.boxes, reopened.rotation("top")))
+    check("a free angle of 3.5 degrees makes a preview (the crooked picture)", reopened.previews["top"].pixmap() is not None and not reopened.previews["top"].pixmap().isNull())
+    reopened.checked.setChecked(True)
+    cuts_back = reopened.cuts()
+    check("the cuts hold the free angle as typed (3.5) and the quarter turn (-90, which is 270)", abs(cuts_back["top"][1] - 3.5) < 1e-6 and abs(cuts_back["profile"][1] - (-90)) < 1e-6, cuts_back)
+    buttons = [b for b in reopened.findChildren(QtWidgets.QPushButton) if b.text() == "+90°"]
+    before = reopened.rotation("top")
+    buttons[0].click()
+    pump(2)
+    check("the +90 button turns the view a quarter more (and keeps the angle between -180 and 180)", abs(reopened.rotation("top") - (before + 90)) < 1e-6 and not reopened.checked.isChecked(), reopened.rotation("top"))
+    added_free = SC.addSheetPlans(doc2 := FreeCAD.newDocument("APD_SCN_sheet2"), PLC.createPlane(doc2), sheet, cuts_back)
+    check("the free angle becomes the plan (a turned picture, a little bigger than the crop)", added_free["top"].PixelWidth > 500, (added_free["top"].PixelWidth, added_free["top"].PixelHeight))
+    FreeCAD.closeDocument(doc2.Name)
+    reopened.close()
+
     # a refused rectangle does not break the wizard
     dialog2 = SW.makeDialog(sheet, FreeCADGui.getMainWindow())
     check("a rectangle that is too small is refused with a message in the preview, the box is not kept", dialog2.setBox("top", (10, 10, 20, 20)) is False and "top" not in dialog2.boxes)

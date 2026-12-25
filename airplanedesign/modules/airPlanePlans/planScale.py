@@ -112,6 +112,19 @@ def moveTo(plane, point, target):
     plane.Placement = FreeCAD.Placement(placement.Base + (target - point), placement.Rotation)
 
 
+def turn(plane, degrees):
+    """Turn the plan ``degrees`` clockwise (as it is seen from the front: the side of the image that faces the viewer) about its centre, by ANY angle, to straighten a
+    crooked image. The two points of its calibration (``RefPointA``, ``RefPointB``) turn with it. The caller opens the undo step."""
+    degrees = float(degrees)
+    before = plane.Placement
+    plane.Placement = FreeCAD.Placement(before.Base, before.Rotation * FreeCAD.Rotation(FreeCAD.Vector(0, 0, 1), -degrees))
+    delta = plane.Placement.multiply(before.inverse())  # the movement every point of the plan made
+    for name in ("RefPointA", "RefPointB"):
+        if name in plane.PropertiesList:
+            setattr(plane, name, delta.multVec(getattr(plane, name)))
+    return plane
+
+
 def sharedAxis(view_a, view_b):
     key = frozenset((view_a, view_b))
     if len(key) != 2 or not key <= set(VIEWS):

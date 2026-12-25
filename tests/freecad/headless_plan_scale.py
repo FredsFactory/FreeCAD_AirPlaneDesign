@@ -114,6 +114,24 @@ feature = PS.worldOf(top, (100, 250))
 PS.moveTo(top, feature, V(0, 0, 0))
 check("moveTo puts the picked feature at the target (the origin) and keeps the size", nearv(PS.worldOf(top, (100, 250)), V(0, 0, 0)) and near(top.XSize.Value, 1000.0), PS.worldOf(top, (100, 250)))
 
+# ---- turn a plan by any angle about its centre; its calibration turns with it
+turn_doc = FreeCAD.newDocument("turn")
+turned = PI.addPlanImage(turn_doc, "top", png)
+turn_doc.recompute()
+corner, centre = PS.worldOf(turned, (0, 0)), PS.worldOf(turned, (turned.PixelWidth / 2.0, turned.PixelHeight / 2.0))
+PS.rememberReference(turned, corner, PS.worldOf(turned, (turned.PixelWidth, 0)), 1000.0)
+ref_b = turned.RefPointB
+PS.turn(turned, 90)
+check("turned by 90 degrees clockwise the centre stays and the top-left corner goes to the top-right (seen from above)", nearv(PS.worldOf(turned, (turned.PixelWidth / 2.0, turned.PixelHeight / 2.0)), centre) and (PS.worldOf(turned, (0, 0)) - centre + V(centre.y - corner.y, corner.x - centre.x, 0)).Length < 1e-6)
+after_corner = PS.worldOf(turned, (0, 0))
+check("... the corner is still the same distance from the centre, 90 degrees further round clockwise", abs((after_corner - centre).Length - (corner - centre).Length) < 1e-6 and abs((after_corner - centre).dot(corner - centre)) < 1e-6 and ((corner - centre).cross(after_corner - centre)).z < 0, (corner, after_corner))
+check("the two points of the calibration turned with the plan (they are still on the same pixels)", nearv(turned.RefPointA, PS.worldOf(turned, (0, 0))) and nearv(turned.RefPointB, PS.worldOf(turned, (turned.PixelWidth, 0))), (turned.RefPointA, turned.RefPointB))
+PS.turn(turned, -90)
+check("turning back by -90 restores the placement", nearv(PS.worldOf(turned, (0, 0)), corner))
+PS.turn(turned, 0.5)
+check("half a degree is a real rotation (the corner moved, the size did not)", 0.1 < (PS.worldOf(turned, (0, 0)) - corner).Length < 20.0 and near(turned.XSize.Value, 1000.0))
+FreeCAD.closeDocument(turn_doc.Name)
+
 # ---- saved and reopened
 path = os.path.join(folder, "scaled.FCStd")
 doc.saveAs(path)
