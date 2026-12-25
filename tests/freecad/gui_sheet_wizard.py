@@ -98,6 +98,40 @@ try:
     drag((30, 450, 750, 710))
     check("the profile is drawn by hand", "profile" in dialog.boxes)
 
+    # choosing a proposal in the list of a view, without any click on the sheet; numbers on the sheet; hover
+    chooser = SW.makeDialog(sheet, FreeCADGui.getMainWindow())
+    chooser.show()
+    pump(5)
+    check("before the proposal the lists of the views are empty and off", all(not c.isEnabled() for c in chooser.proposalCombos.values()))
+    props = chooser.suggest()
+    pump(3)
+    check("after the proposal each view has a list: none + one entry per rectangle, with its size", all(c.isEnabled() and c.count() == 1 + len(props) for c in chooser.proposalCombos.values()))
+    check("the rectangles are numbered on the sheet (one number per dashed rectangle)", all(item.childItems() and item.childItems()[0].text() == str(i + 1) for i, (_b, item) in enumerate(chooser.view.proposals)))
+    biggest = max(range(len(props)), key=lambda i: (props[i][2] - props[i][0]) * (props[i][3] - props[i][1]))
+    smallest = min(range(len(props)), key=lambda i: (props[i][2] - props[i][0]) * (props[i][3] - props[i][1]))
+    chooser.proposalCombos["profile"].setCurrentIndex(smallest + 1)
+    chooser.useProposal("profile", smallest + 1)
+    check("choosing rectangle N in the list of the profile gives it to the profile (no click on the sheet)", chooser.boxes.get("profile") == tuple(props[smallest]) and chooser.radios["profile"].isChecked(), chooser.boxes)
+    chooser.useProposal("top", biggest + 1)
+    check("... and to the top view, whatever the order of the proposals", chooser.boxes.get("top") == tuple(props[biggest]), chooser.boxes)
+    check("the list of each view shows the rectangle it has", chooser.proposalCombos["top"].currentIndex() == biggest + 1 and chooser.proposalCombos["profile"].currentIndex() == smallest + 1)
+    chooser.setBox("top", (props[biggest][0] + 30, props[biggest][1], props[biggest][2], props[biggest][3]))
+    check("a rectangle changed by hand is no longer a proposal: its list goes back to none", chooser.proposalCombos["top"].currentIndex() == 0)
+    chooser.useProposal("top", 0)
+    check("choosing none in the list clears the view", "top" not in chooser.boxes)
+    view = chooser.view
+    viewport = view.viewport()
+    centre = QtCore.QPointF((props[smallest][0] + props[smallest][2]) / 2.0, (props[smallest][1] + props[smallest][3]) / 2.0)
+    hover = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(at(centre.x(), centre.y())), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+    QtWidgets.QApplication.sendEvent(viewport, hover)  # a mouse move with no button: what the user does before a click
+    pump(3)
+    check("the proposal under the mouse is highlighted and the cursor says it can be taken", view.hovered is not None and viewport.cursor().shape() == QtCore.Qt.PointingHandCursor, (view.hovered, viewport.cursor().shape()))
+    QtWidgets.QApplication.sendEvent(viewport, QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(-5, -5), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier))
+    pump(2)
+    check("off every proposal the highlight goes away", view.hovered is None)
+    chooser.close()
+    view, viewport = dialog.view, dialog.view.viewport()  # back to the first dialog for what follows
+
     # the user in the loop: nothing can be added before the previews are checked
     check("with three rectangles drawn, the button is still off until the previews are checked", not dialog.ok.isEnabled())
     dialog.setRotation("top", 90)

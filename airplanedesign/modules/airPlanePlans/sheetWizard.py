@@ -67,6 +67,7 @@ def _viewClass():
             self.boxes = {}  # view -> rectangle item
             self.coords = {}  # view -> [x0, y0, x1, y1] (sheet pixels)
             self.proposals = []  # (box, item)
+            self.hovered = None  # the index of the proposal under the mouse
             self.start = None  # the press: screen position
             self.drag = None  # what the press does: ("draw",) | ("edit", view, mode, original box)
             self.rubber = None
@@ -121,13 +122,33 @@ def _viewClass():
             for _box, item in self.proposals:
                 self.scene_.removeItem(item)
             self.proposals = []
-            for box in boxes:
+            self.hovered = None
+            sheet = self.scene_.sceneRect()
+            for number, box in enumerate(boxes, 1):
                 pen = QtGui.QPen(QtGui.QColor(120, 120, 120))
                 pen.setStyle(QtCore.Qt.DashLine)
                 pen.setCosmetic(True)
                 pen.setWidth(2)
                 item = self.scene_.addRect(QtCore.QRectF(box[0], box[1], box[2] - box[0], box[3] - box[1]), pen)
+                label = self.scene_.addSimpleText(str(number))  # the number says which rectangle the list of a view means
+                label.setBrush(QtGui.QBrush(QtGui.QColor(255, 140, 0)))
+                label.setParentItem(item)
+                label.setPos(box[0] + 12, box[1] + 8)
+                label.setScale(max(1.5, sheet.width() / 220.0))
                 self.proposals.append((box, item))
+
+        def proposalAt(self, point):
+            """The proposal under the sheet point (the smallest), as its index, or None."""
+            under = [(i, box) for i, (box, _item) in enumerate(self.proposals) if box[0] <= point.x() <= box[2] and box[1] <= point.y() <= box[3]]
+            return min(under, key=lambda t: (t[1][2] - t[1][0]) * (t[1][3] - t[1][1]))[0] if under else None
+
+        def _highlight(self, index):
+            """Colour the proposal ``index`` (None: none) so that the user sees what a click would take."""
+            if index == self.hovered:
+                return
+            for i, (_box, item) in enumerate(self.proposals):
+                item.setBrush(QtGui.QBrush(QtGui.QColor(255, 160, 0, 60)) if i == index else QtGui.QBrush(QtCore.Qt.NoBrush))
+            self.hovered = index
 
         def _clamped(self, point):
             rect = self.scene_.sceneRect()
@@ -201,8 +222,16 @@ def _viewClass():
 
         def mouseMoveEvent(self, event):
             if self.drag is None:
-                found = self.hit(self.mapToScene(event.position().toPoint()))
-                self._cursor(found[1] if found else None)
+                point = self.mapToScene(event.position().toPoint())
+                found = self.hit(point)
+                over = self.proposalAt(point) if (found is None or found[1] == "move") else None  # an edge or a corner of a rectangle is a handle first
+                self._highlight(over)
+                if found is not None and found[1] != "move":
+                    self._cursor(found[1])
+                elif over is not None:
+                    self.viewport().setCursor(QtCore.Qt.PointingHandCursor)  # a click takes this proposal
+                else:
+                    self._cursor(found[1] if found else None)
                 super().mouseMoveEvent(event)
                 return
             now = self._clamped(self.mapToScene(event.position().toPoint()))
@@ -277,7 +306,8 @@ def makeDialog(sheet_path, parent=None, initial=None):
             body.addWidget(self.view, 3)
             side = QtWidgets.QVBoxLayout()
             body.addLayout(side, 1)
-            self.radios, self.rotations, self.previews, self.clears = {}, {}, {}, {}
+            self.radios, self.rotations, self.previews, self.clears, self.proposalCombos = {}, {}, {}, {}, {}
+            self.proposed = []
             group = QtWidgets.QButtonGroup(self)
             for name, label, hint in VIEWS:
                 box = QtWidgets.QGroupBox()
@@ -308,6 +338,13 @@ def makeDialog(sheet_path, parent=None, initial=None):
                     quarter.setToolTip(translate("SheetWizard", "A quarter turn"))
                     quarter.clicked.connect(lambda _c=False, n=name, s=step: self.setRotation(n, (self.rotation(n) + s + 180) % 360 - 180))
                     row.addWidget(quarter)
+                proposal = QtWidgets.QComboBox()
+                proposal.setToolTip(translate("SheetWizard", "Give this view one of the rectangles the program proposed (they are numbered on the sheet): click Suggest rectangles first"))
+                proposal.addItem(translate("SheetWizard", "proposed rectangle: none"))
+                proposal.setEnabled(False)
+                proposal.activated.connect(lambda index, n=name: self.useProposal(n, index))
+                self.proposalCombos[name] = proposal
+                column.addWidget(proposal)
                 clear = QtWidgets.QPushButton(translate("SheetWizard", "Clear"))
                 clear.clicked.connect(lambda _c=False, n=name: self.clear(n))
                 self.clears[name] = clear
@@ -344,7 +381,10 @@ def makeDialog(sheet_path, parent=None, initial=None):
         # ------------------------------------------------------------------ the rectangles
         def select(self, name):
             self.current = name
-            self.help.setText(translate("SheetWizard", "Draw a rectangle around the %s on the sheet (drag on the empty sheet; the wheel zooms), or click a dashed rectangle. Drag an edge or a corner of a rectangle to resize it, its inside to move it. Then turn it until the preview is the right way up.") % translate("SheetWizard", dict((n, l) for n, l, _h in VIEWS)[name]).lower())
+            text = translate("SheetWizard", "Chosen view: %s. Draw its rectangle on the sheet (drag on the empty sheet; the wheel zooms), or click a dashed rectangle. Drag an edge or a corner of a rectangle to resize it, its inside to move it. Then turn it until the preview is the right way up.") % translate("SheetWizard", dict((n, l) for n, l, _h in VIEWS)[name])
+            if getattr(self, "proposed", None):
+                text += " " + translate("SheetWizard", "%d rectangles are proposed and numbered on the sheet: you can also choose one in the list of the view.") % len(self.proposed)
+            self.help.setText(text)
 
         def draw(self, box):
             """A rectangle was drawn (or a proposal clicked) for the chosen view."""
@@ -372,12 +412,14 @@ def makeDialog(sheet_path, parent=None, initial=None):
             self.view.setBox(view, box)
             self.checked.setChecked(False)  # a new rectangle has to be looked at again
             self.refresh(view)
+            self._syncCombo(view)
             return True
 
         def clear(self, view):
             self.boxes.pop(view, None)
             self.view.setBox(view, None)
             self.refresh(view)
+            self._syncCombo(view)
             self.radios[view].setChecked(True)
 
         def rotation(self, view):
@@ -399,9 +441,40 @@ def makeDialog(sheet_path, parent=None, initial=None):
             self.update()
 
         def suggest(self):
+            """Draw the proposals (numbered) on the sheet and in the list of each view."""
             self.view.setProposals(SC.suggestBoxes(self.path))
             self.proposed = [b for b, _i in self.view.proposals]
+            for name, combo in self.proposalCombos.items():
+                combo.blockSignals(True)
+                combo.clear()
+                combo.addItem(translate("SheetWizard", "proposed rectangle: none"))
+                for number, box in enumerate(self.proposed, 1):
+                    combo.addItem(translate("SheetWizard", "rectangle %d (%d x %d)") % (number, box[2] - box[0], box[3] - box[1]))
+                combo.setEnabled(bool(self.proposed))
+                combo.blockSignals(False)
+                self._syncCombo(name)
+            self.select(self.current)
+            if not self.proposed:
+                self.help.setText(translate("SheetWizard", "Nothing found to propose: draw the rectangles on the sheet."))
             return self.proposed
+
+        def useProposal(self, view, index):
+            """The user chose proposal ``index`` (1-based; 0 = none) in the list of ``view``."""
+            if index <= 0:
+                self.clear(view)
+                return
+            self.setBox(view, self.proposed[index - 1])
+            self.radios[view].setChecked(True)
+
+        def _syncCombo(self, view):
+            """Show in the list of ``view`` the proposal its rectangle is (none when it was drawn or changed by hand)."""
+            combo = self.proposalCombos[view]
+            index = 0
+            if view in self.boxes and tuple(self.boxes[view]) in [tuple(b) for b in self.proposed]:
+                index = [tuple(b) for b in self.proposed].index(tuple(self.boxes[view])) + 1
+            combo.blockSignals(True)
+            combo.setCurrentIndex(index)
+            combo.blockSignals(False)
 
         def update(self):
             ready = bool(self.boxes) and self.checked.isChecked()
