@@ -13,13 +13,14 @@ ALL = COMMANDS + MENU_ONLY
 
 
 def flat(main, submenus):
-    return [c for c in main if c != live.SEPARATOR] + [c for _name, commands in submenus for c in commands]
+    inline = [c for item in main if isinstance(item, tuple) for c in item[1]]
+    return [c for c in main if c != live.SEPARATOR and not isinstance(c, tuple)] + inline + [c for _name, commands in submenus for c in commands]
 
 
 def test_the_nacelle_and_the_cavity_have_a_submenu_each_and_leave_the_main_menu():
     main, submenus = live.menu_layout(COMMANDS, MENU_ONLY)
     assert "airPlaneDesignNacelle" not in main and "airPlaneDesignCavity" not in main
-    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"]), ("Plans", ["airPlaneDesignPlanImage", "airPlaneDesignPlanScale"])]
+    assert submenus == [("Nacelle", ["airPlaneDesignNacelle"]), ("Cavity", ["airPlaneDesignCavity"])]
 
 
 def test_no_command_is_lost_or_duplicated():
@@ -29,14 +30,19 @@ def test_no_command_is_lost_or_duplicated():
 
 def test_the_main_menu_has_its_groups_separated_by_one_line_and_never_starts_or_ends_with_one():
     main, _ = live.menu_layout(COMMANDS, MENU_ONLY)
-    assert main[0] == "airPlaneDesignPlane" and main[-1] != live.SEPARATOR
+    assert main[0] == "airPlaneDesignWingDock" and main[-1] != live.SEPARATOR
     assert main.count(live.SEPARATOR) == len(live.MENU_GROUPS) - 1
     assert all(not (a == b == live.SEPARATOR) for a, b in zip(main, main[1:]))
 
 
-def test_the_edit_commands_follow_the_creation_commands():
+def test_the_menu_goes_dock_plane_plans_then_the_wing_then_the_panels_then_the_ribs():
     main, _ = live.menu_layout(COMMANDS, MENU_ONLY)
-    assert main.index("airPlaneDesignWingWizard") < main.index("airPlaneDesignEditWing") < main.index("airPlaneDesignEditRib") < main.index("airPlaneDesignStructure")
+    plans = [i for i, item in enumerate(main) if isinstance(item, tuple) and item[0] == "Plans"]
+    assert plans and main.index("airPlaneDesignWingDock") < main.index("airPlaneDesignPlane") < plans[0]
+    wing = [main.index(c) for c in ("airPlaneDesignWing", "airPlaneDesignWingWizard", "airPlaneDesignEditWing", "airPlaneDesignConvertWing", "airPlaneDesignWingFrame")]
+    panels = [main.index(c) for c in ("airPlaneDesignWingPanel", "airPlaneDesignSplitPanel")]
+    ribs = [main.index(c) for c in ("airPlaneDesignWRib", "airPlaneDesignEditRib", "airPlaneDesignRibsPerSection")]
+    assert plans[0] < min(wing) and max(wing) < min(panels) and max(panels) < min(ribs)
 
 
 def test_a_command_that_is_in_no_group_is_added_at_the_end_not_lost():
@@ -48,7 +54,7 @@ def test_a_command_that_is_in_no_group_is_added_at_the_end_not_lost():
 def test_a_group_or_submenu_whose_commands_failed_to_load_is_dropped():
     without = [c for c in COMMANDS if c not in ("airPlaneDesignNacelle", "airPlaneDesignPlane")]
     main, submenus = live.menu_layout(without, MENU_ONLY)
-    assert [name for name, _c in submenus] == ["Cavity", "Plans"]
+    assert [name for name, _c in submenus] == ["Cavity"]
     assert main[0] != live.SEPARATOR and "airPlaneDesignPlane" not in main
 
 
