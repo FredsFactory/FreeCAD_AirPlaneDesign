@@ -1331,7 +1331,7 @@
         <translation>Point %d sur %d : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="55"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="58"/>
         <source>Cancel (Escape)</source>
         <translation>Annuler (Échap)</translation>
     </message>
