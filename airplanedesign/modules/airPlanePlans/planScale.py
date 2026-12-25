@@ -86,12 +86,12 @@ def crossCheckWith(doc, plane):
     """``plane`` has just been calibrated: for every other plan of ``doc`` calibrated on two points, what the two views say of the length between
     them along their shared axis (``crossCheck`` of the two references). A list of ``dict`` (``view``: the other plan's view, then the keys of
     ``crossCheck``)."""
-    from .planImages import plans
+    from .planImages import plans, planeOf
 
     out = []
     if "RefPointA" not in plane.PropertiesList:
         return out
-    for view, other in plans(doc).items():
+    for view, other in plans(doc, planeOf(plane)).items():
         if other is plane or "RefPointA" not in other.PropertiesList or view == plane.PlanView:
             continue
         result = crossCheck(plane.PlanView, plane.RefPointA, plane.RefPointB, view, other.RefPointA, other.RefPointB)

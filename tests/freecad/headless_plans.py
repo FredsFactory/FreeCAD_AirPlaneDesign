@@ -93,4 +93,28 @@ check("removing a plan that is not there says so", PI.removePlanImage(reopened, 
 check("removing the last plan removes the empty group", PI.removePlanImage(reopened, "top") and PI.plansGroup(reopened, create=False) is None)
 FreeCAD.closeDocument(reopened.Name)
 
+# ---- the plans of an aircraft are in its tree (the plane group), and only its own
+from airplanedesign.modules.airPlanePlane import planeCommand as PLC
+from airplanedesign.modules.airPlanePlans import planCommand as PCM
+from airplanedesign.modules.airPlaneWing import wizardBuild as WB
+
+png = os.path.join(folder, "fleet.png")
+image.save(png)
+fleet = FreeCAD.newDocument("fleet")
+first, second = PLC.createPlane(fleet), PLC.createPlane(fleet)
+wing = WB.buildWing(fleet, [{"span": 300, "root_chord": 200, "tip_chord": 150, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1}], attach_to=first)
+fleet.recompute()
+check("the aircraft of a wing, of a panel and of the plane itself", PI.planeOf(wing) is first and PI.planeOf(wing.WingPanels[0]) is first and PI.planeOf(first) is first and PI.planeOf(second) is second)
+check("a plain object belongs to no aircraft", PI.planeOf(fleet.addObject("App::Origin", "Free")) is None)
+top = PCM.addPlan(fleet, "top", png, first)
+side = PCM.addPlan(fleet, "side", png, second)
+group = PI.plansGroup(fleet, create=False, plane=first)
+check("the plan is in the group Plans that is in the tree of its aircraft", group is not None and group in first.Group and top in group.Group, [o.Name for o in first.Group])
+check("... and the other aircraft has its own group and plan", PI.plansGroup(fleet, create=False, plane=second) is not group and set(PI.plans(fleet, second)) == {"side"} and set(PI.plans(fleet, first)) == {"top"})
+check("planeOf a plan is its aircraft", PI.planeOf(top) is first and PI.planeOf(side) is second)
+check("adding the same view again to an aircraft replaces only its own plan", PCM.addPlan(fleet, "top", png, first) is not top and set(PI.plans(fleet, first)) == {"top"} and set(PI.plans(fleet, second)) == {"side"})
+check("removing the last plan of an aircraft takes its group out of the tree", PI.removePlanImage(fleet, "top", first) and PI.plansGroup(fleet, create=False, plane=first) is None and PI.plansGroup(fleet, create=False, plane=second) is not None)
+check("nothing is invalid", not [o.Name for o in fleet.Objects if not o.isValid()])
+FreeCAD.closeDocument(fleet.Name)
+
 print("PLANS DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

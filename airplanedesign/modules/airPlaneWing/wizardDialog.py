@@ -476,7 +476,7 @@ class WizardDialog(QtWidgets.QDialog):
         from airplanedesign.modules.airPlanePlans.planTrace import PlanformTracer
 
         doc = FreeCAD.ActiveDocument
-        found = PI.plans(doc) if doc is not None else {}
+        found = PI.plans(doc, PI.planeOfSelection()) if doc is not None else {}
         title = translate("WingWizard", "Read from the plans")
         if "top" not in found:
             QtWidgets.QMessageBox.information(self, title, translate("WingWizard", "There is no top plan in the document: add one first (menu Air Plane Design > Plans > Add a plan image...), then calibrate it."))

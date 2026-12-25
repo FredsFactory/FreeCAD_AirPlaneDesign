@@ -21,14 +21,15 @@ VIEW_NAMES = (
 )
 
 
-def addPlan(doc, view, path):
-    """Replace or add the plan of ``view`` with the image ``path``, in one undo step; returns the plan. ``PI.PlanError`` when it cannot be done."""
+def addPlan(doc, view, path, plane=None):
+    """Replace or add the plan of ``view`` with the image ``path``, in one undo step; returns the plan. With ``plane`` (an aircraft) the plan goes
+    in the group Plans of its tree. ``PI.PlanError`` when it cannot be done."""
     from airplanedesign.undo import undoStep
 
     PI.imageSize(path)  # refuse before anything is touched
     with undoStep(doc, translate("PlanCommand", "Add a plan image")):
-        PI.removePlanImage(doc, view)
-        return PI.addPlanImage(doc, view, path)
+        PI.removePlanImage(doc, view, plane)
+        return PI.addPlanImage(doc, view, path, plane=plane)
 
 
 class CommandAddPlanImage:
@@ -48,6 +49,10 @@ class CommandAddPlanImage:
         from PySide import QtWidgets
 
         main = FreeCADGui.getMainWindow()
+        plane = PI.planeOfSelection()
+        if plane is None:
+            QtWidgets.QMessageBox.information(main, translate("PlanCommand", "Add a plan image"), translate("PlanCommand", "Select an aircraft (or something of it: a wing, a panel...) in the tree first: the plans are added to its tree."))
+            return
         labels = [translate("PlanCommand", text) for _view, text in VIEW_NAMES]
         label, ok = QtWidgets.QInputDialog.getItem(main, translate("PlanCommand", "Add a plan image"), translate("PlanCommand", "View of the plan:"), labels, 0, False)
         if not ok:
@@ -57,7 +62,7 @@ class CommandAddPlanImage:
         if not path:
             return
         try:
-            addPlan(FreeCAD.ActiveDocument, view, path)
+            addPlan(FreeCAD.ActiveDocument, view, path, plane)
         except PI.PlanError as exc:
             FreeCAD.Console.PrintError("%s\n" % exc)
             QtWidgets.QMessageBox.warning(main, translate("PlanCommand", "Add a plan image"), str(exc))
@@ -109,7 +114,8 @@ class CommandCalibratePlan:
 
         doc = FreeCAD.ActiveDocument
         main = FreeCADGui.getMainWindow()
-        found = PI.plans(doc)
+        plane = PI.planeOfSelection()
+        found = PI.plans(doc, plane)
         views = [v for v in PI.VIEWS if v in found]
         if len(views) == 1:
             view = views[0]

@@ -3,6 +3,7 @@
 ## Unreleased — 0.8.3 (plans, in progress / en cours)
 
 ### Changed / Modifié
+- **The plans belong to an aircraft**: *Add a plan image...* needs an aircraft (or a wing, panel... of it) selected in the tree; the plans go in a group *Plans* inside that aircraft, and each aircraft has its own (the wizard's *Read from the plans* and the calibration cross-check use the plans of the selected aircraft). / **Les plans appartiennent à un avion** : *Ajouter une image de plan...* demande un avion (ou une aile, un tronçon... de cet avion) sélectionné dans l'arbre ; les plans vont dans un groupe *Plans* à l'intérieur de cet avion, chaque avion a les siens (*Relever sur les plans* de l'assistant et le contrôle croisé de l'étalonnage utilisent les plans de l'avion sélectionné).
 - **Menu order**: show / hide the Wing panel, create a plane, the *Plans* sub-menu, then the wing commands, the panel commands and the rib commands; Nacelle and Cavity sub-menus last. / **Ordre du menu** : afficher / masquer le panneau d'aile, créer un avion, le sous-menu *Plans*, puis les commandes de l'aile, des tronçons et des nervures ; sous-menus Nacelle et Cavité en dernier.
 
 ### Added / Ajouté

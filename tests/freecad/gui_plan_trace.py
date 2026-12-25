@@ -114,11 +114,11 @@ try:
     result = {}
     prompts = []
     tracer = PlanformTracer(view, plane, 3, None, done=lambda rows, report: result.update(rows=rows, report=report), prompt=prompts.append)
-    check("the first prompt asks for the leading edge of the root", prompts and "Root" in prompts[0] and "leading" in prompts[0], prompts)
+    check("the first prompt is the 1st of 8 points", prompts and "(1 " in prompts[0] and " 8)" in prompts[0], prompts)  # "(1 of 8)" / "(1 sur 8)": whatever the language
     for point in clicks_at:
         QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, point)
         pump()
-    check("after 8 clicks the tracer is done and the prompts followed (the last one said Tip, trailing edge)", "rows" in result and any("Tip, trailing" in p for p in prompts), (list(result), prompts[-2:]))
+    check("after 8 clicks the tracer is done and the prompts followed (the last one was the 8th point)", "rows" in result and any("(8 " in p for p in prompts), (list(result), prompts[-2:]))
     rows = result.get("rows", [])
     tolerance = max(abs(sx), abs(sy)) * 1.5  # one pixel of the screen, in mm
     ok = len(rows) == 3 and all(abs(r["span"] - k[0]) < tolerance and abs(r["root_chord"] - k[1]) < tolerance and abs(r["tip_chord"] - k[2]) < tolerance and abs(r["sweep"] - k[3]) < tolerance for r, k in zip(rows, KNOWN))

@@ -56,8 +56,53 @@ def imageSize(path):
     return image.width(), image.height()
 
 
-def plansGroup(doc, create=True):
-    """The group ``Plans`` of ``doc`` (made when ``create``)."""
+def isPlane(obj):
+    """True for the aircraft object (the group that holds the wings: it has the ``Wings`` property)."""
+    return obj is not None and "Wings" in getattr(obj, "PropertiesList", ()) and hasattr(obj, "Group")
+
+
+def planeOf(obj):
+    """The aircraft ``obj`` belongs to: itself, the plane a wing, a panel, a rib or a plan hangs from, or None."""
+    seen, todo = set(), [obj]
+    while todo:
+        current = todo.pop()
+        if current is None or current.Name in seen:
+            continue
+        seen.add(current.Name)
+        if isPlane(current):
+            return current
+        todo += list(getattr(current, "InList", []))
+    return None
+
+
+def planeOfSelection(selection=None):
+    """The aircraft of the selection (the first selected object that belongs to one), or None."""
+    if selection is None:
+        import FreeCADGui
+
+        selection = [s.Object for s in FreeCADGui.Selection.getSelectionEx()]
+    for obj in selection:
+        plane = planeOf(obj)
+        if plane is not None:
+            return plane
+    return None
+
+
+def plansGroup(doc, create=True, plane=None):
+    """The group ``Plans``: the one inside the aircraft ``plane`` (so the plans are in its tree), or, without a plane, the one of the document.
+    Made when ``create``."""
+    if plane is not None:
+        for obj in plane.Group:
+            if obj.TypeId == "App::DocumentObjectGroup" and "PlansGroup" in obj.PropertiesList:
+                return obj
+        if not create:
+            return None
+        group = doc.addObject("App::DocumentObjectGroup", GROUP)
+        group.Label = GROUP
+        group.addProperty("App::PropertyBool", "PlansGroup", "Plan", "Marks the group of the plan images of an aircraft")
+        group.PlansGroup = True
+        plane.Group = list(plane.Group) + [group]
+        return group
     group = doc.getObject(GROUP)
     if group is None and create:
         group = doc.addObject("App::DocumentObjectGroup", GROUP)
@@ -65,22 +110,27 @@ def plansGroup(doc, create=True):
     return group
 
 
-def plans(doc):
-    """The plan images of ``doc``, as ``{view: object}`` (the last one added when a view has several)."""
+def plans(doc, plane=None):
+    """The plan images of ``doc`` (of the aircraft ``plane`` when given), as ``{view: object}`` (the last one added when a view has several)."""
     found = {}
+    wanted = None
+    if plane is not None:
+        group = plansGroup(doc, create=False, plane=plane)
+        wanted = {o.Name for o in group.Group} if group is not None else set()
     for obj in doc.Objects:
-        if obj.TypeId == "Image::ImagePlane" and "PlanView" in obj.PropertiesList:
+        if obj.TypeId == "Image::ImagePlane" and "PlanView" in obj.PropertiesList and (wanted is None or obj.Name in wanted):
             found[obj.PlanView] = obj
     return found
 
 
-def addPlanImage(doc, view, path, width=DEFAULT_WIDTH, label=None, transparency=DEFAULT_TRANSPARENCY):
-    """Add the image ``path`` as the plan of ``view`` and return the ``Image::ImagePlane``. The caller opens the undo step."""
+def addPlanImage(doc, view, path, width=DEFAULT_WIDTH, label=None, transparency=DEFAULT_TRANSPARENCY, plane=None):
+    """Add the image ``path`` as the plan of ``view`` and return the ``Image::ImagePlane``; with ``plane`` (an aircraft) it goes in the group Plans of
+    that aircraft, in its tree. The caller opens the undo step."""
     rotation = rotationOf(view)
     pixels = imageSize(path)
     if width <= 0:
         raise PlanError(translate("PlanImages", "the width must be positive"))
-    plane = doc.addObject("Image::ImagePlane", "Plan" + view.capitalize())
+    owner, plane = plane, doc.addObject("Image::ImagePlane", "Plan" + view.capitalize())
     plane.ImageFile = path
     plane.XSize = float(width)
     plane.YSize = float(width) * pixels[1] / pixels[0]
@@ -101,7 +151,7 @@ def addPlanImage(doc, view, path, width=DEFAULT_WIDTH, label=None, transparency=
     plane.addProperty("App::PropertyString", "SourceFile", "Plan", "Where the image came from (the image itself is stored in the document)")
     plane.SourceFile = os.path.abspath(path)
     plane.setEditorMode("PlanView", 1)
-    plansGroup(doc).addObject(plane)
+    plansGroup(doc, plane=owner).addObject(plane)
     if FreeCAD.GuiUp:
         try:
             plane.ViewObject.Transparency = int(transparency)
@@ -121,13 +171,13 @@ def setLocked(plane, locked=True):
     return plane
 
 
-def removePlanImage(doc, view):
-    """Remove the plan of ``view`` (and the group when it is left empty). Returns True when there was one."""
-    plane = plans(doc).get(view)
-    if plane is None:
+def removePlanImage(doc, view, plane=None):
+    """Remove the plan of ``view`` (of the aircraft ``plane`` when given), and the group when it is left empty. Returns True when there was one."""
+    image = plans(doc, plane).get(view)
+    if image is None:
         return False
-    doc.removeObject(plane.Name)
-    group = plansGroup(doc, create=False)
+    doc.removeObject(image.Name)
+    group = plansGroup(doc, create=False, plane=plane)
     if group is not None and not group.Group:
         doc.removeObject(group.Name)
     return True
