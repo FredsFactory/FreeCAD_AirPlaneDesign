@@ -72,6 +72,8 @@ Use **Create a Plane**. The plane is a group in the model tree: select it before
 2. **The three views** (optional; without them the surfaces take the proportions of the span: a wing of aspect ratio 7, a stabiliser of 35 % of the span, a fin of 14 %): *a* cut the three-view sheet, *b* scale the plans (click the two wing tips: the target span is the length; then the nose and the tail on the top plan and on the profile), *c* click on the profile the nose and the leading edge of the root of the wing, of the stabiliser (or V tail) and of the fin, *d, e, f* read the shape of each surface (leading and trailing edge of each station). Each step can be done again; the plans go in the tree of the aircraft, which is made when the first plan arrives.
 3. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces in frames of their own at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
 
+*Edit the aircraft...* (aircraft selected) reopens the wizard on an aircraft it made, with what it was given: change the span, the profiles, the tail or a shape and **Regenerate the aircraft**. The wing and the tail are replaced, with what you added to them (the wizard asks first); the plans stay and stay aligned; one undo step takes it back. The wizard is a normal window, not a modal box: you can look at the model while it is open.
+
 ## Creating a wing
 
 ### With the wing wizard (recommended)

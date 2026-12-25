@@ -23,6 +23,7 @@ live.reload()  # the code on disk, not what this session loaded
 
 from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
 from airplanedesign.modules.airPlaneAircraft import aircraftWizard as AWZ
+from airplanedesign.modules.airPlanePlane import planeCommand as PLC2
 from airplanedesign.modules.airPlanePlans import planCommand as PC
 from airplanedesign.modules.airPlanePlans import planImages as PI
 from airplanedesign.modules.airPlanePlans import planScale as PS
@@ -141,6 +142,49 @@ try:
     wizard.close()
     pump(3)
     check("closing the wizard after the generation keeps the aircraft, its plans and its surfaces (only Cancel before the end takes the aircraft away)", plane.Name in [o.Name for o in doc.Objects] and set(PI.plans(doc, plane)) == {"top", "side", "front"} and len(plane.Wings) == 3, [o.Name for o in doc.Objects][:6])
+
+    # the wizard is NOT modal (it hides itself while the plans are clicked: a hidden modal dialog blocked the clicks of a real session)
+    app = QtWidgets.QApplication.instance()
+    opened = AWZ.openWizard(doc, FreeCADGui.getMainWindow())
+    pump(3)
+    check("opened from the menu the wizard is visible and not modal: nothing blocks the 3D view", opened.isVisible() and opened.windowModality() == QtCore.Qt.NonModal and app.activeModalWidget() is None)
+    opened.hide()
+    pump(3)
+    check("hidden (while the plans are clicked) no modal state is left behind", app.activeModalWidget() is None)
+    check("opening it again brings the same wizard back (one at a time)", AWZ.openWizard(doc, FreeCADGui.getMainWindow()) is opened and opened.isVisible() and len(AWZ._OPEN) == 1)
+    opened.reject()
+    pump(3)
+    check("Cancel closes it and it is forgotten (the next one is a new one)", AWZ._OPEN == [] and app.activeModalWidget() is None)
+
+    # reopening the wizard on an aircraft it made: the fields, the steps done, Cancel keeps the aircraft, Regenerate replaces the surfaces
+    plane_wing_count = len(plane.Wings)
+    reopened = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    reopened.quiet = True
+    reopened.show()
+    pump(3)
+    check("reopened on the aircraft: the name, the span, the profiles, the tail and the description are back", reopened.nameEdit.text() == "Trainer" and reopened.spanSpin.value() == 1600.0 and reopened.profileEdits["stabiliser"].text() == "NACA 0010" and reopened.conventional.isChecked() and reopened.descriptionEdit.toPlainText() == "A test aircraft")
+    check("... and the steps that were done say so (scale, points, the wing shape), the others do not", reopened.steps["scale"][1].text() in ("done", "fait") and reopened.steps["points"][1].text() in ("done", "fait") and reopened.steps["wing"][1].text() in ("done", "fait") and reopened.steps["fin"][1].text() in ("not done", "pas fait"))
+    check("the wizard is on the existing aircraft and did not make it (Cancel must not remove it)", reopened._plane is plane and reopened._created is False)
+    reopened.reject()
+    pump(3)
+    check("Cancel on a reopened aircraft leaves it, its plans and its surfaces", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == plane_wing_count and len(PI.plans(doc, plane)) == 3)
+    again = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    again.quiet = True
+    again.show()
+    pump(3)
+    again.spanSpin.setValue(1800)
+    again.vtail.setChecked(True)
+    again.vangle.setValue(32)
+    check("Regenerate asks to confirm because it replaces the surfaces and what was added to them", again.build() is not None and any("Regenerating" in m or "Regénérer" in m or "replace" in m.lower() or "remplace" in m.lower() for m in again.messages), again.messages)
+    check("regenerated: the same aircraft with a wing and a V tail of 32 degrees, the plans still there and still aligned on the model", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == 2 and abs(WF.frameOf([w for w in plane.Wings if w.Role == "stabiliser"][0]).Placement.Rotation.Angle - 32 * 3.14159265 / 180) < 1e-6 and set(PI.plans(doc, plane)) == {"top", "side", "front"} and PS.worldOf(plans["top"], (700, 500)).Length < 1.0)
+    again.close()
+    pump(3)
+    check("... and closing it afterwards keeps the aircraft", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == 2)
+    try:
+        AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), PLC2.createPlane(doc))
+        check("an aircraft that the wizard did not make cannot be reopened", False, "no error")
+    except AS.SpecError:
+        check("an aircraft that the wizard did not make cannot be reopened (with the reason)", True)
 
     # a V tail from the proportions, and Cancel
     doc2 = FreeCAD.newDocument("APD_SCN_aircraft2")

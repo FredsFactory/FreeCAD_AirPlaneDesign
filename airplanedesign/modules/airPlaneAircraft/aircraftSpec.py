@@ -131,6 +131,48 @@ def tailPlacement(surface, point, vangle):
     return FreeCAD.Placement(base, FreeCAD.Rotation(FreeCAD.Vector(1, 0, 0), angle))
 
 
+def loadSpec(plane):
+    """The spec an aircraft was made with (kept in ``AircraftSpec``), completed with the defaults of what an older spec lacks; None when the aircraft was not made by the
+    wizard. ``SpecError`` when the text is not a spec."""
+    text = getattr(plane, "AircraftSpec", "") or ""
+    if not text.strip():
+        return None
+    try:
+        saved = json.loads(text)
+    except ValueError:
+        raise SpecError(translate("AircraftSpec", "the spec of %s cannot be read") % plane.Label)
+    spec = newSpec()
+    for key, value in saved.items():
+        if isinstance(value, dict) and isinstance(spec.get(key), dict):
+            spec[key].update(value)
+        else:
+            spec[key] = value
+    spec["points"] = {k: tuple(v) for k, v in spec["points"].items()}
+    spec["origins"] = {k: tuple(v) for k, v in spec.get("origins", {}).items()}
+    return spec
+
+
+def clearAircraft(doc, plane):
+    """Remove the surfaces of ``plane`` (the wing, the tail, their frames, panels, ribs and structure) and keep the rest (its plans). Inside the caller's undo step.
+    Returns how many objects were removed."""
+    from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+    doomed = {}
+    for wing in list(plane.Wings or []):
+        doomed.update(WF.membersOf(wing))
+        frame = WF.frameOf(wing)
+        if frame is not None:
+            doomed[frame.Name] = frame
+    plane.Wings = []
+    plane.Group = [o for o in plane.Group if o.Name not in doomed]
+    count = 0
+    for name in list(doomed):
+        if doc.getObject(name) is not None:
+            doc.removeObject(name)
+            count += 1
+    return count
+
+
 def buildAircraft(doc, spec, plane=None):
     """Make the aircraft of ``spec`` in ``doc`` as ONE undo step; returns ``{"plane": plane, "surfaces": {surface: wing object}}``. ``plane``: an aircraft that
     already exists (the wizard made it to hold the plans) is filled instead of making a new one. ``SpecError`` (nothing built) when the spec is wrong."""
@@ -148,6 +190,8 @@ def buildAircraft(doc, spec, plane=None):
     rel = {k: (v[0] - origin[0], v[1] - origin[1]) for k, v in points.items()}
     built = {}
     with undoStep(doc, translate("AircraftSpec", "Aircraft wizard")):
+        if plane is not None and plane.Wings:
+            clearAircraft(doc, plane)  # regenerating: the surfaces of the first generation go, the plans stay
         plane = plane if plane is not None else PLC.createPlane(doc)
         plane.Label = spec["name"].strip()
         plane.Description = spec.get("description", "")

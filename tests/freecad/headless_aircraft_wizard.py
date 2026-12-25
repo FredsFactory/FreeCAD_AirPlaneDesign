@@ -117,6 +117,42 @@ result = AS.buildAircraft(doc, spec)
 check("the frames follow: stabiliser at x = 1800 and z = 40 from the wing root, fin at x = 1800 and z = 50", near(WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base.x, 1800.0) and near(WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base.z, 40.0) and near(WF.frameOf(result["surfaces"]["fin"]).Placement.Base.x, 1800.0) and near(WF.frameOf(result["surfaces"]["fin"]).Placement.Base.z, 50.0), (WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base, WF.frameOf(result["surfaces"]["fin"]).Placement.Base))
 FreeCAD.closeDocument(doc.Name)
 
+# ---- reopen and regenerate: the spec is read back, the surfaces are replaced, the plans stay, one undo takes the regeneration back
+doc = FreeCAD.newDocument("aircraft_e")
+doc.UndoMode = 1
+spec = AS.newSpec()
+spec.update({"name": "Regen", "span": 1800.0})
+spec["points"] = {"nose": (-300.0, 0.0), "wing": (100.0, 10.0), "stabiliser": (1000.0, 30.0), "fin": (980.0, 10.0)}
+spec["planforms"] = {"wing": [{"span": 500, "root_chord": 260, "tip_chord": 180, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 3}]}
+first = AS.buildAircraft(doc, spec)
+doc.recompute()
+plane = first["plane"]
+back = AS.loadSpec(plane)
+check("the spec comes back from the plane: the same fields, the points as tuples, the planforms as rows", back["name"] == "Regen" and back["span"] == 1800.0 and back["points"]["wing"] == (100.0, 10.0) and back["planforms"]["wing"][0]["span"] == 500 and back["tail"] == "conventional", back)
+no_spec = FreeCAD.newDocument("aircraft_f")
+from airplanedesign.modules.airPlanePlane import planeCommand as PLC2
+check("a plane that the wizard did not make has no spec", AS.loadSpec(PLC2.createPlane(no_spec)) is None)
+FreeCAD.closeDocument(no_spec.Name)
+plans_group = PI.plansGroup(doc, plane=plane)
+count_before = len(doc.Objects)
+again = AS.buildAircraft(doc, back, plane)
+doc.recompute()
+check("regenerating with the same spec leaves the same number of objects (nothing leaks, nothing is lost) and the same aircraft", len(doc.Objects) == count_before and again["plane"] is plane and len(plane.Wings) == 3 and plans_group in plane.Group, (count_before, len(doc.Objects)))
+changed = AS.loadSpec(plane)
+changed.update({"span": 2400.0, "tail": "v", "vangle": 30.0, "description": "now with a V tail"})
+changed["profiles"]["vtail"] = "NACA 0010"
+old_names = {o.Name for o in doc.Objects}
+regenerated = AS.buildAircraft(doc, changed, plane)
+doc.recompute()
+check("regenerated with a V tail: the aircraft is the same plane, it holds the wing and a V tail, no fin, its description is the new one", regenerated["plane"] is plane and set(regenerated["surfaces"]) == {"wing", "vtail"} and len(plane.Wings) == 2 and plane.Description == "now with a V tail" and not [o for o in doc.Objects if o.Label == "Fin frame" or o.Label.startswith("Fin")], [o.Label for o in plane.Group])
+check("the plans group stayed in the aircraft through the regeneration", plans_group.Name in [o.Name for o in plane.Group] and doc.getObject(plans_group.Name) is not None)
+check("the spec kept in the plane is the new one", json.loads(plane.AircraftSpec)["tail"] == "v" and json.loads(plane.AircraftSpec)["span"] == 2400.0)
+check("nothing is invalid after the regeneration", not [o.Name for o in doc.Objects if not o.isValid()], [o.Name for o in doc.Objects if not o.isValid()])
+doc.undo()
+doc.recompute()
+check("ONE undo takes the regeneration back: the conventional aircraft with its fin again", {o.Name for o in doc.Objects} == old_names and len(plane.Wings) == 3 and json.loads(plane.AircraftSpec)["tail"] == "conventional", (len(doc.Objects), len(old_names)))
+FreeCAD.closeDocument(doc.Name)
+
 # ---- a wrong spec builds nothing
 doc = FreeCAD.newDocument("aircraft_c")
 bad = AS.newSpec()

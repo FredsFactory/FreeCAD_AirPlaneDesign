@@ -131,8 +131,9 @@ def planformFlow(wizard, surface, panels):
     wizard.spec["planforms"][surface] = rows
 
 
-def makeWizard(doc, parent=None):
-    """The wizard (a ``QWizard``) for the document ``doc``."""
+def makeWizard(doc, parent=None, plane=None):
+    """The wizard (a ``QWizard``) for the document ``doc``. ``plane``: an aircraft the wizard made before (its spec is kept in it): the wizard reopens on it, with what it
+    was given, and *Regenerate* replaces its surfaces (its plans stay). ``AS.SpecError`` when the aircraft has no spec."""
     from PySide import QtCore, QtWidgets
 
     class Wizard(QtWidgets.QWizard):
@@ -145,6 +146,7 @@ def makeWizard(doc, parent=None):
             self.quiet = False
             self.spec = AS.newSpec()
             self._plane = None
+            self._created = False  # the wizard made the aircraft (Cancel removes it); False for one it was reopened on
             self.sequence = None
             self.addPage(self._describePage())
             self.addPage(self._plansPage())
@@ -152,12 +154,46 @@ def makeWizard(doc, parent=None):
             self.currentIdChanged.connect(self._pageChanged)
             self.rejected.connect(self.discard)
             self.setButtonText(QtWidgets.QWizard.FinishButton, translate("AircraftWizard", "Generate the aircraft"))
+            if plane is not None:
+                self.load(plane)
 
         def warn(self, text):
             """Tell the user something is wrong (a message box; nothing is shown when ``quiet``, for the tests)."""
             self.messages.append(text)
             if not self.quiet:
                 QtWidgets.QMessageBox.warning(self, self.windowTitle(), text)
+
+        def confirm(self, text):
+            """Ask the user to confirm (a Yes / No box; always yes when ``quiet``, for the tests)."""
+            self.messages.append(text)
+            if self.quiet:
+                return True
+            return QtWidgets.QMessageBox.question(self, self.windowTitle(), text) == QtWidgets.QMessageBox.Yes
+
+        def load(self, plane):
+            """Reopen on ``plane``: the fields, the points and shapes already read, the steps that are done."""
+            spec = AS.loadSpec(plane)
+            if spec is None:
+                raise AS.SpecError(translate("AircraftWizard", "%s was not made by the aircraft wizard: there is nothing to reopen") % plane.Label)
+            self.spec, self._plane, self._created = spec, plane, False
+            self.setWindowTitle("%s - %s" % (translate("AircraftWizard", "Aircraft wizard"), plane.Label))
+            self.setButtonText(QtWidgets.QWizard.FinishButton, translate("AircraftWizard", "Regenerate the aircraft"))
+            self.nameEdit.setText(spec["name"])
+            self.descriptionEdit.setPlainText(spec.get("description", ""))
+            self.spanSpin.setValue(float(spec["span"]))
+            for surface in ("wing", "stabiliser", "fin"):
+                self.profileEdits[surface].setText(spec["profiles"].get(surface, AS.DEFAULT_PROFILES[surface]))
+            if spec["tail"] == "v":
+                self.profileEdits["stabiliser"].setText(spec["profiles"].get("vtail", AS.DEFAULT_PROFILES["vtail"]))
+            self.vangle.setValue(float(spec.get("vangle", AS.DEFAULT_V_ANGLE)))
+            (self.vtail if spec["tail"] == "v" else self.conventional).setChecked(True)
+            from airplanedesign.modules.airPlanePlans import sheetCut as SC
+
+            plans = PI.plans(self.doc, plane)
+            done = {"sheet": SC.sheetOf(plane) is not None, "scale": bool(plans) and all(p.Calibrated for p in plans.values()), "points": bool(spec["points"]),
+                    "wing": "wing" in spec["planforms"], "tail": bool({"stabiliser", "vtail"} & set(spec["planforms"])), "fin": "fin" in spec["planforms"]}
+            for key, value in done.items():
+                self._mark(key, value)
 
         def inform(self, text):
             self.messages.append(text)
@@ -268,6 +304,7 @@ def makeWizard(doc, parent=None):
 
                 self._readPage1()
                 self._plane = PLC.createPlane(self.doc)
+                self._created = True
                 self._plane.Label = self.spec["name"].strip() or translate("AircraftWizard", "Aircraft")
             return self._plane
 
@@ -395,6 +432,9 @@ def makeWizard(doc, parent=None):
         def build(self):
             """Make the aircraft (Finish): the planforms and points of the spec, one undo step. The aircraft that held the plans is the aircraft."""
             self._readPage1()
+            if self._plane is not None and not self._created and self._plane.Wings:
+                if not self.confirm(translate("AircraftWizard", "Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?") % self._plane.Label):
+                    return None
             try:
                 self.result = AS.buildAircraft(self.doc, self.spec, self._plane)
             except AS.SpecError as exc:
@@ -422,12 +462,27 @@ def makeWizard(doc, parent=None):
                 if "front" in plans and "wing" in self.spec["points"]:
                     x, z = self.spec["points"]["wing"]
                     PS.moveTo(plans["front"], FreeCAD.Vector(x, 0, z), origin)
+                    self.spec["points"] = {k: (p[0] - x, p[1] - z) for k, p in self.spec["points"].items()}  # the spec follows the plans, so that reopening does not move them twice
+                    if "fin" in self.spec.get("origins", {}):
+                        o = self.spec["origins"]["fin"]
+                        self.spec["origins"]["fin"] = (o[0] - x, o[1], o[2] - z)
+                if "top" in plans and "top" in alignment:
+                    wing = alignment["top"]
+                    for k in ("wing", "stabiliser", "vtail"):
+                        if k in self.spec.get("origins", {}):
+                            o = self.spec["origins"][k]
+                            self.spec["origins"][k] = (o[0] - wing[0], o[1] - wing[1], o[2] - wing[2])
+                self.spec.pop("alignment", None)
+                if plane is not None:
+                    import json
+
+                    plane.AircraftSpec = json.dumps(self.spec)
 
         def discard(self):
             """Cancel: the aircraft the wizard made to hold the plans goes away with them."""
             plane, self._plane = self._plane, None
-            if plane is None:
-                return
+            if plane is None or not self._created:
+                return  # nothing made by the wizard (an aircraft it was reopened on is not its to remove)
             try:
                 for obj in list(plane.Group):
                     for child in list(getattr(obj, "Group", []) or []):
@@ -438,6 +493,31 @@ def makeWizard(doc, parent=None):
                 FreeCAD.Console.PrintWarning("Aircraft wizard: the aircraft could not be removed (%s)\n" % exc)
 
     return Wizard()
+
+
+_OPEN = []  # the wizards that are open (one at a time): a wizard is NOT modal, it hides itself while the 3D view is clicked
+
+
+def openWizard(doc, parent=None, plane=None):
+    """Open the wizard (``plane``: reopen it on that aircraft), not modal, and return it; when one is already open it is brought to the front and returned instead.
+    A modal ``exec()`` is wrong here: the wizard hides itself while the plans are clicked, and a hidden dialog left in the modal state blocks the clicks."""
+    from PySide import QtCore
+
+    for existing in list(_OPEN):
+        try:
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+        except RuntimeError:  # its window is gone
+            _OPEN.remove(existing)
+    wizard = makeWizard(doc, parent, plane)
+    wizard.setWindowModality(QtCore.Qt.NonModal)
+    wizard.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+    _OPEN.append(wizard)
+    wizard.finished.connect(lambda _result, w=wizard: _OPEN.remove(w) if w in _OPEN else None)
+    wizard.show()
+    return wizard
 
 
 class CommandAircraftWizard:
@@ -454,11 +534,39 @@ class CommandAircraftWizard:
         return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
-        wizard = makeWizard(FreeCAD.ActiveDocument, FreeCADGui.getMainWindow())
-        wizard.exec()
+        openWizard(FreeCAD.ActiveDocument, FreeCADGui.getMainWindow())
+
+
+class CommandEditAircraft:
+    "Reopen the aircraft wizard on the selected aircraft, to change its description, its profiles or its shape and regenerate its surfaces."
+
+    def GetResources(self):
+        return {
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignAircraftEdit", "Edit the aircraft..."),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignAircraftEdit", "Reopen the aircraft wizard on the selected aircraft (made by the wizard) with what it was given: "
+                                         "change the span, the profiles, the tail or the shape read on the plans, and regenerate the wing and the tail (the plans stay)"),
+        }
+
+    def IsActive(self):
+        return FreeCAD.ActiveDocument is not None
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        main = FreeCADGui.getMainWindow()
+        title = translate("AircraftWizard", "Edit the aircraft")
+        plane = PI.planeOfSelection()
+        if plane is None:
+            QtWidgets.QMessageBox.information(main, title, translate("AircraftWizard", "Select an aircraft (or something of it: a wing, a panel...) in the tree first."))
+            return
+        try:
+            openWizard(FreeCAD.ActiveDocument, main, plane)
+        except AS.SpecError as exc:
+            QtWidgets.QMessageBox.information(main, title, str(exc))
 
 
 if FreeCAD.GuiUp:
     from airplanedesign.live import register
 
     register("airPlaneDesignAircraftWizard", CommandAircraftWizard())
+    register("airPlaneDesignAircraftEdit", CommandEditAircraft())
