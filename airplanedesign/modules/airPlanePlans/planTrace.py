@@ -30,21 +30,23 @@ def stationLabels(panels):
     return out
 
 
-def planformRows(points, side_points=None, ribs=DEFAULT_RIBS, tolerance=0.5):
+def planformRows(points, side_points=None, ribs=DEFAULT_RIBS, tolerance=0.5, axis="y"):
     """The rows of the wizard table from the clicked points. ``points``: the world points of the top plan, ``2 * (panels + 1)`` of them (leading
     edge, trailing edge, station by station from the root). ``side_points``: optionally one world point per station on the side plan. Returns
     ``(rows, report)``: ``report["station_y_gap"]`` lists, per station, how far the stations of the side plan are from those of the top plan (mm).
     ``PlanError`` when the points cannot make a wing (an odd number, fewer than two stations, stations that do not go outward along +Y, a trailing
-    edge in front of the leading edge)."""
+    edge in front of the leading edge). ``axis``: ``"y"`` (a wing or a stabiliser read on the top plan: the span goes along Y) or ``"z"`` (a fin read
+    on the front plan: the span goes up along Z); ``report["origin"]`` is the point of the root leading edge, where the surface starts in the model."""
     if len(points) < 4 or len(points) % 2:
         raise PlanError(translate("PlanTrace", "a wing needs the leading and the trailing edge of at least two stations (an even number of points, at least 4): %d given") % len(points))
     stations = [(points[i], points[i + 1]) for i in range(0, len(points), 2)]
-    ys = [(le.y + te.y) / 2.0 for le, te in stations]
+    along = (lambda p: p.z) if axis == "z" else (lambda p: p.y)
+    ys = [(along(le) + along(te)) / 2.0 for le, te in stations]
     for i, ((le, te), y) in enumerate(zip(stations, ys)):
         if te.x - le.x <= 0:
             raise PlanError(translate("PlanTrace", "station %d: the trailing edge is not behind the leading edge (X: %.1f then %.1f)") % (i + 1, le.x, te.x))
         if i and y <= ys[i - 1] + tolerance:
-            raise PlanError(translate("PlanTrace", "station %d is not further out than station %d (Y: %.1f then %.1f): click the stations from the root to the tip") % (i + 1, i, ys[i - 1], y))
+            raise PlanError(translate("PlanTrace", "station %d is not further out than station %d (%.1f then %.1f): click the stations from the root to the tip") % (i + 1, i, ys[i - 1], y))
     if side_points is not None and len(side_points) != len(stations):
         raise PlanError(translate("PlanTrace", "the side plan needs one point per station (%d), %d given") % (len(stations), len(side_points)))
     rows = []
@@ -59,18 +61,38 @@ def planformRows(points, side_points=None, ribs=DEFAULT_RIBS, tolerance=0.5):
             "twist": 0.0,
             "ribs": ribs,
         })
-    report = {"station_y_gap": [abs(sp.y - y) for sp, y in zip(side_points, ys)] if side_points is not None else []}
+    report = {"origin": stations[0][0], "station_y_gap": [abs(sp.y - y) for sp, y in zip(side_points, ys)] if side_points is not None else []}
     return rows, report
+
+
+def surfacePlans(found, role):
+    """The plans a surface is read on: ``(plan of the planform, plan of the dihedral or None, axis)``. A wing and a stabiliser: the top plan and the
+    side plan (the dihedral), span along Y; a fin: the front plan (the profile of the aircraft), span up along Z. ``PlanError`` names the missing plan."""
+    if role == "fin":
+        if "front" not in found:
+            raise PlanError(translate("PlanTrace", "a fin is read on the front plan (the profile of the aircraft): there is none"))
+        return found["front"], None, "z"
+    if "top" not in found:
+        raise PlanError(translate("PlanTrace", "there is no top plan"))
+    return found["top"], found.get("side"), "y"
+
+
+def surfacePlacement(role, origin):
+    """The placement of the frame of a surface whose root leading edge is at ``origin`` (read on the plans): a fin has its span axis turned up (90
+    degrees about X), a wing and a stabiliser are only moved."""
+    rotation = FreeCAD.Rotation(FreeCAD.Vector(1, 0, 0), 90) if role == "fin" else FreeCAD.Rotation()
+    point = FreeCAD.Vector(origin.x, 0.0, origin.z) if role == "fin" else FreeCAD.Vector(origin.x, origin.y, origin.z)
+    return FreeCAD.Placement(point, rotation)
 
 
 class PlanformTracer:
     """The clicks of ``planformRows``: first the top plan, then (when there is a side plan) the side plan; ``done(rows, report)`` at the end.
     ``prompt(text)`` shows what the next click is (the status line); ``cancelled()`` when Escape is pressed."""
 
-    def __init__(self, gui_view, top_plane, panels, side_plane=None, done=None, prompt=None, cancelled=None):
+    def __init__(self, gui_view, top_plane, panels, side_plane=None, done=None, prompt=None, cancelled=None, axis="y"):
         from .planPicker import PlanPicker
 
-        self.gui_view, self.top, self.side, self.panels = gui_view, top_plane, side_plane, panels
+        self.gui_view, self.top, self.side, self.panels, self.axis = gui_view, top_plane, side_plane, panels, axis
         self.done, self.prompt, self.cancelled = done, prompt or (lambda text: None), cancelled or (lambda: None)
         self.labels = stationLabels(panels)
         self.top_points = []
@@ -112,7 +134,7 @@ class PlanformTracer:
     def _finish(self, side_points):
         self.prompt("")
         try:
-            rows, report = planformRows(self.top_points, side_points)
+            rows, report = planformRows(self.top_points, side_points, axis=self.axis)
         except PlanError as exc:
             FreeCAD.Console.PrintError("%s\n" % exc)
             self.cancelled()

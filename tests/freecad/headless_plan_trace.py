@@ -105,4 +105,38 @@ check("the wing built from the rows has the known dimensions (span, chords, swee
 check("... and nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()])
 FreeCAD.closeDocument(doc.Name)
 
+# ---- a fin is read on the front plan: the span goes up along Z, and the frame points up
+fin_points = [V(1250, 0, 0), V(1470, 0, 0), V(1330, 0, 300), V(1450, 0, 300)]
+fin_rows, fin_report = PT.planformRows(fin_points, axis="z")
+check("a fin read with axis z: span 300 up, root chord 220, tip chord 120, sweep 80", len(fin_rows) == 1 and near(fin_rows[0]["span"], 300) and near(fin_rows[0]["root_chord"], 220) and near(fin_rows[0]["tip_chord"], 120) and near(fin_rows[0]["sweep"], 80), fin_rows)
+check("... and the root leading edge is where the surface starts", near((fin_report["origin"] - V(1250, 0, 0)).Length, 0.0))
+try:
+    PT.planformRows([V(0, 0, 300), V(100, 0, 300), V(0, 0, 0), V(100, 0, 0)], axis="z")
+    check("a fin clicked from the top down is refused", False, "no error")
+except PI.PlanError:
+    check("a fin clicked from the top down is refused", True)
+check("a wing and a stabiliser are read on the top plan and the side plan, a fin on the front plan", PT.surfacePlans({"top": "T", "side": "S", "front": "F"}, "wing") == ("T", "S", "y") and PT.surfacePlans({"top": "T", "front": "F"}, "stabiliser") == ("T", None, "y") and PT.surfacePlans({"top": "T", "front": "F"}, "fin") == ("F", None, "z"))
+try:
+    PT.surfacePlans({"top": "T"}, "fin")
+    check("a fin without a front plan is refused", False, "no error")
+except PI.PlanError:
+    check("a fin without a front plan is refused", True)
+placement = PT.surfacePlacement("fin", V(1250, 40, 10))
+check("a fin frame is turned up (local Y to global Z) at the clicked place, a stabiliser frame is only moved", near((placement.Rotation.multVec(V(0, 1, 0)) - V(0, 0, 1)).Length, 0.0, 1e-9) and near((placement.Base - V(1250, 0, 10)).Length, 0.0) and near(PT.surfacePlacement("stabiliser", V(1, 2, 3)).Rotation.Angle, 0.0) and near((PT.surfacePlacement("stabiliser", V(1, 2, 3)).Base - V(1, 2, 3)).Length, 0.0))
+
+from airplanedesign.modules.airPlanePlane import planeCommand as PLC
+from airplanedesign.modules.airPlaneWing import airPlaneWingWizard as AW
+from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+tail = FreeCAD.newDocument("tail_from_plans")
+plane = PLC.createPlane(tail)
+spec = {"rows": fin_rows, "profile": "NACA 0009", "planform": None, "name": "Fin", "role": "fin", "placement": placement}
+fin, _warnings = AW.createFromSpec(tail, spec, plane)
+tail.recompute()
+frame = WF.frameOf(fin)
+tip = fin.WingPanels[-1].Ribs[-1]
+top_z = frame.Placement.multVec(tip.Shape.CenterOfMass).z  # the tip rib, in the model (not in the frame of the fin)
+check("a fin built from the spec is a fin in a frame, one surface, pointing up from where it was read", fin.Role == "fin" and frame is not None and fin.Symmetric is False and near(top_z, 310.0, 1.0) and near(frame.Placement.Base.x, 1250.0), (fin.Role, top_z))
+FreeCAD.closeDocument(tail.Name)
+
 print("PLAN TRACE DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

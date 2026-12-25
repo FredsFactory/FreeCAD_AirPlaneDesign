@@ -2,7 +2,7 @@
 
 *Français : [guide utilisateur](USER_GUIDE.fr.md).*
 
-For installation and a quick start, see the [README](../README.md). This guide covers the whole workbench; the [wing wizard](WIZARD_TUTORIAL.md) and [wing structure](STRUCTURE_TUTORIAL.md) tutorials go into more detail (they are in English).
+For installation and a quick start, see the [README](../README.md). This guide covers the whole workbench; the [wing wizard](WIZARD_TUTORIAL.md), [wing structure](STRUCTURE_TUTORIAL.md) and [plans](PLANS_TUTORIAL.md) tutorials go into more detail (they are in English).
 
 ## Contents
 

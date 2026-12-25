@@ -37,7 +37,14 @@ def createFromSpec(doc, spec, base=None):
             name=spec["name"],
             attach_to=base,
             warnings=warnings,
+            role=spec.get("role"),
+            frame=bool(spec.get("role") or spec.get("placement") is not None),
         )
+        if spec.get("placement") is not None:
+            from . import wingFrame
+
+            wingFrame.frameOf(wing).Placement = spec["placement"]  # where the plans put it (a fin points up)
+            doc.recompute()
     return wing, warnings
 
 

@@ -90,3 +90,4 @@ Les tâches VS Code lancent les scripts depuis leurs sous-répertoires. Lancez F
 2. Documenter dans le `__init__.py` du sous-répertoire
 3. Optionnellement ajouter un raccourci dans `utils.py`
 4. Mettre à jour ce README
+- **build_plans_example.py** : `freecadcmd scripts/build_plans_example.py planche.jpg avion.FCStd` construit un avion (aile avec dièdre, stabilisateur, dérive) d'après les trois vues d'une planche, comme le fait à la main le [tutoriel des plans](../docs/PLANS_TUTORIAL.md) (les positions en pixels sont celles de la planche `examples/planes/cap10_3vues.jpg`)

@@ -2,7 +2,7 @@
 
 *English: [user guide](USER_GUIDE.md).*
 
-Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce guide couvre tout l'atelier ; les tutoriels de l'[assistant d'aile](WIZARD_TUTORIAL.md) et de la [structure de l'aile](STRUCTURE_TUTORIAL.md) détaillent davantage (ils sont en anglais). Les noms des commandes et des boîtes de dialogue sont ceux de l'interface en français, avec le nom anglais entre parenthèses quand il peut aider.
+Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce guide couvre tout l'atelier ; les tutoriels de l'[assistant d'aile](WIZARD_TUTORIAL.md), de la [structure de l'aile](STRUCTURE_TUTORIAL.md) et des [plans](PLANS_TUTORIAL.md) détaillent davantage (ils sont en anglais). Les noms des commandes et des boîtes de dialogue sont ceux de l'interface en français, avec le nom anglais entre parenthèses quand il peut aider.
 
 ## Sommaire
 

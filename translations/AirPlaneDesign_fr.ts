@@ -999,32 +999,42 @@
         <translation>bord de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="40"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="41"/>
         <source>a wing needs the leading and the trailing edge of at least two stations (an even number of points, at least 4): %d given</source>
         <translation>une aile demande le bord d'attaque et le bord de fuite d'au moins deux stations (un nombre pair de points, au moins 4) : %d donnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="47"/>
         <source>station %d: the trailing edge is not behind the leading edge (X: %.1f then %.1f)</source>
         <translation>station %d : le bord de fuite n'est pas derrière le bord d'attaque (X : %.1f puis %.1f)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="47"/>
-        <source>station %d is not further out than station %d (Y: %.1f then %.1f): click the stations from the root to the tip</source>
-        <translation>la station %d n'est pas plus loin que la station %d (Y : %.1f puis %.1f) : cliquez les stations de l'emplanture au saumon</translation>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="49"/>
+        <source>station %d is not further out than station %d (%.1f then %.1f): click the stations from the root to the tip</source>
+        <translation>la station %d n'est pas plus loin que la station %d (%.1f puis %.1f) : cliquez les stations de l'emplanture au saumon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="49"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="51"/>
         <source>the side plan needs one point per station (%d), %d given</source>
         <translation>le plan de côté demande un point par station (%d), %d donnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="92"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="73"/>
+        <source>a fin is read on the front plan (the profile of the aircraft): there is none</source>
+        <translation>une dérive se relève sur le plan de face (le profil de l'avion) : il n'y en a pas</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="76"/>
+        <source>there is no top plan</source>
+        <translation>il n'y a pas de plan de dessus</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="114"/>
         <source>Top plan: click %s (%d of %d) - Escape cancels</source>
         <translation>Plan de dessus : cliquez %s (%d sur %d) - Échap annule</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="107"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="129"/>
         <source>Side plan: click the wing at station %d of %d (the root is 1) - Escape cancels</source>
         <translation>Plan de côté : cliquez l'aile à la station %d sur %d (l'emplanture est la 1) - Échap annule</translation>
     </message>
@@ -2145,7 +2155,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="46"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="325"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="333"/>
         <source>Cavity wall</source>
         <translation>Paroi de la cavité</translation>
     </message>
@@ -2221,8 +2231,8 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="125"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="462"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="641"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="470"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="653"/>
         <source>Wing wizard</source>
         <translation>Assistant d'aile</translation>
     </message>
@@ -2232,204 +2242,225 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Nom</translation>
     </message>
     <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="134"/>
+        <source>Surface</source>
+        <translation>Surface</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="136"/>
+        <source>Stabiliser</source>
+        <translation>Stabilisateur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="136"/>
+        <source>Fin</source>
+        <translation>Dérive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="138"/>
+        <source>What the surface is for. A stabiliser and a fin get a frame of their own (a fin points up); read from the plans they are put where they were clicked</source>
+        <translation>À quoi sert la surface. Un stabilisateur et une dérive ont chacun un repère (une dérive pointe vers le haut) ; relevés sur les plans, ils sont posés là où ils ont été cliqués</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="144"/>
         <source>A NACA code (NACA 2412) or the path of a .dat file</source>
         <translation>Un code NACA (NACA 2412) ou le chemin d'un fichier .dat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="156"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="136"/>
         <source>Wing</source>
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="149"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="157"/>
         <source>Elliptical wing</source>
         <translation>Aile elliptique</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="164"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="172"/>
         <source>Add a panel at the tip</source>
         <translation>Ajouter un tronçon en bout</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="166"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="174"/>
         <source>Remove the selected panel</source>
         <translation>Supprimer le tronçon sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="175"/>
         <source>Fill with an example</source>
         <translation>Remplir avec un exemple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="168"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="176"/>
         <source>From the selected wing</source>
         <translation>Depuis l'aile sélectionnée</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="169"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="177"/>
         <source>Fill the table with the panels of the wing (or the panel, rib...) selected in the tree: the same numbers the Wing panel shows</source>
         <translation>Remplit la table avec les tronçons de l'aile (ou du tronçon, de la nervure...) sélectionnée dans l'arbre : les mêmes valeurs que le panneau Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="172"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="180"/>
         <source>Click the leading and the trailing edge of each station of the wing (root, junctions, tip) on the top plan, and the stations on the side plan for the dihedral: the table is filled with what you clicked. The plans (menu Plans) must be added and calibrated first</source>
         <translation>Cliquez le bord d'attaque et le bord de fuite de chaque station de l'aile (emplanture, jonctions, saumon) sur le plan de dessus, et les stations sur le plan de côté pour le dièdre : le tableau est rempli avec ce que vous avez cliqué. Les plans (menu Plans) doivent d'abord être ajoutés et étalonnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="173"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="181"/>
         <source>Copy table</source>
         <translation>Copier la table</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="174"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="182"/>
         <source>Copy the table to the clipboard as tab separated text (a spreadsheet can paste it)</source>
         <translation>Copier la table dans le presse-papiers en texte séparé par des tabulations (un tableur peut le coller)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="175"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="183"/>
         <source>Paste table</source>
         <translation>Coller la table</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="176"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="184"/>
         <source>Replace the table with the text of the clipboard: one panel per line, columns separated by tabs or semicolons</source>
         <translation>Remplacer la table par le texte du presse-papiers : un tronçon par ligne, colonnes séparées par des tabulations ou des points-virgules</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="199"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="207"/>
         <source>Create</source>
         <translation>Créer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="274"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="282"/>
         <source>Cannot paste: %s</source>
         <translation>Collage impossible : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="316"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="324"/>
         <source>solid</source>
         <translation>plein</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="317"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="325"/>
         <source>Shape</source>
         <translation>Forme</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="318"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="326"/>
         <source>Root chord c₀</source>
         <translation>Corde à l'emplanture c₀</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="319"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="327"/>
         <source>Semi-span b</source>
         <translation>Demi-envergure b</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="320"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="328"/>
         <source>Panels</source>
         <translation>Tronçons</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="321"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="329"/>
         <source>Panel split</source>
         <translation>Découpe en tronçons</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="322"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="330"/>
         <source>Ribs between the root and tip rib of each panel</source>
         <translation>Nervures entre la nervure d'emplanture et celle de bout de chaque tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="323"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="331"/>
         <source>Dihedral (height of the tip)</source>
         <translation>Dièdre (hauteur du bout)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="324"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="332"/>
         <source>Twist at the tip</source>
         <translation>Vrillage en bout</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="327"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="335"/>
         <source>Chord c(y) = c₀·√(1 − (y/b)²): c₀ at the root, closing to a point at the tip (kept at 1 % of c₀, 1 mm at least). An ideal ellipse has a half-wing area of π·c₀·b/4.</source>
         <translation>Corde c(y) = c₀·√(1 − (y/b)²) : c₀ à l'emplanture, se refermant en pointe au bout (gardée à 1 % de c₀, 1 mm au moins). Une ellipse idéale a une surface de demi-aile de π·c₀·b/4.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="333"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="341"/>
         <source>Use as a table (straight panels)</source>
         <translation>Utiliser comme table (tronçons droits)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="334"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="342"/>
         <source>Copy the stations of this wing into the Wing tab, to edit them there; the edges are then straight between the stations</source>
         <translation>Copier les stations de cette aile dans l'onglet Aile, pour les y modifier ; les bords sont alors droits entre les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="462"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="470"/>
         <source>Select a wing (or one of its panels or ribs) in the tree first.</source>
         <translation>Sélectionnez d'abord une aile (ou l'un de ses tronçons ou nervures) dans l'arbre.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="466"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="474"/>
         <source>The ribs of %s do not all have the same profile: the wizard has one profile for the whole wing, it keeps the one of the root rib. The Wing panel sets a profile per panel or per rib.</source>
         <translation>Les nervures de %s n'ont pas toutes le même profil : l'assistant n'a qu'un profil pour toute l'aile, il garde celui de la nervure racine. Le panneau d'aile règle un profil par tronçon ou par nervure.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="480"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="488"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="179"/>
         <source>Read from the plans</source>
         <translation>Relever sur les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="482"/>
-        <source>There is no top plan in the document: add one first (menu Air Plane Design &gt; Plans &gt; Add a plan image...), then calibrate it.</source>
-        <translation>Il n'y a pas de plan de dessus dans le document : ajoutez-en un d'abord (menu Air Plane Design &gt; Plans &gt; Ajouter une image de plan...), puis étalonnez-le.</translation>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="493"/>
+        <source>The plan this surface is read on is not in the document (a wing and a stabiliser: the top plan; a fin: the front plan): add it first (menu Air Plane Design &gt; Plans &gt; Add a plan image...), then calibrate it.</source>
+        <translation>Le plan sur lequel cette surface se relève n'est pas dans le document (une aile et un stabilisateur : le plan de dessus ; une dérive : le plan de face) : ajoutez-le d'abord (menu Air Plane Design &gt; Plans &gt; Ajouter une image de plan...), puis étalonnez-le.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="485"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="496"/>
         <source>The top plan is not calibrated: the dimensions read from it are those of its guessed scale. Calibrate it first (menu Plans &gt; Calibrate a plan image...) for real millimetres.</source>
         <translation>Le plan de dessus n'est pas étalonné : les dimensions relevées sont celles de son échelle supposée. Étalonnez-le d'abord (menu Plans &gt; Étalonner une image de plan...) pour de vrais millimètres.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="486"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="497"/>
         <source>Number of panels to read:</source>
         <translation>Nombre de tronçons à relever :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="491"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="501"/>
         <source>Also read the dihedral on the side plan? (one more click per station)</source>
         <translation>Relever aussi le dièdre sur le plan de côté ? (un clic de plus par station)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="509"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="519"/>
         <source>The stations of the side plan are up to %.1f mm away from those of the top plan: check that both plans are calibrated and aligned.</source>
         <translation>Les stations du plan de côté sont jusqu'à %.1f mm de celles du plan de dessus : vérifiez que les deux plans sont étalonnés et alignés.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="515"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="525"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="142"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="515"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="525"/>
         <source>Profiles (*.dat)</source>
         <translation>Profils (*.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="542"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="552"/>
         <source>the profile is empty</source>
         <translation>le profil est vide</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="565"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="575"/>
         <source>Half span %.0f mm · root chord %.0f mm · tip chord %.0f mm · half-wing area %.1f dm² · aspect ratio %.2f · %d panel(s), %d rib(s)</source>
         <translation>Demi-envergure %.0f mm · corde à l'emplanture %.0f mm · corde en bout %.0f mm · surface de demi-aile %.1f dm² · allongement %.2f · %d tronçon(s), %d nervure(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="570"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wizardDialog.py" line="580"/>
         <source> · ideal ellipse %.1f dm² (the panels reach %.1f %%)</source>
         <translation> · ellipse idéale %.1f dm² (les tronçons en atteignent %.1f %%)</translation>
     </message>
@@ -2692,12 +2723,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingWizard</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="58"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="65"/>
         <source>Wing wizard</source>
         <translation>Assistant d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="59"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="66"/>
         <source>Create a wing from a table of panels: span, chords, sweep, dihedral, twist, ribs and cavity of each panel, with a preview of the planform</source>
         <translation>Créer une aile à partir d'une table de tronçons : envergure, cordes, flèche, dièdre, vrillage, nervures et cavité de chaque tronçon, avec un aperçu de la forme en plan</translation>
     </message>
