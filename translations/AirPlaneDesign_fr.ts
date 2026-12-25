@@ -4,15 +4,15 @@
 <context>
     <name>AirPlaneDesign</name>
     <message>
-        <location filename="../InitGui.py" line="179"/>
-        <location filename="../InitGui.py" line="187"/>
-        <location filename="../InitGui.py" line="183"/>
+        <location filename="../InitGui.py" line="178"/>
+        <location filename="../InitGui.py" line="196"/>
+        <location filename="../InitGui.py" line="192"/>
         <source>Air Plane Design</source>
         <translation>Air Plane Design</translation>
     </message>
     <message>
-        <location filename="../InitGui.py" line="208"/>
-        <location filename="../InitGui.py" line="211"/>
+        <location filename="../InitGui.py" line="217"/>
+        <location filename="../InitGui.py" line="220"/>
         <source>Development</source>
         <translation>Développement</translation>
     </message>
@@ -2388,18 +2388,18 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/live.py" line="68"/>
-        <location filename="../airplanedesign/live.py" line="89"/>
+        <location filename="../airplanedesign/live.py" line="95"/>
         <source>Nacelle</source>
         <translation>Nacelle</translation>
     </message>
     <message>
         <location filename="../airplanedesign/live.py" line="69"/>
-        <location filename="../airplanedesign/live.py" line="90"/>
+        <location filename="../airplanedesign/live.py" line="96"/>
         <source>Cavity</source>
         <translation>Cavité</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="91"/>
+        <location filename="../airplanedesign/live.py" line="79"/>
         <source>Plans</source>
         <translation>Plans</translation>
     </message>
