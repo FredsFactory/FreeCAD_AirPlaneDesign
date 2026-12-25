@@ -20,6 +20,8 @@ try:
 except ImportError:  # pragma: no cover - no interface
     FreeCADGui = None
 
+from airplanedesign.modules.airPlaneAircraft import wizardHelp as WH
+
 from . import planImages as PI
 from . import sheetCut as SC
 
@@ -367,6 +369,9 @@ def makeDialog(sheet_path, parent=None, initial=None):
             self.buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
             self.ok = self.buttons.button(QtWidgets.QDialogButtonBox.Ok)
             self.ok.setText(translate("SheetWizard", "Add the plans"))
+            self.guides = []
+            self.helpButton = self.buttons.addButton(QtWidgets.QDialogButtonBox.Help)
+            self.helpButton.clicked.connect(self.showHelp)
             self.buttons.accepted.connect(self.accept)
             self.buttons.rejected.connect(self.reject)
             outer.addWidget(self.buttons)
@@ -439,6 +444,10 @@ def makeDialog(sheet_path, parent=None, initial=None):
                 label.setText(translate("SheetWizard", "no rectangle yet"))
             self.checked.setChecked(False)
             self.update()
+
+        def showHelp(self):
+            """The Help button: what to do in this dialog, in a window that does not block it."""
+            return WH.showGuide(self, translate("SheetWizard", "Help - Cut a three-view sheet"), WH.sheetGuide(), self.guides)
 
         def suggest(self):
             """Draw the proposals (numbered) on the sheet and in the list of each view."""

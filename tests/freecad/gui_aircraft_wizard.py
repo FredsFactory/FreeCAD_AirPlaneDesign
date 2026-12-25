@@ -68,6 +68,42 @@ try:
     pump(5)
     check("the wizard opens on page 1 with the defaults of a new spec", wizard.currentId() == 0 and wizard.spanSpin.value() == 1600.0 and wizard.profileEdits["wing"].text() == "NACA 2412" and wizard.conventional.isChecked())
 
+    # the guide: a Help button on every page, one text per page, and the next step on page 2
+    check("the wizard has a Help button", wizard.testOption(QtWidgets.QWizard.HaveHelpButton) and wizard.button(QtWidgets.QWizard.HelpButton) is not None)
+    guides = [wizard.guide(page) for page in (0, 1, 2)]
+    check("each page has its own guide (three different texts, with steps in them)", len(set(guides)) == 3 and all("<li>" in g for g in guides), [len(g) for g in guides])
+    conventional_steps = wizard.guide(1).count("<li>")
+    wizard.vtail.setChecked(True)
+    check("the guide of the three views drops the fin step for a V tail (one step less)", wizard.guide(1).count("<li>") == conventional_steps - 1, (conventional_steps, wizard.guide(1).count("<li>")))
+    wizard.conventional.setChecked(True)
+    help_window = wizard.showHelp()
+    pump(3)
+    browser = help_window.findChild(QtWidgets.QTextBrowser)
+    check("Help opens a window with the guide, and it is NOT modal (nothing blocks the 3D view or the wizard)", help_window.isVisible() and help_window.windowModality() == QtCore.Qt.NonModal and QtWidgets.QApplication.instance().activeModalWidget() is None and browser.toPlainText() != "", help_window.windowModality())
+    help_window.close()
+    pump(3)
+    check("closing it forgets it", help_window not in wizard.guides)
+    steps_seen = []
+    wizard._done.clear()
+    for key in ("sheet", "scale", "points", "wing", "tail", "fin"):
+        steps_seen.append(wizard.nextStep())
+        wizard._mark(key)
+    check("the next step goes a, b, c, d, e, f in order and then there is none", steps_seen == ["sheet", "scale", "points", "wing", "tail", "fin"] and wizard.nextStep() is None, steps_seen)
+    wizard._done.clear()
+    wizard.vtail.setChecked(True)
+    for key in ("sheet", "scale", "points", "wing", "tail"):
+        wizard._mark(key)
+    check("with a V tail there is no fin step: all done after e", wizard.nextStep() is None)
+    wizard.conventional.setChecked(True)
+    check("... and with a conventional tail the fin step is asked again", wizard.nextStep() == "fin")
+    hint_before = wizard.nextHintLabel.text()
+    wizard._mark("fin", False)
+    wizard._mark("fin")
+    check("the hint under the buttons follows the steps", wizard.nextHintLabel.text() != hint_before and wizard.nextHintLabel.text() != "")
+    for key in wizard.steps:
+        wizard._mark(key, False)
+    check("a new wizard starts with step a to do", wizard.nextStep() == "sheet")
+
     # page 1: a name is needed
     wizard.nameEdit.setText(" ")
     check("a spec without a name keeps the wizard on page 1 and says why", wizard.validateCurrentPage() is False and bool(wizard.messages), wizard.messages)

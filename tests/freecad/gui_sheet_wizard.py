@@ -98,6 +98,14 @@ try:
     drag((30, 450, 750, 710))
     check("the profile is drawn by hand", "profile" in dialog.boxes)
 
+    # the guide of the dialog: a Help button, a window that does not block it
+    check("the dialog has a Help button", dialog.helpButton is not None and dialog.buttons.button(QtWidgets.QDialogButtonBox.Help) is not None)
+    help_window = dialog.showHelp()
+    pump(3)
+    check("Help opens the guide in a window that is not modal", help_window.isVisible() and help_window.windowModality() == QtCore.Qt.NonModal and help_window.findChild(QtWidgets.QTextBrowser).toPlainText() != "")
+    help_window.close()
+    pump(2)
+
     # choosing a proposal in the list of a view, without any click on the sheet; numbers on the sheet; hover
     chooser = SW.makeDialog(sheet, FreeCADGui.getMainWindow())
     chooser.show()

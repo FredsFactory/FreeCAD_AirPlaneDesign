@@ -29,6 +29,7 @@ except ImportError:  # pragma: no cover - no interface
 from airplanedesign.modules.airPlanePlans import planImages as PI
 from airplanedesign.modules.airPlanePlans import planScale as PS
 from . import aircraftSpec as AS
+from . import wizardHelp as WH
 
 
 class PickSequence:
@@ -142,6 +143,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.setWindowTitle(translate("AircraftWizard", "Aircraft wizard"))
             self.resize(760, 620)
             self.doc = doc
+            self._done = set()  # the steps of page 2 that are done
             self.messages = []  # what the wizard told the user (a test can read it; the box is shown unless ``quiet``)
             self.quiet = False
             self.spec = AS.newSpec()
@@ -151,6 +153,9 @@ def makeWizard(doc, parent=None, plane=None):
             self.addPage(self._describePage())
             self.addPage(self._plansPage())
             self.addPage(self._generatePage())
+            self.guides = []  # the open help windows
+            self.setOption(QtWidgets.QWizard.HaveHelpButton, True)
+            self.helpRequested.connect(self.showHelp)
             self.currentIdChanged.connect(self._pageChanged)
             self.rejected.connect(self.discard)
             self.setButtonText(QtWidgets.QWizard.FinishButton, translate("AircraftWizard", "Generate the aircraft"))
@@ -256,6 +261,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.finLabel.setVisible(not v)
             self.profileEdits["fin"].setVisible(not v)
             self.vangle.setEnabled(v)
+            self._updateHint()
 
         def _readPage1(self):
             """Put what page 1 holds in the spec."""
@@ -276,6 +282,10 @@ def makeWizard(doc, parent=None, plane=None):
             note = QtWidgets.QLabel(translate("AircraftWizard", "With the three views the aircraft takes their shape; without them it takes the proportions of the span (you can refine every surface afterwards). Do the steps in order; each can be done again."))
             note.setWordWrap(True)
             layout.addWidget(note)
+            self.nextHintLabel = QtWidgets.QLabel()
+            self.nextHintLabel.setWordWrap(True)
+            self.nextHintLabel.setStyleSheet("font-weight: bold;")
+            layout.addWidget(self.nextHintLabel)
             self.steps = {}
             for key, text, tip in (
                 ("sheet", translate("AircraftWizard", "a. Cut the three-view sheet..."), translate("AircraftWizard", "Choose the image of the drawing and draw a rectangle around each view")),
@@ -295,6 +305,7 @@ def makeWizard(doc, parent=None, plane=None):
                 self.steps[key] = (button, status)
                 button.clicked.connect(lambda _c=False, k=key: self.runStep(k))
             layout.addStretch(1)
+            self._updateHint()
             return page
 
         def plane(self):
@@ -313,6 +324,29 @@ def makeWizard(doc, parent=None, plane=None):
 
         def _mark(self, key, done=True):
             self.steps[key][1].setText(translate("AircraftWizard", "done") if done else translate("AircraftWizard", "not done"))
+            (self._done.add if done else self._done.discard)(key)
+            self._updateHint()
+
+        def _tail(self):
+            return "v" if self.vtail.isChecked() else "conventional"
+
+        def nextStep(self):
+            """The step of page 2 to do next (``plan`` of the guide), or None when all are done."""
+            return WH.nextStep(self._done, self._tail())
+
+        def _updateHint(self):
+            """The sentence under the buttons of page 2: what to do now."""
+            if hasattr(self, "nextHintLabel"):
+                self.nextHintLabel.setText(WH.nextHint(self._done, self._tail()))
+
+        def guide(self, page=None):
+            """The help text of ``page`` (the current one by default), as HTML."""
+            page = max(self.currentId(), 0) if page is None else page
+            return WH.aircraftGuide(page, self._tail())
+
+        def showHelp(self):
+            """The Help button: a window with what to do on this page (it does not block the wizard)."""
+            return WH.showGuide(self, translate("AircraftWizard", "Help - Aircraft wizard"), self.guide(), self.guides)
 
         def runStep(self, key):
             """The step ``key`` of page 2 (a button): returns True when it could start."""
