@@ -160,10 +160,11 @@ def addSheetPlans(doc, plane, sheet_path, cuts, folder=None):
     return added
 
 
-def suggestBoxes(path, max_side=300, ink=225, gap=3, min_fraction=0.008):
+def suggestBoxes(path, max_side=600, ink=225, gap=0, min_fraction=0.02):
     """Rectangles proposed from the blocks of ink of the sheet, the biggest first, as ``(x0, y0, x1, y1)`` in the pixels of the sheet. The sheet is
-    reduced to ``max_side`` pixels, what is darker than ``ink`` (0-255) is ink, strokes closer than ``gap`` reduced pixels are joined, and a block smaller than
-    ``min_fraction`` of the sheet (a logo, a title) is dropped. A starting point only: touching views make one block."""
+    reduced to ``max_side`` pixels, what is darker than ``ink`` (0-255) is ink, strokes closer than ``gap`` reduced pixels are joined (0: only strokes that touch;
+    a bigger gap merges views that are close, tried on real sheets: 3 at 300 pixels made ONE block, 0 at 600 pixels found the four views of a CAP 10 sheet), and a
+    block smaller than ``min_fraction`` of the sheet (a logo, a title) is dropped. A starting point only: views that really touch make one block."""
     core, gui = _qt()
     sheet = loadSheet(path)
     width, height = sheet.width(), sheet.height()

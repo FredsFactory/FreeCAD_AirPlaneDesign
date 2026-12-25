@@ -31,6 +31,8 @@ VIEWS = (  # name, label, what the preview must look like
 COLOURS = {"top": (220, 40, 40), "nose": (30, 150, 60), "profile": (40, 70, 220)}
 PREVIEW = (240, 130)  # size of a preview, pixels
 DRAG_PIXELS = 6  # a press and a release closer than this (on the screen) are a click
+HANDLE_PIXELS = 8  # how near an edge or a corner of a rectangle the mouse must be to take it (on the screen)
+MIN_BOX = 20  # the smallest rectangle, in pixels of the sheet
 
 
 def _widgets():
@@ -39,24 +41,34 @@ def _widgets():
     return QtCore, QtGui, QtWidgets
 
 
+def reshaped_for_test(box, mode, dx, dy, size):
+    """``SheetView.reshaped`` without a view (the rule of a drag, for the tests)."""
+    return _viewClass().reshaped(box, mode, dx, dy, size)
+
+
 def _viewClass():
     QtCore, QtGui, QtWidgets = _widgets()
 
     class SheetView(QtWidgets.QGraphicsView):
-        """The sheet, with the rectangle of each view and the proposed ones; drawing a rectangle or clicking a proposal calls ``chosen(box)``."""
+        """The sheet, with the rectangle of each view and the proposed ones. With the left button: drag on the empty sheet to draw the rectangle of the chosen view
+        (``chosen(box)``); drag an edge or a corner of a rectangle to resize it and its inside to move it (``edited(view, box)`` when released); a click on a proposal
+        gives it to the chosen view, a click inside a rectangle chooses its view (``picked(view)``)."""
 
-        def __init__(self, pixmap, chosen, parent=None):
+        def __init__(self, pixmap, chosen, edited, picked, parent=None):
             super().__init__(parent)
-            self.chosen = chosen
+            self.chosen, self.edited, self.picked = chosen, edited, picked
             self.scene_ = QtWidgets.QGraphicsScene(self)
             self.setScene(self.scene_)
             self.item = self.scene_.addPixmap(pixmap)
             self.scene_.setSceneRect(self.item.boundingRect())
             self.setRenderHint(QtGui.QPainter.SmoothPixmapTransform)
             self.setMouseTracking(True)
+            self.viewport().setMouseTracking(True)
             self.boxes = {}  # view -> rectangle item
+            self.coords = {}  # view -> [x0, y0, x1, y1] (sheet pixels)
             self.proposals = []  # (box, item)
-            self.start = None
+            self.start = None  # the press: screen position
+            self.drag = None  # what the press does: ("draw",) | ("edit", view, mode, original box)
             self.rubber = None
             self.zoomed = False
 
@@ -74,13 +86,25 @@ def _viewClass():
             factor = 1.2 if event.angleDelta().y() > 0 else 1 / 1.2
             self.scale(factor, factor)
 
+        # ------------------------------------------------------------------ the rectangles
+        def _place(self, view, box):
+            """Put the item of ``view`` on ``box`` (no new item: used while dragging)."""
+            item = self.boxes.get(view)
+            if item is not None:
+                x0, y0, x1, y1 = box
+                item.setRect(QtCore.QRectF(x0, y0, x1 - x0, y1 - y0))
+                for child in item.childItems():
+                    child.setPos(x0 + 6, y0 + 4)
+
         def setBox(self, view, box):
             item = self.boxes.pop(view, None)
             if item is not None:
                 self.scene_.removeItem(item)
+            self.coords.pop(view, None)
             if box is None:
                 return
             x0, y0, x1, y1 = box
+            self.coords[view] = [x0, y0, x1, y1]
             item = self.scene_.addRect(QtCore.QRectF(x0, y0, x1 - x0, y1 - y0), QtGui.QPen(QtGui.QColor(*COLOURS[view]), 0))
             pen = item.pen()
             pen.setCosmetic(True)
@@ -109,38 +133,121 @@ def _viewClass():
             rect = self.scene_.sceneRect()
             return QtCore.QPointF(min(max(point.x(), rect.left()), rect.right()), min(max(point.y(), rect.top()), rect.bottom()))
 
+        def hit(self, point):
+            """What is under the sheet point ``point`` (a ``QPointF``): ``(view, mode)`` with ``mode`` among ``l r t b tl tr bl br`` (an edge or a corner: resize) and
+            ``move`` (the inside), or None. An edge or a corner wins over an inside; of several, the nearest edge, or the smallest rectangle."""
+            tol = HANDLE_PIXELS / max(self.transform().m11(), 1e-9)
+            x, y = point.x(), point.y()
+            edges, insides = [], []
+            for view, (x0, y0, x1, y1) in self.coords.items():
+                if not (x0 - tol <= x <= x1 + tol and y0 - tol <= y <= y1 + tol):
+                    continue
+                dl, dr, dt, db = abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)
+                horizontal = "l" if dl <= tol and dl <= dr else "r" if dr <= tol else ""
+                vertical = "t" if dt <= tol and dt <= db else "b" if db <= tol else ""
+                if horizontal or vertical:
+                    distance = min([d for d, on in ((dl, horizontal == "l"), (dr, horizontal == "r"), (dt, vertical == "t"), (db, vertical == "b")) if on])
+                    edges.append((distance, view, vertical + horizontal))
+                elif x0 <= x <= x1 and y0 <= y <= y1:
+                    insides.append(((x1 - x0) * (y1 - y0), view, "move"))
+            if edges:
+                _d, view, mode = min(edges)
+                return view, mode
+            if insides:
+                _a, view, mode = min(insides)
+                return view, mode
+            return None
+
+        def _cursor(self, mode):
+            shape = {"l": QtCore.Qt.SizeHorCursor, "r": QtCore.Qt.SizeHorCursor, "t": QtCore.Qt.SizeVerCursor, "b": QtCore.Qt.SizeVerCursor,
+                     "tl": QtCore.Qt.SizeFDiagCursor, "br": QtCore.Qt.SizeFDiagCursor, "tr": QtCore.Qt.SizeBDiagCursor, "bl": QtCore.Qt.SizeBDiagCursor,
+                     "move": QtCore.Qt.SizeAllCursor}.get(mode, QtCore.Qt.CrossCursor)
+            self.viewport().setCursor(shape)
+
+        @staticmethod
+        def reshaped(box, mode, dx, dy, size):
+            """``box`` after the mouse moved by ``(dx, dy)`` while dragging ``mode``: kept inside the sheet ``size`` and at least ``MIN_BOX`` wide and high."""
+            x0, y0, x1, y1 = box
+            width, height = size
+            if mode == "move":
+                dx = min(max(dx, -x0), width - x1)
+                dy = min(max(dy, -y0), height - y1)
+                return [x0 + dx, y0 + dy, x1 + dx, y1 + dy]
+            if "l" in mode:
+                x0 = min(max(x0 + dx, 0), x1 - MIN_BOX)
+            if "r" in mode:
+                x1 = max(min(x1 + dx, width), x0 + MIN_BOX)
+            if "t" in mode:
+                y0 = min(max(y0 + dy, 0), y1 - MIN_BOX)
+            if "b" in mode:
+                y1 = max(min(y1 + dy, height), y0 + MIN_BOX)
+            return [x0, y0, x1, y1]
+
+        # ------------------------------------------------------------------ the mouse
         def mousePressEvent(self, event):
-            if event.button() == QtCore.Qt.LeftButton:
-                self.start = event.position()
-                self.startScene = self._clamped(self.mapToScene(event.position().toPoint()))
-                self.rubber = self.scene_.addRect(QtCore.QRectF(self.startScene, self.startScene), QtGui.QPen(QtGui.QColor(255, 160, 0), 0))
-                event.accept()
+            if event.button() != QtCore.Qt.LeftButton:
+                super().mousePressEvent(event)
                 return
-            super().mousePressEvent(event)
+            self.start = event.position()
+            self.startScene = self._clamped(self.mapToScene(event.position().toPoint()))
+            found = self.hit(self.startScene)
+            if found is not None:
+                view, mode = found
+                self.drag = ("edit", view, mode, list(self.coords[view]))
+            else:
+                self.drag = ("draw",)
+                self.rubber = self.scene_.addRect(QtCore.QRectF(self.startScene, self.startScene), QtGui.QPen(QtGui.QColor(255, 160, 0), 0))
+            event.accept()
 
         def mouseMoveEvent(self, event):
-            if self.rubber is not None:
-                end = self._clamped(self.mapToScene(event.position().toPoint()))
-                self.rubber.setRect(QtCore.QRectF(self.startScene, end).normalized())
-                event.accept()
+            if self.drag is None:
+                found = self.hit(self.mapToScene(event.position().toPoint()))
+                self._cursor(found[1] if found else None)
+                super().mouseMoveEvent(event)
                 return
-            super().mouseMoveEvent(event)
+            now = self._clamped(self.mapToScene(event.position().toPoint()))
+            if self.drag[0] == "draw":
+                self.rubber.setRect(QtCore.QRectF(self.startScene, now).normalized())
+            elif (event.position() - self.start).manhattanLength() > DRAG_PIXELS:
+                _kind, view, mode, original = self.drag
+                size = (self.scene_.sceneRect().width(), self.scene_.sceneRect().height())
+                box = self.reshaped(original, mode, now.x() - self.startScene.x(), now.y() - self.startScene.y(), size)
+                self.coords[view] = box
+                self._place(view, box)
+            event.accept()
 
         def mouseReleaseEvent(self, event):
-            if event.button() == QtCore.Qt.LeftButton and self.rubber is not None:
+            if event.button() != QtCore.Qt.LeftButton or self.drag is None:
+                super().mouseReleaseEvent(event)
+                return
+            drag, self.drag = self.drag, None
+            if self.rubber is not None:
                 self.scene_.removeItem(self.rubber)
                 self.rubber = None
-                end = self._clamped(self.mapToScene(event.position().toPoint()))
-                if (event.position() - self.start).manhattanLength() > DRAG_PIXELS:
+            end = self._clamped(self.mapToScene(event.position().toPoint()))
+            dragged = (event.position() - self.start).manhattanLength() > DRAG_PIXELS
+            if drag[0] == "draw":
+                if dragged:
                     rect = QtCore.QRectF(self.startScene, end).normalized()
                     self.chosen((int(rect.left()), int(rect.top()), int(rect.right()), int(rect.bottom())))
-                else:  # a click: the smallest proposal under it
-                    under = [box for box, _item in self.proposals if box[0] <= end.x() <= box[2] and box[1] <= end.y() <= box[3]]
-                    if under:
-                        self.chosen(min(under, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])))
-                event.accept()
-                return
-            super().mouseReleaseEvent(event)
+                else:  # a click on the empty sheet: the smallest proposal under it
+                    self._click(end)
+            else:
+                _kind, view, _mode, original = drag
+                if dragged:
+                    box = self.coords[view]
+                    self.coords[view] = list(original)  # the dialog sets the box again (and redraws the item)
+                    self.edited(view, tuple(int(round(v)) for v in box))
+                else:  # a click on a rectangle: a proposal under it goes to the chosen view, else the click chooses the view of the rectangle
+                    self._click(end, view)
+            event.accept()
+
+        def _click(self, point, view=None):
+            under = [box for box, _item in self.proposals if box[0] <= point.x() <= box[2] and box[1] <= point.y() <= box[3]]
+            if under:
+                self.chosen(min(under, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])))
+            elif view is not None:
+                self.picked(view)
 
     return SheetView
 
@@ -166,7 +273,7 @@ def makeDialog(sheet_path, parent=None, initial=None):
             outer.addWidget(self.help)
             body = QtWidgets.QHBoxLayout()
             outer.addLayout(body, 1)
-            self.view = SheetView(QtGui.QPixmap.fromImage(sheet), self.draw)
+            self.view = SheetView(QtGui.QPixmap.fromImage(sheet), self.draw, self.edit, self.pick)
             body.addWidget(self.view, 3)
             side = QtWidgets.QVBoxLayout()
             body.addLayout(side, 1)
@@ -237,7 +344,7 @@ def makeDialog(sheet_path, parent=None, initial=None):
         # ------------------------------------------------------------------ the rectangles
         def select(self, name):
             self.current = name
-            self.help.setText(translate("SheetWizard", "Draw a rectangle around the %s on the sheet (drag with the left button; the wheel zooms), or click a dashed rectangle. Then turn it until the preview is the right way up.") % translate("SheetWizard", dict((n, l) for n, l, _h in VIEWS)[name]).lower())
+            self.help.setText(translate("SheetWizard", "Draw a rectangle around the %s on the sheet (drag on the empty sheet; the wheel zooms), or click a dashed rectangle. Drag an edge or a corner of a rectangle to resize it, its inside to move it. Then turn it until the preview is the right way up.") % translate("SheetWizard", dict((n, l) for n, l, _h in VIEWS)[name]).lower())
 
         def draw(self, box):
             """A rectangle was drawn (or a proposal clicked) for the chosen view."""
@@ -245,6 +352,15 @@ def makeDialog(sheet_path, parent=None, initial=None):
             nxt = next((n for n, _l, _h in VIEWS if n not in self.boxes), None)
             if nxt:
                 self.radios[nxt].setChecked(True)
+
+        def edit(self, view, box):
+            """A rectangle was resized or moved with the mouse."""
+            self.radios[view].setChecked(True)
+            self.setBox(view, box)
+
+        def pick(self, view):
+            """A click inside the rectangle of ``view``: it becomes the chosen view."""
+            self.radios[view].setChecked(True)
 
         def setBox(self, view, box):
             try:

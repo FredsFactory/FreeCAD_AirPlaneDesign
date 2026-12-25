@@ -109,7 +109,7 @@ try:
     dialog.checked.setChecked(True)
     pump(2)
     check("once the previews are checked the button is on", dialog.ok.isEnabled())
-    drag((40, 40, 300, 300))  # a new rectangle for the profile? no: the current view is profile, so this redraws it
+    drag((560, 300, 600, 340))  # on the empty sheet: the current view is the profile, so this redraws its rectangle (small but allowed)
     check("drawing again redraws the view and asks for a new check", not dialog.checked.isChecked() and not dialog.ok.isEnabled())
     dialog.setBox("profile", (40, 460, 740, 700))
     dialog.clear("nose")
@@ -123,6 +123,48 @@ try:
     doc.recompute()
     check("the cuts become the plans of the aircraft, in its tree", set(PI.plans(doc, plane)) == {"top", "side", "front"} and all(p in PI.plansGroup(doc, False, plane).Group for p in added.values()))
     dialog.close()
+
+    # resizing with the mouse: an edge, a corner, the inside, the click that chooses a view, and the rules behind them
+    resize = SW.makeDialog(sheet, FreeCADGui.getMainWindow())
+    resize.show()
+    pump(5)
+    resize.setBox("top", (30, 30, 550, 390))
+    resize.setBox("nose", (600, 40, 940, 260))
+    view = resize.view
+    viewport = view.viewport()
+    check("the mouse takes the right edge of a rectangle, a corner, its inside, and nothing on the empty sheet", view.hit(QtCore.QPointF(550, 200)) == ("top", "r") and view.hit(QtCore.QPointF(550, 390)) == ("top", "br") and view.hit(QtCore.QPointF(30, 30)) == ("top", "tl") and view.hit(QtCore.QPointF(300, 200)) == ("top", "move") and view.hit(QtCore.QPointF(570, 600)) is None, [view.hit(QtCore.QPointF(*p)) for p in ((550, 200), (550, 390), (30, 30), (300, 200), (570, 600))])
+    check("an edge wins over an inside, and the nearest one wins when two rectangles meet", view.hit(QtCore.QPointF(940, 150)) == ("nose", "r"))
+    check("the rule of the drag: the box is kept inside the sheet and at least %d pixels (left edge pushed too far, a move pushed out)" % SW.MIN_BOX, SW.reshaped_for_test([100, 100, 200, 200], "l", 500, 0, (1000, 800)) == [180, 100, 200, 200] and SW.reshaped_for_test([100, 100, 200, 200], "move", 5000, -5000, (1000, 800)) == [900, 0, 1000, 100])
+
+    def sheet_drag(start, end):
+        QtTest.QTest.mousePress(viewport, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, at(*start))
+        pump(2)
+        QtTest.QTest.mouseMove(viewport, at(*end))
+        pump(2)
+        QtTest.QTest.mouseRelease(viewport, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, at(*end))
+        pump(3)
+
+    resize.checked.setChecked(True)
+    sheet_drag((550, 200), (500, 200))
+    top = resize.boxes["top"]
+    check("dragging the right edge of the top rectangle 50 pixels in resizes it (right edge at 500, the others as they were) and asks to check again", abs(top[2] - 500) <= 3 and top[:2] == (30, 30) and abs(top[3] - 390) <= 1 and not resize.checked.isChecked(), top)
+    sheet_drag((30, 30), (50, 60))
+    top = resize.boxes["top"]
+    check("dragging the top-left corner moves both edges (left 50, top 60)", abs(top[0] - 50) <= 3 and abs(top[1] - 60) <= 3 and abs(top[2] - 500) <= 3, top)
+    size_before = (top[2] - top[0], top[3] - top[1])
+    sheet_drag((250, 250), (270, 235))
+    top = resize.boxes["top"]
+    check("dragging the inside moves the rectangle (20 right, 15 up) without changing its size", abs((top[2] - top[0]) - size_before[0]) <= 1 and abs((top[3] - top[1]) - size_before[1]) <= 1 and abs(top[0] - 70) <= 3 and abs(top[1] - 45) <= 3, top)
+    check("the preview follows the new rectangle and the item on the sheet too", resize.previews["top"].pixmap() is not None and [round(v) for v in resize.view.coords["top"]] == list(top), (resize.view.coords["top"], top))
+    resize.radios["nose"].setChecked(True)
+    QtTest.QTest.mouseClick(viewport, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, at(300, 200))
+    pump(3)
+    check("a click inside the top rectangle (no proposal there) chooses the top view", resize.current == "top" and resize.radios["top"].isChecked())
+    sheet_drag((560, 400), (580, 410))  # a drag of the empty sheet gives a rectangle that is too small: refused, nothing moved
+    check("a rectangle drawn too small is refused and leaves the others alone", resize.boxes["top"] == top, resize.boxes)
+    sheet_drag((940, 150), (2000, 150))  # the right edge of the nose rectangle dragged far outside the sheet: kept inside
+    check("an edge dragged beyond the sheet stops at the sheet (1000 pixels wide)", resize.boxes["nose"][2] <= 1000, resize.boxes["nose"])
+    resize.close()
 
     # a free rotation, the quarter-turn buttons, and reopening the wizard on the cuts that were kept
     reopened = SW.makeDialog(sheet, FreeCADGui.getMainWindow(), initial={"top": (VIEWS["top"], 3.5), "profile": (VIEWS["profile"], 270)})

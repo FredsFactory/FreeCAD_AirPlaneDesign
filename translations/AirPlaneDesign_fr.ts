@@ -1799,99 +1799,99 @@
         <translation>vue de côté, le nez à gauche, le haut en haut</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="179"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="286"/>
         <source>Draw the rectangle of this view on the sheet</source>
         <translation>Tracez le rectangle de cette vue sur la planche</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="188"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="295"/>
         <source>Rotation</source>
         <translation>Rotation</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="194"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="301"/>
         <source>Turn the view clockwise, by any angle: a quarter turn until it is the right way up (the nose to the left), then a fraction of a degree to straighten a crooked scan</source>
         <translation>Tournez la vue dans le sens horaire, d'un angle quelconque : un quart de tour jusqu'à ce qu'elle soit à l'endroit (le nez à gauche), puis une fraction de degré pour redresser un scan de travers</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="201"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="308"/>
         <source>A quarter turn</source>
         <translation>Un quart de tour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="204"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="311"/>
         <source>Clear</source>
         <translation>Effacer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="216"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="323"/>
         <source>Suggest rectangles</source>
         <translation>Proposer des rectangles</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="217"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="324"/>
         <source>Draw in dashed grey the blocks of the drawing the program found; click one to give it to the chosen view. Views that touch make one block: draw those yourself</source>
         <translation>Dessine en pointillé gris les blocs du dessin trouvés par le programme ; cliquez-en un pour le donner à la vue choisie. Des vues qui se touchent font un seul bloc : tracez-les vous-même</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="221"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="328"/>
         <source>I checked the previews: each view is whole and the right way up</source>
         <translation>J'ai vérifié les aperçus : chaque vue est entière et à l'endroit</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="225"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="332"/>
         <source>Add the plans</source>
         <translation>Ajouter les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="240"/>
-        <source>Draw a rectangle around the %s on the sheet (drag with the left button; the wheel zooms), or click a dashed rectangle. Then turn it until the preview is the right way up.</source>
-        <translation>Tracez un rectangle autour de la %s sur la planche (glissez avec le bouton gauche ; la molette zoome), ou cliquez un rectangle en pointillé. Puis tournez-la jusqu'à ce que l'aperçu soit à l'endroit.</translation>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="347"/>
+        <source>Draw a rectangle around the %s on the sheet (drag on the empty sheet; the wheel zooms), or click a dashed rectangle. Drag an edge or a corner of a rectangle to resize it, its inside to move it. Then turn it until the preview is the right way up.</source>
+        <translation>Tracez un rectangle autour de la %s sur la planche (glissez sur la planche vide ; la molette zoome), ou cliquez un rectangle en pointillé. Glissez un bord ou un coin d'un rectangle pour le redimensionner, son intérieur pour le déplacer. Puis tournez-la jusqu'à ce que l'aperçu soit à l'endroit.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="281"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="397"/>
         <source>no rectangle yet</source>
         <translation>pas encore de rectangle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="315"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="431"/>
         <source>Cutting again replaces the calibrated plan(s) %s: they have to be calibrated again. Continue?</source>
         <translation>Recouper remplace le ou les plans étalonnés %s : il faudra les étalonner de nouveau. Continuer ?</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="320"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="436"/>
         <source>%d plan(s) added to %s: calibrate them next (Plans &gt; Calibrate a plan image...)</source>
         <translation>%d plan(s) ajouté(s) à %s : étalonnez-les maintenant (Plans &gt; Étalonner une image de plan...)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="341"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="158"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="457"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="265"/>
         <source>Cut a three-view sheet</source>
         <translation>Découper une planche trois vues</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="344"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="378"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="460"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="494"/>
         <source>Select an aircraft (or something of it: a wing, a panel...) in the tree first: the plans are added to its tree.</source>
         <translation>Sélectionnez d'abord un avion (ou un élément de cet avion : une aile, un tronçon...) dans l'arbre : les plans sont ajoutés à son arborescence.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="346"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="462"/>
         <source>Image of the three-view sheet</source>
         <translation>Image de la planche trois vues</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="346"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="462"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="375"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="491"/>
         <source>Edit the three-view cut</source>
         <translation>Modifier la découpe trois vues</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="382"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="498"/>
         <source>The plans of %s were not cut from a sheet: use Cut a three-view sheet... first.</source>
         <translation>Les plans de %s n'ont pas été découpés d'une planche : utilisez d'abord Découper une planche trois vues...</translation>
     </message>
@@ -3176,12 +3176,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignPlanSheet</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="329"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="445"/>
         <source>Cut a three-view sheet...</source>
         <translation>Découper une planche trois vues...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="330"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="446"/>
         <source>Choose the image of a three-view drawing, draw a rectangle around each view, check the previews: the views are added as the plans of the selected aircraft</source>
         <translation>Choisissez l'image d'un dessin trois vues, tracez un rectangle autour de chaque vue, vérifiez les aperçus : les vues sont ajoutées comme plans de l'avion sélectionné</translation>
     </message>
@@ -3189,12 +3189,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignPlanSheetEdit</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="363"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="479"/>
         <source>Edit the three-view cut...</source>
         <translation>Modifier la découpe trois vues...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="364"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="480"/>
         <source>Reopen the wizard on the sheet the plans of the selected aircraft were cut from, with its rectangles and angles: correct them and the plans are cut again (a calibrated plan has to be calibrated again)</source>
         <translation>Rouvre l'assistant sur la planche dont les plans de l'avion sélectionné ont été découpés, avec ses rectangles et ses angles : corrigez-les et les plans sont recoupés (un plan étalonné doit l'être de nouveau)</translation>
     </message>
