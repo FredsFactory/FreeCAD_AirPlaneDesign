@@ -119,7 +119,12 @@ def planformFlow(wizard, surface, panels):
         for i in range(panels + 1):
             got = yield (side, 1, translate("AircraftWizard", "Nose-on plan: click the wing at station %d of %d (the root is 1)") % (i + 1, panels + 1))
             side_points.append(got[0])
-    rows, _report = PT.planformRows(points, side_points, axis=axis)
+    rows, report = PT.planformRows(points, side_points, axis=axis)
+    wizard.spec.setdefault("origins", {})[surface] = tuple(report["origin"])  # the clicked root leading edge on the plan this surface was read on
+    if surface == "wing":  # where the root leading edge is on the top plan and a point of the root on the nose-on plan: the plans are aligned on them at the end
+        wizard.spec["alignment"] = {"top": tuple(report["origin"])}
+        if side_points:
+            wizard.spec["alignment"]["side"] = tuple(side_points[0])
     if surface == "vtail":  # the top view shows the projection of the halves: their length is longer by the angle of the V
         for row in rows:
             row["span"] /= math.cos(math.radians(float(wizard.spec["vangle"])))
@@ -388,7 +393,7 @@ def makeWizard(doc, parent=None):
             return True
 
         def build(self):
-            """Make the aircraft (Finish): the planforms and points of the spec, one undo step."""
+            """Make the aircraft (Finish): the planforms and points of the spec, one undo step. The aircraft that held the plans is the aircraft."""
             self._readPage1()
             try:
                 self.result = AS.buildAircraft(self.doc, self.spec, self._plane)
@@ -397,7 +402,26 @@ def makeWizard(doc, parent=None):
                 self.warn(str(exc))
                 return None
             self.doc.recompute()
+            self.alignPlans(self._plane)
+            self._plane = None  # the aircraft is made: closing the wizard afterwards must not take it away
             return self.result
+
+        def alignPlans(self, plane):
+            """Move the plans so that they sit on the model: the root leading edge of the wing at the origin on the top plan and on the profile, the root of the wing on the
+            nose-on plan (a separate undo step; nothing is done for a plan that was not read)."""
+            from airplanedesign.undo import undoStep
+
+            plans = PI.plans(self.doc, plane) if plane is not None else {}
+            alignment = self.spec.get("alignment", {})
+            origin = FreeCAD.Vector(0, 0, 0)
+            with undoStep(self.doc, translate("AircraftWizard", "Align the plans on the aircraft")):
+                if "top" in plans and "top" in alignment:
+                    PS.moveTo(plans["top"], FreeCAD.Vector(*alignment["top"]), origin)
+                if "side" in plans and "side" in alignment:
+                    PS.moveTo(plans["side"], FreeCAD.Vector(*alignment["side"]), origin)
+                if "front" in plans and "wing" in self.spec["points"]:
+                    x, z = self.spec["points"]["wing"]
+                    PS.moveTo(plans["front"], FreeCAD.Vector(x, 0, z), origin)
 
         def discard(self):
             """Cancel: the aircraft the wizard made to hold the plans goes away with them."""

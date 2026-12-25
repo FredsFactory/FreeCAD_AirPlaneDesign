@@ -136,7 +136,11 @@ try:
     check("the tail surfaces are where the points were clicked, relative to the wing root (stabiliser x=1800 z=40, fin x=1760 z=0)", near(stab.Placement.Base.x, 1800.0) and near(stab.Placement.Base.z, 40.0) and near(fin.Placement.Base.x, 1760.0) and near(fin.Placement.Base.z, 0.0), (stab.Placement.Base, fin.Placement.Base))
     check("the stabiliser has the proportions (no plan read), the profile of page 1", near(PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0])["span"], 280.0), PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0]))
     check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()])
+    check("the plans were aligned on the model: the root leading edge of the wing, clicked on the top plan and on the profile, is at the origin; the root station of the nose-on plan too", PS.worldOf(plans["top"], (700, 500)).Length < 1.0 and PS.worldOf(plans["front"], (500, 300)).Length < 1.0 and PS.worldOf(plans["side"], (600, 300)).Length < 1.0, (PS.worldOf(plans["top"], (700, 500)), PS.worldOf(plans["front"], (500, 300)), PS.worldOf(plans["side"], (600, 300))))
+    check("the frames of the tail are in the tree of the aircraft", stab in plane.Group and fin in plane.Group, [o.Label for o in plane.Group])
     wizard.close()
+    pump(3)
+    check("closing the wizard after the generation keeps the aircraft, its plans and its surfaces (only Cancel before the end takes the aircraft away)", plane.Name in [o.Name for o in doc.Objects] and set(PI.plans(doc, plane)) == {"top", "side", "front"} and len(plane.Wings) == 3, [o.Name for o in doc.Objects][:6])
 
     # a V tail from the proportions, and Cancel
     doc2 = FreeCAD.newDocument("APD_SCN_aircraft2")

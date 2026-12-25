@@ -114,6 +114,15 @@ feature = PS.worldOf(top, (100, 250))
 PS.moveTo(top, feature, V(0, 0, 0))
 check("moveTo puts the picked feature at the target (the origin) and keeps the size", nearv(PS.worldOf(top, (100, 250)), V(0, 0, 0)) and near(top.XSize.Value, 1000.0), PS.worldOf(top, (100, 250)))
 
+# ---- moveTo carries the two points of the calibration with the plan
+move_doc = FreeCAD.newDocument("moveto")
+moved = PI.addPlanImage(move_doc, "top", png)
+move_doc.recompute()
+PS.rememberReference(moved, V(10, 20, 0), V(110, 20, 0), 100.0)
+PS.moveTo(moved, V(10, 20, 0), V(0, 0, 0))
+check("moveTo moves the calibration points with the plan (they are still on the same pixels)", nearv(moved.RefPointA, V(0, 0, 0)) and nearv(moved.RefPointB, V(100, 0, 0)), (moved.RefPointA, moved.RefPointB))
+FreeCAD.closeDocument(move_doc.Name)
+
 # ---- turn a plan by any angle about its centre; its calibration turns with it
 turn_doc = FreeCAD.newDocument("turn")
 turned = PI.addPlanImage(turn_doc, "top", png)

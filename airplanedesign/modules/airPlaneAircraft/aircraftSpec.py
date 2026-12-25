@@ -15,12 +15,13 @@ import json
 
 import FreeCAD
 
-from airplanedesign.i18n import translate
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 
 TAILS = ("conventional", "v")
 SURFACES = {"conventional": ("wing", "stabiliser", "fin"), "v": ("wing", "vtail")}
 DEFAULT_PROFILES = {"wing": "NACA 2412", "stabiliser": "NACA 0009", "fin": "NACA 0009", "vtail": "NACA 0009"}
-LABELS = {"wing": "Wing", "stabiliser": "Stabiliser", "fin": "Fin", "vtail": "V tail"}
+LABELS = {"wing": QT_TRANSLATE_NOOP("AircraftSpec", "Wing"), "stabiliser": QT_TRANSLATE_NOOP("AircraftSpec", "Stabiliser"), "fin": QT_TRANSLATE_NOOP("AircraftSpec", "Fin"),
+          "vtail": QT_TRANSLATE_NOOP("AircraftSpec", "V tail")}
 ROLE_OF = {"wing": None, "stabiliser": "stabiliser", "fin": "fin", "vtail": "stabiliser"}  # a V tail is a symmetric surface: a stabiliser tilted
 DEFAULT_V_ANGLE = 40.0  # degrees above the horizontal, each half
 SPAN_LIMITS = (100.0, 20000.0)
@@ -82,9 +83,21 @@ def rowsOf(spec, surface):
 
 
 def pointsOf(spec):
-    """The anchor points of the spec for its tail: what was read, the default for the rest."""
+    """The anchor points of the spec for its tail: what was read on the profile, the default for the rest. When the shape of a surface was read on a plan, the place
+    where its root leading edge was clicked there is more exact than a point clicked on another view: a stabiliser or a V tail read on the top plan is put at its distance
+    from the wing on that plan (``spec["origins"]``, the clicked root leading edges), a fin read on the profile at its own point."""
     points = defaultPoints(spec["span"], spec["tail"])
     points.update({k: (float(v[0]), float(v[1])) for k, v in spec["points"].items() if k in points})
+    origins = spec.get("origins", {})
+    wing = origins.get("wing")
+    for surface in surfacesOf(spec):
+        origin = origins.get(surface)
+        if origin is None or surface == "wing":
+            continue
+        if surface == "fin":
+            points["fin"] = (float(origin[0]), float(origin[2]))  # read on the profile: (x, y=0, z)
+        elif wing is not None:  # read on the top plan: x behind the wing as seen there; the height stays what the profile gave
+            points[surface] = (points["wing"][0] + float(origin[0]) - float(wing[0]), points[surface][1])
     return points
 
 
@@ -123,6 +136,7 @@ def buildAircraft(doc, spec, plane=None):
     already exists (the wizard made it to hold the plans) is filled instead of making a new one. ``SpecError`` (nothing built) when the spec is wrong."""
     from airplanedesign.modules.airPlanePlane import planeCommand as PLC
     from airplanedesign.modules.airPlaneWing import airPlaneWingWizard as AW
+    from airplanedesign.modules.airPlaneWing import wingFrame as WF
     from airplanedesign.modules.airPlaneWing import wizardBuild as WB
     from airplanedesign.undo import undoStep
 
@@ -147,6 +161,9 @@ def buildAircraft(doc, spec, plane=None):
             wing, _warnings = AW.createFromSpec(doc, {"rows": rows, "profile": spec["profiles"][surface].strip(), "planform": None,
                                                       "name": translate("AircraftSpec", LABELS[surface]), "role": ROLE_OF[surface], "placement": placement}, plane)
             built[surface] = wing
+            frame = WF.frameOf(wing)
+            if frame is not None:  # the frame, not the surface it holds, is what the aircraft shows in the tree
+                plane.Group = [o for o in plane.Group if o is not wing] + [frame]
         tail_end = max([rel[s][0] + rowsOf(spec, s)[0]["root_chord"] for s in surfacesOf(spec) if s != "wing"] + [0.0])
         plane.fuselageLength = max(0.0, tail_end - rel["nose"][0])
         plane.AircraftSpec = json.dumps(spec)

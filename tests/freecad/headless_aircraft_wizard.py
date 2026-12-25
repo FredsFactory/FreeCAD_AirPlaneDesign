@@ -73,6 +73,8 @@ check("the stabiliser frame is at its anchor point and not turned, the fin frame
 fin_tip = tipOf(surfaces["fin"])
 check("the tip of the fin is above its root by its height (224 mm)", near(fin_tip.z, 224.0, 1.0), fin_tip)
 check("the fuselage length is from the nose to the end of the tail", near(float(plane.fuselageLength), points["stabiliser"][0] + AS.defaultRows("stabiliser", 1600.0)[0]["root_chord"] + 0.3 * 1600.0, 1.0), float(plane.fuselageLength))
+from airplanedesign.modules.airPlanePlans import planImages as PI
+check("the aircraft shows in its tree the wing and the FRAMES of the tail surfaces (not the surfaces inside them), and each surface still belongs to the aircraft", surfaces["wing"] in plane.Group and stab_frame in plane.Group and fin_frame in plane.Group and surfaces["stabiliser"] not in plane.Group and surfaces["fin"] not in plane.Group and PI.planeOf(surfaces["stabiliser"]) is plane and PI.planeOf(surfaces["fin"]) is plane, [o.Label for o in plane.Group])
 check("the spec is kept in the plane (JSON) to reopen the wizard on it", json.loads(plane.AircraftSpec)["name"] == "Trainer")
 check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()], [o.Name for o in doc.Objects if not o.isValid()])
 doc.undo()
@@ -100,6 +102,19 @@ length = AS.defaultRows("vtail", 2000.0)[0]["span"]
 check("the tip of each half is up and out: y = L cos 35, z = L sin 35 above the root (the V rises)", near(tail_tip.y, length * 0.81915, 1.0) and near(tail_tip.z - (60.0 - 30.0), length * 0.57358, 1.0), tail_tip)
 check("the anchor points are relative to the root of the wing (the origin): the V tail root is at x = 1200, z = 30", near(vframe.Placement.Base.x, 1200.0) and near(vframe.Placement.Base.z, 30.0), vframe.Placement.Base)
 check("the wing starts at the origin", WF.frameOf(surfaces["wing"]) is None)
+FreeCAD.closeDocument(doc.Name)
+
+# ---- the place a surface was read at on its own plan wins over a point clicked on another view
+doc = FreeCAD.newDocument("aircraft_d")
+spec = AS.newSpec()
+spec["span"] = 2000.0
+spec["points"] = {"nose": (-400.0, 0.0), "wing": (100.0, 10.0), "stabiliser": (999.0, 50.0), "fin": (999.0, 10.0)}  # the profile says x = 999 for both tail surfaces
+spec["origins"] = {"wing": (500.0, 5.0, 0.0), "stabiliser": (2300.0, 5.0, 0.0), "fin": (1900.0, 0.0, 60.0)}  # the top plan: 1800 behind the wing; the profile: the fin at x = 1900, z = 60
+got = AS.pointsOf(spec)
+check("a stabiliser read on the top plan is put at its distance from the wing on that plan (1800 behind), at the height the profile gave", near(got["stabiliser"][0], 100.0 + 1800.0) and near(got["stabiliser"][1], 50.0), got["stabiliser"])
+check("a fin read on the profile is put at the point where it was read there", near(got["fin"][0], 1900.0) and near(got["fin"][1], 60.0), got["fin"])
+result = AS.buildAircraft(doc, spec)
+check("the frames follow: stabiliser at x = 1800 and z = 40 from the wing root, fin at x = 1800 and z = 50", near(WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base.x, 1800.0) and near(WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base.z, 40.0) and near(WF.frameOf(result["surfaces"]["fin"]).Placement.Base.x, 1800.0) and near(WF.frameOf(result["surfaces"]["fin"]).Placement.Base.z, 50.0), (WF.frameOf(result["surfaces"]["stabiliser"]).Placement.Base, WF.frameOf(result["surfaces"]["fin"]).Placement.Base))
 FreeCAD.closeDocument(doc.Name)
 
 # ---- a wrong spec builds nothing

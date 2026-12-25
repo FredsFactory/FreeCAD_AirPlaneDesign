@@ -109,7 +109,11 @@ def moveTo(plane, point, target):
     """Move the plan so that the world point ``point`` (a feature of the image) is at ``target`` (where it is in the model, for example the leading
     edge of the root rib at the origin). The caller opens the undo step."""
     placement = plane.Placement
-    plane.Placement = FreeCAD.Placement(placement.Base + (target - point), placement.Rotation)
+    shift = target - point
+    plane.Placement = FreeCAD.Placement(placement.Base + shift, placement.Rotation)
+    for name in ("RefPointA", "RefPointB"):  # the two points of its calibration move with it
+        if name in plane.PropertiesList:
+            setattr(plane, name, getattr(plane, name) + shift)
 
 
 def turn(plane, degrees):
