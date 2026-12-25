@@ -74,8 +74,19 @@ class PlanformTracer:
         self.done, self.prompt, self.cancelled = done, prompt or (lambda text: None), cancelled or (lambda: None)
         self.labels = stationLabels(panels)
         self.top_points = []
+        self._lookAt(top_plane)
         self.picker = PlanPicker(gui_view, top_plane, len(self.labels), self._topDone, self._cancel, onPoint=self._topPoint)
         self.prompt(self._say(0))
+
+    def _lookAt(self, plane):
+        """Look at ``plane`` straight on (the side plan is edge-on from above)."""
+        from .planCommand import VIEW_COMMANDS
+
+        try:
+            getattr(self.gui_view, VIEW_COMMANDS[plane.PlanView])()
+            self.gui_view.fitAll()
+        except Exception:  # noqa: BLE001 - a view without these commands (tests): the caller sets the view
+            pass
 
     def _say(self, index):
         return translate("PlanTrace", "Top plan: click %s (%d of %d) - Escape cancels") % (self.labels[index], index + 1, len(self.labels))
@@ -92,6 +103,7 @@ class PlanformTracer:
         from .planPicker import PlanPicker
 
         stations = self.panels + 1
+        self._lookAt(self.side)
         self.side_labels = [translate("PlanTrace", "Side plan: click the wing at station %d of %d (the root is 1) - Escape cancels") % (i + 1, stations) for i in range(stations)]
         self.picker = PlanPicker(self.gui_view, self.side, stations, self._finish, self._cancel,
                                  onPoint=lambda i, p: self.prompt(self.side_labels[i + 1]) if i + 1 < stations else None)

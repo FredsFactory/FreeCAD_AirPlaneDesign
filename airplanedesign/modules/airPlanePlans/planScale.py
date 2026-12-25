@@ -82,6 +82,9 @@ def rememberReference(plane, a, b, real_mm):
     plane.RefLength = float(real_mm)
 
 
+MIN_SHARED_LENGTH = 1.0  # mm: below this a calibration says nothing along the shared axis
+
+
 def crossCheckWith(doc, plane):
     """``plane`` has just been calibrated: for every other plan of ``doc`` calibrated on two points, what the two views say of the length between
     them along their shared axis (``crossCheck`` of the two references). A list of ``dict`` (``view``: the other plan's view, then the keys of
@@ -95,6 +98,8 @@ def crossCheckWith(doc, plane):
         if other is plane or "RefPointA" not in other.PropertiesList or view == plane.PlanView:
             continue
         result = crossCheck(plane.PlanView, plane.RefPointA, plane.RefPointB, view, other.RefPointA, other.RefPointB)
+        if min(result["length_a"], result["length_b"]) < MIN_SHARED_LENGTH:
+            continue  # one of the two calibrations shows nothing along the shared axis (a span has no length along X): nothing to compare
         result["view"] = view
         out.append(result)
     return out

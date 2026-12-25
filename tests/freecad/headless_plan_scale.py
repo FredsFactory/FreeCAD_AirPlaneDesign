@@ -105,6 +105,10 @@ PS.calibrate(front, f2, f3, 803.0)  # the same bar read in the front plan: 803 m
 checks = PS.crossCheckWith(doc, front)
 check("calibrating the front plan checks it against the top one along X: 803 against 800, difference +3 mm", len(checks) == 1 and checks[0]["view"] == "top" and checks[0]["axis"] == "X" and near(checks[0]["difference_mm"], 3.0, 1e-3), checks)
 
+# a calibration that shows no length along the shared axis (a height in the front plan, a span in the top one) is not compared: no false 100 %
+PS.rememberReference(front, V(0, 0, 0), V(0, 0, 300), 300.0)
+check("a plan calibrated on a height says nothing along X: no comparison with the top plan", PS.crossCheckWith(doc, front) == [], PS.crossCheckWith(doc, front))
+
 # ---- moveTo: a feature of the plan goes where it is in the model
 feature = PS.worldOf(top, (100, 250))
 PS.moveTo(top, feature, V(0, 0, 0))
