@@ -110,6 +110,8 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 **Goal:** build the lifting surfaces of a real model from its plans (top, front, side) placed as underlays.
 
+**Status (2026-12-25): all the steps of 0.8.3 are done, 8.3.1 to 8.3.6, and released as the beta 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). 8.3.6 (the assisted cut of a three-view sheet) was added at the maintainer's request.
+
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
 | 8.3.1 | **Image underlays:** one image per view, oriented projection plane, transparency, lock, "Plans" group in the tree. *To verify:* FreeCAD's `Image::ImagePlane` probably embeds the image in the `.FCStd` rather than keeping a path, and PDF is probably not supported (convert on import) | saved / reopened document with images | done 2026-12-24 (**spike:** `Image::ImagePlane` **embeds** the image in the `.FCStd` (the document opens with the original moved away); its size is always 100 x 100 mm so XSize / YSize are set from the pixels; a **PDF** is accepted by the property but cannot be drawn, so it is refused with a message (convert it to PNG / JPG). `planImages.py`: `addPlanImage`, `plans`, `setLocked`, `removePlanImage`, one plane per view in the group *Plans* (top = XY, front = XZ, side = YZ, 1000 mm wide until calibrated), `PlanView` and `SourceFile` properties; menu *Air Plane Design > Plans > Add a plan image...* (one undo step, replaces the plan of that view); `headless_plans` 20 checks. **Defaults chosen, to be confirmed:** PNG / JPG / BMP now, three files (one per view), origin of the plan = the model origin until 8.3.2 places it) · `v0.8.3/8.3.1-plans` |
@@ -283,6 +285,8 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 ## V0.8.3 — Plans 3 vues en calque et échelle
 
 **Objectif :** construire les surfaces portantes d'un modèle réel à partir de ses plans (dessus, face, côté) posés en calque.
+
+**État (2026-12-25) : toutes les étapes de la 0.8.3 sont faites, 8.3.1 à 8.3.6, et publiées en bêta 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). La 8.3.6 (découpe assistée d'une planche trois vues) a été ajoutée à la demande du mainteneur.
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|

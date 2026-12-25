@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — 0.8.3 (plans, in progress / en cours)
+## 0.8.3 — 2026-12-25 (beta)
+
+Plans: the three views of a model as underlays of an aircraft, scale, reading the wing, stabiliser and fin off them, 1:n scale of the model. Beta: the plan tools are new, feedback is welcome. / Plans : les trois vues d'un modèle en calque d'un avion, échelle, relevé de l'aile, du stabilisateur et de la dérive dessus, mise à l'échelle 1:n du modèle. Bêta : les outils de plans sont nouveaux, vos retours sont bienvenus.
 
 ### Added / Ajouté (sheet wizard)
 - **Cut a three-view sheet** (8.3.6): *Plans > Cut a three-view sheet...* on a selected aircraft opens the whole sheet; draw a rectangle around each view (or click a dashed one the program proposed), turn it until the nose is to the left, and **check the previews** (the button stays off until you tick that you did): the views become the top, nose-on and profile plans of the aircraft, in one undo step. A fully automatic cut does not work on real sheets (views that touch make one block), so the proposal is only a help. / **Découper une planche trois vues** : *Plans > Découper une planche trois vues...* sur un avion sélectionné ouvre la planche entière ; tracez un rectangle autour de chaque vue (ou cliquez un rectangle en pointillé proposé), tournez-la jusqu'à avoir le nez à gauche, et **vérifiez les aperçus** (le bouton reste éteint tant que vous n'avez pas coché que vous l'avez fait) : les vues deviennent les plans de dessus, de face et de profil de l'avion, en une étape d'annulation. Une découpe entièrement automatique ne marche pas sur de vraies planches (des vues qui se touchent font un bloc), la proposition n'est donc qu'une aide.
