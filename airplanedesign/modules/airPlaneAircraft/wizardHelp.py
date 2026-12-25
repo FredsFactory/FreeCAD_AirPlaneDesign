@@ -38,6 +38,18 @@ def nextHint(done, tail):
     return hints[key] + " " + translate("WizardHelp", "You can click Next at any time: what is not read takes the proportions of the span.")
 
 
+def stepExplanation(key):
+    """A few words on how to do the step ``key`` of page 2, for the panel that stays on the screen while the points are clicked."""
+    texts = {
+        "scale": translate("WizardHelp", "Click the two ends of a length you know: the two wing tips (the span of page 1), so that the plan is scaled to it. Then the nose and the end of the tail on the top plan and on the profile: the profile takes the length measured on the top plan. The wheel zooms, a drag with another button turns the view."),
+        "points": translate("WizardHelp", "On the profile, click where the nose is, then where the front edge of the wing meets the fuselage, then the same for the stabiliser (or V tail) and for the fin. Only the position along the fuselage and the height count."),
+        "wing": translate("WizardHelp", "For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) of the wing on the plan. The root is on the axis of the fuselage; a junction is where the wing changes shape."),
+        "tail": translate("WizardHelp", "Click the front edge (leading edge) then the rear edge (trailing edge) of the surface at its root and at its tip, on the top plan."),
+        "fin": translate("WizardHelp", "On the profile, click the front edge (leading edge) then the rear edge (trailing edge) of the fin at its foot and at its tip."),
+    }
+    return texts.get(key, "")
+
+
 def aircraftGuide(page, tail="conventional"):
     """The guide of ``page`` of the aircraft wizard, as HTML."""
     if page == 0:

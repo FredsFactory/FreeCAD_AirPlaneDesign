@@ -133,16 +133,28 @@ try:
     wizard.runStep("scale")
     pump(3)
     check("the scale step hides the wizard and waits for the wing tips on the top plan", not wizard.isVisible() and wizard.sequence is not None and wizard.sequence.picker is not None)
+    guide = wizard.sequence.guide
+    check("while the points are clicked a guide stays on the screen: visible, not modal, and it takes no focus (the clicks go to the 3D view)", guide is not None and guide.isVisible() and guide.window.windowModality() == QtCore.Qt.NonModal and guide.window.testAttribute(QtCore.Qt.WA_ShowWithoutActivating))
+    check("it lists all the points of the step (two wing tips on the top plan, two on the nose-on plan, nose and tail on the top plan and on the profile: 8) and starts at the first", len(guide.labels) == 8 and guide.index == 0 and guide.list.count() == 8, (len(guide.labels), guide.index))
+    check("it names the point being entered ('Point 1 of 8') and says how to do it", "1" in guide.current.text() and "8" in guide.current.text() and guide.explanationLabel.text() != "" and guide.list.item(0).text().startswith("\u25b6"), guide.current.text())
     wizard.sequence.feed([px("top", 500, 100), px("top", 500, 900)])  # 800 px tip to tip = 1600 mm: 2 mm per pixel
+    check("after two points it is at the third: the first two are ticked, the third is the current one", guide.index == 2 and guide.list.item(0).text().startswith("\u2713") and guide.list.item(1).text().startswith("\u2713") and guide.list.item(2).text().startswith("\u25b6") and "3" in guide.current.text(), (guide.index, guide.current.text()))
     check("the top plan is scaled on the span (2 mm per pixel)", plans["top"].Calibrated and near(PS.mmPerPixel(plans["top"]), 2.0, 0.01), PS.mmPerPixel(plans["top"]))
     wizard.sequence.feed([px("side", 300, 300), px("side", 1100, 300)])
     check("the nose-on plan is scaled on the same span", plans["side"].Calibrated and near(PS.mmPerPixel(plans["side"]), 2.0, 0.01), PS.mmPerPixel(plans["side"]))
     wizard.sequence.feed([px("top", 200, 500), px("top", 1800, 500)])  # nose to tail on the top plan: 3200 mm
     wizard.sequence.feed([px("front", 100, 300), px("front", 1700, 300)])  # the same on the profile: 1600 px
     pump(3)
+    check("when the step is done the guide is gone", not guide.isVisible())
     check("the profile is scaled on the length the top plan gives (3200 mm over 1600 px: 2 mm per pixel) and the wizard is back", plans["front"].Calibrated and near(PS.mmPerPixel(plans["front"]), 2.0, 0.01) and wizard.isVisible(), PS.mmPerPixel(plans["front"]))
     check("the step says it is done", wizard.steps["scale"][1].text() in ("done", "fait"))
 
+    wizard.runStep("points")
+    cancel_guide = wizard.sequence.guide
+    check("the main points step has its own guide with four points (nose, wing, stabiliser, fin)", cancel_guide is not None and len(cancel_guide.labels) == 4 and cancel_guide.isVisible(), len(cancel_guide.labels) if cancel_guide else None)
+    cancel_guide.cancelButton.click()
+    pump(3)
+    check("the Cancel button of the guide stops the step: the guide goes, the wizard is back, nothing was read", not cancel_guide.isVisible() and wizard.isVisible() and "nose" not in wizard.spec["points"], wizard.spec["points"])
     wizard.runStep("points")
     for key, pixel in (("nose", (100, 300)), ("wing", (500, 300)), ("stabiliser", (1400, 280)), ("fin", (1380, 300))):
         wizard.sequence.feed([px("front", *pixel)])

@@ -183,7 +183,15 @@ class CommandCalibratePlan:
         gui_view.fitAll()
         main.statusBar().showMessage(translate("PlanCommand", "Click two points on the plan whose real distance you know (Escape cancels)"))
 
+        from .pickGuide import PickGuide
+
+        guide = PickGuide(main, translate("PlanCommand", "Calibrate a plan image"),
+                          [translate("PlanCommand", "%s: the first end of a length you know") % plane.Label, translate("PlanCommand", "%s: the other end of that length") % plane.Label],
+                          translate("PlanCommand", "Click two points whose real distance you know (the span of the wing, the length of the fuselage): you will type that distance next. The wheel zooms."),
+                          cancel=lambda: _active["picker"] is not None and _active["picker"].cancel())
+
         def done(points):
+            guide.close()
             main.statusBar().clearMessage()
             _active["picker"] = None
             length, ok = QtWidgets.QInputDialog.getDouble(main, translate("PlanCommand", "Calibrate a plan image"),
@@ -201,10 +209,11 @@ class CommandCalibratePlan:
                 FreeCAD.Console.PrintMessage(line + "\n")
 
         def cancelled():
+            guide.close()
             main.statusBar().clearMessage()
             _active["picker"] = None
 
-        _active["picker"] = PlanPicker(gui_view, plane, 2, done, cancelled)
+        _active["picker"] = PlanPicker(gui_view, plane, 2, done, cancelled, onPoint=lambda i, p: guide.setCurrent(i + 1))
 
 
 if FreeCAD.GuiUp:

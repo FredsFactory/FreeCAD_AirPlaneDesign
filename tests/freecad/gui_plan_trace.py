@@ -115,9 +115,14 @@ try:
     prompts = []
     tracer = PlanformTracer(view, plane, 3, None, done=lambda rows, report: result.update(rows=rows, report=report), prompt=prompts.append)
     check("the first prompt is the 1st of 8 points", prompts and "(1 " in prompts[0] and " 8)" in prompts[0], prompts)  # "(1 of 8)" / "(1 sur 8)": whatever the language
-    for point in clicks_at:
+    guide = tracer.guide
+    check("the guide of the planform stays on the screen with the 8 points listed, at the first", guide is not None and guide.isVisible() and len(guide.labels) == 8 and guide.index == 0, None if guide is None else (len(guide.labels), guide.index))
+    for count, point in enumerate(clicks_at, 1):
         QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, point)
         pump()
+        if count == 3 and guide is not None:
+            check("after three real clicks the guide is at the fourth point", guide.index == 3 and guide.list.item(3).text().startswith("\u25b6"), guide.index)
+    check("when the last point is clicked the guide is gone", guide is None or not guide.isVisible())
     check("after 8 clicks the tracer is done and the prompts followed (the last one was the 8th point)", "rows" in result and any("(8 " in p for p in prompts), (list(result), prompts[-2:]))
     rows = result.get("rows", [])
     tolerance = max(abs(sx), abs(sy)) * 1.5  # one pixel of the screen, in mm
