@@ -966,7 +966,7 @@
         <translation>les deux points sont les mêmes : prenez deux points éloignés sur le plan</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planScale.py" line="113"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planScale.py" line="118"/>
         <source>two different views are needed (top, front or side)</source>
         <translation>il faut deux vues différentes (dessus, face ou côté)</translation>
     </message>
@@ -1019,12 +1019,12 @@
         <translation>le plan de côté demande un point par station (%d), %d donnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="81"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="92"/>
         <source>Top plan: click %s (%d of %d) - Escape cancels</source>
         <translation>Plan de dessus : cliquez %s (%d sur %d) - Échap annule</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="95"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="107"/>
         <source>Side plan: click the wing at station %d of %d (the root is 1) - Escape cancels</source>
         <translation>Plan de côté : cliquez l'aile à la station %d sur %d (l'emplanture est la 1) - Échap annule</translation>
     </message>
