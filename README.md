@@ -12,12 +12,19 @@ The Airplane Design Workbench is an external [FreeCAD](https://www.freecad.org/)
 
 *The three panels, then the structure (three spars, one of them a tube, and two combs), then the 3D handles: orange = leading edge, cyan = trailing edge, magenta = the whole wing. Recorded on a three-panel example wing: its panels and structure elements are shown one after the other, the handles are used with real mouse events, and every drag is one undo step. `scripts/readme_demo_frames.py` and `scripts/readme_demo_gif.py` redo the recording.*
 
+### A whole aircraft from its three views
+
+![Animation of the aircraft wizard: the aircraft (name, span, profiles, tail), cutting a three-view sheet, scaling the plans, the main points, the shape of the wing with a point redone, of the stabiliser and of the fin, the summary and the generated aircraft](docs/images/aircraft-wizard-demo.gif)
+
+*The aircraft wizard, step by step: describe the aircraft, cut the three-view sheet (numbered proposals, one resizable rectangle per view, rotation and mirror, checked previews), scale the plans on the span, click the main points and the shape of each surface (a wrong point is redone from the list), then generate the wing and the tail, each in its own frame. A guide panel says which point is being entered. Recorded on an invented aircraft drawn by `scripts/aircraft_wizard_demo_frames.py`.*
+
 ## Features
 
 - Create planes, wings and wing panels, including elliptical wing planforms.
 - Generate ribs from NACA 4- or 5-digit profiles or import `.dat` airfoils.
 - Design wing structures with spars, combs and a wing key.
 - Create hollow wing panels and cavity voids.
+- Build a whole aircraft (wing, stabiliser and fin, or a V tail) from its three views with the aircraft wizard: cut the three-view sheet, scale the plans, click the shape of each surface.
 - Build nacelles and explore the included example documents.
 
 ## Requirements
@@ -38,7 +45,7 @@ See the [FreeCAD Addon Manager documentation](https://github.com/FreeCAD/FreeCAD
 
 1. Create a FreeCAD document and select the Airplane Design workbench.
 2. Use **Create a Plane**, then select the plane in the model tree.
-3. Open **Wing Wizard**, choose or fill in the example settings, and select **Create**.
+3. Open **Wing Wizard**, choose or fill in the example settings, and select **Create**. (Or open the **Aircraft wizard** to build the wing and the tail from a three-view drawing.)
 4. Double-click the resulting wing or a rib in the tree to edit it.
 
 See the [user guide](docs/USER_GUIDE.md) for ribs, profiles, cavity voids and development tools. More examples and tutorials:

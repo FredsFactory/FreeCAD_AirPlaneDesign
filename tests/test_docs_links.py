@@ -49,5 +49,7 @@ def test_every_relative_link_and_anchor_exists(document):
     assert not broken, broken
 
 
-def test_the_animation_of_the_readme_is_in_the_repository():
+def test_the_animations_of_the_readme_and_of_the_changelog_are_in_the_repository():
     assert (ROOT / "docs" / "images" / "wing-demo.gif").exists()
+    assert (ROOT / "docs" / "images" / "aircraft-wizard-demo.gif").exists()
+    assert "docs/images/aircraft-wizard-demo.gif" in (ROOT / "README.md").read_text(encoding="utf-8")
