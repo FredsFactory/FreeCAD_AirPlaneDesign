@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 0.8.4b (lighter structures, in progress / en cours)
+
+- **Lightening holes in the ribs / Évidements des nervures.** Structure tab > *Lightening*: a pattern of holes between two positions of the chord (circle, slot, rectangle with rounded corners), as many as you want, on a range of the span. You set the **material left** around each hole (mm): between a hole and the outline, the spar slots and the next hole. A hole that would break it is reduced, or left out, and the panel says how much of the ribs is left. Onglet Structure > *Allègement* : un motif d'évidements entre deux positions de la corde (cercle, fente, rectangle à coins arrondis), sur une plage d'envergure. Vous fixez la **matière restante** autour de chaque évidement (mm), au contour, aux fentes de longerons et entre évidements : un évidement qui la romprait est réduit ou omis, et le panneau annonce la matière qui reste dans les nervures.
+- A single cut-out (`WingCutout`) now has a shape and a corner radius; old documents keep their rectangle. / Un évidement isolé a maintenant une forme et un rayon de coins ; les anciens documents gardent leur rectangle.
+
 ## 0.8.4 — 2026-12-26 (beta)
 
 The aircraft wizard: describe an aircraft, give its three views, generate its wing and tail (conventional or V); every wing in a frame of its own; the three-view sheet wizard (mirror, free rotation, redoable cut); a guide that stays on the screen while points are clicked, with any point redoable. Beta: the wizard is new, feedback is welcome; plank profiles are announced for a later step. / L'assistant de création d'un aéronef : décrire un avion, donner ses trois vues, générer son aile et son empennage (classique ou en V) ; toute aile dans un repère propre ; l'assistant de découpe de la planche trois vues (miroir, rotation libre, découpe refaisable) ; un guide qui reste à l'écran pendant la saisie des points, chaque point pouvant être refait. Bêta : l'assistant est nouveau, vos retours sont bienvenus ; les profils planche sont annoncés pour une étape ultérieure.

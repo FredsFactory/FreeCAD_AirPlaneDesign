@@ -303,3 +303,9 @@ def test_the_lightening_pattern_of_the_ribs_keeps_the_margin():
     """Roadmap 8.4b.2 (tests/freecad/headless_rib_lightening.py): a WingLightening on a wing with a spar: the holes keep MinMaterial to the outline, the spar slot and each other,
     a span range, a rib with a thickness, save / reopen, remove."""
     assert_passes(run_script(FREECAD_DIR / "headless_rib_lightening.py", timeout=900))
+
+
+@needs_freecad
+def test_the_lightening_is_in_the_structure_panel():
+    """Roadmap 8.4b.4 (tests/freecad/headless_lightening_panel.py, offscreen Qt): the Lightening button, the list, the fields, the line of remaining material, undo, remove."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening_panel.py", timeout=900))

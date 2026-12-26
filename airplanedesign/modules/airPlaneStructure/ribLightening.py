@@ -100,11 +100,15 @@ class WingLightening:
         """What the rib subtracts from its profile ``face`` (already cut by the spars, the combs and the cut-outs)."""
         holes, (made, reduced, left_out) = self.holes(obj, rib, face)
         removed = sum(lightening.area(hole) for hole in holes)
-        _LAST[(obj.Document.Name, obj.Name, rib.Name)] = {"rib": rib.Label, "area": lightening.area(face), "removed": removed, "holes": made, "reduced": reduced, "left_out": left_out}
+        _LAST[(obj.Document.Name, obj.Name, rib.Name)] = {"rib": rib.Label, "area": lightening.area(face), "removed": removed, "holes": made, "reduced": reduced, "left_out": left_out, "faces": holes}
         return holes
 
     def ribSection(self, obj, rib):
-        """The holes on the bare profile of the rib (for the places that draw a section without cutting: the handles and the editor)."""
+        """The holes of the rib as they were made at the last recompute, or on the bare profile before the first one (for the places that draw a section without cutting:
+        the handles and the editor)."""
+        last = _LAST.get((obj.Document.Name, obj.Name, rib.Name))
+        if last is not None:
+            return list(last["faces"])
         from airplanedesign.modules.airPlaneRib.ribObject import blendedCoordinates, profileFace
 
         face, _coordinates = profileFace(rib, blendedCoordinates(rib))
