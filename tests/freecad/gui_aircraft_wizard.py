@@ -1,7 +1,7 @@
 """Real-GUI scenario (roadmap 0.8.4): the aircraft wizard, page by page. Run it INSIDE a FreeCAD with its interface, on a dedicated instance (MCP
 ``execute_python_file``). Creates and closes the documents ``APD_SCN_aircraft*``.
 
-Three synthetic plans of KNOWN scale are given to the wizard (2 mm per pixel once calibrated); the picks are answered with ``PickSequence.feed`` (the mouse on a
+Three synthetic plans of KNOWN scale are given to the wizard (2 mm per pixel once calibrated); the picks are answered with ``PointCollector.feed`` (the mouse on a
 plan is proved by ``gui_plan_trace``), and the aircraft that comes out is compared with the numbers the pixels stand for. Also: a V tail, a wrong page 1 that
 keeps the wizard where it is, and Cancel that takes the aircraft made for the plans away."""
 import os
@@ -132,40 +132,66 @@ try:
 
     wizard.runStep("scale")
     pump(3)
-    check("the scale step hides the wizard and waits for the wing tips on the top plan", not wizard.isVisible() and wizard.sequence is not None and wizard.sequence.picker is not None)
-    guide = wizard.sequence.guide
+    collector = wizard.collector
+    check("the scale step hides the wizard and waits for the first point", not wizard.isVisible() and collector is not None and collector.picker is not None and collector.cursor == 0)
+    guide = collector.guide
     check("while the points are clicked a guide stays on the screen: visible, not modal, and it takes no focus (the clicks go to the 3D view)", guide is not None and guide.isVisible() and guide.window.windowModality() == QtCore.Qt.NonModal and guide.window.testAttribute(QtCore.Qt.WA_ShowWithoutActivating))
     check("it lists all the points of the step (two wing tips on the top plan, two on the nose-on plan, nose and tail on the top plan and on the profile: 8) and starts at the first", len(guide.labels) == 8 and guide.index == 0 and guide.list.count() == 8, (len(guide.labels), guide.index))
     check("it names the point being entered ('Point 1 of 8') and says how to do it", "1" in guide.current.text() and "8" in guide.current.text() and guide.explanationLabel.text() != "" and guide.list.item(0).text().startswith("\u25b6"), guide.current.text())
-    wizard.sequence.feed([px("top", 500, 100), px("top", 500, 900)])  # 800 px tip to tip = 1600 mm: 2 mm per pixel
-    check("after two points it is at the third: the first two are ticked, the third is the current one", guide.index == 2 and guide.list.item(0).text().startswith("\u2713") and guide.list.item(1).text().startswith("\u2713") and guide.list.item(2).text().startswith("\u25b6") and "3" in guide.current.text(), (guide.index, guide.current.text()))
-    check("the top plan is scaled on the span (2 mm per pixel)", plans["top"].Calibrated and near(PS.mmPerPixel(plans["top"]), 2.0, 0.01), PS.mmPerPixel(plans["top"]))
-    wizard.sequence.feed([px("side", 300, 300), px("side", 1100, 300)])
-    check("the nose-on plan is scaled on the same span", plans["side"].Calibrated and near(PS.mmPerPixel(plans["side"]), 2.0, 0.01), PS.mmPerPixel(plans["side"]))
-    wizard.sequence.feed([px("top", 200, 500), px("top", 1800, 500)])  # nose to tail on the top plan: 3200 mm
-    wizard.sequence.feed([px("front", 100, 300), px("front", 1700, 300)])  # the same on the profile: 1600 px
-    pump(3)
-    check("when the step is done the guide is gone", not guide.isVisible())
-    check("the profile is scaled on the length the top plan gives (3200 mm over 1600 px: 2 mm per pixel) and the wizard is back", plans["front"].Calibrated and near(PS.mmPerPixel(plans["front"]), 2.0, 0.01) and wizard.isVisible(), PS.mmPerPixel(plans["front"]))
+    check("Validate is off until all the points are entered", guide.validateButton is not None and not guide.validateButton.isEnabled())
+    # the points are only collected: they are all computed before anything is applied (the plans do not move while the points are entered)
+    tips_top, tips_side = [px("top", 500, 100), px("top", 500, 900)], [px("side", 300, 300), px("side", 1100, 300)]
+    nose_tail_top, nose_tail_front = [px("top", 200, 500), px("top", 1800, 500)], [px("front", 100, 300), px("front", 1700, 300)]
+    wrong = px("side", 900, 100)  # a wrong click on the nose-on plan, to be redone
+    collector.feed(tips_top + [wrong])
+    check("after three points it is at the fourth: the first three are ticked, the fourth is the current one", guide.index == 3 and all(guide.list.item(i).text().startswith("\u2713") for i in range(3)) and guide.list.item(3).text().startswith("\u25b6"), (guide.index, guide.current.text()))
+    check("nothing was applied yet: the plans are not scaled while the points are entered", not plans["top"].Calibrated)
+    # redo a point of the list
+    guide._select(5)
+    check("a point that is not entered yet cannot be chosen in the list", collector.cursor == 3)
+    guide._select(2)
+    check("clicking the third point in the list (ticked) makes it the one being entered again: cursor on it, its marker turns orange, the others stay ticked", collector.cursor == 2 and guide.index == 2 and {0, 1, 2} <= guide.entered and guide.list.item(2).text().startswith("\u25b6"), (collector.cursor, guide.entered))
+    collector.feed([tips_side[0]])
+    check("the new click replaces the third point, and the wizard goes back to the fourth (where it was)", collector.points[2] is tips_side[0] and collector.cursor == 3 and collector.reached == 3 and guide.index == 3, (collector.cursor, collector.reached))
+    guide._select(0)
+    collector.feed([tips_top[0]])
+    check("the first point redone too: still at the fourth, nothing lost", collector.cursor == 3 and collector.points[0] is tips_top[0] and collector.points[1] is tips_top[1] and collector.points[2] is tips_side[0])
+    collector.feed([tips_side[1]] + nose_tail_top + nose_tail_front)
+    check("all eight points are entered: Validate is on, the panel says so, nothing is applied yet", collector.complete() and guide.validateButton.isEnabled() and collector.cursor == 8 and not plans["top"].Calibrated, (collector.cursor, collector.complete()))
+    guide._select(3)
+    collector.feed([tips_side[1]])
+    check("even with all entered a point can be redone, and the panel comes back to 'all entered'", collector.complete() and collector.cursor == 8 and guide.validateButton.isEnabled())
+    check("validating applies the step: the plans are scaled (top and nose-on on the span: 2 mm per pixel; the profile on the length of the top plan: 3200 mm over 1600 px), the guide is gone and the wizard is back", collector.validate() and plans["top"].Calibrated and near(PS.mmPerPixel(plans["top"]), 2.0, 0.01) and plans["side"].Calibrated and near(PS.mmPerPixel(plans["side"]), 2.0, 0.01) and plans["front"].Calibrated and near(PS.mmPerPixel(plans["front"]), 2.0, 0.01) and not guide.isVisible() and wizard.isVisible(), (PS.mmPerPixel(plans["top"]), PS.mmPerPixel(plans["side"]), PS.mmPerPixel(plans["front"])))
     check("the step says it is done", wizard.steps["scale"][1].text() in ("done", "fait"))
 
     wizard.runStep("points")
-    cancel_guide = wizard.sequence.guide
+    cancel_guide = wizard.collector.guide
     check("the main points step has its own guide with four points (nose, wing, stabiliser, fin)", cancel_guide is not None and len(cancel_guide.labels) == 4 and cancel_guide.isVisible(), len(cancel_guide.labels) if cancel_guide else None)
     cancel_guide.cancelButton.click()
     pump(3)
     check("the Cancel button of the guide stops the step: the guide goes, the wizard is back, nothing was read", not cancel_guide.isVisible() and wizard.isVisible() and "nose" not in wizard.spec["points"], wizard.spec["points"])
     wizard.runStep("points")
-    for key, pixel in (("nose", (100, 300)), ("wing", (500, 300)), ("stabiliser", (1400, 280)), ("fin", (1380, 300))):
-        wizard.sequence.feed([px("front", *pixel)])
+    wizard.collector.feed([px("front", *pixel) for pixel in ((100, 300), (500, 300), (1400, 280), (1380, 300))])
+    wizard.collector.validate()
     pump(3)
     check("the four main points are in the spec as (x, z) read on the profile", set(wizard.spec["points"]) == {"nose", "wing", "stabiliser", "fin"} and near(wizard.spec["points"]["stabiliser"][0] - wizard.spec["points"]["wing"][0], 1800.0) and near(wizard.spec["points"]["stabiliser"][1] - wizard.spec["points"]["wing"][1], 40.0), wizard.spec["points"])
 
-    wizard._run(AWZ.planformFlow(wizard, "wing", 1), "wing")
-    for pixel in ((700, 500), (1000, 500), (760, 100), (940, 100)):  # root leading and trailing edge, tip leading and trailing edge
-        wizard.sequence.feed([px("top", *pixel)])
-    for pixel in ((600, 300), (1100, 280)):  # the dihedral on the nose-on plan: the tip is 20 pixels higher than the root
-        wizard.sequence.feed([px("side", *pixel)])
+    wizard._run(AWZ.planformSteps(wizard, "wing", 1), lambda points: AWZ.planformApply(wizard, "wing", 1, AWZ.planformSteps(wizard, "wing", 1), points), "wing")
+    wing_points = [px("top", *pixel) for pixel in ((700, 500), (1000, 500), (760, 100), (940, 100))]  # root leading and trailing edge, tip leading and trailing edge
+    side_points = [px("side", *pixel) for pixel in ((600, 300), (1100, 280))]  # the dihedral on the nose-on plan: the tip is 20 pixels higher than the root
+    inverted = [wing_points[2], wing_points[3], wing_points[0], wing_points[1]]  # the tip clicked first: the stations go inward
+    wizard.collector.feed(inverted + side_points)
+    refused = wizard.collector.validate()
+    check("points that cannot make a wing (the tip before the root) are refused when validated: the reason is shown in the panel, the points stay and the step is still open", refused is False and wizard.collector.guide.isVisible() and wizard.collector.guide.notice.text() != "" and wizard.collector.complete() and "wing" not in wizard.spec["planforms"], wizard.collector.guide.notice.text())
+    wizard.collector.guide._select(0)
+    wizard.collector.feed([wing_points[0]])
+    wizard.collector.guide._select(1)
+    wizard.collector.feed([wing_points[1]])
+    wizard.collector.guide._select(2)
+    wizard.collector.feed([wing_points[2]])
+    wizard.collector.guide._select(3)
+    wizard.collector.feed([wing_points[3]])
+    check("redoing the four wrong points one by one from the list and validating again goes through", wizard.collector.validate() and wizard.isVisible(), wizard.collector.guide.notice.text())
     pump(3)
     row = wizard.spec["planforms"]["wing"][0]
     check("the planform of the wing read on the plans: span 800, chords 600 and 360, sweep 120 (the pixels at 2 mm)", near(row["span"], 800.0) and near(row["root_chord"], 600.0) and near(row["tip_chord"], 360.0) and near(row["sweep"], 120.0) and near(row["dihedral"], 40.0), row)

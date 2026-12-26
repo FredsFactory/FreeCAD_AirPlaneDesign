@@ -1,0 +1,159 @@
+"""Click a list of points on the plans, and be able to redo any of them before it counts (roadmap 0.8.4).
+
+``PointCollector(view, steps, finish, ...)``: ``steps`` is the list of the points to click, ``[(plan, label), ...]`` (the plan the point is clicked on, and what it is). The points
+are only COLLECTED: nothing is applied while they are clicked, so any point can be clicked again. The panel on the screen (``PickGuide``) lists them; a point that is
+done (ticked) can be clicked in the list to enter it again; when all are entered the **Validate** button calls ``finish(points)`` (the points as world points, in order).
+If ``finish`` raises (a refused value: stations in the wrong order), the message is shown in the panel and the points stay: redo the wrong one and validate again.
+
+``cursor`` is the point being entered, ``reached`` how many were entered for the first time. A point is marked in the 3D view by a sphere (red, orange while it is redone).
+``feed(points)`` answers the next clicks without the mouse (the tests). Escape (in the 3D view) or the Cancel button ends it: ``cancelled()``.
+"""
+
+__title__ = "AirPlaneDesign - collecting points on the plans"
+
+import FreeCAD
+
+from airplanedesign.i18n import translate
+
+try:
+    from pivy import coin
+except ImportError:  # pragma: no cover - no interface
+    coin = None
+
+MARKER_FRACTION = 0.006  # radius of a marker: this fraction of the height of the view
+
+
+class PointCollector:
+    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None):
+        from .pickGuide import PickGuide
+
+        self.view, self.steps, self.finish = view, list(steps), finish
+        self.prompt = prompt or (lambda text: None)
+        self.cancelled, self.finished = cancelled or (lambda: None), finished or (lambda: None)
+        self.points = [None] * len(self.steps)
+        self.cursor, self.reached = 0, 0
+        self.picker, self.last_plan, self.closed = None, None, False
+        self.marks = {}
+        self.root = coin.SoAnnotation()
+        self.root.pickCulling.setValue(coin.SoSeparator.OFF)
+        self.scene = view.getSceneGraph()
+        self.scene.addChild(self.root)
+        self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate)
+        self._arm()
+
+    # ------------------------------------------------------------------ what is entered
+    def entered(self):
+        """The indexes of the points that were entered."""
+        return {i for i, p in enumerate(self.points) if p is not None}
+
+    def complete(self):
+        return all(p is not None for p in self.points)
+
+    def _show(self):
+        self.guide.setCurrent(self.cursor, self.entered())
+        self.guide.setReady(self.complete())
+
+    def _arm(self):
+        """Wait for the click of the point ``cursor`` (nothing when all are entered: the user validates or redoes one)."""
+        from .planCommand import VIEW_COMMANDS
+        from .planPicker import PlanPicker
+
+        if self.picker is not None:
+            self.picker.close()
+            self.picker = None
+        self._colour()
+        self._show()
+        if self.cursor >= len(self.steps):
+            self.prompt(translate("PointCollector", "All the points are entered: Validate, or click a point of the list to redo it."))
+            return
+        plan, label = self.steps[self.cursor]
+        if plan is not self.last_plan:  # look at the plan straight on, but do not reset the view for the next point of the same plan
+            try:
+                getattr(self.view, VIEW_COMMANDS[plan.PlanView])()
+                self.view.fitAll()
+            except Exception:  # noqa: BLE001 - a view without these commands (tests)
+                pass
+            self.last_plan = plan
+        self.prompt(translate("PointCollector", "Point %d of %d: %s - Escape cancels") % (self.cursor + 1, len(self.steps), label))
+        self.picker = PlanPicker(self.view, plan, 1, self._got, self.cancel)
+
+    # ------------------------------------------------------------------ the clicks
+    def _got(self, points):
+        """The point ``cursor`` was clicked."""
+        self.picker = None
+        index = self.cursor
+        self.points[index] = points[0]
+        self._mark(index, points[0])
+        if index == self.reached:
+            self.reached += 1
+        self.cursor = self.reached if not self.complete() else len(self.steps)  # back to the first point not entered, or nothing left to enter
+        self._arm()
+
+    def edit(self, index):
+        """Enter the point ``index`` again (the list of the panel calls it). Only a point that was entered, or the one being entered, can be redone."""
+        if self.closed or index < 0 or index >= len(self.steps) or index > self.reached or index == self.cursor:
+            return False
+        self.cursor = index
+        self._arm()
+        return True
+
+    def feed(self, points):
+        """Answer the next clicks with ``points`` (world points) without the mouse."""
+        for point in points:
+            if self.picker is None:
+                raise RuntimeError("no point is waiting: all are entered")
+            self.picker.close()
+            self._got([point])
+
+    # ------------------------------------------------------------------ the end
+    def validate(self):
+        """Apply the points (``finish``). A refused value leaves the panel open with the reason; returns True when it went through."""
+        if self.closed or not self.complete():
+            return False
+        try:
+            self.finish(list(self.points))
+        except Exception as exc:  # noqa: BLE001 - a refused value (PlanError): say it, keep the points, let the user redo one
+            FreeCAD.Console.PrintError("%s\n" % exc)
+            self.guide.setNotice(str(exc))
+            return False
+        self._close()
+        self.finished()
+        return True
+
+    def cancel(self):
+        if self.closed:
+            return
+        self._close()
+        self.cancelled()
+
+    def _close(self):
+        self.closed = True
+        if self.picker is not None:
+            self.picker.close()
+            self.picker = None
+        try:
+            self.scene.removeChild(self.root)
+        except Exception:  # noqa: BLE001 - the view is already closed
+            pass
+        self.guide.close()
+        self.prompt("")
+
+    # ------------------------------------------------------------------ the markers
+    def _mark(self, index, point):
+        old = self.marks.pop(index, None)
+        if old is not None:
+            self.root.removeChild(old[0])
+        camera = self.view.getViewer().getSoRenderManager().getCamera()
+        seen = camera.height.getValue() if camera is not None and hasattr(camera, "height") else 1000.0
+        sep, colour, move, sphere = coin.SoSeparator(), coin.SoBaseColor(), coin.SoTranslation(), coin.SoSphere()
+        move.translation.setValue(point.x, point.y, point.z)
+        sphere.radius.setValue(MARKER_FRACTION * seen)
+        for node in (colour, move, sphere):
+            sep.addChild(node)
+        self.root.addChild(sep)
+        self.marks[index] = (sep, colour)
+
+    def _colour(self):
+        """Orange for the marker of the point being redone, red for the others."""
+        for index, (_sep, colour) in self.marks.items():
+            colour.rgb.setValue(1.0, 0.6, 0.0) if index == self.cursor else colour.rgb.setValue(1.0, 0.2, 0.2)

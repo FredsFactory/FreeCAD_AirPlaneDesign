@@ -9,8 +9,8 @@ Three pages:
    surface. The aircraft is made when the first plan is added, because the plans live in its tree; cancelling the wizard removes it.
 3. **The generation**: what will be made, then the wing, the tail and their frames, as one undo step.
 
-The picks run as a sequence of ``PlanPicker`` (``PickSequence``): a generator says which plan to click, how many points and what to tell the user, and receives the
-points; the wizard hides itself while the 3D view is clicked.
+The points are clicked with a ``PointCollector``: they are only collected, each can be redone from the list of the panel on the screen, and the step is applied when the
+user validates (a scale, the main points, the rows of a surface); the wizard hides itself while the 3D view is clicked.
 """
 
 __title__ = "AirPlaneDesign - aircraft wizard"
@@ -32,107 +32,42 @@ from . import aircraftSpec as AS
 from . import wizardHelp as WH
 
 
-class PickSequence:
-    """Runs a generator of picks: it yields ``(plan, count, text)`` and receives the list of world points clicked on that plan. ``finished()`` when the generator
-    ends, ``cancelled()`` on Escape. ``feed(points)`` answers the current pick without the mouse (the tests)."""
-
-    def __init__(self, view, generator, prompt, finished, cancelled, title="", outline=None, explanation=""):
-        from airplanedesign.modules.airPlanePlans.pickGuide import PickGuide
-
-        self.view, self.generator, self.prompt, self.finished, self.cancelled = view, generator, prompt, finished, cancelled
-        self.picker = None
-        self.index = 0  # the points entered so far, in the whole sequence
-        self.guide = None
-        if outline:  # the panel that stays on the screen: which point is being entered, the list of all of them, a few words on how
-            self.guide = PickGuide(FreeCADGui.getMainWindow() if FreeCADGui is not None else None, title, outline, explanation, cancel=self._guideCancel)
-        self._advance(None)
-
-    def _closeGuide(self):
-        if self.guide is not None:
-            self.guide.close()
-            self.guide = None
-
-    def _guideCancel(self):
-        if self.picker is not None:
-            self.picker.cancel()
-        else:
-            self._cancel()
-
-    def _clicked(self, _index, _point):
-        self.index += 1
-        if self.guide is not None:
-            self.guide.setCurrent(self.index)
-
-    def _advance(self, points):
-        from airplanedesign.modules.airPlanePlans.planCommand import VIEW_COMMANDS
-        from airplanedesign.modules.airPlanePlans.planPicker import PlanPicker
-
-        try:
-            plan, count, text = next(self.generator) if points is None else self.generator.send(points)
-        except StopIteration:
-            self.prompt("")
-            self._closeGuide()
-            self.finished()
-            return
-        except Exception as exc:  # noqa: BLE001 - a step that cannot be done (a refused value): say it, stop, give the wizard back
-            FreeCAD.Console.PrintError("%s\n" % exc)
-            self.prompt("")
-            self._closeGuide()
-            self.cancelled()
-            return
-        try:
-            getattr(self.view, VIEW_COMMANDS[plan.PlanView])()  # look at the plan straight on
-            self.view.fitAll()
-        except Exception:  # noqa: BLE001 - a view without these commands (tests)
-            pass
-        self.prompt(text)
-        self.picker = PlanPicker(self.view, plan, count, self._advance, self._cancel, onPoint=self._clicked)
-
-    def _cancel(self):
-        self.prompt("")
-        self._closeGuide()
-        self.cancelled()
-
-    def feed(self, points):
-        picker, self.picker = self.picker, None
-        picker.close()
-        self.index += len(points)
-        if self.guide is not None:
-            self.guide.setCurrent(self.index)
-        self._advance(points)
+def calibrationSteps(wizard):
+    """The points of the scale step, ``[(plan, label)]`` in order: the two wing tips on the top plan and on the nose-on plan, then the nose and the end of the tail on the
+    top plan and on the profile."""
+    plans = wizard.plans()
+    steps = []
+    if "top" in plans:
+        steps += [(plans["top"], translate("AircraftWizard", "Top plan: the first wing tip")), (plans["top"], translate("AircraftWizard", "Top plan: the other wing tip"))]
+    if "side" in plans:
+        steps += [(plans["side"], translate("AircraftWizard", "Nose-on plan: the first wing tip")), (plans["side"], translate("AircraftWizard", "Nose-on plan: the other wing tip"))]
+    if "top" in plans and "front" in plans:
+        steps += [(plans["top"], translate("AircraftWizard", "Top plan: the nose")), (plans["top"], translate("AircraftWizard", "Top plan: the end of the tail")),
+                  (plans["front"], translate("AircraftWizard", "Profile: the nose")), (plans["front"], translate("AircraftWizard", "Profile: the end of the tail"))]
+    return steps
 
 
-def calibrationFlow(wizard):
-    """Pick flow: the two wing tips on the top plan (and on the nose-on plan), then the nose and the tail on the top plan and on the profile."""
+def calibrationApply(wizard, steps, points):
+    """Scale the plans with the points clicked (one call, when the user validates): the top plan and the nose-on plan on the span of page 1, the profile on the
+    length the top plan gives. The points are turned into pixels of their plan first, so that scaling one plan does not move the points of the next."""
     from airplanedesign.modules.airPlanePlans import planCommand as PC
 
-    plans = wizard.plans()
-    span = wizard.spec["span"]
-    if "top" in plans:
-        tips = yield (plans["top"], 2, translate("AircraftWizard", "Top plan: click the two wing tips (the span is %g mm) - Escape cancels") % span)
-        PC.calibrate(wizard.doc, plans["top"], tips[0], tips[1], span)
-    if "side" in plans:
-        tips = yield (plans["side"], 2, translate("AircraftWizard", "Nose-on plan: click the two wing tips (%g mm) - Escape cancels") % span)
-        PC.calibrate(wizard.doc, plans["side"], tips[0], tips[1], span)
-    if "top" in plans and "front" in plans:
-        ends = yield (plans["top"], 2, translate("AircraftWizard", "Top plan: click the nose, then the end of the tail (the profile is scaled on that length)"))
-        length = PS.measure(ends[0], ends[1])
-        ends = yield (plans["front"], 2, translate("AircraftWizard", "Profile: click the same two points, the nose then the end of the tail"))
-        PC.calibrate(wizard.doc, plans["front"], ends[0], ends[1], length)
+    plans, span = wizard.plans(), wizard.spec["span"]
+    pixels = [PS.pixelOf(plan, point) for (plan, _label), point in zip(steps, points)]
+    i = 0
 
+    def world(k):
+        return PS.worldOf(steps[k][0], pixels[k])
 
-def calibrationOutline(wizard):
-    """The points of ``calibrationFlow``, one text per click, in order."""
-    plans = wizard.plans()
-    out = []
     if "top" in plans:
-        out += [translate("AircraftWizard", "Top plan: the first wing tip"), translate("AircraftWizard", "Top plan: the other wing tip")]
+        PC.calibrate(wizard.doc, plans["top"], world(i), world(i + 1), span)
+        i += 2
     if "side" in plans:
-        out += [translate("AircraftWizard", "Nose-on plan: the first wing tip"), translate("AircraftWizard", "Nose-on plan: the other wing tip")]
+        PC.calibrate(wizard.doc, plans["side"], world(i), world(i + 1), span)
+        i += 2
     if "top" in plans and "front" in plans:
-        out += [translate("AircraftWizard", "Top plan: the nose"), translate("AircraftWizard", "Top plan: the end of the tail"),
-                translate("AircraftWizard", "Profile: the nose"), translate("AircraftWizard", "Profile: the end of the tail")]
-    return out
+        length = PS.measure(world(i), world(i + 1))  # measured on the top plan, now scaled
+        PC.calibrate(wizard.doc, plans["front"], world(i + 2), world(i + 3), length)
 
 
 def _anchorNames(wizard):
@@ -144,54 +79,42 @@ def _anchorNames(wizard):
     return names
 
 
-def anchorOutline(wizard):
-    """The points of ``anchorFlow``, one text per click."""
-    return [translate("AircraftWizard", "Profile: click %s") % text for _key, text in _anchorNames(wizard)]
+def anchorSteps(wizard):
+    """The points of the main points step: the nose and the leading edge of the root of each surface, on the profile."""
+    plans = wizard.plans()
+    return [(plans["front"], translate("AircraftWizard", "Profile: click %s") % text) for _key, text in _anchorNames(wizard)]
 
 
-def planformOutline(wizard, surface, panels):
-    """The points of ``planformFlow``, one text per click."""
+def anchorApply(wizard, steps, points):
+    """Keep (x, z) of each point (the roots are on the axis of the fuselage)."""
+    for (key, _text), point in zip(_anchorNames(wizard), points):
+        wizard.spec["points"][key] = (point.x, point.z)
+
+
+def planformSteps(wizard, surface, panels):
+    """The points of a shape step: leading and trailing edge of each station on the top plan (the profile for a fin), then, for a wing, a point per station on the nose-on plan."""
     from airplanedesign.modules.airPlanePlans import planTrace as PT
 
     plans = wizard.plans()
     role = {"wing": "wing", "stabiliser": "stabiliser", "vtail": "stabiliser", "fin": "fin"}[surface]
     main, side, _axis = PT.surfacePlans(plans, role)
     where = translate("AircraftWizard", "Profile") if main.PlanView == "front" else translate("AircraftWizard", "Top plan")
-    out = ["%s: %s" % (where, label) for label in PT.stationLabels(panels)]
+    steps = [(main, "%s: %s" % (where, label)) for label in PT.stationLabels(panels)]
     if side is not None and surface == "wing":
-        out += [translate("AircraftWizard", "Nose-on plan: the wing at station %d of %d") % (i + 1, panels + 1) for i in range(panels + 1)]
-    return out
+        steps += [(side, translate("AircraftWizard", "Nose-on plan: the wing at station %d of %d") % (i + 1, panels + 1)) for i in range(panels + 1)]
+    return steps
 
 
-def anchorFlow(wizard):
-    """Pick flow: the nose and the leading edge of the root of each surface, on the profile (x and z; the roots are on the axis)."""
-    plans = wizard.plans()
-    names = _anchorNames(wizard)
-    for key, text in names:
-        point = yield (plans["front"], 1, translate("AircraftWizard", "Profile: click %s - Escape cancels") % text)
-        wizard.spec["points"][key] = (point[0].x, point[0].z)
-
-
-def planformFlow(wizard, surface, panels):
-    """Pick flow: the planform of ``surface`` (leading and trailing edge of each station) on the top plan, or on the profile for a fin; a wing also reads its dihedral
-    on the nose-on plan."""
+def planformApply(wizard, surface, panels, steps, points):
+    """The rows of ``surface`` from the points clicked. ``PlanError`` (the points stay, the user redoes the wrong one) when they cannot make a surface."""
     from airplanedesign.modules.airPlanePlans import planTrace as PT
 
     plans = wizard.plans()
     role = {"wing": "wing", "stabiliser": "stabiliser", "vtail": "stabiliser", "fin": "fin"}[surface]
-    main, side, axis = PT.surfacePlans(plans, role)
-    labels = PT.stationLabels(panels)
-    points = []
-    for i, label in enumerate(labels):
-        got = yield (main, 1, translate("AircraftWizard", "%s: click %s (%d of %d)") % (translate("AircraftSpec", AS.LABELS[surface]), label, i + 1, len(labels)))
-        points.append(got[0])
-    side_points = None
-    if side is not None and surface == "wing":
-        side_points = []
-        for i in range(panels + 1):
-            got = yield (side, 1, translate("AircraftWizard", "Nose-on plan: click the wing at station %d of %d (the root is 1)") % (i + 1, panels + 1))
-            side_points.append(got[0])
-    rows, report = PT.planformRows(points, side_points, axis=axis)
+    _main, side, axis = PT.surfacePlans(plans, role)
+    count = 2 * (panels + 1)
+    side_points = list(points[count:]) if (side is not None and surface == "wing") else None
+    rows, report = PT.planformRows(list(points[:count]), side_points, axis=axis)
     wizard.spec.setdefault("origins", {})[surface] = tuple(report["origin"])  # the clicked root leading edge on the plan this surface was read on
     if surface == "wing":  # where the root leading edge is on the top plan and a point of the root on the nose-on plan: the plans are aligned on them at the end
         wizard.spec["alignment"] = {"top": tuple(report["origin"])}
@@ -220,7 +143,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.spec = AS.newSpec()
             self._plane = None
             self._created = False  # the wizard made the aircraft (Cancel removes it); False for one it was reopened on
-            self.sequence = None
+            self.collector = None
             self.addPage(self._describePage())
             self.addPage(self._plansPage())
             self.addPage(self._generatePage())
@@ -447,10 +370,13 @@ def makeWizard(doc, parent=None, plane=None):
                     panels, ok = QtWidgets.QInputDialog.getInt(self, self.windowTitle(), translate("AircraftWizard", "Number of panels to read:"), 2 if surface == "wing" else 1, 1, 20)
                     if not ok:
                         return False
-                    return self._run(planformFlow(self, surface, panels), key, planformOutline(self, surface, panels))
+                    steps = planformSteps(self, surface, panels)
+                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key)
                 if key == "scale":
-                    return self._run(calibrationFlow(self), key, calibrationOutline(self))
-                return self._run(anchorFlow(self), key, anchorOutline(self))
+                    steps = calibrationSteps(self)
+                    return self._run(steps, lambda points: calibrationApply(self, steps, points), key)
+                steps = anchorSteps(self)
+                return self._run(steps, lambda points: anchorApply(self, steps, points), key)
             except PI.PlanError as exc:
                 self.warn(str(exc))
                 return False
@@ -474,7 +400,10 @@ def makeWizard(doc, parent=None, plane=None):
                 self.show()
             return True
 
-        def _run(self, generator, key, outline=None):
+        def _run(self, steps, finish, key):
+            """Collect the points ``steps`` of the step ``key`` (the wizard hides itself); ``finish(points)`` applies them when the user validates."""
+            from airplanedesign.modules.airPlanePlans.pointCollector import PointCollector
+
             main = FreeCADGui.getMainWindow()
 
             def prompt(text):
@@ -491,8 +420,8 @@ def makeWizard(doc, parent=None, plane=None):
 
             self.hide()
             title = self.steps[key][0].text().rstrip(".")
-            self.sequence = PickSequence(FreeCADGui.ActiveDocument.ActiveView, generator, prompt, finished, back, title=title, outline=outline,
-                                         explanation=WH.stepExplanation({"tail": "tail"}.get(key, key)))
+            self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, finish, prompt, back, finished, title=title,
+                                            explanation=WH.stepExplanation(key), main=main)
             return True
 
         # ------------------------------------------------------------------ page 3

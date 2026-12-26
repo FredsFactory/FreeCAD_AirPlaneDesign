@@ -86,91 +86,27 @@ def surfacePlacement(role, origin):
 
 
 class PlanformTracer:
-    """The clicks of ``planformRows``: first the top plan, then (when there is a side plan) the side plan; ``done(rows, report)`` at the end.
+    """Click the points of ``planformRows`` with a ``PointCollector``: the leading then the trailing edge of each station on the top plan (the profile for a fin: ``axis``
+    ``"z"``) and, when there is a side plan, a point per station on it. Each point can be redone from the list of the panel on the screen; **Validate** turns the points
+    into rows and calls ``done(rows, report)``; the rows are refused (stations in the wrong order...) with the reason in the panel and the points kept.
     ``prompt(text)`` shows what the next click is (the status line); ``cancelled()`` when Escape is pressed."""
 
     def __init__(self, gui_view, top_plane, panels, side_plane=None, done=None, prompt=None, cancelled=None, axis="y"):
-        from .planPicker import PlanPicker
+        import FreeCADGui
 
-        self.gui_view, self.top, self.side, self.panels, self.axis = gui_view, top_plane, side_plane, panels, axis
-        self.done, self.prompt, self.cancelled = done, prompt or (lambda text: None), cancelled or (lambda: None)
-        self.labels = stationLabels(panels)
-        self.top_points = []
-        self.guide = None
-        self.index = 0
-        try:
-            import FreeCADGui
+        from .pointCollector import PointCollector
 
-            from .pickGuide import PickGuide
+        self.top, self.side, self.panels, self.axis, self.done = top_plane, side_plane, panels, axis, done
+        names = {"top": translate("PlanTrace", "Top plan"), "front": translate("PlanTrace", "Profile"), "side": translate("PlanTrace", "Nose-on plan")}
+        steps = [(top_plane, "%s: %s" % (names.get(top_plane.PlanView, top_plane.Label), label)) for label in stationLabels(panels)]
+        if side_plane is not None:
+            steps += [(side_plane, translate("PlanTrace", "Nose-on plan: the wing at station %d of %d") % (i + 1, panels + 1)) for i in range(panels + 1)]
+        self.collector = PointCollector(gui_view, steps, self._finish, prompt, cancelled, title=translate("PlanTrace", "Read the shape off the plans"),
+                                        explanation=translate("PlanTrace", "For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) on the plan. The wheel zooms."),
+                                        main=FreeCADGui.getMainWindow())
 
-            names = {"top": translate("PlanTrace", "Top plan"), "front": translate("PlanTrace", "Profile"), "side": translate("PlanTrace", "Nose-on plan")}
-            outline = ["%s: %s" % (names.get(top_plane.PlanView, top_plane.Label), label) for label in self.labels]
-            if side_plane is not None:
-                outline += [translate("PlanTrace", "Nose-on plan: the wing at station %d of %d") % (i + 1, panels + 1) for i in range(panels + 1)]
-            self.guide = PickGuide(FreeCADGui.getMainWindow(), translate("PlanTrace", "Read the shape off the plans"), outline,
-                                   translate("PlanTrace", "For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) on the plan. The wheel zooms."),
-                                   cancel=lambda: self.picker.cancel())
-        except Exception:  # noqa: BLE001 - no interface (a test without a main window): the status line is all there is
-            self.guide = None
-        self._lookAt(top_plane)
-        self.picker = PlanPicker(gui_view, top_plane, len(self.labels), self._topDone, self._cancel, onPoint=self._topPoint)
-        self.prompt(self._say(0))
-
-    def _lookAt(self, plane):
-        """Look at ``plane`` straight on (the side plan is edge-on from above)."""
-        from .planCommand import VIEW_COMMANDS
-
-        try:
-            getattr(self.gui_view, VIEW_COMMANDS[plane.PlanView])()
-            self.gui_view.fitAll()
-        except Exception:  # noqa: BLE001 - a view without these commands (tests): the caller sets the view
-            pass
-
-    def _say(self, index):
-        return translate("PlanTrace", "Top plan: click %s (%d of %d) - Escape cancels") % (self.labels[index], index + 1, len(self.labels))
-
-    def _step(self):
-        self.index += 1
-        if self.guide is not None:
-            self.guide.setCurrent(self.index)
-
-    def _closeGuide(self):
-        if self.guide is not None:
-            self.guide.close()
-            self.guide = None
-
-    def _topPoint(self, index, point):
-        self._step()
-        if index + 1 < len(self.labels):
-            self.prompt(self._say(index + 1))
-
-    def _topDone(self, points):
-        self.top_points = list(points)
-        if self.side is None:
-            self._finish(None)
-            return
-        from .planPicker import PlanPicker
-
-        stations = self.panels + 1
-        self._lookAt(self.side)
-        self.side_labels = [translate("PlanTrace", "Side plan: click the wing at station %d of %d (the root is 1) - Escape cancels") % (i + 1, stations) for i in range(stations)]
-        self.picker = PlanPicker(self.gui_view, self.side, stations, self._finish, self._cancel,
-                                 onPoint=lambda i, p: (self._step(), self.prompt(self.side_labels[i + 1]) if i + 1 < stations else None))
-        self.prompt(self.side_labels[0])
-
-    def _finish(self, side_points):
-        self._closeGuide()
-        self.prompt("")
-        try:
-            rows, report = planformRows(self.top_points, side_points, axis=self.axis)
-        except PlanError as exc:
-            FreeCAD.Console.PrintError("%s\n" % exc)
-            self.cancelled()
-            return
+    def _finish(self, points):
+        count = 2 * (self.panels + 1)
+        rows, report = planformRows(list(points[:count]), list(points[count:]) or None, axis=self.axis)
         if self.done:
             self.done(rows, report)
-
-    def _cancel(self):
-        self._closeGuide()
-        self.prompt("")
-        self.cancelled()

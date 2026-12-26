@@ -114,16 +114,23 @@ try:
     result = {}
     prompts = []
     tracer = PlanformTracer(view, plane, 3, None, done=lambda rows, report: result.update(rows=rows, report=report), prompt=prompts.append)
-    check("the first prompt is the 1st of 8 points", prompts and "(1 " in prompts[0] and " 8)" in prompts[0], prompts)  # "(1 of 8)" / "(1 sur 8)": whatever the language
-    guide = tracer.guide
+    check("the first prompt is the 1st of 8 points", prompts and "1" in prompts[0] and "8" in prompts[0], prompts)  # "Point 1 of 8" / "Point 1 sur 8": whatever the language
+    guide = tracer.collector.guide
     check("the guide of the planform stays on the screen with the 8 points listed, at the first", guide is not None and guide.isVisible() and len(guide.labels) == 8 and guide.index == 0, None if guide is None else (len(guide.labels), guide.index))
     for count, point in enumerate(clicks_at, 1):
         QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, point)
         pump()
         if count == 3 and guide is not None:
             check("after three real clicks the guide is at the fourth point", guide.index == 3 and guide.list.item(3).text().startswith("\u25b6"), guide.index)
-    check("when the last point is clicked the guide is gone", guide is None or not guide.isVisible())
-    check("after 8 clicks the tracer is done and the prompts followed (the last one was the 8th point)", "rows" in result and any("(8 " in p for p in prompts), (list(result), prompts[-2:]))
+    check("after the last click the points are collected but not applied: the guide stays, Validate is on, no rows yet", guide.isVisible() and guide.validateButton.isEnabled() and "rows" not in result and tracer.collector.complete(), list(result))
+    guide._select(5)
+    QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, clicks_at[5])  # redo the sixth point with a real click, at the same place
+    pump()
+    check("a point redone from the list with a real click replaces it and the panel is back to 'all entered'", tracer.collector.cursor == 8 and tracer.collector.complete(), tracer.collector.cursor)
+    tracer.collector.validate()
+    pump(3)
+    check("when validated the guide is gone", not guide.isVisible())
+    check("after 8 clicks the tracer is done and the prompts followed (the last one was the 8th point)", "rows" in result and any("8" in p for p in prompts), (list(result), prompts[-2:]))
     rows = result.get("rows", [])
     tolerance = max(abs(sx), abs(sy)) * 1.5  # one pixel of the screen, in mm
     ok = len(rows) == 3 and all(abs(r["span"] - k[0]) < tolerance and abs(r["root_chord"] - k[1]) < tolerance and abs(r["tip_chord"] - k[2]) < tolerance and abs(r["sweep"] - k[3]) < tolerance for r, k in zip(rows, KNOWN))

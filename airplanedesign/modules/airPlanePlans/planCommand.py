@@ -162,7 +162,6 @@ class CommandCalibratePlan:
         from PySide import QtWidgets
 
         from . import planImages as PI
-        from .planPicker import PlanPicker
 
         doc = FreeCAD.ActiveDocument
         main = FreeCADGui.getMainWindow()
@@ -181,39 +180,30 @@ class CommandCalibratePlan:
         gui_view = FreeCADGui.ActiveDocument.ActiveView
         getattr(gui_view, VIEW_COMMANDS[view])()  # look at the plan straight on
         gui_view.fitAll()
-        main.statusBar().showMessage(translate("PlanCommand", "Click two points on the plan whose real distance you know (Escape cancels)"))
+        from .pointCollector import PointCollector
 
-        from .pickGuide import PickGuide
-
-        guide = PickGuide(main, translate("PlanCommand", "Calibrate a plan image"),
-                          [translate("PlanCommand", "%s: the first end of a length you know") % plane.Label, translate("PlanCommand", "%s: the other end of that length") % plane.Label],
-                          translate("PlanCommand", "Click two points whose real distance you know (the span of the wing, the length of the fuselage): you will type that distance next. The wheel zooms."),
-                          cancel=lambda: _active["picker"] is not None and _active["picker"].cancel())
-
-        def done(points):
-            guide.close()
-            main.statusBar().clearMessage()
-            _active["picker"] = None
+        def finish(points):
+            """The two points were validated: ask the real distance and scale the plan (the points stay when the distance is refused: redo one and validate again)."""
             length, ok = QtWidgets.QInputDialog.getDouble(main, translate("PlanCommand", "Calibrate a plan image"),
                                                           translate("PlanCommand", "Real distance between the two points (mm):"), 1000.0, 0.001, 1.0e6, 3)
             if not ok:
                 return
-            try:
-                factor, checks = calibrate(doc, plane, points[0], points[1], length)
-            except PI.PlanError as exc:
-                FreeCAD.Console.PrintError("%s\n" % exc)
-                QtWidgets.QMessageBox.warning(main, translate("PlanCommand", "Calibrate a plan image"), str(exc))
-                return
+            factor, checks = calibrate(doc, plane, points[0], points[1], length)  # a PlanError keeps the collector open, with the reason in its panel
             FreeCAD.Console.PrintMessage(translate("PlanCommand", "%s: scaled by %.4f (the plan is now %.0f mm wide)") % (plane.Label, factor, plane.XSize.Value) + "\n")
             for line in describe(checks, plane.PlanView):
                 FreeCAD.Console.PrintMessage(line + "\n")
 
-        def cancelled():
-            guide.close()
+        def ended():
             main.statusBar().clearMessage()
             _active["picker"] = None
 
-        _active["picker"] = PlanPicker(gui_view, plane, 2, done, cancelled, onPoint=lambda i, p: guide.setCurrent(i + 1))
+        _active["picker"] = PointCollector(
+            gui_view,
+            [(plane, translate("PlanCommand", "%s: the first end of a length you know") % plane.Label), (plane, translate("PlanCommand", "%s: the other end of that length") % plane.Label)],
+            finish, lambda text: main.statusBar().showMessage(text) if text else main.statusBar().clearMessage(), ended, ended,
+            title=translate("PlanCommand", "Calibrate a plan image"),
+            explanation=translate("PlanCommand", "Click two points whose real distance you know (the span of the wing, the length of the fuselage): you will type that distance next. The wheel zooms."),
+            main=main)
 
 
 if FreeCAD.GuiUp:

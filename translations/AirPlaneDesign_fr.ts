@@ -88,406 +88,371 @@
 <context>
     <name>AircraftWizard</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="112"/>
-        <source>Top plan: click the two wing tips (the span is %g mm) - Escape cancels</source>
-        <translation>Plan de dessus : cliquez les deux bouts d'aile (l'envergure est de %g mm) - Échap annule</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="115"/>
-        <source>Nose-on plan: click the two wing tips (%g mm) - Escape cancels</source>
-        <translation>Plan de face : cliquez les deux bouts d'aile (%g mm) - Échap annule</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="118"/>
-        <source>Top plan: click the nose, then the end of the tail (the profile is scaled on that length)</source>
-        <translation>Plan de dessus : cliquez le nez, puis le bout de la queue (le profil est mis à l'échelle sur cette longueur)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="120"/>
-        <source>Profile: click the same two points, the nose then the end of the tail</source>
-        <translation>Profil : cliquez les deux mêmes points, le nez puis le bout de la queue</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="129"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="41"/>
         <source>Top plan: the first wing tip</source>
         <translation>Plan de dessus : le premier bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="129"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="41"/>
         <source>Top plan: the other wing tip</source>
         <translation>Plan de dessus : l'autre bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="43"/>
         <source>Nose-on plan: the first wing tip</source>
         <translation>Plan de face : le premier bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="43"/>
         <source>Nose-on plan: the other wing tip</source>
         <translation>Plan de face : l'autre bout d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="45"/>
         <source>Top plan: the nose</source>
         <translation>Plan de dessus : le nez</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="45"/>
         <source>Top plan: the end of the tail</source>
         <translation>Plan de dessus : le bout de la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="46"/>
         <source>Profile: the nose</source>
         <translation>Profil : le nez</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="46"/>
         <source>Profile: the end of the tail</source>
         <translation>Profil : le bout de la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="139"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="74"/>
         <source>the nose</source>
         <translation>le nez</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="139"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="74"/>
         <source>the leading edge of the root of the wing</source>
         <translation>le bord d'attaque d'emplanture de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="76"/>
         <source>the leading edge of the root of the V tail</source>
         <translation>le bord d'attaque d'emplanture de l'empennage en V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="143"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="78"/>
         <source>the leading edge of the root of the stabiliser</source>
         <translation>le bord d'attaque d'emplanture du stabilisateur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="143"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="78"/>
         <source>the leading edge of the root of the fin</source>
         <translation>le bord d'attaque d'emplanture de la dérive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="149"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="85"/>
         <source>Profile: click %s</source>
         <translation>Profil : cliquez %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="159"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="101"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="159"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="101"/>
         <source>Top plan</source>
         <translation>Plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="162"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="104"/>
         <source>Nose-on plan: the wing at station %d of %d</source>
         <translation>Plan de face : l'aile à la station %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="171"/>
-        <source>Profile: click %s - Escape cancels</source>
-        <translation>Profil : cliquez %s - Échap annule</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="186"/>
-        <source>%s: click %s (%d of %d)</source>
-        <translation>%s : cliquez %s (%d sur %d)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="192"/>
-        <source>Nose-on plan: click the wing at station %d of %d (the root is 1)</source>
-        <translation>Plan de face : cliquez l'aile à la station %d sur %d (l'emplanture est la 1)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="214"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="255"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="137"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="178"/>
         <source>Aircraft wizard</source>
         <translation>Assistant de création d'un aéronef</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="232"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="155"/>
         <source>Generate the aircraft</source>
         <translation>Générer l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="253"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="176"/>
         <source>%s was not made by the aircraft wizard: there is nothing to reopen</source>
         <translation>%s n'a pas été fait par l'assistant de création d'un aéronef : il n'y a rien à rouvrir</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="256"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="179"/>
         <source>Regenerate the aircraft</source>
         <translation>Régénérer l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="282"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="205"/>
         <source>1. The aircraft</source>
         <translation>1. L'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="292"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="215"/>
         <source>The span of the wing, tip to tip: the plans are scaled on it</source>
         <translation>L'envergure de l'aile, bout à bout : les plans sont mis à l'échelle dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="293"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="216"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="294"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="217"/>
         <source>Description</source>
         <translation>Description</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="295"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="218"/>
         <source>Target span</source>
         <translation>Envergure cible</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="299"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="222"/>
         <source>A NACA code (NACA 2412) or the path of a .dat file</source>
         <translation>Un code NACA (NACA 2412) ou le chemin d'un fichier .dat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="302"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="225"/>
         <source>Profile of the wing</source>
         <translation>Profil de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="304"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="227"/>
         <source>Profile of the fin</source>
         <translation>Profil de la dérive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="307"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="230"/>
         <source>Airfoil profiles</source>
         <translation>Profils d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="308"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="231"/>
         <source>Plank (flat plate) profiles - coming later</source>
         <translation>Profils planche (plaque plane) - plus tard</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="310"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="233"/>
         <source>Kind of profile</source>
         <translation>Type de profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="311"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="234"/>
         <source>Conventional: stabiliser and fin</source>
         <translation>Classique : stabilisateur et dérive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="312"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="235"/>
         <source>V tail</source>
         <translation>Empennage en V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="318"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="241"/>
         <source>The angle of each half of the V above the horizontal</source>
         <translation>L'angle de chaque moitié du V au-dessus de l'horizontale</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="321"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="244"/>
         <source>angle of the V</source>
         <translation>angle du V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="323"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="246"/>
         <source>Tail</source>
         <translation>Empennage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="331"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="254"/>
         <source>Profile of the V tail</source>
         <translation>Profil de l'empennage en V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="331"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="254"/>
         <source>Profile of the stabiliser</source>
         <translation>Profil du stabilisateur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="351"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="274"/>
         <source>2. The three views (optional)</source>
         <translation>2. Les trois vues (facultatif)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="353"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="276"/>
         <source>With the three views the aircraft takes their shape; without them it takes the proportions of the span (you can refine every surface afterwards). Do the steps in order; each can be done again.</source>
         <translation>Avec les trois vues l'avion prend leur forme ; sans elles il prend les proportions de l'envergure (vous pourrez affiner chaque surface ensuite). Faites les étapes dans l'ordre ; chacune peut être refaite.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="362"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="285"/>
         <source>a. Cut the three-view sheet...</source>
         <translation>a. Découper la planche trois vues...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="362"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="285"/>
         <source>Choose the image of the drawing and draw a rectangle around each view</source>
         <translation>Choisissez l'image du dessin et tracez un rectangle autour de chaque vue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="363"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="286"/>
         <source>b. Scale the plans...</source>
         <translation>b. Mettre les plans à l'échelle...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="363"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="286"/>
         <source>Click the two wing tips (the target span), then the nose and the tail of the fuselage</source>
         <translation>Cliquez les deux bouts d'aile (l'envergure cible), puis le nez et la queue du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="364"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="287"/>
         <source>c. Main points on the profile...</source>
         <translation>c. Points principaux sur le profil...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="364"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="287"/>
         <source>Click the nose and the leading edge of the root of each surface</source>
         <translation>Cliquez le nez et le bord d'attaque d'emplanture de chaque surface</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="365"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="288"/>
         <source>d. Shape of the wing...</source>
         <translation>d. Forme de l'aile...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="365"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="288"/>
         <source>Click the leading and the trailing edge of each station</source>
         <translation>Cliquez le bord d'attaque et le bord de fuite de chaque station</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="366"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="289"/>
         <source>e. Shape of the stabiliser or V tail...</source>
         <translation>e. Forme du stabilisateur ou de l'empennage en V...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="366"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="367"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="289"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="290"/>
         <source>Optional</source>
         <translation>Facultatif</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="367"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="290"/>
         <source>f. Shape of the fin...</source>
         <translation>f. Forme de la dérive...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="372"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="397"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="295"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="320"/>
         <source>not done</source>
         <translation>pas fait</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="390"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="313"/>
         <source>Aircraft</source>
         <translation>Avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="397"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="320"/>
         <source>done</source>
         <translation>fait</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="420"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="343"/>
         <source>Help - Aircraft wizard</source>
         <translation>Aide - Assistant de création d'un aéronef</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="433"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="356"/>
         <source>A V tail has no fin.</source>
         <translation>Un empennage en V n'a pas de dérive.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="444"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="367"/>
         <source>The plan this step needs is not there: cut the three-view sheet first (step a).</source>
         <translation>Le plan dont cette étape a besoin n'est pas là : découpez d'abord la planche trois vues (étape a).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="447"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="370"/>
         <source>Number of panels to read:</source>
         <translation>Nombre de tronçons à relever :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="462"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="388"/>
         <source>Image of the three-view sheet</source>
         <translation>Image de la planche trois vues</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="462"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="388"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="501"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="430"/>
         <source>3. The generation</source>
         <translation>3. La génération</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="510"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="439"/>
         <source>span %g mm</source>
         <translation>envergure %g mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="514"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="443"/>
         <source>read on the plans</source>
         <translation>relevé sur les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="514"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="518"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="443"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="447"/>
         <source>proportions of the span</source>
         <translation>proportions de l'envergure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="515"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="444"/>
         <source>, root at x=%.0f z=%.0f mm</source>
         <translation>, emplanture à x=%.0f z=%.0f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="517"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="446"/>
         <source>panel %d: span %.0f, chord %.0f to %.0f</source>
         <translation>tronçon %d : envergure %.0f, corde %.0f à %.0f</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="518"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="447"/>
         <source>Points: %s</source>
         <translation>Points : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="518"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="447"/>
         <source>read on the profile</source>
         <translation>relevés sur le profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="545"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="474"/>
         <source>Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?</source>
         <translation>Régénérer remplace l'aile, le stabilisateur et la dérive de %s, avec tout ce que vous y avez ajouté (structure, cavités) : les plans restent. Continuer ?</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="566"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="495"/>
         <source>Align the plans on the aircraft</source>
         <translation>Caler les plans sur l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="666"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="595"/>
         <source>Edit the aircraft</source>
         <translation>Modifier l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="669"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="598"/>
         <source>Select an aircraft (or something of it: a wing, a panel...) in the tree first.</source>
         <translation>Sélectionnez d'abord un avion (ou un élément de cet avion : une aile, un tronçon...) dans l'arbre.</translation>
     </message>
@@ -1321,17 +1286,42 @@
 <context>
     <name>PickGuide</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="25"/>
-        <source>All the points are entered.</source>
-        <translation>Tous les points sont saisis.</translation>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="27"/>
+        <source>All the points are entered: validate, or click a point to redo it.</source>
+        <translation>Tous les points sont saisis : validez, ou cliquez un point pour le refaire.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="28"/>
         <source>Point %d of %d: %s</source>
         <translation>Point %d sur %d : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="58"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="30"/>
+        <source>(entered again)</source>
+        <translation>(saisi à nouveau)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="60"/>
+        <source>Click a ticked point to enter it again</source>
+        <translation>Cliquez un point coché pour le saisir à nouveau</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="68"/>
+        <source>A wrong point? Click it in the list (ticked) and click it again on the plan. Validate when all the points are entered.</source>
+        <translation>Un point faux ? Cliquez-le dans la liste (coché) puis cliquez-le de nouveau sur le plan. Validez quand tous les points sont saisis.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="80"/>
+        <source>Validate</source>
+        <translation>Valider</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="82"/>
+        <source>Apply the points (available when all are entered)</source>
+        <translation>Applique les points (disponible quand tous sont saisis)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="86"/>
         <source>Cancel (Escape)</source>
         <translation>Annuler (Échap)</translation>
     </message>
@@ -1382,8 +1372,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="82"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="188"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="176"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="175"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="187"/>
         <source>Calibrate a plan image</source>
         <translation>Étalonner une image de plan</translation>
     </message>
@@ -1414,39 +1404,34 @@
         <translation>Angle (degrés, sens horaire ; négatif = sens antihoraire) :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="176"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="175"/>
         <source>Plan to calibrate:</source>
         <translation>Plan à étalonner :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="184"/>
-        <source>Click two points on the plan whose real distance you know (Escape cancels)</source>
-        <translation>Cliquez deux points sur le plan dont vous connaissez la distance réelle (Échap annule)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="189"/>
-        <source>%s: the first end of a length you know</source>
-        <translation>%s : la première extrémité d'une longueur connue</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="189"/>
-        <source>%s: the other end of that length</source>
-        <translation>%s : l'autre extrémité de cette longueur</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="190"/>
-        <source>Click two points whose real distance you know (the span of the wing, the length of the fuselage): you will type that distance next. The wheel zooms.</source>
-        <translation>Cliquez deux points dont vous connaissez la distance réelle (l'envergure de l'aile, la longueur du fuselage) : vous taperez cette distance ensuite. La molette zoome.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="198"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="188"/>
         <source>Real distance between the two points (mm):</source>
         <translation>Distance réelle entre les deux points (mm) :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="207"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="192"/>
         <source>%s: scaled by %.4f (the plan is now %.0f mm wide)</source>
         <translation>%s : mis à l'échelle par %.4f (le plan fait maintenant %.0f mm de large)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="202"/>
+        <source>%s: the first end of a length you know</source>
+        <translation>%s : la première extrémité d'une longueur connue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="202"/>
+        <source>%s: the other end of that length</source>
+        <translation>%s : l'autre extrémité de cette longueur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="205"/>
+        <source>Click two points whose real distance you know (the span of the wing, the length of the fuselage): you will type that distance next. The wheel zooms.</source>
+        <translation>Cliquez deux points dont vous connaissez la distance réelle (l'envergure de l'aile, la longueur du fuselage) : vous taperez cette distance ensuite. La molette zoome.</translation>
     </message>
 </context>
 <context>
@@ -1568,44 +1553,34 @@
         <translation>il n'y a pas de plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
         <source>Top plan</source>
         <translation>Plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
         <source>Nose-on plan</source>
         <translation>Plan de face</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="109"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="103"/>
         <source>Nose-on plan: the wing at station %d of %d</source>
         <translation>Plan de face : l'aile à la station %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="104"/>
         <source>Read the shape off the plans</source>
         <translation>Relever la forme sur les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="111"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="105"/>
         <source>For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) on the plan. The wheel zooms.</source>
         <translation>Pour chaque station, de l'emplanture au saumon, cliquez le bord avant (bord d'attaque) puis le bord arrière (bord de fuite) sur le plan. La molette zoome.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="130"/>
-        <source>Top plan: click %s (%d of %d) - Escape cancels</source>
-        <translation>Plan de dessus : cliquez %s (%d sur %d) - Échap annule</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="156"/>
-        <source>Side plan: click the wing at station %d of %d (the root is 1) - Escape cancels</source>
-        <translation>Plan de côté : cliquez l'aile à la station %d sur %d (l'emplanture est la 1) - Échap annule</translation>
     </message>
 </context>
 <context>
@@ -1629,6 +1604,19 @@
         <location filename="../airplanedesign/modules/airPlaneWing/planform.py" line="36"/>
         <source>Elliptic leading edge (trailing edge kept)</source>
         <translation>Bord d'attaque elliptique (bord de fuite conservé)</translation>
+    </message>
+</context>
+<context>
+    <name>PointCollector</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="67"/>
+        <source>All the points are entered: Validate, or click a point of the list to redo it.</source>
+        <translation>Tous les points sont saisis : Validez, ou cliquez un point de la liste pour le refaire.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="77"/>
+        <source>Point %d of %d: %s - Escape cancels</source>
+        <translation>Point %d sur %d : %s - Échap annule</translation>
     </message>
 </context>
 <context>
@@ -3519,12 +3507,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignAircraftEdit</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="654"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="583"/>
         <source>Edit the aircraft...</source>
         <translation>Modifier l'avion...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="655"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="584"/>
         <source>Reopen the aircraft wizard on the selected aircraft (made by the wizard) with what it was given: change the span, the profiles, the tail or the shape read on the plans, and regenerate the wing and the tail (the plans stay)</source>
         <translation>Rouvre l'assistant de création d'un aéronef sur l'avion sélectionné (fait par l'assistant) avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou la forme relevée sur les plans, et régénérez l'aile et l'empennage (les plans restent)</translation>
     </message>
@@ -3532,12 +3520,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignAircraftWizard</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="637"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="566"/>
         <source>Aircraft wizard...</source>
         <translation>Assistant de création d'un aéronef...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="638"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="567"/>
         <source>Describe the aircraft (name, span, profiles, tail), give its three views if you have them, and generate the wing, the stabiliser and the fin (or a V tail)</source>
         <translation>Décrivez l'avion (nom, envergure, profils, empennage), donnez ses trois vues si vous les avez, et générez l'aile, le stabilisateur et la dérive (ou un empennage en V)</translation>
     </message>
