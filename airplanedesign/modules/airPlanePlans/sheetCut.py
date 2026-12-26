@@ -1,6 +1,6 @@
 """Cut a sheet that holds the three views into the plans of an aircraft (roadmap 8.3.6).
 
-A three-view drawing is usually ONE image. ``cropImage`` cuts a rectangle out of it and turns it by ANY angle (a quarter turn for a view drawn sideways, a
+A three-view drawing is usually ONE image. ``cropImage`` cuts a rectangle out of it, mirrors it if asked (a drawing seen in a mirror, a view drawn the other way round) and turns it by ANY angle (a quarter turn for a view drawn sideways, a
 fraction of a degree for a crooked scan; the corners that appear are white); ``addSheetPlans`` adds the cut views as the plans of an aircraft, in one undo step,
 and keeps the sheet and the cuts in the aircraft (``sheetOf``, ``cutsOf``) so the cut can be reopened and corrected (``sheetWizard``); ``suggestBoxes`` proposes
 rectangles from the blocks of ink on the sheet. The proposal is only a help: views that touch or interlock (the top and the underside of a CAP 10 do) make
@@ -62,12 +62,28 @@ def normalRotation(rotation):
     return value % 360.0
 
 
-def cropImage(image, box, rotation=0):
-    """The part ``box`` of the ``QImage`` ``image``, turned ``rotation`` degrees clockwise (any angle). A quarter turn is exact; another angle makes
-    the picture bigger (it has to hold the turned rectangle) and the new corners are white."""
+def normalMirror(mirror):
+    """``mirror`` as ``""`` (none), ``"h"`` (left to right), ``"v"`` (top to bottom) or ``"hv"`` (both); ``PI.PlanError`` for anything else. ``None`` and ``False`` are none."""
+    text = mirror or ""
+    if not isinstance(text, str) or set(text) - set("hv"):
+        raise PI.PlanError(translate("SheetCut", "the mirror must be h (left to right), v (top to bottom) or both"))
+    return "".join(c for c in "hv" if c in text)
+
+
+def splitCut(cut):
+    """``(box, rotation, mirror)`` of a cut given as ``(box, rotation)`` or ``(box, rotation, mirror)``."""
+    return cut[0], cut[1], normalMirror(cut[2] if len(cut) > 2 else "")
+
+
+def cropImage(image, box, rotation=0, mirror=""):
+    """The part ``box`` of the ``QImage`` ``image``, mirrored (``mirror``: ``"h"`` left to right, ``"v"`` top to bottom, ``"hv"`` both) and THEN turned ``rotation`` degrees
+    clockwise (any angle). A quarter turn is exact; another angle makes the picture bigger (it has to hold the turned rectangle) and the new corners are white."""
     angle = normalRotation(rotation)
+    flips = normalMirror(mirror)
     x0, y0, x1, y1 = checkBox(box, (image.width(), image.height()))
     part = image.copy(x0, y0, x1 - x0, y1 - y0)
+    if flips:
+        part = part.mirrored("h" in flips, "v" in flips)
     if angle == 0.0:
         return part
     core, gui = _qt()
@@ -94,14 +110,14 @@ def sheetOf(plane):
 
 
 def cutsOf(sheet):
-    """What the sheet was cut with, ``{view: (box, rotation)}`` (empty when unknown)."""
+    """What the sheet was cut with, ``{view: (box, rotation, mirror)}`` (empty when unknown; a cut kept by an older release has no mirror)."""
     import json
 
     try:
         raw = json.loads(sheet.SheetCuts)
     except (ValueError, AttributeError):
         return {}
-    return {view: (tuple(box), float(rotation)) for view, (box, rotation) in raw.items() if view in VIEW_OF}
+    return {view: (tuple(cut[0]), float(cut[1]), normalMirror(cut[2] if len(cut) > 2 else "")) for view, cut in raw.items() if view in VIEW_OF}
 
 
 def _keepSheet(doc, plane, sheet_path, cuts, size):
@@ -114,12 +130,13 @@ def _keepSheet(doc, plane, sheet_path, cuts, size):
         sheet.Label = translate("SheetCut", "Three-view sheet")
         sheet.addProperty("App::PropertyBool", "PlanSheet", "Plan", "Marks the sheet the plans of this aircraft were cut from")
         sheet.PlanSheet = True
-        sheet.addProperty("App::PropertyString", "SheetCuts", "Plan", "The rectangle and the rotation each view was cut with (JSON)")
+        sheet.addProperty("App::PropertyString", "SheetCuts", "Plan", "The rectangle, the rotation and the mirror each view was cut with (JSON)")
         PI.plansGroup(doc, plane=plane).addObject(sheet)
     if sheet.ImageFile != sheet_path and os.path.abspath(sheet.ImageFile or "") != os.path.abspath(sheet_path):
         sheet.ImageFile = sheet_path
     sheet.XSize, sheet.YSize = 100.0, 100.0 * size[1] / size[0]
-    sheet.SheetCuts = json.dumps({view: [list(checkBox(box, size)), normalRotation(rotation)] for view, (box, rotation) in cuts.items()})
+    sheet.SheetCuts = json.dumps({view: [list(checkBox(box, size)), normalRotation(rotation), normalMirror(mirror)] for view, (box, rotation, mirror) in (
+        (v, splitCut(c)) for v, c in cuts.items())})
     if FreeCAD.GuiUp:
         try:
             sheet.ViewObject.Visibility = False  # a reference, not a plan: not drawn
@@ -130,7 +147,8 @@ def _keepSheet(doc, plane, sheet_path, cuts, size):
 
 def addSheetPlans(doc, plane, sheet_path, cuts, folder=None):
     """Cut the sheet and add each cut view as the plan of the aircraft ``plane`` (a plan already there for that view is replaced), as ONE undo step.
-    ``cuts``: ``{view: (box, rotation)}`` with ``view`` in ``VIEW_OF`` (``top``, ``nose``, ``profile``); the rotation is any angle in degrees. The sheet and the
+    ``cuts``: ``{view: (box, rotation)}`` or ``{view: (box, rotation, mirror)}`` with ``view`` in ``VIEW_OF`` (``top``, ``nose``, ``profile``); the rotation is any angle in
+    degrees, the mirror ``""``, ``"h"``, ``"v"`` or ``"hv"`` (applied before the rotation). The sheet and the
     cuts are kept in the aircraft (``sheetOf``). Returns ``{view: plan object}``. Every cut is checked before anything is touched."""
     from airplanedesign.undo import undoStep
 
@@ -143,18 +161,19 @@ def addSheetPlans(doc, plane, sheet_path, cuts, folder=None):
     folder = folder or tempfile.mkdtemp(prefix="apd_sheet_")
     stem = os.path.splitext(os.path.basename(sheet_path))[0]
     crops = {}
-    for view, (box, rotation) in cuts.items():
-        crop = cropImage(sheet, box, rotation)  # raises before the document is touched
+    for view, cut in cuts.items():
+        box, rotation, mirror = splitCut(cut)
+        crop = cropImage(sheet, box, rotation, mirror)  # raises before the document is touched
         path = os.path.join(folder, "%s_%s.png" % (stem, view))
         if not crop.save(path):
             raise PI.PlanError(translate("SheetCut", "cannot write %s") % path)
-        crops[view] = (path, box, rotation)
+        crops[view] = (path, box, rotation, mirror)
     added = {}
     with undoStep(doc, translate("SheetCut", "Cut a three-view sheet")):
-        for view, (path, box, rotation) in crops.items():
+        for view, (path, box, rotation, mirror) in crops.items():
             PI.removePlanImage(doc, VIEW_OF[view], plane)
             plan = PI.addPlanImage(doc, VIEW_OF[view], path, plane=plane)
-            plan.SourceFile = "%s %s rotation %g" % (os.path.abspath(sheet_path), list(checkBox(box, (sheet.width(), sheet.height()))), normalRotation(rotation))
+            plan.SourceFile = "%s %s rotation %g%s" % (os.path.abspath(sheet_path), list(checkBox(box, (sheet.width(), sheet.height()))), normalRotation(rotation), " mirror " + mirror if mirror else "")
             added[view] = plan
         _keepSheet(doc, plane, sheet_path, cuts, (sheet.width(), sheet.height()))
     return added

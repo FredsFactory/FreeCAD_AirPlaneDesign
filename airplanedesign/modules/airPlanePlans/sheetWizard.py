@@ -309,6 +309,7 @@ def makeDialog(sheet_path, parent=None, initial=None):
             side = QtWidgets.QVBoxLayout()
             body.addLayout(side, 1)
             self.radios, self.rotations, self.previews, self.clears, self.proposalCombos = {}, {}, {}, {}, {}
+            self.mirrors = {}  # (view, "h" or "v") -> check box
             self.proposed = []
             group = QtWidgets.QButtonGroup(self)
             for name, label, hint in VIEWS:
@@ -340,6 +341,15 @@ def makeDialog(sheet_path, parent=None, initial=None):
                     quarter.setToolTip(translate("SheetWizard", "A quarter turn"))
                     quarter.clicked.connect(lambda _c=False, n=name, s=step: self.setRotation(n, (self.rotation(n) + s + 180) % 360 - 180))
                     row.addWidget(quarter)
+                flip = QtWidgets.QHBoxLayout()
+                for code, text, tip in (("h", translate("SheetWizard", "Mirror left-right"), translate("SheetWizard", "Flip the view left to right (a view drawn the other way round: the nose to the right becomes the nose to the left). Done before the rotation")),
+                                        ("v", translate("SheetWizard", "Mirror top-bottom"), translate("SheetWizard", "Flip the view top to bottom (a view drawn upside down). Done before the rotation"))):
+                    check = QtWidgets.QCheckBox(text)
+                    check.setToolTip(tip)
+                    check.toggled.connect(lambda _on, n=name: self.refresh(n))
+                    self.mirrors[(name, code)] = check
+                    flip.addWidget(check)
+                column.addLayout(flip)
                 proposal = QtWidgets.QComboBox()
                 proposal.setToolTip(translate("SheetWizard", "Give this view one of the rectangles the program proposed (they are numbered on the sheet): click Suggest rectangles first"))
                 proposal.addItem(translate("SheetWizard", "proposed rectangle: none"))
@@ -378,8 +388,10 @@ def makeDialog(sheet_path, parent=None, initial=None):
             self.checked.toggled.connect(self.update)
             self.radios["top"].setChecked(True)
             self.update()
-            for view, (box, rotation) in (initial or {}).items():
+            for view, cut in (initial or {}).items():
+                box, rotation, mirror = SC.splitCut(cut)
                 self.setRotation(view, rotation if rotation <= 180 else rotation - 360)
+                self.setMirror(view, mirror)
                 self.setBox(view, box)
             self.checked.setChecked(False)  # whatever it starts with, the user looks at the previews
 
@@ -433,11 +445,19 @@ def makeDialog(sheet_path, parent=None, initial=None):
         def setRotation(self, view, degrees):
             self.rotations[view].setValue(float(degrees))
 
+        def mirror(self, view):
+            """The mirror of ``view``: ``""``, ``"h"``, ``"v"`` or ``"hv"``."""
+            return "".join(code for code in "hv" if self.mirrors[(view, code)].isChecked())
+
+        def setMirror(self, view, mirror):
+            for code in "hv":
+                self.mirrors[(view, code)].setChecked(code in SC.normalMirror(mirror))
+
         def refresh(self, view):
             """The preview of a view: the crop as it will become the plan."""
             label = self.previews[view]
             if view in self.boxes:
-                crop = SC.cropImage(self.sheet, self.boxes[view], self.rotation(view))
+                crop = SC.cropImage(self.sheet, self.boxes[view], self.rotation(view), self.mirror(view))
                 label.setPixmap(QtGui.QPixmap.fromImage(crop).scaled(label.size(), QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation))
             else:
                 label.setPixmap(QtGui.QPixmap())
@@ -492,8 +512,8 @@ def makeDialog(sheet_path, parent=None, initial=None):
 
         # ------------------------------------------------------------------ result
         def cuts(self):
-            """``{view: (box, rotation)}`` for ``sheetCut.addSheetPlans``."""
-            return {view: (box, self.rotation(view)) for view, box in self.boxes.items()}
+            """``{view: (box, rotation, mirror)}`` for ``sheetCut.addSheetPlans``."""
+            return {view: (box, self.rotation(view), self.mirror(view)) for view, box in self.boxes.items()}
 
         def showEvent(self, event):
             super().showEvent(event)
