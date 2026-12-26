@@ -212,6 +212,7 @@ try:
     check("the stabiliser has the proportions (no plan read), the profile of page 1", near(PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0])["span"], 280.0), PE.geometryOf(built["stabiliser"], built["stabiliser"].WingPanels[0]))
     check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()])
     check("the plans were aligned on the model: the root leading edge of the wing, clicked on the top plan and on the profile, is at the origin; the root station of the nose-on plan too", PS.worldOf(plans["top"], (700, 500)).Length < 1.0 and PS.worldOf(plans["front"], (500, 300)).Length < 1.0 and PS.worldOf(plans["side"], (600, 300)).Length < 1.0, (PS.worldOf(plans["top"], (700, 500)), PS.worldOf(plans["front"], (500, 300)), PS.worldOf(plans["side"], (600, 300))))
+    check("the nose-on plan is seen from the nose: its LEFT side is the aircraft's right wing, Y positive (a point on the left of the drawing has a larger Y than one on the right), and Z is up", PS.worldOf(plans["side"], (300, 300)).y > PS.worldOf(plans["side"], (1100, 300)).y and PS.worldOf(plans["side"], (600, 100)).z > PS.worldOf(plans["side"], (600, 400)).z, (PS.worldOf(plans["side"], (300, 300)), PS.worldOf(plans["side"], (1100, 300))))
     check("the frames of the tail are in the tree of the aircraft", stab in plane.Group and fin in plane.Group, [o.Label for o in plane.Group])
     wizard.close()
     pump(3)

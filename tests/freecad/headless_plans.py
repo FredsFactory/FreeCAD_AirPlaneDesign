@@ -46,7 +46,7 @@ X, Y, Z = FreeCAD.Vector(1, 0, 0), FreeCAD.Vector(0, 1, 0), FreeCAD.Vector(0, 0,
 doc = FreeCAD.newDocument("plans")
 
 # ---- orientation: the image x and y, and the normal, in the world
-for view, (ex, ey, ez) in {"top": (X, Y, Z), "front": (X, Z, -Y), "side": (Y, Z, X)}.items():
+for view, (ex, ey, ez) in {"top": (X, Y, Z), "front": (X, Z, -Y), "side": (-Y, Z, -X)}.items():  # the side plan is the front view of the aircraft, seen from the nose: image x goes to -Y
     rotation = PI.rotationOf(view)
     check("%s: image x, y and normal go where the view says" % view, near(rotation.multVec(X), ex) and near(rotation.multVec(Y), ey) and near(rotation.multVec(Z), ez), (rotation.multVec(X), rotation.multVec(Y), rotation.multVec(Z)))
 

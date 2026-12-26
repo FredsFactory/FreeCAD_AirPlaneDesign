@@ -17,7 +17,7 @@ from . import planImages as PI
 VIEW_NAMES = (
     ("top", QT_TRANSLATE_NOOP("PlanCommand", "Top (from above: X to the right, Y up)")),
     ("front", QT_TRANSLATE_NOOP("PlanCommand", "Front (X to the right, Z up)")),
-    ("side", QT_TRANSLATE_NOOP("PlanCommand", "Side (right view: Y to the right, Z up)")),
+    ("side", QT_TRANSLATE_NOOP("PlanCommand", "Front of the aircraft (seen from the nose: the right wing on the left, Z up)")),
 )
 
 
@@ -68,7 +68,7 @@ class CommandAddPlanImage:
             QtWidgets.QMessageBox.warning(main, translate("PlanCommand", "Add a plan image"), str(exc))
 
 
-VIEW_COMMANDS = {"top": "viewTop", "front": "viewFront", "side": "viewRight"}
+VIEW_COMMANDS = {"top": "viewTop", "front": "viewFront", "side": "viewLeft"}  # the side plan is the front view of the aircraft: the camera is at -X, in front of the nose
 _active = {"picker": None}  # the picker waiting for clicks (kept alive here)
 
 

@@ -19,7 +19,7 @@ freecadcmd scripts/build_plans_example.py cap10_3vues.jpg cap10_from_plans.FCStd
 | View asked | Which drawing | Lies in |
 |---|---|---|
 | Top | the view from above | the plane XY (X to the right, Y up) |
-| Side | the nose-on view | the plane YZ (Y to the right, Z up) |
+| Side | the nose-on view (seen from the nose: the right wing of the aircraft is on the **left** of the drawing) | the plane YZ (Y to the left, Z up) |
 | Front | the profile | the plane XZ (X to the right, Z up) |
 
 The plans go in a group *Plans* inside the aircraft in the tree: each aircraft has its own.

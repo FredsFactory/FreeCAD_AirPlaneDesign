@@ -1340,8 +1340,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="20"/>
-        <source>Side (right view: Y to the right, Z up)</source>
-        <translation>Côté (vue de droite : Y vers la droite, Z vers le haut)</translation>
+        <source>Front of the aircraft (seen from the nose: the right wing on the left, Z up)</source>
+        <translation>Face de l'avion (vue depuis le nez : l'aile droite à gauche, Z vers le haut)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/planCommand.py" line="30"/>
@@ -1437,42 +1437,42 @@
 <context>
     <name>PlanImages</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="27"/>
         <source>Top plan</source>
         <translation>Plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="27"/>
         <source>Front plan</source>
         <translation>Plan de face</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="27"/>
         <source>Side plan</source>
         <translation>Plan de côté</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="41"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="43"/>
         <source>the view must be one of: %s</source>
         <translation>la vue doit être l'une de : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="48"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="50"/>
         <source>a PDF cannot be drawn: convert it to PNG or JPG first (%s)</source>
         <translation>un PDF ne peut pas être dessiné : convertissez-le d'abord en PNG ou JPG (%s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="50"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="52"/>
         <source>%s is not a file</source>
         <translation>%s n'est pas un fichier</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="55"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="57"/>
         <source>%s is not an image that can be read (PNG, JPG)</source>
         <translation>%s n'est pas une image lisible (PNG, JPG)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planImages.py" line="134"/>
         <source>the width must be positive</source>
         <translation>la largeur doit être positive</translation>
     </message>
@@ -1962,8 +1962,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="30"/>
-        <source>seen from the front, the right wing on the right, up is up</source>
-        <translation>vue de l'avant, l'aile droite à droite, le haut en haut</translation>
+        <source>seen from the front (from the nose), the right wing of the aircraft on the left of the drawing, up is up</source>
+        <translation>vue de l'avant (depuis le nez), l'aile droite de l'avion à gauche du dessin, le haut en haut</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/sheetWizard.py" line="31"/>
@@ -3485,8 +3485,8 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/wizardHelp.py" line="97"/>
-        <source>&lt;b&gt;Turn&lt;/b&gt; the view until the preview is the right way up: &lt;b&gt;the nose to the left&lt;/b&gt; for the top view and the profile, the right wing on the right for the nose-on view. The +90 / -90 buttons are quarter turns; the box takes any angle (a crooked scan needs half a degree). If a view is drawn the other way round (the nose to the right) or upside down, tick &lt;b&gt;Mirror left-right&lt;/b&gt; or &lt;b&gt;Mirror top-bottom&lt;/b&gt;: the mirror is done before the rotation.</source>
-        <translation>&lt;b&gt;Tournez&lt;/b&gt; la vue jusqu'à ce que l'aperçu soit à l'endroit : &lt;b&gt;le nez à gauche&lt;/b&gt; pour la vue de dessus et le profil, l'aile droite à droite pour la vue de face. Les boutons +90 / -90 sont des quarts de tour ; la case accepte n'importe quel angle (un scan de travers demande un demi-degré). Si une vue est dessinée dans l'autre sens (le nez à droite) ou à l'envers, cochez &lt;b&gt;Miroir gauche-droite&lt;/b&gt; ou &lt;b&gt;Miroir haut-bas&lt;/b&gt; : le miroir se fait avant la rotation.</translation>
+        <source>&lt;b&gt;Turn&lt;/b&gt; the view until the preview is the right way up: &lt;b&gt;the nose to the left&lt;/b&gt; for the top view and the profile, for the nose-on view (seen from the nose) the right wing of the aircraft is on the LEFT of the drawing. The +90 / -90 buttons are quarter turns; the box takes any angle (a crooked scan needs half a degree). If a view is drawn the other way round (the nose to the right) or upside down, tick &lt;b&gt;Mirror left-right&lt;/b&gt; or &lt;b&gt;Mirror top-bottom&lt;/b&gt;: the mirror is done before the rotation.</source>
+        <translation>&lt;b&gt;Tournez&lt;/b&gt; la vue jusqu'à ce que l'aperçu soit à l'endroit : &lt;b&gt;le nez à gauche&lt;/b&gt; pour la vue de dessus et le profil ; pour la vue de face (vue depuis le nez) l'aile droite de l'avion est à &lt;b&gt;gauche&lt;/b&gt; du dessin. Les boutons +90 / -90 sont des quarts de tour ; la case accepte n'importe quel angle (un scan de travers demande un demi-degré). Si une vue est dessinée dans l'autre sens (le nez à droite) ou à l'envers, cochez &lt;b&gt;Miroir gauche-droite&lt;/b&gt; ou &lt;b&gt;Miroir haut-bas&lt;/b&gt; : le miroir se fait avant la rotation.</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/wizardHelp.py" line="98"/>

@@ -6,7 +6,7 @@ and keeps the sheet and the cuts in the aircraft (``sheetOf``, ``cutsOf``) so th
 rectangles from the blocks of ink on the sheet. The proposal is only a help: views that touch or interlock (the top and the underside of a CAP 10 do) make
 one block, a fragmented drawing makes many, so the user always checks and corrects the rectangles (``sheetWizard``).
 
-The views are named as the user sees them: ``top`` (from above), ``nose`` (the nose-on view: Y to the right, Z up, the plan *side* of the model) and ``profile``
+The views are named as the user sees them: ``top`` (from above), ``nose`` (the nose-on view, seen from the nose, the right wing of the aircraft on the LEFT of the drawing, up is up: the plan *side* of the model) and ``profile``
 (X to the right, Z up, the plan *front* of the model).
 """
 

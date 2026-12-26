@@ -2,7 +2,7 @@
 
 On the **top plan** the user clicks, for each station of the wing (the root, every junction, the tip), the **leading edge** then the **trailing edge**:
 ``2 * (panels + 1)`` points, root first. ``planformRows`` turns them into one row per panel: the span (along Y, from one station to the next), the root
-chord and the tip chord, the sweep (how far the leading edge goes back in X). On the **side plan** (Y to the right, Z up: the front view of the
+chord and the tip chord, the sweep (how far the leading edge goes back in X). On the **side plan** (the front view of the aircraft, seen from the nose: its right wing, +Y, is on the LEFT of the drawing; the front view of the
 aircraft) one click per station, anywhere on the wing at that station, gives the **dihedral** of each panel (the rise from one station to the next);
 the Y of these clicks is compared with the stations of the top plan, so that a plan that is badly drawn or badly calibrated shows.
 

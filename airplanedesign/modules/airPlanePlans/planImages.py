@@ -1,7 +1,8 @@
 """Image underlays of the three views of a model (roadmap 8.3.1): the plans a wing, a stabiliser and a fin are drawn from.
 
 One ``Image::ImagePlane`` per view in a group ``Plans``: **top** (the plane XY, X to the right, Y up: the view from above), **front** (XZ, X to
-the right, Z up) and **side** (YZ, Y to the right, Z up: the right view). FreeCAD **embeds** the image in the ``.FCStd`` (checked: the document
+the right, Z up) and **side** (YZ, the view from the FRONT of the aircraft, from the nose: Y goes to the LEFT of the drawing, Z up, so the right wing of the aircraft, the +Y
+side, is on the left of the drawing as on any front view). FreeCAD **embeds** the image in the ``.FCStd`` (checked: the document
 opens with the original file moved away). A PDF is accepted by the property but cannot be drawn: it is refused here, convert it to PNG or JPG.
 
 A plan starts 1000 mm wide, centred on the origin, until the scale is calibrated (roadmap 8.3.2). ``PlanView`` and ``SourceFile`` are kept on
@@ -37,7 +38,8 @@ def rotationOf(view):
     if view == "front":
         return FreeCAD.Rotation(FreeCAD.Vector(1, 0, 0), 90)  # image y -> +Z
     if view == "side":
-        return FreeCAD.Rotation(FreeCAD.Vector(1, 1, 1), 120)  # image x -> +Y, image y -> +Z
+        # seen from the nose (a camera at -X looking along +X, FreeCAD's *Left* view): the screen goes to -Y on the right and +Z up, the plane faces -X
+        return FreeCAD.Rotation(FreeCAD.Matrix(0, 0, -1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1))  # image x -> -Y, image y -> +Z, normal -> -X
     raise PlanError(translate("PlanImages", "the view must be one of: %s") % ", ".join(VIEWS))
 
 

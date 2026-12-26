@@ -27,7 +27,7 @@ from . import sheetCut as SC
 
 VIEWS = (  # name, label, what the preview must look like
     ("top", QT_TRANSLATE_NOOP("SheetWizard", "Top view"), QT_TRANSLATE_NOOP("SheetWizard", "from above, the nose to the left, the wing tips up and down")),
-    ("nose", QT_TRANSLATE_NOOP("SheetWizard", "Nose-on view"), QT_TRANSLATE_NOOP("SheetWizard", "seen from the front, the right wing on the right, up is up")),
+    ("nose", QT_TRANSLATE_NOOP("SheetWizard", "Nose-on view"), QT_TRANSLATE_NOOP("SheetWizard", "seen from the front (from the nose), the right wing of the aircraft on the left of the drawing, up is up")),
     ("profile", QT_TRANSLATE_NOOP("SheetWizard", "Profile"), QT_TRANSLATE_NOOP("SheetWizard", "from the side, the nose to the left, up is up")),
 )
 COLOURS = {"top": (220, 40, 40), "nose": (30, 150, 60), "profile": (40, 70, 220)}
