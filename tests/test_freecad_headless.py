@@ -296,3 +296,10 @@ def test_the_lightening_holes_keep_the_remaining_material():
     """Roadmap 8.4b.1 (tests/freecad/headless_lightening.py): circle, oblong, rounded rectangle and rectangle holes, the margin of remaining material (outline, obstacles,
     other holes), a hole reduced or refused, the remaining fraction, and a WingCutout of each shape in a rib (saved, reopened, a document of before keeps its rectangle)."""
     assert_passes(run_script(FREECAD_DIR / "headless_lightening.py", timeout=600))
+
+
+@needs_freecad
+def test_the_lightening_pattern_of_the_ribs_keeps_the_margin():
+    """Roadmap 8.4b.2 (tests/freecad/headless_rib_lightening.py): a WingLightening on a wing with a spar: the holes keep MinMaterial to the outline, the spar slot and each other,
+    a span range, a rib with a thickness, save / reopen, remove."""
+    assert_passes(run_script(FREECAD_DIR / "headless_rib_lightening.py", timeout=900))

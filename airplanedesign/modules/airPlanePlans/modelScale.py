@@ -31,12 +31,14 @@ GEOMETRY = {
     "WingComb": ("YStart", "YEnd", "ChordOffset"),
     "WingKey": ("X", "Z", "YStart", "Length", "SleeveLength"),
     "WingCutout": ("Width", "Height", "CornerRadius"),
+    "WingLightening": ("YStart", "YEnd", "CornerRadius"),
 }
 # lengths that are the material (they scale only with ``materials``)
 MATERIAL = {
     "WingSpar": ("Width", "Height", "Wall", "Clearance"),
     "WingComb": ("Width", "LowerOffset", "UpperOffset", "SlotWidth", "SlotOffset", "SlotDepth", "TeethDepth", "Clearance"),
     "WingKey": ("Diameter", "SleeveDiameter", "Clearance"),
+    "WingLightening": ("MinMaterial",),
 }
 EXTRA_GEOMETRY = ("Position", "RootX")  # the orientation of a structure object (from the leading edge of the root rib)
 FUSELAGE = ("fuselageLength", "fuselageHeight", "fuselageWidth")

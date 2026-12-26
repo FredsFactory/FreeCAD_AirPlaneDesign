@@ -313,10 +313,17 @@ class WingRib:
     @staticmethod
     def _cut(fp, shape, solid=False):
         """Apply planar sections before extrusion and axial cutters after it."""
-        for element in list(getattr(fp, "Cutouts", None) or []):
+        elements = list(getattr(fp, "Cutouts", None) or [])
+        # the lightening holes come last: they are placed on what the spars and the combs left, with a margin to it (roadmap 8.4b.2)
+        later = [e for e in elements if hasattr(getattr(e, "Proxy", None), "ribSectionIn")]
+        for element in [e for e in elements if e not in later] + later:
             proxy = getattr(element, "Proxy", None)
             cutter = getattr(proxy, "ribCutters", None)
-            if solid:
+            if element in later:
+                if solid:
+                    continue  # a hole is drawn in the plane of the rib, before the extrusion
+                operation = lambda el, rib, current=shape: proxy.ribSectionIn(el, rib, current)  # noqa: E731
+            elif solid:
                 operation = cutter
             elif fp.Thickness != 0 and cutter is not None:
                 continue

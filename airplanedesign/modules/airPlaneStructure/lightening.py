@@ -5,8 +5,8 @@ Y = 0). Four shapes: ``circle`` (``width`` is the diameter), ``oblong`` (a slot:
 corners, ``radius``) and ``rectangle``. ``outline(shape, cx, cz, width, height, radius)`` gives the face.
 
 The **remaining material** is a margin in mm, ``margin``: the least width left between a hole and the outline of the rib, between a hole and an obstacle (the slot of a
-spar or of a comb) and between two holes. ``allowedRegion`` is where a hole may lie: the outline pulled in by the margin, minus the obstacles and the holes already
-there pushed out by the margin. ``fitHole`` keeps a hole whole when it fits, shrinks it about its centre when it does not, and refuses it (None) when it would have to
+spar or of a comb) and between two holes. ``allowedRegion`` is where a hole may lie: inside the outline, at least the margin from it, from the obstacles and from the holes already
+there (a distance test, not an offset of the outline). ``fitHole`` keeps a hole whole when it fits, shrinks it about its centre when it does not, and refuses it (None) when it would have to
 become smaller than ``MIN_SCALE`` of what was asked. ``remainingFraction`` is the share of the area that is left.
 
 Everything here is geometry: no document, no interface.
@@ -84,41 +84,45 @@ def area(face):
     return abs(face.Area) if face is not None else 0.0
 
 
-def _grow(face, amount):
-    """``face`` pushed out (``amount`` > 0) or pulled in (< 0) by ``amount`` mm in its plane; ``None`` when nothing is left."""
-    try:
-        grown = face.makeOffset2D(amount, 0, False, False, True)
-    except Exception:  # noqa: BLE001 - nothing is left of the face
-        return None
-    if grown is None or grown.isNull() or area(grown) <= 0.0:
-        return None
-    return grown
+class Region:
+    """Where a hole may lie so that the remaining material is at least ``margin`` everywhere: inside ``face`` (the profile of the rib, cut by the slots of the spars and the
+    combs: their edges are part of its wires) and not nearer than ``margin`` to any wire of it, nor to the ``keep`` faces (the holes already there, obstacles).
+
+    It is a test (``accepts``) and not an offset of the outline: the 2D offset of OpenCascade is not safe on the spline outline of a real profile (it can end the process)."""
+
+    def __init__(self, face, margin, keep=()):
+        self.face, self.margin, self.keep = face, float(margin), list(keep)
+        self.wires = [wire for part in face.Faces for wire in part.Wires]
+
+    def accepts(self, hole):
+        """True when ``hole`` is inside the face and keeps the margin to every wire and to every kept face."""
+        if area(hole.cut(self.face)) > EPSILON * area(hole) + 1e-9:
+            return False
+        if self.margin <= 0.0:
+            return not any(hole.common(other).Area > 0.0 for other in self.keep)
+        limit = self.margin - 1e-6
+        return all(hole.distToShape(wire)[0] >= limit for wire in self.wires) and all(hole.distToShape(other)[0] >= limit for other in self.keep)
 
 
 def allowedRegion(rib_face, margin, obstacles=(), holes=()):
-    """Where a hole may lie so that the remaining material is at least ``margin`` everywhere: the face of the rib pulled in by ``margin``, minus the ``obstacles`` and the
-    ``holes`` (faces) pushed out by ``margin``. ``None`` when nothing is left."""
+    """The ``Region`` where a hole keeps ``margin`` mm of material to the outline of ``rib_face``, to the ``obstacles`` and to the ``holes`` (faces). ``None`` when the face is
+    too small for any hole to keep it (the margin on both sides is more than the smaller size of every part of the face)."""
     margin = float(margin)
     if margin < 0:
         raise ValueError("the margin cannot be negative")
-    region = _grow(rib_face, -margin) if margin > 0 else rib_face
-    if region is None:
+    if margin > 0 and all(2.0 * margin >= min(part.BoundBox.XLength, part.BoundBox.ZLength) for part in rib_face.Faces):
         return None
-    for other in list(obstacles) + list(holes):
-        pushed = _grow(other, margin) if margin > 0 else other
-        if pushed is not None:
-            region = region.cut(pushed)
-            if area(region) <= 0.0:
-                return None
-    return region
+    return Region(rib_face, margin, list(obstacles) + list(holes))
+
+
+def reserve(region, hole, margin=None):
+    """``region`` once ``hole`` is placed: the next holes keep the margin to it too."""
+    return Region(region.face, region.margin, region.keep + [hole])
 
 
 def fits(face, region):
-    """True when the hole ``face`` is entirely inside ``region``."""
-    if region is None:
-        return False
-    outside = face.cut(region)
-    return area(outside) <= EPSILON * area(face) + 1e-9
+    """True when the hole ``face`` is allowed by ``region``."""
+    return region is not None and region.accepts(face)
 
 
 def fitHole(shape, cx, cz, width, height, radius, region):

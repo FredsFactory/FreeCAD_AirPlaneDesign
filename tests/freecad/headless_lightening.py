@@ -74,7 +74,8 @@ plate = box(0, -50, 200, 50)
 slot = box(95, -50, 105, 50)
 margin = 4.0
 region = LT.allowedRegion(plate, margin, obstacles=[slot])
-check("the allowed region is the plate pulled in by the margin, less the slot pushed out", region is not None and near(region.BoundBox.XMin, margin) and near(region.BoundBox.ZMax, 50 - margin))
+check("the allowed region accepts a hole at the margin from the outline and refuses one nearer", region is not None and LT.fits(LT.outline("circle", margin + 10, 0, 20), region) and not LT.fits(LT.outline("circle", margin + 9.5, 0, 20), region))
+check("... and one nearer than the margin to the slot", LT.fits(LT.outline("circle", 95 - margin - 10, 0, 20), region) and not LT.fits(LT.outline("circle", 95 - margin - 9.5, 0, 20), region))
 kept = LT.fitHole("circle", 50, 0, 40, 0, 0, region)
 check("a hole that fits is kept whole", kept is not None and kept[1] == 1.0)
 d_edge, d_slot = LT.marginBetween(kept[0], [plate.OuterWire]), LT.marginBetween(kept[0], [slot])
@@ -87,7 +88,7 @@ check("a hole centred on the slot is refused", LT.fitHole("rectangle", 100, 0, 3
 region2 = LT.allowedRegion(plate, margin, obstacles=[slot], holes=[kept[0]])
 near_hole = LT.fitHole("circle", 82, 0, 24, 0, 0, region2)  # between the first hole (30 to 70) and the slot (95): too close to both
 check("a hole too close to another is reduced or refused, never closer than the margin", near_hole is None or LT.marginBetween(near_hole[0], [kept[0]]) >= margin - 1e-2, near_hole and LT.marginBetween(near_hole[0], [kept[0]]))
-check("no margin: the region is the plate itself", LT.allowedRegion(plate, 0.0) is plate)
+check("no margin: a hole may touch the outline but not leave it", LT.fits(LT.outline("circle", 10, 0, 20), LT.allowedRegion(plate, 0.0)) and not LT.fits(LT.outline("circle", 9, 0, 20), LT.allowedRegion(plate, 0.0)))
 try:
     LT.allowedRegion(plate, -1.0)
     check("a negative margin is refused", False, "no error")
