@@ -139,9 +139,10 @@ def selectedBase():
     return FreeCAD.ActiveDocument.getObject(selection[0].ObjectName) if selection else None
 
 
-def createWing(base=None):
+def createWing(base=None, frame=True):
     """The work of the *Create/Add a wing* command, as ONE undo step: a wing with its skeleton and its first panel, hung on ``base`` (a plane)
-    when there is one. Returns the wing."""
+    when there is one, in a frame of its own (a container at the identity: the wing does not move; ``frame=False`` for none), which is what the tree of the aircraft
+    shows. Returns the wing."""
     doc = FreeCAD.ActiveDocument
     with undoStep(doc, translate("UndoStep", "Create a wing")):
         obj = doc.addObject("Part::FeaturePython", "Wing")
@@ -158,6 +159,11 @@ def createWing(base=None):
 
         # First panel = segment 0 of the three sketches: root rib + tip rib.
         buildSegmentPanel(obj, 0, items=DEFAULT_ITEMS)  # tip rib: WingTipRib
+        if frame:
+            from .wingFrame import showFrame, wrapWing
+
+            wrapWing(obj)
+            showFrame(obj, base if (base is not None and "Wings" in base.PropertiesList) else None)
     return obj
 
 

@@ -82,6 +82,8 @@ Use **Create a Plane**. The plane is a group in the model tree: select it before
 
 ## Creating a wing
 
+Every wing made with the menu or the toolbar (*Create a wing*, the wing wizard, *New elliptic wing*, the aircraft wizard) is put in a **frame of its own**: a container in the tree that carries the position and the direction of the surface. The wing does not move (the frame is at the origin, not turned); select the frame to move or turn the whole surface. A wing made with an older release has none: *Wing frame* adds one.
+
 ### With the wing wizard (recommended)
 
 Select the plane (or nothing), then open **Wing wizard**. The dialog has a name, a profile (a NACA code such as `NACA 2412`, or the path of a `.dat` file; the **...** button browses), and two tabs.

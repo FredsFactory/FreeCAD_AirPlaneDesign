@@ -205,10 +205,6 @@ def buildAircraft(doc, spec, plane=None):
             wing, _warnings = AW.createFromSpec(doc, {"rows": rows, "profile": spec["profiles"][surface].strip(), "planform": None,
                                                       "name": translate("AircraftSpec", LABELS[surface]), "role": ROLE_OF[surface], "placement": placement}, plane)
             built[surface] = wing
-            frame = WF.frameOf(wing)
-            if frame is not None:  # the frame, not the surface it holds, is what the aircraft shows in the tree
-                frame.Label = translate("AircraftSpec", "%s frame") % wing.Label
-                plane.Group = [o for o in plane.Group if o is not wing] + [frame]
         tail_end = max([rel[s][0] + rowsOf(spec, s)[0]["root_chord"] for s in surfacesOf(spec) if s != "wing"] + [0.0])
         plane.fuselageLength = max(0.0, tail_end - rel["nose"][0])
         plane.AircraftSpec = json.dumps(spec)

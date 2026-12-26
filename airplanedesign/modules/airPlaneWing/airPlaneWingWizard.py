@@ -38,13 +38,14 @@ def createFromSpec(doc, spec, base=None):
             attach_to=base,
             warnings=warnings,
             role=spec.get("role"),
-            frame=bool(spec.get("role") or spec.get("placement") is not None),
+            frame=True,  # every surface the wizard makes is in a frame of its own (at the identity unless the plans put it elsewhere)
         )
-        if spec.get("placement") is not None:
-            from . import wingFrame
+        from . import wingFrame
 
+        if spec.get("placement") is not None:
             wingFrame.frameOf(wing).Placement = spec["placement"]  # where the plans put it (a fin points up)
             doc.recompute()
+        wingFrame.showFrame(wing, base)
     return wing, warnings
 
 

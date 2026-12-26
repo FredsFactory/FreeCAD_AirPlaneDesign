@@ -84,11 +84,6 @@
         <source>Aircraft wizard</source>
         <translation>Assistant de création d'un aéronef</translation>
     </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="210"/>
-        <source>%s frame</source>
-        <translation>Repère %s</translation>
-    </message>
 </context>
 <context>
     <name>AircraftWizard</name>
@@ -2629,7 +2624,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Nouvelle aile elliptique</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="146"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="147"/>
         <source>Create a wing</source>
         <translation>Créer une aile</translation>
     </message>
@@ -2892,6 +2887,14 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <location filename="../airplanedesign/modules/airPlaneWing/wingEditor.py" line="318"/>
         <source>The changes could not be applied: %s (details in the report view)</source>
         <translation>Les changements n'ont pas pu être appliqués : %s (détails dans la vue Rapport)</translation>
+    </message>
+</context>
+<context>
+    <name>WingFrame</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="143"/>
+        <source>%s frame</source>
+        <translation>Repère %s</translation>
     </message>
 </context>
 <context>
@@ -3790,7 +3793,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingCommand.py" line="177"/>
         <source>Create/Add a wing to plane, select a plane and clic</source>
         <translation>Créer / ajouter une aile à l'avion : sélectionnez un avion et cliquez</translation>
     </message>
@@ -3811,12 +3814,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingFrame</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="189"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="198"/>
         <source>Put the wing in its own frame</source>
         <translation>Mettre l'aile dans son propre repère</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="190"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingFrame.py" line="199"/>
         <source>Put the wing and everything that belongs to it (ribs, panels, structure, cavity) in a container of its own, so that the surface can be moved and rotated as a whole. Nothing moves when it is done; Undo takes it back</source>
         <translation>Met l'aile et tout ce qui lui appartient (nervures, tronçons, structure, cavité) dans un conteneur à elle, pour pouvoir déplacer et tourner la surface d'un bloc. Rien ne bouge au moment de l'opération ; Annuler la défait</translation>
     </message>
@@ -3832,12 +3835,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingWizard</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="66"/>
         <source>Wing wizard</source>
         <translation>Assistant d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="66"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/airPlaneWingWizard.py" line="67"/>
         <source>Create a wing from a table of panels: span, chords, sweep, dihedral, twist, ribs and cavity of each panel, with a preview of the planform</source>
         <translation>Créer une aile à partir d'une table de tronçons : envergure, cordes, flèche, dièdre, vrillage, nervures et cavité de chaque tronçon, avec un aperçu de la forme en plan</translation>
     </message>

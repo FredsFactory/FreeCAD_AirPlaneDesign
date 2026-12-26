@@ -82,6 +82,8 @@ Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sél
 
 ## Créer une aile
 
+Toute aile faite avec le menu ou la barre d'outils (*Créer une aile*, l'assistant d'aile, *Nouvelle aile elliptique*, l'assistant de création d'un aéronef) est mise dans un **repère propre** : un conteneur dans l'arbre qui porte la position et la direction de la surface. L'aile ne bouge pas (le repère est à l'origine, non tourné) ; sélectionnez le repère pour déplacer ou tourner toute la surface. Une aile faite avec une version plus ancienne n'en a pas : *Repère d'aile* en ajoute un.
+
 ### Avec l'assistant d'aile (recommandé)
 
 Sélectionnez l'avion (ou rien), puis ouvrez l'**Assistant d'aile**. La boîte contient un nom, un profil (un code NACA comme `NACA 2412`, ou le chemin d'un fichier `.dat` ; le bouton **...** permet de le chercher) et deux onglets.

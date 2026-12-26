@@ -17,7 +17,7 @@ __title__ = "FreeCAD Airplane Design - wing frame"
 
 import re
 
-from airplanedesign.i18n import QT_TRANSLATE_NOOP
+from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path  # noqa: F401
 
@@ -140,11 +140,20 @@ def wrapWing(wing, placement=None, label=None):
             raise FrameError(reason)
         members = list(membersOf(wing).values())
         part = doc.addObject("App::Part", "WingFrame")
-        part.Label = label or "%s frame" % wing.Label
+        part.Label = label or translate("WingFrame", "%s frame") % wing.Label
         part.Group = members
         if placement is not None:
             part.Placement = placement
     return part
+
+
+def showFrame(wing, plane):
+    """In the tree of the aircraft ``plane`` show the frame of ``wing`` instead of the wing it holds (a wing can be in only one container, so it is the frame that is in the
+    group of the aircraft). Nothing to do when the wing has no frame or ``plane`` is None. Inside the caller's undo step."""
+    frame = frameOf(wing) if (plane is not None and isWing(wing)) else None
+    if frame is not None:
+        plane.Group = [o for o in plane.Group if o is not wing and o is not frame] + [frame]
+    return frame
 
 
 def syncFrame(wing):
