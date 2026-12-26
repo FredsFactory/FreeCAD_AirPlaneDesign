@@ -289,3 +289,10 @@ def test_the_wizard_and_the_wing_panel_share_one_panel_model():
 def test_the_plans_and_the_model_scale_hold(script):
     """Roadmap 8.3: the plan images of an aircraft (8.3.1), their scale (8.3.2), the planform read off them (8.3.3) and the 1:n scale of the model (8.3.4)."""
     assert_passes(run_script(FREECAD_DIR / script, timeout=600))
+
+
+@needs_freecad
+def test_the_lightening_holes_keep_the_remaining_material():
+    """Roadmap 8.4b.1 (tests/freecad/headless_lightening.py): circle, oblong, rounded rectangle and rectangle holes, the margin of remaining material (outline, obstacles,
+    other holes), a hole reduced or refused, the remaining fraction, and a WingCutout of each shape in a rib (saved, reopened, a document of before keeps its rectangle)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening.py", timeout=600))

@@ -30,7 +30,7 @@ GEOMETRY = {
     "WingSpar": ("YStart", "YEnd", "ZOffset"),
     "WingComb": ("YStart", "YEnd", "ChordOffset"),
     "WingKey": ("X", "Z", "YStart", "Length", "SleeveLength"),
-    "WingCutout": ("Width", "Height"),
+    "WingCutout": ("Width", "Height", "CornerRadius"),
 }
 # lengths that are the material (they scale only with ``materials``)
 MATERIAL = {
