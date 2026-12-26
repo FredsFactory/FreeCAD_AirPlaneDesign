@@ -126,6 +126,8 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 ## V0.8.4 — Aircraft wizard
 
+**Status (2026-12-26): steps 8.4.1 to 8.4.3 are done and released as the beta 0.8.4** (`package.xml` 0.8.4, CHANGELOG `## 0.8.4`, tag `V0.8.4-beta` local); 8.4.4 (plank profiles) remains. Added on the way, at the maintainer's request: the guides and the next-step hint, the guide panel that stays on the screen while points are clicked, the redoable points (`PointCollector`), the mirror of a view, the nose-on plan seen from the nose, and a frame for every wing made by the menu or the toolbar.
+
 **Goal (maintainer's request):** one wizard that takes an aircraft from its description and its three views to a wing, a stabiliser and a fin (or a V tail).
 
 | Step | Content | Verification | Status |
@@ -313,6 +315,8 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 **Ouvert :** formats d'image (PNG / JPG / PDF / SVG) ; origine du modèle (nez ? bord d'attaque de l'emplanture ?) ; une image multi-vues ou trois fichiers.
 
 ## V0.8.4 — Assistant de création d'un aéronef
+
+**État (2026-12-26) : les étapes 8.4.1 à 8.4.3 sont faites et publiées en bêta 0.8.4** (`package.xml` 0.8.4, CHANGELOG `## 0.8.4`, tag `V0.8.4-beta` local) ; la 8.4.4 (profils planche) reste à faire. Ajoutés en chemin, à la demande du mainteneur : les guides et l'indication de l'étape suivante, le panneau de guidage qui reste à l'écran pendant la saisie des points, les points refaisables (`PointCollector`), le miroir d'une vue, le plan de face vu depuis le nez, et un repère pour toute aile faite par le menu ou la barre d'outils.
 
 **Objectif (demande du mainteneur) :** un assistant qui mène un avion de sa description et de ses trois vues à une aile, un stabilisateur et une dérive (ou un empennage en V).
 

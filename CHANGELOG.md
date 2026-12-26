@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — 0.8.4 (aircraft wizard, in progress / en cours)
+## 0.8.4 — 2026-12-26 (beta)
+
+The aircraft wizard: describe an aircraft, give its three views, generate its wing and tail (conventional or V); every wing in a frame of its own; the three-view sheet wizard (mirror, free rotation, redoable cut); a guide that stays on the screen while points are clicked, with any point redoable. Beta: the wizard is new, feedback is welcome; plank profiles are announced for a later step. / L'assistant de création d'un aéronef : décrire un avion, donner ses trois vues, générer son aile et son empennage (classique ou en V) ; toute aile dans un repère propre ; l'assistant de découpe de la planche trois vues (miroir, rotation libre, découpe refaisable) ; un guide qui reste à l'écran pendant la saisie des points, chaque point pouvant être refait. Bêta : l'assistant est nouveau, vos retours sont bienvenus ; les profils planche sont annoncés pour une étape ultérieure.
 
 ![Animation of the aircraft wizard: the aircraft (name, span, profiles, tail), cutting a three-view sheet, scaling the plans, the main points, the shape of the wing with a point redone, of the stabiliser and of the fin, the summary and the generated aircraft / Animation de l'assistant de création d'un aéronef : l'avion, la découpe de la planche trois vues, l'échelle, les points principaux, la forme de l'aile avec un point refait, du stabilisateur et de la dérive, le résumé et l'avion généré](docs/images/aircraft-wizard-demo.gif)
 
