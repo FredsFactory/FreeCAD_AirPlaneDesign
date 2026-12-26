@@ -202,7 +202,7 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.0** | Modèle multi-surfaces : aile, stabilisateur et dérive (repère local, symétrie, incidence) | Élevé | 0.7 |
 | **0.8.1** | Refonte de l'UI : aile, tronçons, nervures, structure, assistant | Élevé | 0.8.0 |
 | **0.8.3** | Plans 3 vues en calque, échelle | Moyen–Élevé | 0.8.1 |
-| **0.8.4** | Assistant d'avion : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 |
+| **0.8.4** | Assistant de création d'un aéronef : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 |
 | **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 |
 | **0.8.7** | Fuselage et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 |
 | *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 |
@@ -312,14 +312,14 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 
 **Ouvert :** formats d'image (PNG / JPG / PDF / SVG) ; origine du modèle (nez ? bord d'attaque de l'emplanture ?) ; une image multi-vues ou trois fichiers.
 
-## V0.8.4 — Assistant d'avion
+## V0.8.4 — Assistant de création d'un aéronef
 
 **Objectif (demande du mainteneur) :** un assistant qui mène un avion de sa description et de ses trois vues à une aile, un stabilisateur et une dérive (ou un empennage en V).
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
 | 8.4.1 | **Noyau sans interface** (`aircraftSpec.py`) : la spec (nom, description, envergure cible, profils, empennage classique ou en V, angle du V, points d'ancrage, contours), valeurs par défaut en proportion de l'envergure, vérifications, `buildAircraft` en une étape d'annulation (les repères des surfaces d'empennage à leurs points d'ancrage, une dérive vers le haut, un V une surface symétrique tournée de l'angle du V). `wingFrame.wrapWing` utilise maintenant l'étape d'annulation réentrante | `headless_aircraft_wizard` | faite 2026-12-26 |
-| 8.4.2 | **Assistant en trois pages** (`aircraftWizard.py`, menu *Assistant d'avion...*) : 1 l'avion ; 2 les trois vues, facultatif (découper la planche, mettre à l'échelle sur l'envergure cible, points principaux sur le profil, contour de chaque surface) ; 3 résumé et génération. L'avion est créé quand le premier plan arrive (les plans vivent dans son arbre) et retiré par Annuler | `gui_aircraft_wizard` | faite 2026-12-26 |
+| 8.4.2 | **Assistant en trois pages** (`aircraftWizard.py`, menu *Assistant de création d'un aéronef...*) : 1 l'avion ; 2 les trois vues, facultatif (découper la planche, mettre à l'échelle sur l'envergure cible, points principaux sur le profil, contour de chaque surface) ; 3 résumé et génération. L'avion est créé quand le premier plan arrive (les plans vivent dans son arbre) et retiré par Annuler | `gui_aircraft_wizard` | faite 2026-12-26 |
 | 8.4.3 | **Rouvrir l'assistant sur un avion** (la spec est gardée dans le plan, `AircraftSpec`) et régénérer ses surfaces | `headless_aircraft_wizard` (régénération : pas de fuite, les plans restent, une annulation), `gui_aircraft_wizard` | faite 2026-12-26 (menu *Modifier l'avion...* : l'assistant se rouvre avec ses champs, ses étapes faites et ses points ; *Régénérer* remplace l'aile et l'empennage après confirmation, les plans restent et restent calés ; Annuler ne retire jamais un avion qu'il n'a pas fait ; l'assistant n'est **pas modal**) |
 | 8.4.4 | **Profils planche (plaque plane)**, annoncés en page 1 | | à faire |
 

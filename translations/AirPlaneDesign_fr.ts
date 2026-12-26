@@ -82,7 +82,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="192"/>
         <source>Aircraft wizard</source>
-        <translation>Assistant d'avion</translation>
+        <translation>Assistant de création d'un aéronef</translation>
     </message>
 </context>
 <context>
@@ -211,7 +211,7 @@
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="214"/>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="255"/>
         <source>Aircraft wizard</source>
-        <translation>Assistant d'avion</translation>
+        <translation>Assistant de création d'un aéronef</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="232"/>
@@ -221,7 +221,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="253"/>
         <source>%s was not made by the aircraft wizard: there is nothing to reopen</source>
-        <translation>%s n'a pas été fait par l'assistant d'avion : il n'y a rien à rouvrir</translation>
+        <translation>%s n'a pas été fait par l'assistant de création d'un aéronef : il n'y a rien à rouvrir</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="256"/>
@@ -403,7 +403,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="420"/>
         <source>Help - Aircraft wizard</source>
-        <translation>Aide - Assistant d'avion</translation>
+        <translation>Aide - Assistant de création d'un aéronef</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="433"/>
@@ -564,7 +564,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlanePlane/planeObject.py" line="41"/>
         <source>What the aircraft wizard was given (JSON)</source>
-        <translation>Ce qu'a reçu l'assistant d'avion (JSON)</translation>
+        <translation>Ce qu'a reçu l'assistant de création d'un aéronef (JSON)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="69"/>
@@ -3526,7 +3526,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="655"/>
         <source>Reopen the aircraft wizard on the selected aircraft (made by the wizard) with what it was given: change the span, the profiles, the tail or the shape read on the plans, and regenerate the wing and the tail (the plans stay)</source>
-        <translation>Rouvre l'assistant d'avion sur l'avion sélectionné (fait par l'assistant) avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou la forme relevée sur les plans, et régénérez l'aile et l'empennage (les plans restent)</translation>
+        <translation>Rouvre l'assistant de création d'un aéronef sur l'avion sélectionné (fait par l'assistant) avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou la forme relevée sur les plans, et régénérez l'aile et l'empennage (les plans restent)</translation>
     </message>
 </context>
 <context>
@@ -3534,7 +3534,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="637"/>
         <source>Aircraft wizard...</source>
-        <translation>Assistant d'avion...</translation>
+        <translation>Assistant de création d'un aéronef...</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="638"/>

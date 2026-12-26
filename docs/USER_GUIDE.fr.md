@@ -9,7 +9,7 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 1. [Les commandes](#les-commandes)
 2. [Une première aile en cinq étapes](#une-première-aile-en-cinq-étapes)
 3. [Créer un avion](#créer-un-avion)
-4. [L'assistant d'avion](#lassistant-davion)
+4. [L'assistant de création d'un aéronef](#lassistant-de-création-dun-aéronef)
 5. [Créer une aile](#créer-une-aile)
 6. [Modifier une aile](#modifier-une-aile)
 7. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
@@ -64,9 +64,9 @@ Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan
 
 Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sélectionnez-le avant de créer une aile pour que l'aile y soit accrochée. Les dimensions de son fuselage sont des propriétés de l'avion (**Fuselage Length**, **Height**, **Width**), modifiables dans la vue des propriétés ; le fuselage lui-même n'est pas dessiné.
 
-## L'assistant d'avion
+## L'assistant de création d'un aéronef
 
-*Air Plane Design > Assistant d'avion...* fabrique un avion entier en trois pages (on peut revenir en arrière) :
+*Air Plane Design > Assistant de création d'un aéronef...* fabrique un avion entier en trois pages (on peut revenir en arrière) :
 
 1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut).
 2. **Les trois vues** (facultatif ; sans elles les surfaces prennent les proportions de l'envergure : une aile d'allongement 7, un stabilisateur de 35 % de l'envergure, une dérive de 14 %) : *a* découper la planche trois vues, *b* mettre les plans à l'échelle (cliquez les deux bouts d'aile : l'envergure cible est la longueur ; puis le nez et la queue sur le plan de dessus et sur le profil), *c* cliquer sur le profil le nez et le bord d'attaque d'emplanture de l'aile, du stabilisateur (ou de l'empennage en V) et de la dérive, *d, e, f* relever la forme de chaque surface (bord d'attaque et de fuite de chaque station). Chaque étape peut être refaite ; les plans vont dans l'arbre de l'avion, créé quand le premier plan arrive.
