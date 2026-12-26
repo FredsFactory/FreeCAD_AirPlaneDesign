@@ -158,11 +158,11 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 **Out of scope (later):** the stringer notches, the flanged edge, plank profiles (8.4.4), the deflection of a control surface (only its shape and its place here).
 
-**Decisions to confirm for 0.8.4b:**
-1. "*flats*" is read as **flaps** (*volets*): confirm.
-2. The **remaining material** is a minimal margin in mm (plus a report of the remaining fraction): or would you rather give a **target fraction** (e.g. keep 40 %) and let the program size the holes?
-3. A control surface is a **separate solid** (cut from the wing at the hinge) rather than a mark on the wing: it matters for printing and for the weight.
-4. Version number: `package.xml` needs a numeric version, so the beta of this milestone would be **0.8.4.1** (the plan keeps the name 0.8.4b).
+**Decisions for 0.8.4b (confirmed by the maintainer, 2026-12-26):**
+1. "*flats*" means **flaps** (*volets*).
+2. The **remaining material** is a minimal **margin in mm** (plus a report of the remaining fraction).
+3. A control surface is a **separate solid**, cut from the wing at the hinge (default taken, the question was not understood: it can be changed).
+4. The beta of this milestone is **0.8.4.1** in `package.xml` (the plan keeps the name 0.8.4b).
 
 ## V0.8.5 — Replace XFoil by flexfoil (Rust)
 
@@ -375,11 +375,11 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 
 **Hors périmètre (plus tard) :** les passages de lisses, le bord tombé, les profils planche (8.4.4), le braquage d'une gouverne (ici seulement sa forme et sa place).
 
-**Décisions à confirmer pour la 0.8.4b :**
-1. « *flats* » est lu comme **volets** (*flaps*) : à confirmer.
-2. La **matière restante** est une marge minimale en mm (et un rapport de la fraction restante) : ou préférez-vous donner une **fraction cible** (par ex. garder 40 %) et laisser le programme dimensionner les évidements ?
-3. Une gouverne est un **solide séparé** (découpé dans l'aile à la charnière) plutôt qu'un simple repère sur l'aile : cela compte pour l'impression et pour la masse.
-4. Numéro de version : `package.xml` veut une version numérique, la bêta de ce jalon serait donc **0.8.4.1** (le plan garde le nom 0.8.4b).
+**Décisions pour la 0.8.4b (confirmées par le mainteneur, 26/12/2026) :**
+1. « *flats* » veut dire **volets** (*flaps*).
+2. La **matière restante** est une **marge minimale en mm** (et un rapport de la fraction restante).
+3. Une gouverne est un **solide séparé**, découpé dans l'aile à la charnière (choix par défaut, la question n'a pas été comprise : modifiable).
+4. La bêta de ce jalon est **0.8.4.1** dans `package.xml` (le plan garde le nom 0.8.4b).
 
 ## V0.8.5 — Remplacer XFoil par flexfoil (Rust)
 
