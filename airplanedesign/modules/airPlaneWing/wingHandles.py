@@ -169,6 +169,7 @@ class Handles:
         self.zOnly = False
         self.specs, self.kinds = [], []
         self.root = coin.SoAnnotation()  # drawn over the wing, never hidden by it
+        self.root.pickCulling.setValue(coin.SoSeparator.OFF)  # a ray that misses every ball must still pass the callback that reads the ray
         self.root.setName("APD_wing_handles")
         # the first node of the group: a ray pick passes here, in the world frame, and leaves us the exact ray of the mouse position
         self.ray = None

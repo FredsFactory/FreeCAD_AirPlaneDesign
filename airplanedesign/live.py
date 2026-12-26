@@ -69,21 +69,27 @@ TOOLBARS = [
     (QT_TRANSLATE_NOOP("Workbench", "Cavity"), ["airPlaneDesignCavity"]),
 ]
 
-# The "Air Plane Design" menu: groups of commands separated by a line (the plane; create; edit; the wing tools that have no
-# icon), then one sub-menu per domain. Every loaded command appears exactly once: one that is in no group is added at the end.
+# The "Air Plane Design" menu, in the order of the work: show / hide the Wing panel, create a plane, the Plans sub-menu, what concerns the
+# wing, then the panels, then the ribs. A group is a list of commands, or ``(sub-menu name, commands)`` for a sub-menu in its place; groups are
+# separated by a line. Every loaded command appears exactly once: one that is in no group is added at the end; the Nacelle and Cavity sub-menus
+# come last.
 MENU_GROUPS = [
-    ["airPlaneDesignPlane"],
-    ["airPlaneDesignWing", "airPlaneDesignWingPanel", "airPlaneDesignWRib", "airPlaneDesignWingWizard"],
-    ["airPlaneDesignWingDock", "airPlaneDesignEditWing", "airPlaneDesignEditRib", "airPlaneDesignStructure"],
+    ["airPlaneDesignWingDock"],
+    ["airPlaneDesignPlane", "airPlaneDesignAircraftWizard", "airPlaneDesignAircraftEdit", "airPlaneDesignModelScale"],
+    (QT_TRANSLATE_NOOP("Workbench", "Plans"), ["airPlaneDesignPlanSheet", "airPlaneDesignPlanSheetEdit", "airPlaneDesignPlanImage", "airPlaneDesignPlanTurn", "airPlaneDesignPlanScale"]),
     [
+        "airPlaneDesignWing",
+        "airPlaneDesignWingWizard",
+        "airPlaneDesignEditWing",
+        "airPlaneDesignStructure",
         "airPlaneDesignConvertWing",
-        "airPlaneDesignSplitPanel",
-        "airPlaneDesignRibsPerSection",
         "airPlaneDesignPlanform",
         "airPlaneDesignEllipticWing",
-        "airPlaneDesignRebuildSketches",
         "airPlaneDesignWingFrame",
+        "airPlaneDesignRebuildSketches",
     ],
+    ["airPlaneDesignWingPanel", "airPlaneDesignSplitPanel"],
+    ["airPlaneDesignWRib", "airPlaneDesignEditRib", "airPlaneDesignRibsPerSection"],
 ]
 MENU_SUBMENUS = [
     (QT_TRANSLATE_NOOP("Workbench", "Nacelle"), ["airPlaneDesignNacelle"]),
@@ -99,24 +105,28 @@ def toolbar_layout(loaded):
     return [(name, commands) for name, commands in layout if commands]
 
 
-def menu_layout(toolbar_commands, menu_only_commands, loaded=None):
-    """The menu as ``(main_commands, [(submenu_name, commands), ...])``.
+def _commands(group):
+    return group[1] if isinstance(group, tuple) else group
 
-    ``toolbar_commands`` and ``menu_only_commands`` are the commands that loaded; the main menu lists ``MENU_GROUPS``
-    separated by ``SEPARATOR``, a command that is in no group and no sub-menu goes at the end, and a sub-menu left
-    empty (its commands failed to load) is dropped. ``loaded`` is only a filter for the sub-menu commands (default: the
-    commands given)."""
+
+def menu_layout(toolbar_commands, menu_only_commands, loaded=None):
+    """The menu as ``(main, [(submenu_name, commands), ...])``.
+
+    ``main`` lists ``MENU_GROUPS`` separated by ``SEPARATOR``; a sub-menu that sits among the groups is an item ``(name, commands)`` of ``main``.
+    ``toolbar_commands`` and ``menu_only_commands`` are the commands that loaded; a command that is in no group and no sub-menu goes at the end,
+    and a sub-menu left empty (its commands failed to load) is dropped. The second value is the sub-menus that come after the main menu.
+    ``loaded`` is only a filter for the sub-menu commands (default: the commands given)."""
     available = list(toolbar_commands) + list(menu_only_commands)
     present = set(available if loaded is None else loaded)
     in_submenus = {c for _name, commands in MENU_SUBMENUS for c in commands}
-    grouped = {c for group in MENU_GROUPS for c in group}
+    grouped = {c for group in MENU_GROUPS for c in _commands(group)}
     main, seen = [], set()
     for group in MENU_GROUPS:
-        shown = [c for c in group if c in available]
+        shown = [c for c in _commands(group) if c in available]
         if shown:
             if main:
                 main.append(SEPARATOR)
-            main += shown
+            main += [(group[0], shown)] if isinstance(group, tuple) else shown
             seen.update(shown)
     rest = [c for c in available if c not in grouped and c not in in_submenus and c not in seen]
     if rest:
@@ -158,6 +168,38 @@ MENU_MODULES = [
     (
         "airplanedesign.modules.airPlaneWing.wingFrame",
         "airPlaneDesignWingFrame",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.planCommand",
+        "airPlaneDesignPlanImage",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.planCommand",
+        "airPlaneDesignPlanScale",
+    ),
+    (
+        "airplanedesign.modules.airPlaneAircraft.aircraftWizard",
+        "airPlaneDesignAircraftWizard",
+    ),
+    (
+        "airplanedesign.modules.airPlaneAircraft.aircraftWizard",
+        "airPlaneDesignAircraftEdit",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.planCommand",
+        "airPlaneDesignPlanTurn",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.sheetWizard",
+        "airPlaneDesignPlanSheet",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.sheetWizard",
+        "airPlaneDesignPlanSheetEdit",
+    ),
+    (
+        "airplanedesign.modules.airPlanePlans.modelScale",
+        "airPlaneDesignModelScale",
     ),
 ]
 

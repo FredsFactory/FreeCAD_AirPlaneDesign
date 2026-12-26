@@ -2,24 +2,26 @@
 
 *English: [user guide](USER_GUIDE.md).*
 
-Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce guide couvre tout l'atelier ; les tutoriels de l'[assistant d'aile](WIZARD_TUTORIAL.md) et de la [structure de l'aile](STRUCTURE_TUTORIAL.md) détaillent davantage (ils sont en anglais). Les noms des commandes et des boîtes de dialogue sont ceux de l'interface en français, avec le nom anglais entre parenthèses quand il peut aider.
+Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce guide couvre tout l'atelier ; les tutoriels de l'[assistant d'aile](WIZARD_TUTORIAL.md), de la [structure de l'aile](STRUCTURE_TUTORIAL.md) et des [plans](PLANS_TUTORIAL.md) détaillent davantage (ils sont en anglais). Les noms des commandes et des boîtes de dialogue sont ceux de l'interface en français, avec le nom anglais entre parenthèses quand il peut aider.
 
 ## Sommaire
 
 1. [Les commandes](#les-commandes)
 2. [Une première aile en cinq étapes](#une-première-aile-en-cinq-étapes)
 3. [Créer un avion](#créer-un-avion)
-4. [Créer une aile](#créer-une-aile)
-5. [Modifier une aile](#modifier-une-aile)
-6. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
-7. [Nervures et profils](#nervures-et-profils)
-8. [Structure de l'aile](#structure-de-laile)
-9. [Ailes d'exemple](#ailes-dexemple)
-10. [Nacelles](#nacelles)
-11. [Vides de cavité](#vides-de-cavité)
-12. [Langues](#langues)
-13. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-14. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+4. [L'assistant de création d'un aéronef](#lassistant-de-création-dun-aéronef)
+5. [Créer une aile](#créer-une-aile)
+6. [Modifier une aile](#modifier-une-aile)
+7. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+8. [Nervures et profils](#nervures-et-profils)
+9. [Structure de l'aile](#structure-de-laile)
+10. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
+11. [Ailes d'exemple](#ailes-dexemple)
+12. [Nacelles](#nacelles)
+13. [Vides de cavité](#vides-de-cavité)
+14. [Langues](#langues)
+15. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+16. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -62,7 +64,25 @@ Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan
 
 Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sélectionnez-le avant de créer une aile pour que l'aile y soit accrochée. Les dimensions de son fuselage sont des propriétés de l'avion (**Fuselage Length**, **Height**, **Width**), modifiables dans la vue des propriétés ; le fuselage lui-même n'est pas dessiné.
 
+## L'assistant de création d'un aéronef
+
+*Air Plane Design > Assistant de création d'un aéronef...* fabrique un avion entier en trois pages (on peut revenir en arrière) :
+
+1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut).
+2. **Les trois vues** (facultatif ; sans elles les surfaces prennent les proportions de l'envergure : une aile d'allongement 7, un stabilisateur de 35 % de l'envergure, une dérive de 14 %) : *a* découper la planche trois vues, *b* mettre les plans à l'échelle (cliquez les deux bouts d'aile : l'envergure cible est la longueur ; puis le nez et la queue sur le plan de dessus et sur le profil), *c* cliquer sur le profil le nez et le bord d'attaque d'emplanture de l'aile, du stabilisateur (ou de l'empennage en V) et de la dérive, *d, e, f* relever la forme de chaque surface (bord d'attaque et de fuite de chaque station). Chaque étape peut être refaite ; les plans vont dans l'arbre de l'avion, créé quand le premier plan arrive.
+3. **La génération** : un résumé dit ce qui vient des plans et ce qui vient des proportions ; *Générer l'avion* fait l'aile à l'origine et les surfaces d'empennage, **chacune dans un repère propre** (un conteneur qui porte sa position et sa direction : celui de l'aile est à l'origine, celui de la dérive pointe vers le haut, celui du V est incliné), les repères d'empennage aux points cliqués, en une étape d'annulation. Annuler retire l'avion que l'assistant a fait pour les plans.
+
+**Un point faux ?** Cliquez-le dans la liste du panneau (coché) puis cliquez-le de nouveau sur le plan : l'assistant revient ensuite où il en était. Les points sont seulement collectés ; quand tous sont saisis, **Valider** applique l'étape (l'échelle, les points principaux, la forme d'une surface), et une valeur refusée est affichée dans le panneau en gardant les points.
+
+**Pendant que vous cliquez sur les plans** un petit panneau flotte en haut à droite de la fenêtre : il dit **quel point est en cours de saisie** (*Point 2 sur 8 : ...*), liste tous les points de l'étape avec les faits cochés, et a un bouton Annuler (Échap fait pareil). Le même panneau apparaît pour *Étalonner une image de plan* et pour la forme relevée avec l'assistant d'aile.
+
+**Aide** : chaque page a un bouton **Aide** qui dit quoi faire (le guide des trois vues suit votre empennage : pas d'étape de dérive pour un V), et sous les boutons de la page 2 une ligne dit **quelle étape vient ensuite**. Le dialogue de découpe de la planche a son propre bouton Aide.
+
+*Modifier l'avion...* (avion sélectionné) rouvre l'assistant sur un avion qu'il a fait, avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou une forme puis **Régénérer l'avion**. L'aile et l'empennage sont remplacés, avec ce que vous y aviez ajouté (l'assistant demande d'abord) ; les plans restent et restent calés ; une étape d'annulation suffit à revenir. L'assistant est une fenêtre normale, pas une boîte modale : vous pouvez regarder le modèle pendant qu'il est ouvert.
+
 ## Créer une aile
+
+Toute aile faite avec le menu ou la barre d'outils (*Créer une aile*, l'assistant d'aile, *Nouvelle aile elliptique*, l'assistant de création d'un aéronef) est mise dans un **repère propre** : un conteneur dans l'arbre qui porte la position et la direction de la surface. L'aile ne bouge pas (le repère est à l'origine, non tourné) ; sélectionnez le repère pour déplacer ou tourner toute la surface. Une aile faite avec une version plus ancienne n'en a pas : *Repère d'aile* en ajoute un.
 
 ### Avec l'assistant d'aile (recommandé)
 
@@ -189,6 +209,19 @@ Des longerons, une clé d'aile et des peignes découpent les nervures et ont cha
 ![Un longeron avec un peigne dessous et dessus, un peigne derrière et la clé d'aile](images/structure-wing.png)
 
 Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque paramètre.
+
+## Plans : les trois vues d'un modèle
+
+Pour dessiner une aile, un stabilisateur et une dérive d'après les plans d'un modèle réel, posez ses trois vues derrière la vue 3D en fonds transparents (menu *Air Plane Design > Plans*) :
+
+- **Découper une planche trois vues...** est le moyen rapide quand les trois vues sont UNE seule image : avion sélectionné, choisissez la planche, tracez un rectangle autour de chaque vue (glissez sur la planche vide, la molette zoome ; ou cliquez un rectangle en pointillé proposé), **glissez un bord ou un coin d'un rectangle pour le redimensionner, son intérieur pour le déplacer**, tournez chaque vue jusqu'à avoir le nez à gauche (si une vue est dessinée dans l'autre sens ou à l'envers, cochez d'abord **Miroir gauche-droite** ou **Miroir haut-bas** : le miroir se fait avant la rotation) et regardez son aperçu ; cochez *J'ai vérifié les aperçus* et les trois plans sont ajoutés en une étape d'annulation. La proposition ne trouve que les vues qui ne se touchent pas. **Proposer des rectangles** dessine en pointillé gris les blocs trouvés et les **numérote** : cliquez-en un pour le donner à la vue choisie, ou choisissez *rectangle N* dans la liste d'une vue (sans cliquer) ; celui qui est sous la souris s'éclaire.
+- **Modifier la découpe trois vues...** rouvre l'assistant sur la planche dont les plans de l'avion ont été découpés (elle est gardée dans le document), avec ses rectangles et ses angles : corrigez-les et les plans sont recoupés (un plan qui était étalonné doit l'être de nouveau ; l'assistant vous prévient). La **rotation est libre** : les boutons +90 / -90 pour une vue dessinée de côté, puis une fraction de degré pour redresser un scan de travers.
+- **Tourner une image de plan...** tourne un plan déjà posé (sélectionné, ou choisi) dans le sens horaire d'un angle quelconque autour de son centre, en une étape d'annulation ; son étalonnage tourne avec lui.
+- **Ajouter une image de plan...** demande un **avion sélectionné** dans l'arbre (ou une aile, un tronçon ou une nervure de cet avion) : les plans sont mis dans un groupe *Plans* à l'intérieur de cet avion, chaque avion a les siens. Elle demande la vue (**dessus**, **face** ou **côté**) puis une image (PNG, JPG, BMP ; un PDF doit d'abord être converti). L'image est conservée **dans le document** et montrée dans le groupe *Plans* : le plan de dessus est dans le plan XY (X vers la droite, Y vers le haut), celui de face dans XZ (le profil de l'avion, X vers la droite, Z vers le haut), celui de côté dans YZ (la vue de l'avion **depuis le nez** : l'aile droite de l'avion, Y positif, est à **gauche** du dessin, Z vers le haut). Ajouter le plan d'une vue qui en a déjà un le remplace, en une étape d'annulation.
+- **Étalonner une image de plan...** règle l'échelle : cliquez **deux points dont vous connaissez la distance réelle** (l'envergure de l'aile, la longueur du fuselage), puis donnez cette distance en mm. Le plan est mis à l'échelle autour du premier point, en une étape d'annulation (*Ctrl+Z*), et le facteur est gardé sur le plan (`PlanScale`). Pendant le relevé, un clic gauche relève un point (glissez avec un autre bouton pour tourner la vue, Échap annule).
+- **Relever sur les plans** (bouton de l'assistant d'aile) : remplit le tableau d'après les plans. Donnez le nombre de tronçons, puis cliquez sur le plan de **dessus** le bord d'attaque, puis le bord de fuite, de chaque station de l'emplanture au saumon (emplanture, chaque jonction, saumon ; la barre d'état dit laquelle est la suivante) ; s'il y a un plan de **côté**, un clic par station vous est ensuite demandé, il donne le dièdre. L'envergure, les cordes et la flèche de chaque tronçon viennent des points cliqués, en millimètres : étalonnez les plans d'abord. Si les stations des deux plans sont éloignées, un message le dit. Échap annule ; la boîte revient avec le tableau rempli et vous pouvez encore changer chaque valeur.
+- **Mettre le modèle à l'échelle...** (menu *Air Plane Design*, avion sélectionné) : transforme le modèle en maquette 1:n, par exemple `1:5`. Les envergures, cordes, flèche et dièdre, les places des longerons, peignes, clef et découpes suivent, en une étape d'annulation. Le **matériau, non** : l'épaisseur de nervure, la section des longerons, les fentes et la tige gardent leur valeur (du balsa de 3 mm reste à 3 mm) sauf si vous répondez *Oui* à *Mettre aussi le matériau à l'échelle ?*. Une aile elliptique, ou une taille qui sortirait des limites d'édition (une envergure sous 1 mm), est refusée sans rien changer ; la paroi d'une cavité n'est pas mise à l'échelle : refaites la cavité.
+- **Contrôle croisé** : quand vous étalonnez un plan sur une longueur qu'un autre plan étalonné montre aussi (par exemple le fuselage en vue de dessus et en vue de face : tous deux donnent sa longueur selon X), la vue rapport dit de combien les deux vues diffèrent, en mm et en pourcentage.
 
 ## Ailes d'exemple
 

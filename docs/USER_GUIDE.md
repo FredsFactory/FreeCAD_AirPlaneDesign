@@ -2,24 +2,26 @@
 
 *Français : [guide utilisateur](USER_GUIDE.fr.md).*
 
-For installation and a quick start, see the [README](../README.md). This guide covers the whole workbench; the [wing wizard](WIZARD_TUTORIAL.md) and [wing structure](STRUCTURE_TUTORIAL.md) tutorials go into more detail (they are in English).
+For installation and a quick start, see the [README](../README.md). This guide covers the whole workbench; the [wing wizard](WIZARD_TUTORIAL.md), [wing structure](STRUCTURE_TUTORIAL.md) and [plans](PLANS_TUTORIAL.md) tutorials go into more detail (they are in English).
 
 ## Contents
 
 1. [The commands](#the-commands)
 2. [A first wing in five steps](#a-first-wing-in-five-steps)
 3. [Creating a plane](#creating-a-plane)
-4. [Creating a wing](#creating-a-wing)
-5. [Changing a wing](#changing-a-wing)
-6. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
-7. [Ribs and profiles](#ribs-and-profiles)
-8. [Wing structure](#wing-structure)
-9. [Example wings](#example-wings)
-10. [Nacelles](#nacelles)
-11. [Cavity voids](#cavity-voids)
-12. [Languages](#languages)
-13. [Documents made with an older release](#documents-made-with-an-older-release)
-14. [Reloading code during development](#reloading-code-during-development)
+4. [The aircraft wizard](#the-aircraft-wizard)
+5. [Creating a wing](#creating-a-wing)
+6. [Changing a wing](#changing-a-wing)
+7. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+8. [Ribs and profiles](#ribs-and-profiles)
+9. [Wing structure](#wing-structure)
+10. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
+11. [Example wings](#example-wings)
+12. [Nacelles](#nacelles)
+13. [Cavity voids](#cavity-voids)
+14. [Languages](#languages)
+15. [Documents made with an older release](#documents-made-with-an-older-release)
+16. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -62,7 +64,25 @@ The **Air Plane Design** menu holds every command, in groups (the plane; create;
 
 Use **Create a Plane**. The plane is a group in the model tree: select it before creating a wing so that the wing is hung on it. Its fuselage dimensions are properties of the plane (**Fuselage Length**, **Height**, **Width**) and can be edited in the property view; the fuselage itself is not drawn.
 
+## The aircraft wizard
+
+*Air Plane Design > Aircraft wizard...* makes a whole aircraft in three pages (you can go back):
+
+1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default).
+2. **The three views** (optional; without them the surfaces take the proportions of the span: a wing of aspect ratio 7, a stabiliser of 35 % of the span, a fin of 14 %): *a* cut the three-view sheet, *b* scale the plans (click the two wing tips: the target span is the length; then the nose and the tail on the top plan and on the profile), *c* click on the profile the nose and the leading edge of the root of the wing, of the stabiliser (or V tail) and of the fin, *d, e, f* read the shape of each surface (leading and trailing edge of each station). Each step can be done again; the plans go in the tree of the aircraft, which is made when the first plan arrives.
+3. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces, **each in a frame of its own** (a container that carries its position and its direction: the wing's sits at the origin, the fin's points up, the V tail's is tilted), the tail frames at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
+
+**Wrong point?** Click it in the list of the panel (ticked) and click it again on the plan: the wizard then goes back to where it was. The points are only collected; when all are entered, **Validate** applies the step (the scale, the main points, the shape of a surface), and a refused value is shown in the panel with the points kept.
+
+**While you click on the plans** a small panel floats at the top right of the window: it says **which point is being entered** (*Point 2 of 8: ...*), lists all the points of the step with the done ones ticked, and has a Cancel button (Escape does the same). The same panel appears for *Calibrate a plan image* and for the shape read with the wing wizard.
+
+**Help**: every page has a **Help** button that says what to do there (the guide of the three views follows your tail: no fin step for a V tail), and under the buttons of page 2 a line tells **which step comes next**. The dialog that cuts the sheet has its own Help button.
+
+*Edit the aircraft...* (aircraft selected) reopens the wizard on an aircraft it made, with what it was given: change the span, the profiles, the tail or a shape and **Regenerate the aircraft**. The wing and the tail are replaced, with what you added to them (the wizard asks first); the plans stay and stay aligned; one undo step takes it back. The wizard is a normal window, not a modal box: you can look at the model while it is open.
+
 ## Creating a wing
+
+Every wing made with the menu or the toolbar (*Create a wing*, the wing wizard, *New elliptic wing*, the aircraft wizard) is put in a **frame of its own**: a container in the tree that carries the position and the direction of the surface. The wing does not move (the frame is at the origin, not turned); select the frame to move or turn the whole surface. A wing made with an older release has none: *Wing frame* adds one.
 
 ### With the wing wizard (recommended)
 
@@ -189,6 +209,19 @@ Spars, a wing key and combs cut the ribs and have a solid body of their own, rea
 ![A spar with a comb under and over it, a comb behind it and the wing key](images/structure-wing.png)
 
 The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
+
+## Plans: the three views of a model
+
+To draw a wing, a stabiliser and a fin from the plans of a real model, put its three views behind the 3D view as transparent underlays (menu *Air Plane Design > Plans*):
+
+- **Cut a three-view sheet...** is the quick way when the three views are ONE image: with the aircraft selected, choose the sheet, draw a rectangle around each view (drag on the empty sheet, the wheel zooms; or click a dashed rectangle the program proposed), **drag an edge or a corner of a rectangle to resize it, its inside to move it**, turn each view until the nose is to the left (if a view is drawn the other way round or upside down, tick **Mirror left-right** or **Mirror top-bottom** first: the mirror is done before the rotation) and look at its preview; tick *I checked the previews* and the three plans are added in one undo step. The proposal only finds views that do not touch. **Suggest rectangles** draws the blocks it found in dashed grey and **numbers them**: click one to give it to the chosen view, or pick *rectangle N* in the list of a view (no click needed); the one under the mouse lights up.
+- **Edit the three-view cut...** reopens the wizard on the sheet the aircraft's plans were cut from (it is kept in the document), with its rectangles and angles: correct them and the plans are cut again (a plan that was calibrated has to be calibrated again; the wizard warns you). The **rotation is free**: the +90 / -90 buttons for a view drawn sideways, then a fraction of a degree to straighten a crooked scan.
+- **Turn a plan image...** turns a plan already placed (selected, or chosen) clockwise by any angle about its centre, in one undo step; its calibration turns with it.
+- **Add a plan image...** needs an **aircraft selected** in the tree (or a wing, a panel or a rib of it): the plans are put in a group *Plans* inside that aircraft, each aircraft has its own. It asks for the view (**top**, **front** or **side**) then for an image (PNG, JPG, BMP; a PDF has to be converted first). The image is stored **inside the document** and shown in the group *Plans*: the top plan lies in the XY plane (X to the right, Y up), the front one in XZ (the profile of the aircraft, X to the right, Z up), the side one in YZ (the view of the aircraft **from the nose**: the right wing of the aircraft, Y positive, is on the **left** of the drawing, Z up). Adding the plan of a view that already has one replaces it, in one undo step.
+- **Calibrate a plan image...** sets the scale: click **two points whose real distance you know** (the span of the wing, the length of the fuselage), then give that distance in mm. The plan is scaled about the first point, in one undo step (*Ctrl+Z*), and the factor is kept on the plan (`PlanScale`). While you pick, a left click is a pick (drag with another button to turn the view, Escape cancels).
+- **Read from the plans** (button in the wing wizard): fills the table from the plans. Give the number of panels, then click on the **top** plan the leading edge, then the trailing edge, of each station from the root to the tip (root, every junction, tip; the status line says which is next); if there is a **side** plan you are then asked one click per station, which gives the dihedral. The span, chords and sweep of each panel come from the points you clicked, in millimetres: calibrate the plans first. If the stations of the two plans are far apart a message says so. Escape cancels; the dialog comes back with the table filled and you can still change any value.
+- **Scale the model...** (menu *Air Plane Design*, with the aircraft selected): turns the model into a 1:n one, e.g. `1:5`. The spans, chords, sweep and dihedral, the places of the spars, combs, key and cut-outs follow, in one undo step. The **material does not**: the rib thickness, the section of the spars, the slots and the rod keep their value (balsa 3 mm stays 3 mm) unless you answer *Yes* to *Scale the material too?*. An elliptic wing, or a size that would leave the limits of the edits (a span under 1 mm), is refused and nothing changes; the wall of a cavity is not scaled: make the cavity again.
+- **Cross-check**: when you calibrate a plan on a length that another calibrated plan also shows (for instance the fuselage in the top view and in the front view: both give its length along X), the report view tells how far apart the two views are, in mm and in percent.
 
 ## Example wings
 

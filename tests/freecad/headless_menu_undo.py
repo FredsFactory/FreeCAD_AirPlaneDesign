@@ -125,8 +125,14 @@ plane = one_step("Create a plane", doc, lambda: PC.createPlane(doc))
 check("Create a plane: it is an object of the document", doc.getObject(plane.Name) is not None)
 base = doc.getObject(plane.Name)
 wing = one_step("Create a wing on the plane", doc, lambda: WC.createWing(base))
-check("Create a wing: the plane lists it and its group holds it", [w.Name for w in doc.getObject(plane.Name).Wings] == [wing.Name] and wing.Name in [g.Name for g in doc.getObject(plane.Name).Group],
+from airplanedesign.modules.airPlaneWing import wingFrame as WFR
+
+check("Create a wing: the plane lists it and its group holds its FRAME (the wing is in a container of its own, at the identity)", [w.Name for w in doc.getObject(plane.Name).Wings] == [wing.Name] and WFR.frameOf(wing) is not None and WFR.frameOf(wing).Name in [g.Name for g in doc.getObject(plane.Name).Group] and wing.Name not in [g.Name for g in doc.getObject(plane.Name).Group] and WFR.frameOf(wing).Placement.Base.Length < 1e-9,
       ([w.Name for w in doc.getObject(plane.Name).Wings], [g.Name for g in doc.getObject(plane.Name).Group]))
+lone = one_step("Create a wing on no plane", doc, lambda: WC.createWing(None))
+check("a wing made by the menu or the toolbar is in a frame of its own whatever it hangs on (here nothing): a container at the identity, the wing did not move", WFR.frameOf(lone) is not None and WFR.frameOf(lone).Placement.Base.Length < 1e-9 and WFR.frameOf(lone).Placement.Rotation.Angle < 1e-9 and WFR.frameOf(lone).Label.endswith(lone.Label) or "frame" in WFR.frameOf(lone).Label.lower(), WFR.frameOf(lone))
+bare = WC.createWing(None, frame=False)
+check("createWing(frame=False) still gives a wing without a frame (the API for scripts)", WFR.frameOf(bare) is None)
 check("Create a wing: it has a panel and ribs", len(list(wing.WingPanels)) == 1 and len(list(wing.WingPanels)[0].Ribs) >= 2)
 elliptic = one_step("New elliptic wing (a wing + a planform = still one step)", doc, lambda: PF.newEllipticWing(doc.getObject(plane.Name)))
 check("New elliptic wing: two wings on the plane now", len(list(doc.getObject(plane.Name).Wings)) == 2)

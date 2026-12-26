@@ -37,6 +37,8 @@ PROPERTIES = [
     ("App::PropertyLength", "fuselageWidth", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "Fuselage Width")),
     ("App::PropertyFile", "_3viewsFile", "fuselage", QtCore.QT_TRANSLATE_NOOP("App::Property", "3 Views file")),
     ("App::PropertyLinkList", "Wings", "Base", QtCore.QT_TRANSLATE_NOOP("App::Property", "List of wings")),
+    ("App::PropertyString", "Description", "Base", QtCore.QT_TRANSLATE_NOOP("App::Property", "Description of the aircraft")),
+    ("App::PropertyString", "AircraftSpec", "Base", QtCore.QT_TRANSLATE_NOOP("App::Property", "What the aircraft wizard was given (JSON)")),
 ]
 
 

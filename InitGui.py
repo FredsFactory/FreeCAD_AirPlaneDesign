@@ -175,9 +175,18 @@ class AirPlaneDesignWorkbench(Workbench):
         register_reload_command()
         # (groups separated by a line, then a sub-menu per domain: see MENU_GROUPS and MENU_SUBMENUS)
         main_menu, submenus = menu_layout(self.comList, menu_only)
-        self.appendMenu(
-            [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")], main_menu
-        )
+        menu = [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")]
+        run = []  # a sub-menu among the commands is made in its place: the commands before it first, then it, then the rest
+        for item in main_menu:
+            if isinstance(item, tuple):
+                if run:
+                    self.appendMenu(menu, run)
+                    run = []
+                self.appendMenu(menu + [item[0]], item[1])
+            else:
+                run.append(item)
+        if run:
+            self.appendMenu(menu, run)
         for submenu, submenu_commands in submenus:
             self.appendMenu(
                 [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design"), submenu],

@@ -93,7 +93,7 @@ check("two wings, a panel of the second selected: the second", SEL.wingFor([doc1
 
 # every command of the toolbars and the menu is a command of the code
 known = {c for _m, c in live.COMMAND_MODULES + live.MENU_MODULES}
-listed = {c for _n, cs in live.TOOLBARS for c in cs} | {c for g in live.MENU_GROUPS for c in g} | {c for _n, cs in live.MENU_SUBMENUS for c in cs}
+listed = {c for _n, cs in live.TOOLBARS for c in cs} | {c for g in live.MENU_GROUPS for c in live._commands(g)} | {c for _n, cs in live.MENU_SUBMENUS for c in cs}
 check("the toolbars and the menu name only commands that exist (and the code has none that is unreachable)", listed == known, sorted(listed ^ known))
 
 # the editing commands are importable without an interface and read the same rule
