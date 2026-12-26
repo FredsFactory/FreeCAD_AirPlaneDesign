@@ -69,12 +69,12 @@ half = sum(PE.geometryOf(surfaces["wing"], p)["span"] for p in surfaces["wing"].
 check("the wing is as wide as the target span (half span x 2 = 1600 mm)", near(2 * half, 1600.0, 0.5), 2 * half)
 points = AS.pointsOf(spec)
 stab_frame, fin_frame = WF.frameOf(surfaces["stabiliser"]), WF.frameOf(surfaces["fin"])
-check("the stabiliser frame is at its anchor point and not turned, the fin frame points up from its own", near((stab_frame.Placement.Base - V(points["stabiliser"][0], 0, points["stabiliser"][1])).Length, 0.0) and near(stab_frame.Placement.Rotation.Angle, 0.0) and near((fin_frame.Placement.Rotation.multVec(V(0, 1, 0)) - V(0, 0, 1)).Length, 0.0, 1e-9) and WF.frameOf(surfaces["wing"]) is None)
+check("the stabiliser frame is at its anchor point and not turned, the fin frame points up from its own", near((stab_frame.Placement.Base - V(points["stabiliser"][0], 0, points["stabiliser"][1])).Length, 0.0) and near(stab_frame.Placement.Rotation.Angle, 0.0) and near((fin_frame.Placement.Rotation.multVec(V(0, 1, 0)) - V(0, 0, 1)).Length, 0.0, 1e-9) and WF.frameOf(surfaces["wing"]) is not None and near(WF.frameOf(surfaces["wing"]).Placement.Base.Length, 0.0) and near(WF.frameOf(surfaces["wing"]).Placement.Rotation.Angle, 0.0))
 fin_tip = tipOf(surfaces["fin"])
 check("the tip of the fin is above its root by its height (224 mm)", near(fin_tip.z, 224.0, 1.0), fin_tip)
 check("the fuselage length is from the nose to the end of the tail", near(float(plane.fuselageLength), points["stabiliser"][0] + AS.defaultRows("stabiliser", 1600.0)[0]["root_chord"] + 0.3 * 1600.0, 1.0), float(plane.fuselageLength))
 from airplanedesign.modules.airPlanePlans import planImages as PI
-check("the aircraft shows in its tree the wing and the FRAMES of the tail surfaces (not the surfaces inside them), and each surface still belongs to the aircraft", surfaces["wing"] in plane.Group and stab_frame in plane.Group and fin_frame in plane.Group and surfaces["stabiliser"] not in plane.Group and surfaces["fin"] not in plane.Group and PI.planeOf(surfaces["stabiliser"]) is plane and PI.planeOf(surfaces["fin"]) is plane, [o.Label for o in plane.Group])
+check("the aircraft shows in its tree the FRAMES of its three surfaces (not the surfaces inside them), and each surface still belongs to the aircraft", WF.frameOf(surfaces["wing"]) in plane.Group and surfaces["wing"] not in plane.Group and stab_frame in plane.Group and fin_frame in plane.Group and surfaces["stabiliser"] not in plane.Group and surfaces["fin"] not in plane.Group and PI.planeOf(surfaces["stabiliser"]) is plane and PI.planeOf(surfaces["fin"]) is plane, [o.Label for o in plane.Group])
 check("the spec is kept in the plane (JSON) to reopen the wizard on it", json.loads(plane.AircraftSpec)["name"] == "Trainer")
 check("nothing is invalid", not [o.Name for o in doc.Objects if not o.isValid()], [o.Name for o in doc.Objects if not o.isValid()])
 doc.undo()
@@ -101,7 +101,7 @@ tail_tip = tipOf(surfaces["vtail"])
 length = AS.defaultRows("vtail", 2000.0)[0]["span"]
 check("the tip of each half is up and out: y = L cos 35, z = L sin 35 above the root (the V rises)", near(tail_tip.y, length * 0.81915, 1.0) and near(tail_tip.z - (60.0 - 30.0), length * 0.57358, 1.0), tail_tip)
 check("the anchor points are relative to the root of the wing (the origin): the V tail root is at x = 1200, z = 30", near(vframe.Placement.Base.x, 1200.0) and near(vframe.Placement.Base.z, 30.0), vframe.Placement.Base)
-check("the wing starts at the origin", WF.frameOf(surfaces["wing"]) is None)
+check("the wing is in a frame like the others, at the origin and not turned", WF.frameOf(surfaces["wing"]) is not None and near(WF.frameOf(surfaces["wing"]).Placement.Base.Length, 0.0) and near(WF.frameOf(surfaces["wing"]).Placement.Rotation.Angle, 0.0))
 FreeCAD.closeDocument(doc.Name)
 
 # ---- the place a surface was read at on its own plan wins over a point clicked on another view

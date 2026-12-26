@@ -201,12 +201,13 @@ def buildAircraft(doc, spec, plane=None):
                 WB.normalizeRows(rows)  # refused here, before anything of this surface is made
             except WB.WizardError as exc:
                 raise SpecError("%s: %s" % (translate("AircraftSpec", LABELS[surface]), exc))
-            placement = None if surface == "wing" else tailPlacement(surface, rel[surface], spec.get("vangle", DEFAULT_V_ANGLE))
+            placement = FreeCAD.Placement() if surface == "wing" else tailPlacement(surface, rel[surface], spec.get("vangle", DEFAULT_V_ANGLE))  # every surface has a frame, the wing's is the identity: it sits at the origin
             wing, _warnings = AW.createFromSpec(doc, {"rows": rows, "profile": spec["profiles"][surface].strip(), "planform": None,
                                                       "name": translate("AircraftSpec", LABELS[surface]), "role": ROLE_OF[surface], "placement": placement}, plane)
             built[surface] = wing
             frame = WF.frameOf(wing)
             if frame is not None:  # the frame, not the surface it holds, is what the aircraft shows in the tree
+                frame.Label = translate("AircraftSpec", "%s frame") % wing.Label
                 plane.Group = [o for o in plane.Group if o is not wing] + [frame]
         tail_end = max([rel[s][0] + rowsOf(spec, s)[0]["root_chord"] for s in surfacesOf(spec) if s != "wing"] + [0.0])
         plane.fuselageLength = max(0.0, tail_end - rel["nose"][0])

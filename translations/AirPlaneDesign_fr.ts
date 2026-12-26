@@ -84,6 +84,11 @@
         <source>Aircraft wizard</source>
         <translation>Assistant de création d'un aéronef</translation>
     </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="210"/>
+        <source>%s frame</source>
+        <translation>Repère %s</translation>
+    </message>
 </context>
 <context>
     <name>AircraftWizard</name>
