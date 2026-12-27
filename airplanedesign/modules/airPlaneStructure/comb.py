@@ -119,7 +119,6 @@ class WingComb:
             x = spar.Proxy.localX(spar, rib) + self.offsetOf(obj)  # against its spar, wherever the spar stands
         else:
             x = OR.localX(obj, rib, self.chordAt(obj, rib.Placement.Base.y)) + self.offsetOf(obj)
-        x = self.withinEnvelope(obj, x, chord)
         fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
@@ -131,16 +130,36 @@ class WingComb:
         z1 = self._edge(obj.UpperRef, float(obj.UpperOffset), lo, hi, mean, chord, lower=False)
         return x, z0, max(z1, z0 + 1e-3)
 
-    @staticmethod
-    def withinEnvelope(obj, x, chord):
-        """``x`` (the centre of the web in the frame of a rib, mm from its leading edge) moved so that the whole web, ``Width`` thick, stays between the leading edge and the
-        trailing edge of the wing (``WingLeadingEdge`` and ``WingTrailingEdge``: the rib's x = 0 and x = chord). A web that is thicker than the chord is centred."""
+    def leavesEnvelope(self, obj, ribs):
+        """True when, on one of ``ribs``, the web is not entirely between the leading edge and the trailing edge of the wing (``WingLeadingEdge`` and ``WingTrailingEdge``:
+        x = 0 and x = chord in the frame of the rib)."""
         half = float(obj.Width) / 2.0
-        if chord <= 0.0:
-            return x
-        if 2.0 * half >= chord:
-            return chord / 2.0
-        return min(max(x, half), chord - half)
+        for rib in ribs:
+            x = self._frame(obj, rib)[0]
+            if x - half < -1e-6 or x + half > float(rib.Chord) + 1e-6:
+                return True
+        return False
+
+    @staticmethod
+    def envelope(ribs):
+        """The wing between its leading edge and its trailing edge as a tall solid (the planform through the ribs, extruded far above and below): what a comb is cut by where it
+        comes out of the wing. The edges are straight between two ribs, like the strip of the comb."""
+        ordered = sorted(ribs, key=lambda r: r.Placement.Base.y)
+        leading = [(r.Placement.Base.x, r.Placement.Base.y) for r in ordered]
+        trailing = [(r.Placement.Base.x + float(r.Chord), r.Placement.Base.y) for r in ordered]
+        reach = 20.0 * max(float(r.Chord) for r in ordered) + 1.0
+        zs = [r.Placement.Base.z for r in ordered]
+        z0, z1 = min(zs) - reach, max(zs) + reach
+        points = [FreeCAD.Vector(x, y, z0) for x, y in leading + trailing[::-1]]
+        return Part.Face(Part.makePolygon(points + [points[0]])).extrude(FreeCAD.Vector(0, 0, z1 - z0))
+
+    def trimmed(self, solids, ribs):
+        """``solids`` cut at the leading edge and at the trailing edge of the wing: the comb keeps its line and ends where it meets them."""
+        wing = self.envelope(ribs)
+        kept = []
+        for solid in solids:
+            kept += [part for part in solid.common(wing).Solids if part.Volume > 1e-9]
+        return kept
 
     @staticmethod
     def _edge(ref, offset, lo, hi, mean, chord, lower):
@@ -251,6 +270,8 @@ class WingComb:
                 ))
             elif end < 0:
                 out.append(Part.makeLoft([wire(shifted(full, rib, end)), wire(full)], True, True))
+        if self.leavesEnvelope(obj, ribs):
+            out = self.trimmed(out, ribs)  # the comb is cut where it meets the leading edge or the trailing edge, it is not moved
         return out
 
     def cuts(self, obj):

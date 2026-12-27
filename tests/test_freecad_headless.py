@@ -312,7 +312,7 @@ def test_the_lightening_is_in_the_structure_panel():
 
 
 @needs_freecad
-def test_a_comb_stays_inside_the_envelope_of_the_wing():
-    """tests/freecad/headless_comb_envelope.py: whatever its orientation, position and shift, the web of a comb is between the leading edge and the trailing edge on every rib
-    of a tapered, swept wing; its body and the notches of the ribs stay valid."""
+def test_a_comb_is_cut_at_the_edges_of_the_wing():
+    """tests/freecad/headless_comb_envelope.py: a comb whose line leaves a tapered, swept wing keeps its position and its orientation and is cut where it meets the leading
+    edge or the trailing edge; a comb inside is not touched; the body stays valid."""
     assert_passes(run_script(FREECAD_DIR / "headless_comb_envelope.py", timeout=600))
