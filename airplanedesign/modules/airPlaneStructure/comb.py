@@ -119,6 +119,7 @@ class WingComb:
             x = spar.Proxy.localX(spar, rib) + self.offsetOf(obj)  # against its spar, wherever the spar stands
         else:
             x = OR.localX(obj, rib, self.chordAt(obj, rib.Placement.Base.y)) + self.offsetOf(obj)
+        x = self.withinEnvelope(obj, x, chord)
         fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
@@ -129,6 +130,17 @@ class WingComb:
         z0 = self._edge(obj.LowerRef, float(obj.LowerOffset), lo, hi, mean, chord, lower=True)
         z1 = self._edge(obj.UpperRef, float(obj.UpperOffset), lo, hi, mean, chord, lower=False)
         return x, z0, max(z1, z0 + 1e-3)
+
+    @staticmethod
+    def withinEnvelope(obj, x, chord):
+        """``x`` (the centre of the web in the frame of a rib, mm from its leading edge) moved so that the whole web, ``Width`` thick, stays between the leading edge and the
+        trailing edge of the wing (``WingLeadingEdge`` and ``WingTrailingEdge``: the rib's x = 0 and x = chord). A web that is thicker than the chord is centred."""
+        half = float(obj.Width) / 2.0
+        if chord <= 0.0:
+            return x
+        if 2.0 * half >= chord:
+            return chord / 2.0
+        return min(max(x, half), chord - half)
 
     @staticmethod
     def _edge(ref, offset, lo, hi, mean, chord, lower):

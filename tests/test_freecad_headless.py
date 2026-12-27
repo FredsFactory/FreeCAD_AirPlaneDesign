@@ -309,3 +309,10 @@ def test_the_lightening_pattern_of_the_ribs_keeps_the_margin():
 def test_the_lightening_is_in_the_structure_panel():
     """Roadmap 8.4b.4 (tests/freecad/headless_lightening_panel.py, offscreen Qt): the Lightening button, the list, the fields, the line of remaining material, undo, remove."""
     assert_passes(run_script(FREECAD_DIR / "headless_lightening_panel.py", timeout=900))
+
+
+@needs_freecad
+def test_a_comb_stays_inside_the_envelope_of_the_wing():
+    """tests/freecad/headless_comb_envelope.py: whatever its orientation, position and shift, the web of a comb is between the leading edge and the trailing edge on every rib
+    of a tapered, swept wing; its body and the notches of the ribs stay valid."""
+    assert_passes(run_script(FREECAD_DIR / "headless_comb_envelope.py", timeout=600))
