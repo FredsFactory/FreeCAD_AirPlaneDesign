@@ -221,6 +221,7 @@ class StructurePanel(QtWidgets.QWidget):
         return chord, max(r.Placement.Base.y for r in ribs)
 
     def add(self, key):
+        known = {e.Name for e in ST.elements(self.wing)}
         chord, span = self._defaults()
         self.wing.Document.openTransaction(translate("StructurePanel", "Add structure"))
         try:
@@ -254,7 +255,21 @@ class StructurePanel(QtWidgets.QWidget):
             self.wing.Document.abortTransaction()
             raise
         self.wing.Document.commitTransaction()
+        self._showNew(known)
+
+    def _showNew(self, known):
+        """Show and select what was just made: an element that the filter *Only the selected panel* hides (a key at the root while another panel is selected) would
+        look as if it had not been created, so the filter is lifted."""
+        created = [e for e in ST.elements(self.wing) if e.Name not in known]
+        if created and self.onlyPanel.isChecked() and not all(e in self._elements() for e in created):
+            self.onlyPanel.blockSignals(True)
+            self.onlyPanel.setChecked(False)
+            self.onlyPanel.blockSignals(False)
         self.refresh()
+        for row in range(self.list.count()):
+            if created and self.list.item(row).data(QtCore.Qt.UserRole) == created[-1].Name:
+                self.list.setCurrentRow(row)
+                break
 
     def removeSelected(self):
         item = self.list.currentItem()
@@ -321,7 +336,9 @@ class StructurePanel(QtWidgets.QWidget):
         shown = []
         for element in elements:
             try:
-                start, end = float(element.YStart), float(element.YEnd)
+                start = float(element.YStart)
+                # a wing key has a start and a length, no end
+                end = float(element.YEnd) if "YEnd" in element.PropertiesList else start + float(element.Length)
                 crosses = min(end, y1) - max(start, y0) > 1e-6
             except (AttributeError, TypeError, ValueError):
                 crosses = any(element.Proxy.covers(element, y) for y in middles)

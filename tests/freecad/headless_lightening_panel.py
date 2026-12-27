@@ -121,6 +121,32 @@ panel.removeSelected()
 settle()
 check("Remove gives the material back and drops the line", abs(sum(r.Shape.Area for r in ribs) - plain) < 1e-3 and panel.remaining.isHidden() and not [e for e in ST.elements(wing) if type(e.Proxy).__name__ == "WingLightening"])
 
+# an element made while another panel is selected must show up (the bug of the key that was not in the list)
+doc2 = FreeCAD.newDocument("APD_KEY_PANEL")
+wing2 = WB.buildWing(doc2, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+doc2.recompute()
+panel2 = SE.StructurePanel(wing2)
+panel2.show()
+panel2.setPanel(list(wing2.WingPanels)[1])  # the outer panel: a key made at the root is not on it
+settle()
+check("the filter Only the selected panel is on", panel2.onlyPanel.isChecked() and panel2.list.count() == 0)
+panel2.add("key")
+settle()
+keys = [e for e in ST.elements(wing2) if type(e.Proxy).__name__ == "WingKey"]
+texts2 = [panel2.list.item(i).text() for i in range(panel2.list.count())]
+check("a key made while another panel is selected is in the list", len(keys) == 1 and len(texts2) == 1 and texts2[0].startswith(keys[0].Label), texts2)
+check("... the filter was lifted for it, and the key is selected with its fields shown", not panel2.onlyPanel.isChecked() and panel2.selected() is keys[0] and bool(panel2.form.widgets))
+panel2.onlyPanel.setChecked(True)
+settle()
+check("the key is on the first panel only: ticking the filter again hides it for the outer panel", panel2.list.count() == 0)
+panel2.setPanel(list(wing2.WingPanels)[0])
+settle()
+check("... and shows it for the first panel (a key has a length, no end)", panel2.list.count() == 1 and panel2.onlyPanel.isChecked())
+panel2.add("strip")
+settle()
+check("an element on the selected panel keeps the filter on", panel2.onlyPanel.isChecked() and panel2.list.count() == 2 and panel2.selected() is not None and type(panel2.selected().Proxy).__name__ == "WingSpar")
+FreeCAD.closeDocument(doc2.Name)
+
 FreeCAD.closeDocument(doc.Name)
 print("LIGHTENING PANEL DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed
