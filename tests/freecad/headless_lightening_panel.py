@@ -161,7 +161,7 @@ check("Remove gives the material back and drops the line", abs(sum(r.Shape.Area 
 
 # an element made while another panel is selected must show up (the bug of the key that was not in the list)
 doc2 = FreeCAD.newDocument("APD_KEY_PANEL")
-wing2 = WB.buildWing(doc2, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}, {"span": 300, "tip_chord": 150, "ribs": 1}], profile="NACA 2412")
+wing2 = WB.buildWing(doc2, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2, "rib_thickness": 3}, {"span": 300, "tip_chord": 150, "ribs": 1, "rib_thickness": 3}], profile="NACA 2412")
 doc2.recompute()
 panel2 = SE.StructurePanel(wing2)
 panel2.show()
@@ -183,6 +183,28 @@ check("... and shows it for the first panel (a key has a length, no end)", panel
 panel2.add("strip")
 settle()
 check("an element on the selected panel keeps the filter on", panel2.onlyPanel.isChecked() and panel2.list.count() == 2 and panel2.selected() is not None and type(panel2.selected().Proxy).__name__ == "WingSpar")
+
+# the holes of a comb: the fields, and the line of remaining material
+import airplanedesign.modules.airPlaneStructure.combLightening as CLm
+
+panel2.setPanel(None)
+panel2.add("comb")
+settle()
+combs = [e for e in ST.elements(wing2) if type(e.Proxy).__name__ == "WingComb"]
+check("a comb is added and selected, its lightening fields are shown", len(combs) == 1 and panel2.selected() is combs[0] and {"HoleShape", "HolesPerBay", "HoleHeightFraction", "HoleCornerRadius", "MinMaterial"} <= set(panel2.form.widgets), list(panel2.form.widgets))
+check("a comb has no hole and no line about material until a shape is chosen", panel2.remaining.isHidden() and panel2.form.widgets["HoleShape"].currentData() == "none" and panel2.form.widgets["HoleShape"].count() == 6)
+n0 = doc2.UndoCount
+panel2.form.commit("HoleShape", "profile")
+settle()
+check("choosing a shape is ONE undo step and shows how much of the web is left", doc2.UndoCount - n0 == 1 and not panel2.remaining.isHidden() and "web of the comb" in panel2.remaining.text() and "%" in panel2.remaining.text(), (doc2.UndoCount - n0, panel2.remaining.text()))
+fraction_comb = CLm.remainingFraction(combs[0])
+check("the line agrees with the report", fraction_comb is not None and 0 < fraction_comb < 1 and ("%.0f %%" % (100 * fraction_comb)) in panel2.remaining.text(), (fraction_comb, panel2.remaining.text()))
+panel2.form.commit("MinMaterial", 10.0)
+settle()
+check("a bigger margin: more material left, the line follows", CLm.remainingFraction(combs[0]) > fraction_comb and ("%.0f %%" % (100 * CLm.remainingFraction(combs[0]))) in panel2.remaining.text())
+panel2.form.commit("HoleShape", "none")
+settle()
+check("back to no hole: the line goes", panel2.remaining.isHidden())
 FreeCAD.closeDocument(doc2.Name)
 
 FreeCAD.closeDocument(doc.Name)

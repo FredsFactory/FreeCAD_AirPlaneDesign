@@ -16,6 +16,7 @@ import FreeCAD
 import Part
 
 from .view import attachView
+from . import combLightening
 from . import orientation as OR
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
@@ -71,8 +72,10 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
         _addSparProperties(obj)
         OR.addOrientationProperties(obj, orientation, position, root_x)
+        combLightening.addProperties(obj)
 
     def onDocumentRestored(self, obj):
+        combLightening.addProperties(obj)  # a comb saved before the lightening holes: it keeps no hole
         if "ApplySlotOffset" not in obj.PropertiesList:  # a comb saved before the offset could be applied
             obj.addProperty("App::PropertyBool", "ApplySlotOffset", "Comb", "Apply SlotOffset to the 3D model: every slot of the comb and every notch of a rib is widened by it on each side. Off: the model is the nominal one").ApplySlotOffset = False
         if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
@@ -218,6 +221,7 @@ class WingComb:
         slow): between two ribs the full strip, from one slot to the next; at each rib the
         unslotted plate that fills the slot's width, so the strip is slotted there."""
         out = []
+        combLightening.forget(obj)
 
         def wire(points):
             return Part.makePolygon(points + [points[0]])
@@ -263,11 +267,9 @@ class WingComb:
                 nxt = ribs[k + 1]
                 _cx2, a0, a1 = self._frame(obj, nxt)
                 next_full = self._corners(obj, nxt, a0, a1)
-                out.append(Part.makeLoft(
-                    [wire(shifted(full, rib, end)),
-                     wire(shifted(next_full, nxt, bounds[k + 1][0]))],
-                    True, True,
-                ))
+                here, there = shifted(full, rib, end), shifted(next_full, nxt, bounds[k + 1][0])
+                strip = Part.makeLoft([wire(here), wire(there)], True, True)
+                out += combLightening.lightened(obj, strip, k, here, there)  # the web between two slots, with its lightening holes
             elif end < 0:
                 out.append(Part.makeLoft([wire(shifted(full, rib, end)), wire(full)], True, True))
         if self.leavesEnvelope(obj, ribs):

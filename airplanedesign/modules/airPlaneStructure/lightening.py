@@ -265,6 +265,51 @@ def _roundCorners(polygon, corners, radius, samples=8):
     return out
 
 
+def insetConvex(points, distance):
+    """The convex polygon ``points`` (``[(x, z), ...]``, in order) pulled in by ``distance`` mm on every side: each side moves along its normal and the neighbouring sides
+    are intersected again. ``None`` when nothing is left (the polygon is narrower than twice the distance)."""
+    n = len(points)
+    area2 = sum(points[i][0] * points[(i + 1) % n][1] - points[(i + 1) % n][0] * points[i][1] for i in range(n))
+    if abs(area2) < 1e-9:
+        return None
+    sign = 1.0 if area2 > 0 else -1.0  # counter-clockwise: the inside is on the left of each side
+    lines = []
+    for i in range(n):
+        (x0, z0), (x1, z1) = points[i], points[(i + 1) % n]
+        dx, dz = x1 - x0, z1 - z0
+        length = math.hypot(dx, dz)
+        if length < 1e-9:
+            return None
+        nx, nz = -dz / length * sign, dx / length * sign  # towards the inside
+        lines.append(((x0 + nx * distance, z0 + nz * distance), (dx / length, dz / length)))
+    moved = []
+    for i in range(n):
+        (px, pz), (ux, uz) = lines[i - 1]
+        (qx, qz), (vx, vz) = lines[i]
+        det = ux * (-vz) - uz * (-vx)
+        if abs(det) < 1e-9:
+            return None  # two parallel sides meet: not a corner
+        t = ((qx - px) * (-vz) - (qz - pz) * (-vx)) / det
+        moved.append((px + ux * t, pz + uz * t))
+    inner = sum(moved[i][0] * moved[(i + 1) % n][1] - moved[(i + 1) % n][0] * moved[i][1] for i in range(n))
+    if inner * sign <= 1e-9 or abs(inner) >= abs(area2):
+        return None  # it turned inside out: nothing is left
+    return moved
+
+
+def quadHole(points, margin, radius=0.0):
+    """The hole that follows the outline of the web of a comb: the quadrilateral ``points`` (``[(x, z), ...]``) pulled in by ``margin`` mm (a little more: 1 % and 0.03 mm), its
+    four corners rounded by ``radius``. A face in the plane XZ, or ``None`` when nothing is left."""
+    if margin < 0:
+        raise ValueError("the margin cannot be negative")
+    inner = insetConvex(points, margin * 1.01 + 0.03)
+    if inner is None:
+        return None
+    ring = _roundCorners(inner, list(range(len(inner))), radius) if radius > 1e-6 else inner
+    polygon = [_point(x, z) for x, z in ring]
+    return Part.Face(Part.makePolygon(polygon + [polygon[0]]))
+
+
 def profileHole(points, margin, x0, x1, steps=48, least=0.3, radius=0.0):
     """The hole that follows the outer profile: the profile ``points`` (``[(x, z), ...]`` in mm, the frame of the rib) pulled in by ``margin`` mm along its normal, between
     the chord positions ``x0`` and ``x1`` (the sides are straight, across the profile). ``None`` when the profile is too thin there for a hole (less than ``least`` mm of

@@ -19,7 +19,7 @@ from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.propertyform import PropertyForm
 
-from . import ribLightening
+from . import combLightening, ribLightening
 from . import structure as ST
 from .spar import ribsOfWing
 
@@ -72,6 +72,10 @@ SPECS = {
         ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
         ("SplitAt", QT_TRANSLATE_NOOP("StructureFields", "Cut the comb at (span, mm)")), ("Teeth", QT_TRANSLATE_NOOP("StructureFields", "Join the parts with teeth")),
         ("TeethCount", QT_TRANSLATE_NOOP("StructureFields", "Number of teeth")), ("TeethDepth", QT_TRANSLATE_NOOP("StructureFields", "Tooth depth (0 = half of the web)")),
+        ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Lightening holes in the web (shape)")), ("HolesPerBay", QT_TRANSLATE_NOOP("StructureFields", "Holes between two ribs")),
+        ("HoleHeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the web; not for the profile shape)")),
+        ("HoleCornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius of the holes (rounded rectangle and profile)")),
+        ("MinMaterial", QT_TRANSLATE_NOOP("StructureFields", "Material left around a hole (mm)")),
     ],
     "WingLightening": [
         ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
@@ -204,16 +208,21 @@ class StructurePanel(QtWidgets.QWidget):
 
     def _showRemaining(self, element):
         """For a lightening, say how much material is left in the ribs it lightens (after the last recompute), and what could not be made as asked."""
-        if element is None or type(element.Proxy).__name__ != "WingLightening":
+        kind = type(element.Proxy).__name__ if element is not None else ""
+        if kind == "WingComb" and combLightening.active(element):
+            module, where = combLightening, translate("StructurePanel", "Material left in the web of the comb: %.0f %% (%d holes)")
+        elif kind == "WingLightening":
+            module, where = ribLightening, translate("StructurePanel", "Material left in the ribs: %.0f %% (%d holes)")
+        else:
             self.remaining.hide()
             return
-        fraction = ribLightening.remainingFraction(element)
+        fraction = module.remainingFraction(element)
         if fraction is None:
             self.remaining.hide()
             return
-        rows = ribLightening.report(element)
+        rows = module.report(element)
         reduced, left_out = sum(r["reduced"] for r in rows), sum(r["left_out"] for r in rows)
-        text = translate("StructurePanel", "Material left in the ribs: %.0f %% (%d holes)") % (100.0 * fraction, sum(r["holes"] for r in rows))
+        text = where % (100.0 * fraction, sum(r["holes"] for r in rows))
         if reduced or left_out:
             text += " - " + translate("StructurePanel", "%d reduced and %d left out to keep the material around them") % (reduced, left_out)
         self.remaining.setText(text)

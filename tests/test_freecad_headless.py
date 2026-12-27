@@ -323,3 +323,10 @@ def test_a_new_wing_has_the_defaults_of_0_8_4b_thick_ribs_visible_root_rib_and_c
     """tests/freecad/headless_default_look.py: ribs of 3 mm, the first rib visible, the lightening of the profile shape from 0 %, the skin light blue at 50 %, the ribs a darker
     blue, the wing key and its sleeve in two colours."""
     assert_passes(run_script(FREECAD_DIR / "headless_default_look.py", timeout=600))
+
+
+@needs_freecad
+def test_the_web_of_a_comb_can_be_lightened_keeping_the_margin():
+    """Roadmap 8.4b.3 (tests/freecad/headless_comb_lightening.py): holes in the web of a comb, one or more between two ribs: circle, oblong, rounded rectangle, rectangle, profile; the
+    margin to the edges of the bay and between holes; reduced or left out; teeth, the edge of the wing, save / reopen, a comb of before."""
+    assert_passes(run_script(FREECAD_DIR / "headless_comb_lightening.py", timeout=900))
