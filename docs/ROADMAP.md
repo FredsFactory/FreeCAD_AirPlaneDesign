@@ -156,6 +156,8 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 | 8.4b.6 | **Control surfaces, interface**: a *Control surfaces* tab in the Wing panel (list, add aileron / flap, span range, hinge, gap), the aircraft wizard optionally proposes them (by span fractions); lightening of the ribs of a control surface uses 8.4b.2 | `gui_` scenario, wizard test | to do |
 | 8.4b.7 | **Documents**: CHANGELOG, user guide (EN/FR), a tutorial (a lightened rib and comb, an aileron), the example wing with holes, translations | link and version tests | to do |
 
+**Defaults and colours, 2026-12-27 (maintainer's request):** ribs 3 mm thick by default (`DEFAULT_RIB_THICKNESS`, given by the panel: a root rib that is thick from its creation is not recognised by its panel), lightening of the `profile` shape from 0 %, the first rib visible, `colors.py`: skin light blue at 50 %, ribs a darker blue, wing key and sleeve in two colours (`headless_default_look`).
+
 **Out of scope (later):** the stringer notches, the flanged edge, plank profiles (8.4.4), the deflection of a control surface (only its shape and its place here).
 
 **Decisions for 0.8.4b (confirmed by the maintainer, 2026-12-26):**
@@ -372,6 +374,8 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 | 8.4b.5 | **Gouvernes, cœur** : un objet `ControlSurface` sur une aile (ou sur un tronçon) : type *aileron* ou *volet*, plage d'envergure, **ligne de charnière** (% de la corde), jeu, et la coupure de l'aile à cet endroit : les nervures de la plage sont coupées à la charnière, la partie arrière appartient à la gouverne, la partie avant à l'aile ; un jeu de charnière ; symétrique (volet) ou opposée (aileron) sur les deux demi-ailes | `headless` : les volumes coupés s'additionnent à celui de l'aile (moins le jeu), les deux demi-ailes, une annulation, le document se rouvre | à faire |
 | 8.4b.6 | **Gouvernes, interface** : un onglet *Gouvernes* dans le panneau Aile (liste, ajout d'aileron / de volet, plage d'envergure, charnière, jeu), l'assistant de création d'un aéronef les propose en option (par fractions d'envergure) ; l'allègement des nervures d'une gouverne réutilise la 8.4b.2 | scénario `gui_`, test de l'assistant | à faire |
 | 8.4b.7 | **Documents** : CHANGELOG, guide utilisateur (EN/FR), un tutoriel (nervure et peigne allégés, un aileron), l'aile d'exemple avec évidements, traductions | tests des liens et de la version | à faire |
+
+**Défauts et couleurs, 27/12/2026 (demande du mainteneur) :** nervures de 3 mm par défaut (`DEFAULT_RIB_THICKNESS`, donnée par le panneau : une nervure d'emplanture épaisse dès sa création n'est pas reconnue par son panneau), allègement de forme `profil` à partir de 0 %, première nervure visible, `colors.py` : peau bleu clair à 50 %, nervures d'un bleu plus sombre, clef et fourreau de deux couleurs (`headless_default_look`).
 
 **Hors périmètre (plus tard) :** les passages de lisses, le bord tombé, les profils planche (8.4.4), le braquage d'une gouverne (ici seulement sa forme et sa place).
 

@@ -316,3 +316,10 @@ def test_a_comb_is_cut_at_the_edges_of_the_wing():
     """tests/freecad/headless_comb_envelope.py: a comb whose line leaves a tapered, swept wing keeps its position and its orientation and is cut where it meets the leading
     edge or the trailing edge; a comb inside is not touched; the body stays valid."""
     assert_passes(run_script(FREECAD_DIR / "headless_comb_envelope.py", timeout=600))
+
+
+@needs_freecad
+def test_a_new_wing_has_the_defaults_of_0_8_4b_thick_ribs_visible_root_rib_and_colours():
+    """tests/freecad/headless_default_look.py: ribs of 3 mm, the first rib visible, the lightening of the profile shape from 0 %, the skin light blue at 50 %, the ribs a darker
+    blue, the wing key and its sleeve in two colours."""
+    assert_passes(run_script(FREECAD_DIR / "headless_default_look.py", timeout=600))

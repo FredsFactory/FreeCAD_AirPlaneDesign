@@ -477,7 +477,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleObject.py" line="75"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="206"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="209"/>
         <source>use Spline</source>
         <translation>Utiliser une spline</translation>
     </message>
@@ -552,53 +552,53 @@
         <translation>Les coordonnées de cette nervure viennent du mélange de deux profils</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="174"/>
         <source>Profil type</source>
         <translation>Type de profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="178"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="185"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="188"/>
         <source>Naca Profil</source>
         <translation>Profil NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="192"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="195"/>
         <source>Naca Number of Points</source>
         <translation>Nombre de points NACA</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="198"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="201"/>
         <source>Use a finite thickness at TE</source>
         <translation>Utiliser une épaisseur finie au bord de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="212"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="215"/>
         <source>split spline in lower and upper side</source>
         <translation>Scinder la spline entre intrados et extrados</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="220"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="223"/>
         <source>Chord</source>
         <translation>Corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="226"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="229"/>
         <source>Thickness</source>
         <translation>Épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="232"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="235"/>
         <source>Structure elements (spar, wing key, comb...) that cut this rib</source>
         <translation>Éléments de structure (longeron, clé d'aile, peigne...) qui découpent cette nervure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="241"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="244"/>
         <source>Side of the rib plane the thickness is extruded to</source>
         <translation>Côté du plan de la nervure vers lequel l'épaisseur est extrudée</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="251"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribObject.py" line="254"/>
         <source>Wing Key (unused: see the WingKey structure element)</source>
         <translation>Clé d'aile (inutilisée : voir l'élément de structure WingKey)</translation>
     </message>
@@ -624,58 +624,58 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="33"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="114"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="115"/>
         <source>Tip Rib of the panel</source>
         <translation>Nervure de bout du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="34"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="170"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="178"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="179"/>
         <source>Select the leading edge of the panal, line or Spline</source>
         <translation>Sélectionner le bord d'attaque du tronçon, ligne ou spline</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="35"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="187"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="188"/>
         <source>Select the trailing edge of the panel, line or Spline</source>
         <translation>Sélectionner le bord de fuite du tronçon, ligne ou spline</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="36"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="142"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="143"/>
         <source>Tip Chord</source>
         <translation>Corde en bout</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="37"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="149"/>
         <source>Root Chord</source>
         <translation>Corde à l'emplanture</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="38"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="56"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="154"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="155"/>
         <source>Panel Length</source>
         <translation>Longueur du tronçon</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="39"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="196"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="197"/>
         <source>Tip Twist</source>
         <translation>Vrillage en bout</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="40"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="202"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="203"/>
         <source>Dihedral</source>
         <translation>Dièdre</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/swpanelObject.py" line="41"/>
         <location filename="../airplanedesign/modules/airPlaneWing/wingObject.py" line="74"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="210"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="211"/>
         <source>Solid</source>
         <translation>Solide</translation>
     </message>
@@ -723,32 +723,32 @@
         <translation>Nervure d'emplanture d'où partent les tronçons de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="104"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="105"/>
         <source>Segment of the leading-edge, trailing-edge and path sketches that this panel uses (-1: those sketches hold this panel only)</source>
         <translation>Segment des croquis de bord d'attaque, de bord de fuite et de chemin que ce tronçon utilise (-1 : ces croquis ne contiennent que ce tronçon)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="120"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="121"/>
         <source>Eveloppe of wing</source>
         <translation>Enveloppe de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="126"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="127"/>
         <source>Path of wing</source>
         <translation>Chemin de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="135"/>
         <source>Ribs of the panel</source>
         <translation>Nervures du tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="253"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="254"/>
         <source>Algorithm for distance between elements</source>
         <translation>Algorithme de répartition de la distance entre éléments</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="261"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelObject.py" line="262"/>
         <source>Reverses direction of Distribution algorithm</source>
         <translation>Inverse le sens de l'algorithme de répartition</translation>
     </message>

@@ -141,6 +141,9 @@ def profileFace(fp, blended=None):
     )
 
 
+DEFAULT_RIB_THICKNESS = 3.0  # mm: the thickness of the ribs of a new panel, and of a row of the wizard without one (0 = flat profiles). The panel gives it to its ribs, root rib included, once they exist: a root rib thick from its creation is not recognised by its panel (it would make a copy)
+
+
 class WingRib:
 
     def __init__(

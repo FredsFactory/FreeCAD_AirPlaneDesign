@@ -43,6 +43,12 @@ from airplanedesign.undo import undoStep
 
 failures = []
 
+# these checks are about the geometry of FLAT ribs: the default thickness of 3 mm of a new panel (0.8.4b) is not what they measure
+import airplanedesign.modules.airPlaneWing.wizardBuild as _WB_flat
+import airplanedesign.modules.airPlaneWing.wpanelObject as _PO_flat
+
+_WB_flat.DEFAULT_RIB_THICKNESS = _PO_flat.DEFAULT_RIB_THICKNESS = 0.0
+
 
 def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
@@ -158,7 +164,8 @@ nostore = type("NoStore", (), {"get": lambda self: None, "set": lambda self, sta
 dialog = WD.WizardDialog(store=nostore)
 keys = [k for k, _l in WD.COLUMNS]
 check("the wizard table has the Rib thickness column, after Ribs", "rib_thickness" in keys and keys.index("rib_thickness") == keys.index("ribs") + 1, keys)
-check("an empty rib thickness cell means flat profiles (0): the example builds", all(r["rib_thickness"] == 0.0 for r in WB.normalizeRows(dialog.spec()["rows"])), [r.get("rib_thickness") for r in dialog.spec()["rows"]])
+check("the rows of the table start at the default thickness (3 mm)", [r.get("rib_thickness") for r in dialog.spec()["rows"]] in (["3"] * 3, [3] * 3, [3.0] * 3), [r.get("rib_thickness") for r in dialog.spec()["rows"]])
+check("an empty rib thickness cell means flat profiles (0): the example builds", all(r["rib_thickness"] == 0.0 for r in WB.normalizeRows([dict(r, rib_thickness="") for r in dialog.spec()["rows"]])), [r.get("rib_thickness") for r in dialog.spec()["rows"]])
 
 doc = fresh("dialog")
 wing = build(doc, EXAMPLE)

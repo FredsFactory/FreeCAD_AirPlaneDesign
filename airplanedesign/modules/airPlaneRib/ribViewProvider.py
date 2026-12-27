@@ -35,6 +35,7 @@ except ImportError:
 
 from PySide import QtCore
 from PySide import QtGui
+from airplanedesign import colors
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path
 from .ribEditor import RibEditor, openRibEditor  # noqa: F401
 
@@ -63,6 +64,7 @@ class ViewProviderWingRib:
     def __init__(self, obj):
         """Set this object to the proxy object of the actual view provider"""
         obj.Proxy = self
+        colors.paint(obj, colors.RIB)  # a blue darker than the skin of the wing
 
     def getDefaultDisplayMode(self):
         """Return the name of the default display mode. It must be defined in getDisplayModes."""

@@ -41,7 +41,7 @@ def _thickness(face, x):
 class WingLightening:
     """Proxy of the ``WingLightening`` object."""
 
-    def __init__(self, obj, y_start=0.0, y_end=100.0, chord_from=0.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0):
+    def __init__(self, obj, y_start=0.0, y_end=100.0, chord_from=0.0, chord_to=65.0, count=3, shape="profile", height_fraction=60.0, corner_radius=3.0, min_material=3.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyLength", "YStart", "Lightening", "Where the holes start along the span (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Lightening", "Where the holes end along the span (mm)").YEnd = y_end
@@ -50,7 +50,7 @@ class WingLightening:
         obj.addProperty("App::PropertyInteger", "Count", "Lightening", "Number of holes in a rib").Count = count
         obj.addProperty("App::PropertyEnumeration", "HoleShape", "Lightening", "Shape of the holes")
         obj.HoleShape = list(lightening.HOLE_SHAPES)
-        obj.HoleShape = shape if shape in lightening.HOLE_SHAPES else "rounded"
+        obj.HoleShape = shape if shape in lightening.HOLE_SHAPES else "profile"
         obj.addProperty("App::PropertyFloat", "HeightFraction", "Lightening", "Height of a hole, % of the thickness of the rib at its place").HeightFraction = height_fraction
         obj.addProperty("App::PropertyLength", "CornerRadius", "Lightening", "Radius of the corners of a rounded rectangle (mm)").CornerRadius = corner_radius
         obj.addProperty("App::PropertyLength", "MinMaterial", "Lightening", "Least material left around a hole (mm)").MinMaterial = min_material
@@ -171,7 +171,7 @@ def remainingFraction(obj):
     return None if area <= 0 else 1.0 - sum(r["removed"] for r in rows) / area
 
 
-def makeLightening(wing, y_start=None, y_end=None, chord_from=0.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0, name="WingLightening"):
+def makeLightening(wing, y_start=None, y_end=None, chord_from=0.0, chord_to=65.0, count=3, shape="profile", height_fraction=60.0, corner_radius=3.0, min_material=3.0, name="WingLightening"):
     """Create a ``WingLightening`` for ``wing`` (the whole span by default) and make it cut the ribs in its range."""
     from .spar import ribsOfWing
 

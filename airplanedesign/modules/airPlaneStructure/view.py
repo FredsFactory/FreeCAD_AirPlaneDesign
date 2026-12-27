@@ -34,3 +34,33 @@ def attachView(obj):
     """Give ``obj`` its view provider (a no-op without the interface)."""
     if getattr(obj, "ViewObject", None) is not None:
         ViewProviderStructure(obj.ViewObject)
+
+
+class ViewProviderKey(ViewProviderStructure):
+    """The wing key: the rod and its sleeve are two solids of one shape, drawn in two colours (``colors.KEY`` and ``colors.SLEEVE``), face by face."""
+
+    @staticmethod
+    def faceColours(shape):
+        """The colour of each face of the key ``shape`` (a compound: the rod first, then the sleeve): ``[(r, g, b), ...]``."""
+        from airplanedesign import colors
+
+        colours = []
+        for index, part in enumerate(shape.SubShapes):
+            colours += [colors.KEY if index == 0 else colors.SLEEVE] * len(part.Faces)
+        return colours
+
+    def updateData(self, obj, prop):
+        if prop != "Shape" or obj.Shape.isNull() or obj.ViewObject is None:
+            return
+        try:
+            colours = self.faceColours(obj.Shape)
+            if colours and len(colours) == len(obj.Shape.Faces):
+                obj.ViewObject.DiffuseColor = colours
+        except Exception:  # noqa: BLE001 - a colour is never worth an error
+            pass
+
+
+def attachKeyView(obj):
+    """Give the wing key its view provider (a no-op without the interface)."""
+    if getattr(obj, "ViewObject", None) is not None:
+        ViewProviderKey(obj.ViewObject)
