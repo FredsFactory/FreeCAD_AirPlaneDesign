@@ -77,7 +77,7 @@ SPECS = {
         ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
         ("ChordFrom", QT_TRANSLATE_NOOP("StructureFields", "First hole starts at (% of the chord)")), ("ChordTo", QT_TRANSLATE_NOOP("StructureFields", "Last hole ends at (% of the chord)")),
         ("Count", QT_TRANSLATE_NOOP("StructureFields", "Holes in a rib")), ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Shape of the holes")),
-        ("HeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the thickness of the rib)")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle)")),
+        ("HeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the thickness of the rib; not for the profile shape)")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle)")),
         ("MinMaterial", QT_TRANSLATE_NOOP("StructureFields", "Material left around a hole (mm)")),
     ],
     "WingCutout": [

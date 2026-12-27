@@ -2,7 +2,9 @@
 
 ``WingLightening`` is a structure element like a spar or a comb: it covers a range of the span (``YStart`` to ``YEnd``, mm) and is listed in the ``Cutouts`` of the ribs in
 that range. In each rib it makes ``Count`` holes side by side between two positions of the chord (``ChordFrom`` and ``ChordTo``, % of the chord: typically from the main
-spar to the rear spar), each of the shape ``HoleShape`` and as high as ``HeightFraction`` % of the thickness of the rib where it is.
+spar to the rear spar), each of the shape ``HoleShape`` and as high as ``HeightFraction`` % of the thickness of the rib where it is. The shape ``profile`` follows the outer
+profile of the rib instead: each hole is a strip of the profile pulled in by ``MinMaterial``, so the material left all round is even (``HeightFraction`` and ``CornerRadius``
+do not apply to it).
 
 **Remaining material:** ``MinMaterial`` (mm) is the least width left between a hole and the outline of the rib, the slots of the spars and the combs (the rib is cut by them
 first, so their edges are part of its outline) and the next hole. A hole that does not keep it is reduced about its centre; one that would have to be too small is left out,
@@ -44,8 +46,8 @@ class WingLightening:
         obj.addProperty("App::PropertyFloat", "ChordTo", "Lightening", "Last hole ends here, % of the chord").ChordTo = chord_to
         obj.addProperty("App::PropertyInteger", "Count", "Lightening", "Number of holes in a rib").Count = count
         obj.addProperty("App::PropertyEnumeration", "HoleShape", "Lightening", "Shape of the holes")
-        obj.HoleShape = list(lightening.SHAPES)
-        obj.HoleShape = shape if shape in lightening.SHAPES else "rounded"
+        obj.HoleShape = list(lightening.HOLE_SHAPES)
+        obj.HoleShape = shape if shape in lightening.HOLE_SHAPES else "rounded"
         obj.addProperty("App::PropertyFloat", "HeightFraction", "Lightening", "Height of a hole, % of the thickness of the rib at its place").HeightFraction = height_fraction
         obj.addProperty("App::PropertyLength", "CornerRadius", "Lightening", "Radius of the corners of a rounded rectangle (mm)").CornerRadius = corner_radius
         obj.addProperty("App::PropertyLength", "MinMaterial", "Lightening", "Least material left around a hole (mm)").MinMaterial = min_material
@@ -66,6 +68,7 @@ class WingLightening:
         if count == 0 or last <= first or chord <= 0.0:
             return [], (0, 0, count)
         region = lightening.allowedRegion(face, margin)
+        profile = self._profile(rib) if obj.HoleShape == lightening.PROFILE else None  # the outer profile of the rib, in mm
         pitch = (last - first) / 100.0 * chord / count  # the room of one hole along the chord
         faces, reduced, left_out = [], 0, 0
         for i in range(count):
@@ -75,6 +78,20 @@ class WingLightening:
                 left_out += 1
                 continue
             centre, height = across
+            if profile is not None:
+                fitted = lightening.fitMade(lambda scale, cx=cx: lightening.profileHole(profile, margin, cx - max(pitch - margin, 0.0) * scale / 2.0, cx + max(pitch - margin, 0.0) * scale / 2.0), region)
+                if fitted is None:
+                    left_out += 1
+                    continue
+                hole, scale = fitted
+                if scale < 1.0 - 1e-9:
+                    reduced += 1
+                faces.append(hole)
+                region = lightening.reserve(region, hole, margin)
+                if region is None:
+                    left_out += count - i - 1
+                    break
+                continue
             asked_height = height * float(obj.HeightFraction) / 100.0
             width = max(pitch - margin, 0.0)  # the web between two holes is the margin
             if width <= 1e-6 or asked_height <= 1e-6:
@@ -95,6 +112,13 @@ class WingLightening:
                 left_out += count - i - 1
                 break
         return faces, (len(faces), reduced, left_out)
+
+    @staticmethod
+    def _profile(rib):
+        """The outer profile of ``rib`` as ``[(x, z), ...]`` in mm (its frame), or None when it has no coordinates yet."""
+        chord = float(rib.Chord)
+        points = [(v.x * chord, v.z * chord) for v in list(rib.Coordinates)]
+        return points if len(points) >= 6 else None
 
     def ribSectionIn(self, obj, rib, face):
         """What the rib subtracts from its profile ``face`` (already cut by the spars, the combs and the cut-outs)."""

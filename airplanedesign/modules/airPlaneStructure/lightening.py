@@ -20,6 +20,8 @@ import FreeCAD
 import Part
 
 SHAPES = ("circle", "oblong", "rounded", "rectangle")
+PROFILE = "profile"  # a hole that follows the outer profile of the rib (a lightening pattern only: it needs the outline of the rib)
+HOLE_SHAPES = SHAPES + (PROFILE,)
 MIN_SCALE = 0.35  # a hole that has to be smaller than this part of what was asked is refused: it would no longer lighten anything
 EPSILON = 1e-6  # relative tolerance on areas
 
@@ -125,27 +127,118 @@ def fits(face, region):
     return region is not None and region.accepts(face)
 
 
-def fitHole(shape, cx, cz, width, height, radius, region):
-    """The hole asked for, kept whole when it fits in ``region``, shrunk about its centre when it does not.
+def fitMade(make, region):
+    """The hole ``make(scale)`` (a face, or None when it cannot be drawn at that scale), kept whole when it fits in ``region``, shrunk when it does not.
 
     Returns ``(face, scale)`` where ``scale`` is 1.0 for a hole kept whole and less for a reduced one, or ``None`` when the hole would have to be smaller than ``MIN_SCALE``
-    of what was asked (or its centre is outside the allowed region)."""
-    def at(scale):
-        return outline(shape, cx, cz, width * scale, height * scale, radius * scale)
+    of what was asked."""
+    def ok(scale):
+        face = make(scale)
+        return face if face is not None and fits(face, region) else None
 
-    whole = at(1.0)
-    if fits(whole, region):
+    whole = ok(1.0)
+    if whole is not None:
         return whole, 1.0
-    if not fits(at(MIN_SCALE), region):
+    if ok(MIN_SCALE) is None:
         return None
     lo, hi = MIN_SCALE, 1.0  # lo fits, hi does not
     for _ in range(18):
         mid = (lo + hi) / 2.0
-        if fits(at(mid), region):
+        if ok(mid) is not None:
             lo = mid
         else:
             hi = mid
-    return at(lo), lo
+    return ok(lo), lo
+
+
+def fitHole(shape, cx, cz, width, height, radius, region):
+    """The hole asked for, kept whole when it fits in ``region``, shrunk about its centre when it does not (see ``fitMade``)."""
+    return fitMade(lambda scale: outline(shape, cx, cz, width * scale, height * scale, radius * scale), region)
+
+
+# ---- a hole that follows the outer profile
+def _surfaces(points):
+    """The upper and the lower surface of a closed profile given as ``[(x, z), ...]``: two lists from the leading edge to the trailing edge, ``x`` increasing."""
+    pts = list(points)
+    if len(pts) > 2 and abs(pts[0][0] - pts[-1][0]) < 1e-9 and abs(pts[0][1] - pts[-1][1]) < 1e-9:
+        pts = pts[:-1]
+    n = len(pts)
+    le = min(range(n), key=lambda i: pts[i][0])
+    te = max(range(n), key=lambda i: pts[i][0])
+    first = [pts[(le + k) % n] for k in range((te - le) % n + 1)]  # leading edge -> trailing edge going forward
+    second = [pts[(le - k) % n] for k in range((le - te) % n + 1)]  # leading edge -> trailing edge going backward
+    mid = (pts[le][0] + pts[te][0]) / 2.0
+
+    def height(chain):
+        best = min(chain, key=lambda p: abs(p[0] - mid))
+        return best[1]
+
+    upper, lower = (first, second) if height(first) >= height(second) else (second, first)
+
+    def increasing(chain):
+        out = [chain[0]]
+        for p in chain[1:]:
+            if p[0] > out[-1][0] + 1e-9:
+                out.append(p)
+        return out
+
+    return increasing(upper), increasing(lower)
+
+
+def _inset(chain, distance, down):
+    """``chain`` moved by ``distance`` along its normal, towards the inside of the profile (``down``: for the upper surface)."""
+    moved = []
+    for k, (x, z) in enumerate(chain):
+        a, b = chain[max(k - 1, 0)], chain[min(k + 1, len(chain) - 1)]
+        tx, tz = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(tx, tz) or 1.0
+        nx, nz = -tz / length, tx / length  # the normal on the left of the direction of travel (up for a surface drawn from the front to the back)
+        if down:
+            nx, nz = -nx, -nz
+        moved.append((x + nx * distance, z + nz * distance))
+    out = [moved[0]]
+    for p in moved[1:]:  # the nose folds back on itself: keep what goes on
+        if p[0] > out[-1][0] + 1e-9:
+            out.append(p)
+    return out
+
+
+def _at(chain, x):
+    """The height of the polyline ``chain`` (``x`` increasing) at ``x``, or None outside it."""
+    if x < chain[0][0] - 1e-9 or x > chain[-1][0] + 1e-9:
+        return None
+    lo, hi = 0, len(chain) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if chain[mid][0] <= x:
+            lo = mid
+        else:
+            hi = mid
+    (x0, z0), (x1, z1) = chain[lo], chain[hi]
+    return z0 if x1 == x0 else z0 + (z1 - z0) * (x - x0) / (x1 - x0)
+
+
+def profileHole(points, margin, x0, x1, steps=48, least=0.3):
+    """The hole that follows the outer profile: the profile ``points`` (``[(x, z), ...]`` in mm, the frame of the rib) pulled in by ``margin`` mm along its normal, between
+    the chord positions ``x0`` and ``x1`` (the sides are straight, across the profile). ``None`` when the profile is too thin there for a hole (less than ``least`` mm of
+    opening) or when ``x0`` to ``x1`` is empty.
+
+    The margin is a little more than asked (1 % and 0.03 mm): the profile is a polyline of a few hundredths of a millimetre, and a hole must never be nearer than asked."""
+    if margin < 0:
+        raise ValueError("the margin cannot be negative")
+    upper, lower = _surfaces(points)
+    distance = margin * 1.01 + 0.03
+    top, bottom = _inset(upper, distance, True), _inset(lower, distance, False)
+    start = max(x0, top[0][0], bottom[0][0])
+    end = min(x1, top[-1][0], bottom[-1][0])
+    if end - start <= 1e-6:
+        return None
+    xs = [start + (end - start) * i / steps for i in range(steps + 1)]
+    up, down = [_at(top, x) for x in xs], [_at(bottom, x) for x in xs]
+    if any(u is None or d is None or u - d < least for u, d in zip(up, down)):
+        return None
+    polygon = [_point(x, z) for x, z in zip(xs, up)] + [_point(x, z) for x, z in zip(reversed(xs), reversed(down))]
+    return Part.Face(Part.makePolygon(polygon + [polygon[0]]))
 
 
 def remainingFraction(rib_face, holes):

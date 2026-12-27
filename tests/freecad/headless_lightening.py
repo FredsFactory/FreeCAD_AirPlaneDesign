@@ -112,6 +112,29 @@ reg = LT.allowedRegion(prof, 3.0)
 got = LT.fitHole("rounded", 100, 0, 120, 30, 6, reg)
 check("on a profile a hole is reduced to keep a 3 mm margin to the skin", got is not None and got[1] < 1.0 and LT.marginBetween(got[0], [prof.OuterWire]) >= 3.0 - 1e-2, got and (got[1], LT.marginBetween(got[0], [prof.OuterWire])))
 
+# ---- a hole that follows the outer profile
+import airplanedesign.modules.airPlaneStructure.ribLightening as RL
+
+pts = [(v.Point.x, v.Point.z) for v in prof.OuterWire.Vertexes]
+strip = LT.profileHole(pts, 3.0, 60.0, 180.0)
+check("the profile hole is one valid face smaller than the profile", strip is not None and strip.isValid() and 0 < strip.Area < prof.Area)
+gap = LT.marginBetween(strip, [prof.OuterWire])
+check("it is nowhere nearer to the outline than the margin, and not much farther (it follows the profile)", 3.0 - 1e-6 <= gap <= 3.6, gap)
+mid_thickness = RL._thickness(prof, 120.0)[1]
+mid_hole = RL._thickness(strip, 120.0)[1]
+check("its height follows the thickness of the profile (about 2 margins less)", mid_thickness - 2 * 4.2 <= mid_hole <= mid_thickness - 2 * 3.0, (mid_thickness, mid_hole))
+check("the sides are at the asked chord positions", near(strip.BoundBox.XMin, 60.0, 1e-3) and near(strip.BoundBox.XMax, 180.0, 1e-3), (strip.BoundBox.XMin, strip.BoundBox.XMax))
+check("the profile is too thin near the trailing edge for a hole", LT.profileHole(pts, 3.0, 240.0, 249.9) is None)
+check("a margin that leaves no opening gives no hole", LT.profileHole(pts, 20.0, 60.0, 180.0) is None)
+check("a wider margin makes a smaller hole", LT.profileHole(pts, 6.0, 60.0, 180.0).Area < strip.Area)
+region_p = LT.allowedRegion(prof, 3.0)
+fitted = LT.fitMade(lambda scale: LT.profileHole(pts, 3.0, 120.0 - 40.0 * scale, 120.0 + 40.0 * scale), region_p)
+check("it passes the margin test of the region (no reduction needed)", fitted is not None and fitted[1] == 1.0, fitted and fitted[1])
+slot_p = box(115, -20, 125, 20)  # a spar slot across the middle of the strip: the hole is reduced, or refused, never closer than the margin
+region_s = LT.allowedRegion(prof, 3.0, obstacles=[slot_p])
+fitted_s = LT.fitMade(lambda scale: LT.profileHole(pts, 3.0, 120.0 - 40.0 * scale, 120.0 + 40.0 * scale), region_s)
+check("a strip centred on a slot is refused (the margin to the slot cannot be kept)", fitted_s is None)
+
 # ---- a WingCutout of each shape in a real rib
 doc = FreeCAD.newDocument("lighten")
 rib = doc.addObject("Part::FeaturePython", "rib")

@@ -80,7 +80,7 @@ row = next(i for i in range(panel.list.count()) if panel.list.item(i).data(QtCor
 panel.list.setCurrentRow(row)
 settle()
 check("selecting it shows its fields", {"ChordFrom", "ChordTo", "Count", "HoleShape", "HeightFraction", "CornerRadius", "MinMaterial"} <= set(panel.form.widgets), list(panel.form.widgets))
-check("the shape field is a choice of the four shapes", panel.form.widgets["HoleShape"].count() == 4)
+check("the shape field is a choice of the five shapes (the profile too)", panel.form.widgets["HoleShape"].count() == 5 and panel.form.widgets["HoleShape"].findData("profile") >= 0)
 check("the remaining-material line is shown, with a percentage and the number of holes", not panel.remaining.isHidden() and "%" in panel.remaining.text() and "holes" in panel.remaining.text(), panel.remaining.text())
 first = RL.remainingFraction(light)
 check("the line agrees with the report", abs(first - (1.0 - sum(r["removed"] for r in RL.report(light)) / sum(r["area"] for r in RL.report(light)))) < 1e-9 and ("%.0f %%" % (100 * first)) in panel.remaining.text(), (first, panel.remaining.text()))

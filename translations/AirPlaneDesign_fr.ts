@@ -1622,18 +1622,18 @@
 <context>
     <name>PropertyForm</name>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="124"/>
+        <location filename="../airplanedesign/propertyform.py" line="125"/>
         <source>numbers separated by commas</source>
         <translation>nombres séparés par des virgules</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="153"/>
-        <location filename="../airplanedesign/propertyform.py" line="179"/>
+        <location filename="../airplanedesign/propertyform.py" line="154"/>
+        <location filename="../airplanedesign/propertyform.py" line="180"/>
         <source>Edit</source>
         <translation>Modifier</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="153"/>
+        <location filename="../airplanedesign/propertyform.py" line="154"/>
         <source>%s: numbers separated by commas, for instance 250, 500.</source>
         <translation>%s : des nombres séparés par des virgules, par exemple 250, 500.</translation>
     </message>
@@ -1734,6 +1734,11 @@
         <location filename="../airplanedesign/propertyform.py" line="39"/>
         <source>rectangle</source>
         <translation>rectangle</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="40"/>
+        <source>profile</source>
+        <translation>profil (suit le contour)</translation>
     </message>
 </context>
 <context>
@@ -2374,8 +2379,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="80"/>
-        <source>Height of a hole (% of the thickness of the rib)</source>
-        <translation>Hauteur d'un évidement (% de l'épaisseur de la nervure)</translation>
+        <source>Height of a hole (% of the thickness of the rib; not for the profile shape)</source>
+        <translation>Hauteur d'un évidement (% de l'épaisseur de la nervure ; pas pour la forme profil)</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="80"/>

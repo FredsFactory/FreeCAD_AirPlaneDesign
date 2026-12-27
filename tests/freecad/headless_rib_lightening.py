@@ -113,7 +113,25 @@ try:
         doc.recompute()
         rest = RL.remainingFraction(light)
         check("the %s holes lighten the ribs and break nothing" % shape, rest is not None and rest < 1.0 and invalid(doc) == [], rest)
-    light.HoleShape = "rounded"
+    # the shape that follows the profile
+    light.HoleShape, light.Count, light.ChordFrom, light.ChordTo = "profile", 2, 40.0, 85.0
+    doc.recompute()
+    rest_profile = RL.remainingFraction(light)
+    check("the profile holes lighten the ribs and break nothing", rest_profile is not None and rest_profile < 1.0 and invalid(doc) == [], rest_profile)
+    worst_p, counts_p = None, []
+    for rib in ribs:
+        d, n = least_margin(rib, plain[rib.Name])
+        counts_p.append(n)
+        if d is not None:
+            worst_p = d if worst_p is None else min(worst_p, d)
+    check("they keep the margin to the outline, the spar slot and each other", worst_p is not None and worst_p >= margin - 0.05 and max(counts_p) >= 1, (worst_p, counts_p))
+    light.HoleShape, light.Count = "rounded", 3
+    doc.recompute()
+    rest_rounded = RL.remainingFraction(light)
+    light.HoleShape, light.Count = "profile", 2
+    doc.recompute()
+    check("they take out more than rounded holes (they use all the room)", RL.remainingFraction(light) < rest_rounded, (RL.remainingFraction(light), rest_rounded))
+    light.HoleShape, light.Count, light.ChordFrom, light.ChordTo = "rounded", 3, 40.0, 85.0
     doc.recompute()
 
     # a span range
