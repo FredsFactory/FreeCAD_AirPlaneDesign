@@ -110,6 +110,38 @@ panel.form.commit("HoleShape", "circle")
 settle()
 check("another shape through the field lightens too, nothing invalid", RL.remainingFraction(light) < 1.0 and not [o.Name for o in doc.Objects if "Invalid" in o.State])
 
+# the element selected in the list is drawn in another colour in the preview
+import airplanedesign.modules.airPlaneStructure.structureEditor as SEd
+
+spar_row = next(i for i in range(panel.list.count()) if type(doc.getObject(panel.list.item(i).data(QtCore.Qt.UserRole)).Proxy).__name__ == "WingSpar")
+light_row = next(i for i in range(panel.list.count()) if panel.list.item(i).data(QtCore.Qt.UserRole) == light.Name)
+
+
+def colours():
+    out = {}
+    for item in panel.scene.items():
+        name = item.data(0) if hasattr(item, "data") else None
+        if name and hasattr(item, "pen"):
+            out.setdefault(name, set()).add(item.pen().color().name())
+    return out
+
+
+panel.list.setCurrentRow(light_row)
+settle()
+c1 = colours()
+spar_name = panel.list.item(spar_row).data(QtCore.Qt.UserRole)
+check("the selected lightening is drawn in the highlight colour, the spar in the normal one", c1.get(light.Name) == {SEd.HIGHLIGHT} and c1.get(spar_name) == {"#c0392b"}, c1)
+panel.list.setCurrentRow(spar_row)
+settle()
+c2 = colours()
+check("selecting the spar swaps them", c2.get(spar_name) == {SEd.HIGHLIGHT} and c2.get(light.Name) == {"#c0392b"}, c2)
+filled = [i for i in panel.scene.items() if hasattr(i, "brush") and i.data(0) == spar_name and i.brush().style() != 0]
+check("the selected one is filled too, so that it reads at a glance", bool(filled))
+panel.list.setCurrentRow(light_row)
+settle()
+check("the colour changes with a click in the list, one change per selection", colours().get(light.Name) == {SEd.HIGHLIGHT})
+check("a lightening added by the button starts at 0 % of the chord", abs(float(light.ChordFrom)) < 1e-9, light.ChordFrom)
+
 # the preview draws the holes
 before = len(panel.scene.items())
 panel._draw()

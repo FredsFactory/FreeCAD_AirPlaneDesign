@@ -77,7 +77,7 @@ SPECS = {
         ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
         ("ChordFrom", QT_TRANSLATE_NOOP("StructureFields", "First hole starts at (% of the chord)")), ("ChordTo", QT_TRANSLATE_NOOP("StructureFields", "Last hole ends at (% of the chord)")),
         ("Count", QT_TRANSLATE_NOOP("StructureFields", "Holes in a rib")), ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Shape of the holes")),
-        ("HeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the thickness of the rib; not for the profile shape)")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle)")),
+        ("HeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the thickness of the rib; not for the profile shape)")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle and profile)")),
         ("MinMaterial", QT_TRANSLATE_NOOP("StructureFields", "Material left around a hole (mm)")),
     ],
     "WingCutout": [
@@ -86,6 +86,7 @@ SPECS = {
 }
 
 
+HIGHLIGHT = "#ff9d2e"  # the colour of the selected element in the preview (the others are red)
 BUTTON_WIDTH = 124  # the column of buttons: the same width for all, short texts
 
 
@@ -173,7 +174,7 @@ class StructurePanel(QtWidgets.QWidget):
         self.view.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
         outer.addWidget(self.view, 3)
-        self.list.itemSelectionChanged.connect(self.showComb)
+        self.list.itemSelectionChanged.connect(self._selectionChanged)
         self.refresh()
 
     def showEvent(self, event):
@@ -183,6 +184,11 @@ class StructurePanel(QtWidgets.QWidget):
     def selected(self):
         item = self.list.currentItem()
         return self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+
+    def _selectionChanged(self):
+        """The selected element changes: its fields, and its colour in the preview under the list."""
+        self.showComb()
+        self._draw()
 
     def showComb(self):
         """Show the parameters of the selected element (spar, key, comb or cut-out)."""
@@ -232,7 +238,7 @@ class StructurePanel(QtWidgets.QWidget):
             elif key == "key":
                 ST.addKey(self.wing, chord_position=30.0, length=0.3 * span, sleeve_length=0.1 * span)  # 5 mm rod, following the chord
             elif key == "lightening":
-                ST.addLightening(self.wing, chord_from=35.0, chord_to=85.0, count=3)  # three rounded holes between a main spar and a rear spar, 3 mm of material around
+                ST.addLightening(self.wing, chord_from=0.0, chord_to=85.0, count=3)  # three rounded holes from the leading edge to a rear spar, 3 mm of material around
             elif key in ("front", "rear"):
                 spar = self.selected()
                 if spar is None or type(spar.Proxy).__name__ != "WingSpar":
@@ -378,6 +384,11 @@ class StructurePanel(QtWidgets.QWidget):
         pen.setWidthF(1.4)
         accent = QtGui.QPen(QtGui.QColor("#c0392b"))
         accent.setWidthF(1.2)
+        chosen = self.selected()  # the element selected in the list is drawn in another colour, thicker and filled
+        highlight = QtGui.QPen(QtGui.QColor(HIGHLIGHT))
+        highlight.setWidthF(2.4)
+        fill = QtGui.QColor(HIGHLIGHT)
+        fill.setAlpha(90)
         width = 360.0
         scale = width / max(float(ribs[0].Chord), 1.0)
         y = 0.0  # the top of the next section: the root section first, the tip section below it
@@ -397,7 +408,11 @@ class StructurePanel(QtWidgets.QWidget):
                 for face in element.Proxy.ribSection(element, rib):
                     pts = [QtCore.QPointF(v.x * scale, -v.z * scale + dy) for v in face.OuterWire.discretize(Deflection=0.1)]
                     if len(pts) >= 3:
-                        self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+                        picked = chosen is not None and element.Name == chosen.Name
+                        shape = self.scene.addPolygon(QtGui.QPolygonF(pts), highlight if picked else accent, QtGui.QBrush(fill) if picked else QtGui.QBrush())
+                        shape.setData(0, element.Name)
+                        if picked:
+                            shape.setZValue(1)  # on top of the others
             y = bottom + dy + 50
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)

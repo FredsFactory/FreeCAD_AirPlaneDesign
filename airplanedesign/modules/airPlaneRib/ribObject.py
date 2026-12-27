@@ -316,13 +316,24 @@ class WingRib:
         elements = list(getattr(fp, "Cutouts", None) or [])
         # the lightening holes come last: they are placed on what the spars and the combs left, with a margin to it (roadmap 8.4b.2)
         later = [e for e in elements if hasattr(getattr(e, "Proxy", None), "ribSectionIn")]
+        obstacles = []
+        if later and not solid:
+            # what else goes through the rib, as faces in its plane: a rib with a thickness is cut by the wing key as a solid, so the key is not in its profile
+            for other in elements:
+                if other in later:
+                    continue
+                section = getattr(getattr(other, "Proxy", None), "ribSection", None)
+                try:
+                    obstacles += list(section(other, fp)) if section is not None else []
+                except Exception:  # noqa: BLE001 - a broken element must not break the rib (it is reported when it is applied)
+                    pass
         for element in [e for e in elements if e not in later] + later:
             proxy = getattr(element, "Proxy", None)
             cutter = getattr(proxy, "ribCutters", None)
             if element in later:
                 if solid:
                     continue  # a hole is drawn in the plane of the rib, before the extrusion
-                operation = lambda el, rib, current=shape: proxy.ribSectionIn(el, rib, current)  # noqa: E731
+                operation = lambda el, rib, current=shape: proxy.ribSectionIn(el, rib, current, obstacles)  # noqa: E731
             elif solid:
                 operation = cutter
             elif fp.Thickness != 0 and cutter is not None:

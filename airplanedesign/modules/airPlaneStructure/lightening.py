@@ -218,10 +218,59 @@ def _at(chain, x):
     return z0 if x1 == x0 else z0 + (z1 - z0) * (x - x0) / (x1 - x0)
 
 
-def profileHole(points, margin, x0, x1, steps=48, least=0.3):
+def _roundCorners(polygon, corners, radius, samples=8):
+    """``polygon`` (``[(x, z), ...]``, closed, not repeated) with the vertices ``corners`` (indexes) rounded: each is replaced by a curve that leaves the polygon at ``radius`` mm
+    (along the perimeter) before the corner and meets it again ``radius`` mm after. The curve is the quadratic Bezier of the two points and the corner, close to a circle of
+    that radius for a right angle. The distance is cut down so that two corners never share an edge (45 % of the shortest stretch between corners)."""
+    n = len(polygon)
+    cum = [0.0]
+    for i in range(n):
+        cum.append(cum[-1] + math.dist(polygon[i], polygon[(i + 1) % n]))
+    perimeter = cum[-1]
+    order = sorted(corners)
+    stretch = min(((cum[order[(k + 1) % len(order)]] - cum[c]) % perimeter) or perimeter for k, c in enumerate(order))
+    reach = min(float(radius), 0.45 * stretch)
+    if reach <= 1e-6:
+        return polygon
+
+    def at(position):
+        position %= perimeter
+        lo, hi = 0, n
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if cum[mid] <= position:
+                lo = mid
+            else:
+                hi = mid
+        a, b = polygon[lo], polygon[(lo + 1) % n]
+        span = cum[lo + 1] - cum[lo]
+        u = 0.0 if span == 0 else (position - cum[lo]) / span
+        return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+
+    out = []
+    for k, c in enumerate(order):
+        start, corner, end = at(cum[c] - reach), polygon[c], at(cum[c] + reach)
+        for j in range(samples + 1):
+            u = j / samples
+            out.append(((1 - u) ** 2 * start[0] + 2 * u * (1 - u) * corner[0] + u * u * end[0], (1 - u) ** 2 * start[1] + 2 * u * (1 - u) * corner[1] + u * u * end[1]))
+        following = order[k + 1] if k + 1 < len(order) else None
+        low = cum[c] + reach
+        high = (cum[following] - reach) if following is not None else (cum[order[0]] + perimeter - reach)
+        first = c + 1
+        last = following if following is not None else n + order[0]
+        for i in range(first, last):
+            position = cum[i] if i < n else cum[i - n] + perimeter
+            if low + 1e-9 < position < high - 1e-9:
+                out.append(polygon[i % n])
+    return out
+
+
+def profileHole(points, margin, x0, x1, steps=48, least=0.3, radius=0.0):
     """The hole that follows the outer profile: the profile ``points`` (``[(x, z), ...]`` in mm, the frame of the rib) pulled in by ``margin`` mm along its normal, between
     the chord positions ``x0`` and ``x1`` (the sides are straight, across the profile). ``None`` when the profile is too thin there for a hole (less than ``least`` mm of
     opening) or when ``x0`` to ``x1`` is empty.
+
+    ``radius`` rounds the four corners of the hole (mm).
 
     The margin is a little more than asked (1 % and 0.03 mm): the profile is a polyline of a few hundredths of a millimetre, and a hole must never be nearer than asked."""
     if margin < 0:
@@ -237,7 +286,10 @@ def profileHole(points, margin, x0, x1, steps=48, least=0.3):
     up, down = [_at(top, x) for x in xs], [_at(bottom, x) for x in xs]
     if any(u is None or d is None or u - d < least for u, d in zip(up, down)):
         return None
-    polygon = [_point(x, z) for x, z in zip(xs, up)] + [_point(x, z) for x, z in zip(reversed(xs), reversed(down))]
+    ring = list(zip(xs, up)) + list(zip(reversed(xs), reversed(down)))
+    if radius > 1e-6:
+        ring = _roundCorners(ring, [0, steps, steps + 1, 2 * steps + 1], radius)
+    polygon = [_point(x, z) for x, z in ring]
     return Part.Face(Part.makePolygon(polygon + [polygon[0]]))
 
 

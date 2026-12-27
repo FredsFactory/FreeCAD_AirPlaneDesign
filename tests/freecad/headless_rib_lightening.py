@@ -161,6 +161,36 @@ try:
         r.Thickness = 0.0
     doc.recompute()
 
+    # the holes keep away from the other things in the rib: the spar and the wing key, in a thin rib and in a rib with a thickness
+    check("a new lightening starts at 0 % of the chord by default", abs(ST.addLightening(wing).ChordFrom) < 1e-9)
+    ST.remove(wing, [e for e in ST.elements(wing) if type(e.Proxy).__name__ == "WingLightening"][-1])
+    key = ST.addKey(wing, chord_position=45.0, length=400.0, sleeve_length=0.0)
+    doc.recompute()
+    light.ChordFrom, light.ChordTo, light.Count = 0.0, 85.0, 3
+    for shape, thick in (("rounded", 0.0), ("rounded", 3.0), ("profile", 0.0), ("profile", 3.0), ("circle", 3.0)):
+        light.HoleShape = shape
+        for r in ribs:
+            r.Thickness = thick
+        doc.recompute()
+        nearest, seen = None, 0
+        for row in RL.report(light):
+            rib = next(r for r in ribs if r.Label == row["rib"])
+            others = list(key.Proxy.ribSection(key, rib)) + list(spar.Proxy.ribSection(spar, rib))
+            for hole in row["faces"]:
+                seen += 1
+                for other in others:
+                    d = hole.distToShape(other)[0]
+                    nearest = d if nearest is None else min(nearest, d)
+        key_there = [r for r in ribs if key.Proxy.ribSection(key, r)]
+        check("%s holes, rib thickness %g: %d holes in the ribs, none nearer than the margin to the key or the spar (%.2f mm)" % (shape, thick, seen, nearest if nearest is not None else -1), seen > 0 and key_there and nearest is not None and nearest >= margin - 0.05 and invalid(doc) == [], (seen, nearest, invalid(doc)))
+        if thick:
+            check("... a rib with a thickness is still one valid solid, the key cut as well", all(r.Shape.isValid() and r.Shape.Volume > 0 for r in ribs))
+    for r in ribs:
+        r.Thickness = 0.0
+    ST.remove(wing, key)
+    light.HoleShape, light.ChordFrom, light.ChordTo = "rounded", 40.0, 85.0
+    doc.recompute()
+
     # save and reopen
     path = os.path.join(tempfile.mkdtemp(), "ribs_lighten.FCStd")
     area_before = sum(r.Shape.Area for r in ribs)

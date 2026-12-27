@@ -135,6 +135,16 @@ region_s = LT.allowedRegion(prof, 3.0, obstacles=[slot_p])
 fitted_s = LT.fitMade(lambda scale: LT.profileHole(pts, 3.0, 120.0 - 40.0 * scale, 120.0 + 40.0 * scale), region_s)
 check("a strip centred on a slot is refused (the margin to the slot cannot be kept)", fitted_s is None)
 
+# the four corners are rounded by the radius
+sharp = LT.profileHole(pts, 3.0, 60.0, 180.0)
+round4 = LT.profileHole(pts, 3.0, 60.0, 180.0, radius=4.0)
+lost = sharp.Area - round4.Area
+check("a radius rounds the four corners: the hole is a little smaller, by about 4 (4 - pi) r^2 / 4 each", round4.isValid() and 0.5 * (4 - math.pi) * 16 < lost < 1.6 * (4 - math.pi) * 16, lost)
+check("the rounded hole is inside the sharp one and keeps the margin", round4.cut(sharp).Area < 1e-6 and LT.marginBetween(round4, [prof.OuterWire]) >= 3.0 - 1e-6)
+check("a corner is not a corner any more: the rounded hole has more edges and the same sides", len(round4.OuterWire.Edges) > len(sharp.OuterWire.Edges) and near(round4.BoundBox.XMin, 60.0, 1e-3) and near(round4.BoundBox.XMax, 180.0, 1e-3))
+huge = LT.profileHole(pts, 3.0, 60.0, 180.0, radius=1000.0)
+check("a radius too big for the hole is cut down and still gives a valid face", huge is not None and huge.isValid() and 0 < huge.Area < round4.Area)
+
 # ---- a WingCutout of each shape in a real rib
 doc = FreeCAD.newDocument("lighten")
 rib = doc.addObject("Part::FeaturePython", "rib")

@@ -3,8 +3,11 @@
 ``WingLightening`` is a structure element like a spar or a comb: it covers a range of the span (``YStart`` to ``YEnd``, mm) and is listed in the ``Cutouts`` of the ribs in
 that range. In each rib it makes ``Count`` holes side by side between two positions of the chord (``ChordFrom`` and ``ChordTo``, % of the chord: typically from the main
 spar to the rear spar), each of the shape ``HoleShape`` and as high as ``HeightFraction`` % of the thickness of the rib where it is. The shape ``profile`` follows the outer
-profile of the rib instead: each hole is a strip of the profile pulled in by ``MinMaterial``, so the material left all round is even (``HeightFraction`` and ``CornerRadius``
-do not apply to it).
+profile of the rib instead: each hole is a strip of the profile pulled in by ``MinMaterial``, so the material left all round is even, its four corners rounded by ``CornerRadius``
+(``HeightFraction`` does not apply to it).
+
+A hole keeps ``MinMaterial`` to everything else that goes through the rib: the other elements that cut it (the spars, the combs, the cut-outs, the other lightenings) and the
+wing key, which a rib with a thickness gets as a solid cutter and not in its profile (the rib hands the sections of the other elements as ``obstacles``).
 
 **Remaining material:** ``MinMaterial`` (mm) is the least width left between a hole and the outline of the rib, the slots of the spars and the combs (the rib is cut by them
 first, so their edges are part of its outline) and the next hole. A hole that does not keep it is reduced about its centre; one that would have to be too small is left out,
@@ -38,7 +41,7 @@ def _thickness(face, x):
 class WingLightening:
     """Proxy of the ``WingLightening`` object."""
 
-    def __init__(self, obj, y_start=0.0, y_end=100.0, chord_from=25.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0):
+    def __init__(self, obj, y_start=0.0, y_end=100.0, chord_from=0.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0):
         obj.Proxy = self
         obj.addProperty("App::PropertyLength", "YStart", "Lightening", "Where the holes start along the span (mm)").YStart = y_start
         obj.addProperty("App::PropertyLength", "YEnd", "Lightening", "Where the holes end along the span (mm)").YEnd = y_end
@@ -59,15 +62,16 @@ class WingLightening:
         return float(obj.YStart) - tolerance <= y <= float(obj.YEnd) + tolerance
 
     # ------------------------------------------------------------------ the holes of a rib
-    def holes(self, obj, rib, face):
-        """The hole faces for ``rib`` whose profile (cut by the other elements) is ``face``, and the counts ``(holes, reduced, left out)``."""
+    def holes(self, obj, rib, face, obstacles=()):
+        """The hole faces for ``rib`` whose profile (cut by the other elements) is ``face``, and the counts ``(holes, reduced, left out)``. ``obstacles``: faces of what else
+        goes through the rib (to keep the margin to them, even where the profile was not cut by them)."""
         chord = float(rib.Chord)
         count = max(0, int(obj.Count))
         first, last = float(obj.ChordFrom), float(obj.ChordTo)
         margin = float(obj.MinMaterial)
         if count == 0 or last <= first or chord <= 0.0:
             return [], (0, 0, count)
-        region = lightening.allowedRegion(face, margin)
+        region = lightening.allowedRegion(face, margin, obstacles)
         profile = self._profile(rib) if obj.HoleShape == lightening.PROFILE else None  # the outer profile of the rib, in mm
         pitch = (last - first) / 100.0 * chord / count  # the room of one hole along the chord
         faces, reduced, left_out = [], 0, 0
@@ -79,7 +83,7 @@ class WingLightening:
                 continue
             centre, height = across
             if profile is not None:
-                fitted = lightening.fitMade(lambda scale, cx=cx: lightening.profileHole(profile, margin, cx - max(pitch - margin, 0.0) * scale / 2.0, cx + max(pitch - margin, 0.0) * scale / 2.0), region)
+                fitted = lightening.fitMade(lambda scale, cx=cx: lightening.profileHole(profile, margin, cx - max(pitch - margin, 0.0) * scale / 2.0, cx + max(pitch - margin, 0.0) * scale / 2.0, radius=float(obj.CornerRadius)), region)
                 if fitted is None:
                     left_out += 1
                     continue
@@ -120,9 +124,9 @@ class WingLightening:
         points = [(v.x * chord, v.z * chord) for v in list(rib.Coordinates)]
         return points if len(points) >= 6 else None
 
-    def ribSectionIn(self, obj, rib, face):
-        """What the rib subtracts from its profile ``face`` (already cut by the spars, the combs and the cut-outs)."""
-        holes, (made, reduced, left_out) = self.holes(obj, rib, face)
+    def ribSectionIn(self, obj, rib, face, obstacles=()):
+        """What the rib subtracts from its profile ``face`` (already cut by the spars, the combs and the cut-outs); ``obstacles``: the sections of the other elements."""
+        holes, (made, reduced, left_out) = self.holes(obj, rib, face, obstacles)
         removed = sum(lightening.area(hole) for hole in holes)
         _LAST[(obj.Document.Name, obj.Name, rib.Name)] = {"rib": rib.Label, "area": lightening.area(face), "removed": removed, "holes": made, "reduced": reduced, "left_out": left_out, "faces": holes}
         return holes
@@ -167,7 +171,7 @@ def remainingFraction(obj):
     return None if area <= 0 else 1.0 - sum(r["removed"] for r in rows) / area
 
 
-def makeLightening(wing, y_start=None, y_end=None, chord_from=25.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0, name="WingLightening"):
+def makeLightening(wing, y_start=None, y_end=None, chord_from=0.0, chord_to=65.0, count=3, shape="rounded", height_fraction=60.0, corner_radius=3.0, min_material=3.0, name="WingLightening"):
     """Create a ``WingLightening`` for ``wing`` (the whole span by default) and make it cut the ribs in its range."""
     from .spar import ribsOfWing
 
