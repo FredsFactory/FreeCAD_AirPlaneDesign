@@ -1210,6 +1210,79 @@
     </message>
 </context>
 <context>
+    <name>Manufacturing</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="59"/>
+        <source>Manufacturing method</source>
+        <translation>Méthode de fabrication</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="72"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="29"/>
+        <source>Export folder</source>
+        <translation>Dossier d'export</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="85"/>
+        <source>save the document first, or choose an export folder</source>
+        <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="20"/>
+        <source>Method</source>
+        <translation>Méthode</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="43"/>
+        <source>These settings are kept with the surface. The parts and their files come with the next steps: nothing is made yet.</source>
+        <translation>Ces réglages sont gardés avec la surface. Les pièces et leurs fichiers viendront avec les prochaines étapes : rien n'est encore fabriqué.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="66"/>
+        <source>Part names like: %s</source>
+        <translation>Noms de pièces, par exemple : %s</translation>
+    </message>
+</context>
+<context>
+    <name>ManufacturingFields</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="21"/>
+        <source>Width of the cut (laser, mill)</source>
+        <translation>Largeur de coupe (laser, fraise)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="24"/>
+        <source>Printer width (X)</source>
+        <translation>Largeur de l'imprimante (X)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="25"/>
+        <source>Printer depth (Y)</source>
+        <translation>Profondeur de l'imprimante (Y)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="26"/>
+        <source>Printer height (Z)</source>
+        <translation>Hauteur de l'imprimante (Z)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="27"/>
+        <source>Wall thickness</source>
+        <translation>Épaisseur de paroi</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="30"/>
+        <source>Width the wire melts</source>
+        <translation>Largeur fondue par le fil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="31"/>
+        <source>Longest core</source>
+        <translation>Noyau le plus long</translation>
+    </message>
+</context>
+<context>
     <name>ModelScale</name>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="55"/>
@@ -1349,7 +1422,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="178"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="377"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="382"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
@@ -1708,18 +1781,18 @@
 <context>
     <name>PropertyForm</name>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="130"/>
+        <location filename="../airplanedesign/propertyform.py" line="134"/>
         <source>numbers separated by commas</source>
         <translation>nombres séparés par des virgules</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="159"/>
-        <location filename="../airplanedesign/propertyform.py" line="185"/>
+        <location filename="../airplanedesign/propertyform.py" line="163"/>
+        <location filename="../airplanedesign/propertyform.py" line="189"/>
         <source>Edit</source>
         <translation>Modifier</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="159"/>
+        <location filename="../airplanedesign/propertyform.py" line="163"/>
         <source>%s: numbers separated by commas, for instance 250, 500.</source>
         <translation>%s : des nombres séparés par des virgules, par exemple 250, 500.</translation>
     </message>
@@ -1748,106 +1821,122 @@
     </message>
     <message>
         <location filename="../airplanedesign/propertyform.py" line="25"/>
-        <source>strip</source>
-        <translation>plat</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="26"/>
-        <source>tube</source>
-        <translation>tube</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="27"/>
-        <source>top</source>
-        <translation>haut</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="28"/>
-        <source>bottom</source>
-        <translation>bas</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="29"/>
-        <source>front</source>
-        <translation>avant</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="30"/>
-        <source>rear</source>
-        <translation>arrière</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/propertyform.py" line="31"/>
+        <location filename="../airplanedesign/propertyform.py" line="35"/>
         <source>none</source>
         <translation>aucun</translation>
     </message>
     <message>
+        <location filename="../airplanedesign/propertyform.py" line="26"/>
+        <source>traditional</source>
+        <translation>structure classique</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="27"/>
+        <source>print3d</source>
+        <translation>impression 3D</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="28"/>
+        <source>hotwire</source>
+        <translation>fil chaud</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="29"/>
+        <source>strip</source>
+        <translation>plat</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="30"/>
+        <source>tube</source>
+        <translation>tube</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="31"/>
+        <source>top</source>
+        <translation>haut</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/propertyform.py" line="32"/>
+        <source>bottom</source>
+        <translation>bas</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="33"/>
+        <source>front</source>
+        <translation>avant</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="34"/>
+        <source>rear</source>
+        <translation>arrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/propertyform.py" line="36"/>
         <source>meanline</source>
         <translation>ligne moyenne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="33"/>
+        <location filename="../airplanedesign/propertyform.py" line="37"/>
         <source>free</source>
         <translation>libre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="34"/>
+        <location filename="../airplanedesign/propertyform.py" line="38"/>
         <source>contour</source>
         <translation>contour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="35"/>
+        <location filename="../airplanedesign/propertyform.py" line="39"/>
         <source>upper_surface</source>
         <translation>extrados</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="36"/>
+        <location filename="../airplanedesign/propertyform.py" line="40"/>
         <source>lower_surface</source>
         <translation>intrados</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="37"/>
+        <location filename="../airplanedesign/propertyform.py" line="41"/>
         <source>perpendicular</source>
         <translation>perpendiculaire</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="38"/>
+        <location filename="../airplanedesign/propertyform.py" line="42"/>
         <source>leading_edge</source>
         <translation>bord d'attaque</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="39"/>
+        <location filename="../airplanedesign/propertyform.py" line="43"/>
         <source>trailing_edge</source>
         <translation>bord de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="40"/>
+        <location filename="../airplanedesign/propertyform.py" line="44"/>
         <source>chord</source>
         <translation>corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="41"/>
+        <location filename="../airplanedesign/propertyform.py" line="45"/>
         <source>circle</source>
         <translation>cercle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="42"/>
+        <location filename="../airplanedesign/propertyform.py" line="46"/>
         <source>oblong</source>
         <translation>oblong (fente)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="43"/>
+        <location filename="../airplanedesign/propertyform.py" line="47"/>
         <source>rounded</source>
         <translation>rectangle à coins arrondis</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="44"/>
+        <location filename="../airplanedesign/propertyform.py" line="48"/>
         <source>rectangle</source>
         <translation>rectangle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/propertyform.py" line="45"/>
+        <location filename="../airplanedesign/propertyform.py" line="49"/>
         <source>profile</source>
         <translation>profil (suit le contour)</translation>
     </message>
@@ -3087,29 +3176,34 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="271"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="209"/>
+        <source>Manufacturing</source>
+        <translation>Fabrication</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="276"/>
         <source>Select a wing, a wing panel or a rib to see its panels.</source>
         <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="304"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="309"/>
         <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
         <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="319"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="344"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="324"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="349"/>
         <source>%d panel(s)</source>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="522"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="549"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="546"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="573"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="586"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="610"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -4272,12 +4366,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="773"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="797"/>
         <source>Show/hide the wing panel</source>
         <translation>Afficher/masquer le panneau d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="774"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="798"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>

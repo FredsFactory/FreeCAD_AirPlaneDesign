@@ -202,6 +202,11 @@ class WingDock(QtWidgets.QDockWidget):
         self.structurePanel = None  # a StructurePanel, made when the tab is shown for a wing
         self._structureWing = None
         self.tabs.addTab(self.structureTab, translate("WingDock", "Structure"))
+        self.manufacturingTab = QtWidgets.QWidget()  # how the surface is made (roadmap 8.6.4)
+        self.manufacturingLayout = QtWidgets.QVBoxLayout(self.manufacturingTab)
+        self.manufacturingLayout.setContentsMargins(0, 0, 0, 0)
+        self.manufacturingPanel = None  # a ManufacturingPanel, made when the tab is shown for a wing
+        self.tabs.addTab(self.manufacturingTab, translate("WingDock", "Manufacturing"))
         self.tabs.currentChanged.connect(self._tabChanged)
         detail.addWidget(self.tabs, 1)
         self.status = QtWidgets.QLabel("")
@@ -380,6 +385,8 @@ class WingDock(QtWidgets.QDockWidget):
         self._updateRibs()
         if self.tabs.currentWidget() is self.structureTab:
             self._ensureStructure()
+        elif self.tabs.currentWidget() is self.manufacturingTab:
+            self._ensureManufacturing()
 
     def currentPanel(self):
         name = self._currentName()
@@ -497,10 +504,27 @@ class WingDock(QtWidgets.QDockWidget):
         self._structureWing = self.wing
         self.structurePanel.setPanel(self.currentPanel())
 
+    def _ensureManufacturing(self):
+        """The *Manufacturing* tab, built for the wing when the tab is shown (nothing is written in the document)."""
+        if self.wing is None or not M.isAlive(self.wing):
+            return
+        if self.manufacturingPanel is not None and self.manufacturingPanel.wing is self.wing:
+            self.manufacturingPanel.refresh()
+            return
+        if self.manufacturingPanel is not None:
+            self.manufacturingLayout.removeWidget(self.manufacturingPanel)
+            self.manufacturingPanel.deleteLater()
+        from airplanedesign.modules.airPlaneManufacturing.manufacturingPanel import ManufacturingPanel
+
+        self.manufacturingPanel = ManufacturingPanel(self.wing)
+        self.manufacturingLayout.addWidget(self.manufacturingPanel)
+
     def _tabChanged(self, i):
         self._commitPreview()
         if self.tabs.widget(i) is self.structureTab:
             self._ensureStructure()
+        elif self.tabs.widget(i) is self.manufacturingTab:
+            self._ensureManufacturing()
         elif self.tabs.widget(i) is self.ribsTab:
             self._updateRibs()  # the thumbnails again, with the colour that reads on the list now that it is shown
 
