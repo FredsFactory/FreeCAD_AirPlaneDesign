@@ -1,4 +1,4 @@
-"""Control surfaces (roadmap 8.6.1): an aileron or a flap cut out of the wing behind a hinge line.
+"""Control surfaces (roadmap 8.6.1, 8.6.2): an aileron, a flap, an elevator or a rudder cut out of a surface behind a hinge line.
 
 The definition (``ControlSurface``) holds the span range, the hinge line (% of the chord at each end of the range) and the gap.
 It acts on the wing through two existing chains:
@@ -26,13 +26,13 @@ from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
 from .spar import distinctRibs, ribsOfWing
 from .view import attachView
 
-KINDS = ("aileron", "flap")
+KINDS = ("aileron", "flap", "elevator", "rudder")
 PARTS = ("skin", "ribs", "closing")
 TOLERANCE = 1e-6
 DEFAULT_GAP = 1.0  # mm
 DEFAULT_RIB = 3.0  # mm: the thickness of a closing rib when the wing has none to copy
 # (start, end) in % of the span of the half-wing, hinge in % of the chord
-DEFAULTS = {"aileron": (55.0, 95.0, 75.0), "flap": (5.0, 45.0, 70.0)}
+DEFAULTS = {"aileron": (55.0, 95.0, 75.0), "flap": (5.0, 45.0, 70.0), "elevator": (8.0, 95.0, 65.0), "rudder": (8.0, 95.0, 60.0)}
 
 
 class ControlSurface:
@@ -40,7 +40,7 @@ class ControlSurface:
 
     def __init__(self, obj, kind, y_start, y_end, start_chord, end_chord, gap):
         obj.Proxy = self
-        obj.addProperty("App::PropertyEnumeration", "Kind", "Control surface", "Aileron or flap")
+        obj.addProperty("App::PropertyEnumeration", "Kind", "Control surface", "Aileron, flap, elevator or rudder")
         obj.Kind = list(KINDS)
         obj.Kind = kind
         obj.addProperty("App::PropertyLength", "YStart", "Control surface", "Span position where the opening starts (mm, along Y)").YStart = y_start
@@ -153,6 +153,85 @@ def cutSkin(panel, shape):
     return shape
 
 
+# ---------------------------------------------------------------------- spars, combs and keys
+MEMBERS = ("WingSpar", "WingComb", "WingKey")
+
+
+def _members(wing):
+    return [o for o in (getattr(wing, "StructureElements", None) or []) if type(getattr(o, "Proxy", None)).__name__ in MEMBERS]
+
+
+def sideOfHinge(definition, element, ribs):
+    """Where ``element`` passes the ribs of the range of ``definition``: "ahead" of the hinge, "behind" it, "across" it, or None
+    when it has no section there."""
+    half = float(definition.Gap) / 2.0
+    sides = set()
+    for rib in ribs:
+        y = rib.Placement.Base.y
+        if not definition.Proxy.covers(definition, y):
+            continue
+        x = definition.Proxy.hingePercent(definition, y) / 100.0 * float(rib.Chord)
+        for face in element.Proxy.ribSection(element, rib):
+            box = face.BoundBox
+            sides.add("ahead" if box.XMax <= x - half + TOLERANCE else "behind" if box.XMin >= x + half - TOLERANCE else "across")
+    if not sides:
+        return None
+    return sides.pop() if len(sides) == 1 else "across"
+
+
+def splitMember(body, element, shape):
+    """``shape`` (the body of a spar or a comb) interrupted at the gaps of the control surfaces it runs behind: the part
+    between the gaps goes with the moving surface."""
+    for definition in getattr(body, "ControlSurfaces", None) or []:
+        panels = [o for o in definition.InList if "ControlSurfaces" in o.PropertiesList and "Ribs" in o.PropertiesList]
+        ribs = distinctRibs([r for p in panels for r in p.Ribs])
+        if len(ribs) < 2 or shape.isNull():
+            continue
+        side = sideOfHinge(definition, element, ribs)
+        if side == "across":
+            FreeCAD.Console.PrintWarning(translate("ControlSurface", "%s crosses the hinge of %s: it is left whole, move it ahead of the hinge or behind it\n") % (element.Label, definition.Label))
+        if side != "behind":
+            continue
+        stations = _stations(ribs)
+        start, end = opening(definition, ribs)
+        gaps = prism(definition, stations, float(definition.YStart), float(definition.YEnd), -1)
+        if end > start:
+            gaps = gaps.cut(prism(definition, stations, start, end, 1))
+        shape = shape.cut(gaps)
+    return shape
+
+
+class _Section:
+    """A rib that is not an object (one added at an end of an opening), as the elements need it to give their section."""
+
+    def __init__(self, ribs, y):
+        nearest = min(ribs, key=lambda r: abs(r.Placement.Base.y - y))
+        _y, self.Placement, self.Chord = _at(_stations(ribs), y)
+        self.Coordinates, self.Thickness, self.Name, self.Label = nearest.Coordinates, nearest.Thickness, nearest.Name, nearest.Label
+        self.Document = nearest.Document
+
+
+def _passages(members, rib, low, thickness):
+    """What ``members`` take out of a rib at ``rib`` (a rib or a ``_Section``): solids ``thickness`` mm thick from the span ``low``."""
+    out = []
+    for element in members:
+        try:
+            faces = element.Proxy.ribSection(element, rib)
+        except Exception as error:  # noqa: BLE001 - a broken element must not break the surface
+            FreeCAD.Console.PrintWarning("%s: no passage in the ribs of the control surface (%s)\n" % (element.Label, error))
+            continue
+        for face in faces:
+            placed = face.copy()
+            placed.Placement = rib.Placement.multiply(placed.Placement)
+            placed.translate(FreeCAD.Vector(0, low - rib.Placement.Base.y - 1.0, 0))
+            out.append(placed.extrude(FreeCAD.Vector(0, thickness + 2.0, 0)))
+    return out
+
+
+def _drill(shape, tools):
+    return shape.cut(tools) if tools and not shape.isNull() else shape
+
+
 # ---------------------------------------------------------------------- the moving part
 def _extent(rib):
     """``(y_low, y_high)`` of the material of ``rib``."""
@@ -222,7 +301,7 @@ def movingSkin(definition, panels):
     return Part.makeCompound(pieces)
 
 
-def movingRibs(definition, panels):
+def movingRibs(definition, panels, members=()):
     """The ribs of the moving part: one at each end, and what the ribs of the range have behind the hinge."""
     from airplanedesign.modules.airPlaneWing.wpanelObject import WingPanel
 
@@ -237,7 +316,8 @@ def movingRibs(definition, panels):
         thickness = _ribThickness(panels, y)
         slab = _sectionSlab(panels, y if index == 0 else y - thickness, thickness)
         if slab is not None:
-            pieces.append(slab.common(behind))
+            low = y if index == 0 else y - thickness
+            pieces.append(_drill(slab.common(behind), _passages(members, _Section(ribs, low), low, thickness)))
             limits[index] = y + thickness if index == 0 else y - thickness
     for rib in ribs:
         low, high = _extent(rib)
@@ -247,11 +327,12 @@ def movingRibs(definition, panels):
                 continue
             slab = face.extrude(FreeCAD.Vector(0, float(rib.Thickness), 0)) if float(rib.Thickness) > 0 else face.copy()
             slab.translate(FreeCAD.Vector(0, thicknessOffset(rib), 0))
-            pieces.append(slab.common(behind))
+            passing = [e for e in rib.Cutouts if e in members]
+            pieces.append(_drill(slab.common(behind), _passages(passing, rib, low, float(rib.Thickness))))
     return Part.makeCompound([p for p in pieces if not p.isNull() and (p.Solids or p.Faces)])
 
 
-def closingRibs(definition, panels):
+def closingRibs(definition, panels, members=()):
     """The ribs added to the wing at the ends of the opening where it has none: outside the opening."""
     ribs = distinctRibs([r for p in panels for r in p.Ribs])
     stations = _stations(ribs)
@@ -264,7 +345,8 @@ def closingRibs(definition, panels):
         slab = _sectionSlab(panels, low, thickness)
         if slab is None:
             continue
-        pieces.append(slab.cut(prism(definition, stations, low - 1.0, high + 1.0, -1)))
+        ahead = slab.cut(prism(definition, stations, low - 1.0, high + 1.0, -1))
+        pieces.append(_drill(ahead, _passages(members, _Section(ribs, low), low, thickness)))
     return Part.makeCompound(pieces)
 
 
@@ -279,9 +361,14 @@ class ControlSurfaceBody:
         obj.setEditorMode("Part", 1)
 
     def execute(self, obj):
-        build = {"skin": movingSkin, "ribs": movingRibs, "closing": closingRibs}[obj.Part]
         panels = [p for p in obj.Panels if getattr(p, "Ribs", None)]
-        obj.Shape = build(obj.Control, panels) if panels else Part.Shape()
+        if not panels:
+            obj.Shape = Part.Shape()
+        elif obj.Part == "skin":
+            obj.Shape = movingSkin(obj.Control, panels)
+        else:
+            build = movingRibs if obj.Part == "ribs" else closingRibs
+            obj.Shape = build(obj.Control, panels, list(getattr(obj, "Members", None) or []))
 
     def __getstate__(self):
         return None
@@ -306,6 +393,16 @@ def _runsAlong(definition, panel):
     return bool(ys) and min(float(definition.YEnd), max(ys)) - max(float(definition.YStart), min(ys)) > TOLERANCE
 
 
+def _setLinks(obj, name, wanted, tip):
+    if name not in obj.PropertiesList:
+        if not wanted:
+            return
+        obj.addProperty("App::PropertyLinkList", name, "Control surface", tip)
+        obj.setEditorMode(name, 1)
+    if list(getattr(obj, name)) != wanted:
+        setattr(obj, name, wanted)
+
+
 def syncPanels(wing, definitions=None):
     """Give each panel the control surfaces that run along it, and each body those panels."""
     definitions = _definitions(wing) if definitions is None else definitions
@@ -321,8 +418,15 @@ def syncPanels(wing, definitions=None):
     for definition in definitions:
         panels = [p for p in wing.WingPanels if _runsAlong(definition, p)]
         for body in definition.InList:
-            if "Control" in body.PropertiesList and body.Control == definition and list(body.Panels) != panels:
-                body.Panels = panels
+            if "Control" in body.PropertiesList and body.Control == definition:
+                if list(body.Panels) != panels:
+                    body.Panels = panels
+                if body.Part != "skin":
+                    _setLinks(body, "Members", _members(wing), "The spars, combs and keys that pass through these ribs")
+    for element in _members(wing):
+        for body in element.InList:
+            if any(getattr(body, link, None) == element for link in ("Spar", "Comb")) and "Ribs" in body.PropertiesList:
+                _setLinks(body, "ControlSurfaces", definitions, "The control surfaces that may interrupt it")
 
 
 def _warnIfBent(definition, ribs):
@@ -365,6 +469,8 @@ def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_cho
     if kind not in KINDS:
         raise ValueError("kind must be one of %s" % ", ".join(KINDS))
     requireRoot(wing)
+    if any(getattr(o, "Pivot", False) for o in (getattr(wing, "StructureElements", None) or [])):
+        raise ValueError(translate("ControlSurface", "%s moves as a whole: remove its pivot before cutting a control surface out of it") % wing.Label)
     ribs = distinctRibs(ribsOfWing(wing))
     if len(ribs) < 2:
         raise SurfaceError("%s needs at least two ribs" % wing.Label)
@@ -385,7 +491,7 @@ def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_cho
             raise ValueError(translate("ControlSurface", "%s already uses part of this span") % other.Label)
 
     doc = wing.Document
-    name = "Aileron" if kind == "aileron" else "Flap"
+    name = kind.capitalize()
     definition = doc.addObject("Part::FeaturePython", name)
     attachView(definition)
     ControlSurface(definition, kind, y_start, y_end, start_chord, end_chord, gap)

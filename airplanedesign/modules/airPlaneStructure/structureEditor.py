@@ -30,6 +30,8 @@ def describe(element):
     if kind == "WingSpar":
         return translate("StructurePanel", "%s (%s): span %.0f-%.0f mm, chord %.0f-%.0f %%, %.1f x %.1f mm") % (
             element.Label, translate("PropertyValue", element.Kind), float(element.YStart), float(element.YEnd), element.StartChord, element.EndChord, float(element.Width), float(element.Height))
+    if kind == "WingKey" and getattr(element, "Pivot", False):
+        return translate("StructurePanel", "%s: all-moving surface, pivot of %.1f mm, %.0f mm long") % (element.Label, float(element.Diameter), float(element.Length))
     if kind == "WingKey":
         return translate("StructurePanel", "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm") % (
             element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
@@ -39,6 +41,9 @@ def describe(element):
     if kind == "ControlSurface":
         return translate("StructurePanel", "%s (%s): span %.0f-%.0f mm, hinge at %.0f-%.0f %% of the chord, gap %.1f mm") % (
             element.Label, translate("PropertyValue", element.Kind), float(element.YStart), float(element.YEnd), element.StartChord, element.EndChord, float(element.Gap))
+    if kind == "WingComb" and getattr(element, "Orientation", "") == "trailing_edge" and getattr(element, "BesideSpar", "none") == "none":
+        return translate("StructurePanel", "%s: span %.0f-%.0f mm, %.1f mm ahead of the trailing edge, web %.1f mm thick") % (
+            element.Label, float(element.YStart), float(element.YEnd), float(element.TrailingOffset), float(element.Width))
     slots = ("%.1f mm" % float(element.SlotWidth)) if float(element.SlotWidth) > 0 else translate("StructurePanel", "as wide as the ribs")
     return translate("StructurePanel", "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s, opening on the %s") % (
         element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
@@ -69,7 +74,7 @@ SPECS = {
     "WingComb": [
         ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
         ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the start (%)")), ("ChordPositionEnd", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the end (%, -1 = same)")),
-        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("Position", QT_TRANSLATE_NOOP("StructureFields", "Distance behind the root leading edge")), ("RootX", QT_TRANSLATE_NOOP("StructureFields", "X of the root leading edge")),
+        ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("Position", QT_TRANSLATE_NOOP("StructureFields", "Distance behind the root leading edge")), ("RootX", QT_TRANSLATE_NOOP("StructureFields", "X of the root leading edge")), ("TrailingOffset", QT_TRANSLATE_NOOP("StructureFields", "Distance ahead of the trailing edge (orientation trailing edge)")),
         ("BesideSpar", QT_TRANSLATE_NOOP("StructureFields", "Beside its spar (front / rear: follows the spar)")),
         ("ChordOffset", QT_TRANSLATE_NOOP("StructureFields", "Shift along the chord (mm, - = towards the leading edge)")),
         ("Width", QT_TRANSLATE_NOOP("StructureFields", "Web thickness")),
@@ -122,11 +127,9 @@ class StructurePanel(QtWidgets.QWidget):
         outer.addWidget(self.onlyPanel)
         ignore = QtWidgets.QSizePolicy.Ignored  # the big children give their size to the window, not the other way round: the tab does not grow it
         # ---- a toolbar of pictures (their names are in the tooltips), then the list of elements
-        # two rows: at the size of FreeCAD's toolbar buttons, eleven of them do not fit side by side in the narrow panel
-        rows = [QtWidgets.QHBoxLayout(), QtWidgets.QHBoxLayout()]
-        for row in rows:
-            row.setSpacing(0)
-        toolbar = rows[0]
+        # one row: a surface shows only the moving parts it can have (see ``_showForRole``)
+        toolbar = QtWidgets.QHBoxLayout()
+        toolbar.setSpacing(0)
         self.buttons = {}
         for key, label, tip in (
             ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Strip spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
@@ -137,16 +140,15 @@ class StructurePanel(QtWidgets.QWidget):
             ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Combs around"), QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
             ("front", QT_TRANSLATE_NOOP("StructurePanel", "Comb in front"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
             ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Comb behind"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
-            ("row", None, None),
+            (None, None, None),
             ("lightening", QT_TRANSLATE_NOOP("StructurePanel", "Lightening"), QT_TRANSLATE_NOOP("StructurePanel", "Add a pattern of lightening holes in the ribs, keeping the material you set around each hole")),
             (None, None, None),
             ("aileron", QT_TRANSLATE_NOOP("StructurePanel", "Aileron"), QT_TRANSLATE_NOOP("StructurePanel", "Cut an aileron out of the outer part of the wing")),
             ("flap", QT_TRANSLATE_NOOP("StructurePanel", "Flap"), QT_TRANSLATE_NOOP("StructurePanel", "Cut a flap out of the inner part of the wing")),
+            ("elevator", QT_TRANSLATE_NOOP("StructurePanel", "Elevator"), QT_TRANSLATE_NOOP("StructurePanel", "Cut an elevator out of the stabiliser")),
+            ("rudder", QT_TRANSLATE_NOOP("StructurePanel", "Rudder"), QT_TRANSLATE_NOOP("StructurePanel", "Cut a rudder out of the fin")),
+            ("allmoving", QT_TRANSLATE_NOOP("StructurePanel", "All-moving"), QT_TRANSLATE_NOOP("StructurePanel", "The whole surface moves: a straight pivot rod at a quarter of the root chord")),
         ):
-            if key == "row":
-                toolbar.addStretch(1)
-                toolbar = rows[1]
-                continue
             if key is None:
                 line = QtWidgets.QFrame()
                 line.setFrameShape(QtWidgets.QFrame.VLine)
@@ -158,8 +160,7 @@ class StructurePanel(QtWidgets.QWidget):
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
             toolbar.addWidget(b)
         toolbar.addStretch(1)
-        for row in rows:
-            outer.addLayout(row)
+        outer.addLayout(toolbar)
         self.list = QtWidgets.QListWidget()
         self.list.setMinimumHeight(60)
         self.list.setMaximumHeight(130)
@@ -229,6 +230,13 @@ class StructurePanel(QtWidgets.QWidget):
         button.setAutoRaise(True)
         return button
 
+    def _showForRole(self):
+        """The buttons of the moving parts that the surface can have: aileron and flap (wing), elevator (stabiliser), rudder (fin),
+        all-moving (stabiliser, fin)."""
+        role = str(getattr(self.wing, "Role", "wing"))
+        for key, roles in (("aileron", ("wing",)), ("flap", ("wing",)), ("elevator", ("stabiliser",)), ("rudder", ("fin",)), ("allmoving", ("stabiliser", "fin"))):
+            self.buttons[key].setVisible(role in roles)
+
     def showEvent(self, event):
         super().showEvent(event)
         self._draw()  # again once it is on screen: the colours are read from what is shown
@@ -255,7 +263,18 @@ class StructurePanel(QtWidgets.QWidget):
                 self.form.load()  # same element: keep the fields (this may run inside one of their own signals)
             else:
                 self.form.setObject(element, specs)
+            self._greyUnused(element)
         self._showRemaining(element)
+
+    def _greyUnused(self, element):
+        """Grey the position fields a comb does not read in its orientation: changing them would not move it."""
+        if type(element.Proxy).__name__ != "WingComb":
+            return
+        orientation = str(getattr(element, "Orientation", "chord"))
+        used = {"chord": ("ChordPosition", "ChordPositionEnd"), "perpendicular": ("Position", "RootX"), "leading_edge": ("Position",), "trailing_edge": ("TrailingOffset",)}
+        for name in ("ChordPosition", "ChordPositionEnd", "Position", "RootX", "TrailingOffset"):
+            if name in self.form.widgets:
+                self.form.widgets[name].setEnabled(name in used.get(orientation, ()))
 
     def _showRemaining(self, element):
         """For a lightening, say how much material is left in the ribs it lightens (after the last recompute), and what could not be made as asked."""
@@ -299,9 +318,9 @@ class StructurePanel(QtWidgets.QWidget):
                 ST.addKey(self.wing, chord_position=30.0, length=0.3 * span, sleeve_length=0.1 * span)  # 5 mm rod, following the chord
             elif key == "lightening":
                 ST.addLightening(self.wing, chord_from=0.0, chord_to=85.0, count=3)  # three rounded holes from the leading edge to a rear spar, 3 mm of material around
-            elif key in ("aileron", "flap"):
+            elif key in ("aileron", "flap", "elevator", "rudder", "allmoving"):
                 try:
-                    ST.addControlSurface(self.wing, key)
+                    ST.addAllMoving(self.wing) if key == "allmoving" else ST.addControlSurface(self.wing, key)
                 except ValueError as error:
                     self.wing.Document.abortTransaction()
                     QtWidgets.QMessageBox.warning(self, translate("StructurePanel", "Structure"), str(error))
@@ -458,6 +477,7 @@ class StructurePanel(QtWidgets.QWidget):
         return shown
 
     def refresh(self):
+        self._showForRole()
         current = self.list.currentRow()
         self.list.blockSignals(True)  # rebuilding the list must not trigger anything
         try:
@@ -476,8 +496,17 @@ class StructurePanel(QtWidgets.QWidget):
         self.showComb()
         self._draw()
 
+    def _cutRib(self, element, shown, ribs):
+        """A rib that ``element`` cuts, to draw it when it cuts none of ``shown``: the middle one of those it runs along, else None."""
+        if element is None or any(element.Proxy.ribSection(element, r) for r in shown):
+            return None
+        along = sorted((r for r in ribs if element.Proxy.covers(element, r.Placement.Base.y)), key=lambda r: r.Placement.Base.y)
+        middle = len(along) // 2
+        return next((r for r in along[middle:] + along[:middle] if element.Proxy.ribSection(element, r)), None)
+
     def _draw(self):
-        """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib."""
+        """The root and tip sections, the root one above the tip one: the profile, and each element's cut-out in the rib. When the selected
+        element reaches neither of them, the section of a rib it cuts comes between them."""
         self.scene.clear()
         ribs = ribsOfWing(self.wing)
         limit = self._panelRange()
@@ -497,7 +526,11 @@ class StructurePanel(QtWidgets.QWidget):
         width = 360.0
         scale = width / max(float(ribs[0].Chord), 1.0)
         y = 0.0  # the top of the next section: the root section first, the tip section below it
-        for name, rib in ((translate("StructurePanel", "Root"), ribs[0]), (translate("StructurePanel", "Tip"), max(ribs, key=lambda r: r.Placement.Base.y))):
+        sections = [(translate("StructurePanel", "Root"), ribs[0]), (translate("StructurePanel", "Tip"), max(ribs, key=lambda r: r.Placement.Base.y))]
+        cut = self._cutRib(chosen, [rib for _name, rib in sections], ribs)
+        if cut is not None:
+            sections.insert(1, (translate("StructurePanel", "Rib at %.0f mm") % cut.Placement.Base.y, cut))
+        for name, rib in sections:
             coords = list(rib.Coordinates)
             if not coords:
                 continue

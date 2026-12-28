@@ -20,6 +20,8 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 VALUES = (
     QT_TRANSLATE_NOOP("PropertyValue", "aileron"),
     QT_TRANSLATE_NOOP("PropertyValue", "flap"),
+    QT_TRANSLATE_NOOP("PropertyValue", "elevator"),
+    QT_TRANSLATE_NOOP("PropertyValue", "rudder"),
     QT_TRANSLATE_NOOP("PropertyValue", "strip"),
     QT_TRANSLATE_NOOP("PropertyValue", "tube"),
     QT_TRANSLATE_NOOP("PropertyValue", "top"),
@@ -34,6 +36,7 @@ VALUES = (
     QT_TRANSLATE_NOOP("PropertyValue", "lower_surface"),
     QT_TRANSLATE_NOOP("PropertyValue", "perpendicular"),
     QT_TRANSLATE_NOOP("PropertyValue", "leading_edge"),
+    QT_TRANSLATE_NOOP("PropertyValue", "trailing_edge"),
     QT_TRANSLATE_NOOP("PropertyValue", "chord"),
     QT_TRANSLATE_NOOP("PropertyValue", "circle"),
     QT_TRANSLATE_NOOP("PropertyValue", "oblong"),

@@ -185,6 +185,8 @@ class WingSparBody:
         obj.addProperty("App::PropertyLinkList", "Ribs", "Spar", "The ribs the spar runs through").Ribs = ribs
 
     def execute(self, obj):
+        from .controlSurface import splitMember  # here: controlSurface imports spar
+
         spar = obj.Spar
         ribs = distinctRibs([r for r in obj.Ribs if spar.Proxy.covers(spar, r.Placement.Base.y)])
         if len(ribs) < 2:
@@ -208,9 +210,9 @@ class WingSparBody:
             solid.fix(1e-6, 1e-6, 1e-6)
             if solid.Volume < 0:
                 solid.reverse()
-            obj.Shape = solid
+            obj.Shape = splitMember(obj, spar, solid)
             return
-        obj.Shape = Part.makeLoft(outer_wires, True, True)
+        obj.Shape = splitMember(obj, spar, Part.makeLoft(outer_wires, True, True))
 
     def __getstate__(self):
         return None

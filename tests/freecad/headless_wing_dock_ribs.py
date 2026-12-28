@@ -160,23 +160,27 @@ sp = dock.structurePanel
 dock.resize(520, 640)
 dock.adjustSize()
 settle()
-keys = list(sp.buttons)
+keys = [k for k, b in sp.buttons.items() if not b.isHidden()]
 tools = [sp.buttons[k] for k in keys]
 geo = [b.geometry() for b in tools]
 tools.append(sp.removeButton)
-rows = [[k for k, g in zip(keys, geo) if abs(g.center().y() - y) < 4] for y in sorted({g.center().y() for g in geo})]
-check("the toolbar has two rows: spars, key and combs; then lightening and control surfaces",
-      rows == [["strip", "tube", "key", "comb", "combs", "front", "rear"], ["lightening", "aileron", "flap"]]
-      and all(a.x() < b.x() for a, b in zip(geo, geo[1:]) if abs(a.center().y() - b.center().y()) < 4), (rows, [(g.x(), g.y()) for g in geo]))
+check("the toolbar of a wing is ONE row: spars and key, combs, lightening, aileron and flap", keys == ["strip", "tube", "key", "comb", "combs", "front", "rear", "lightening", "aileron", "flap"]
+      and len({g.center().y() for g in geo}) == 1 and all(a.x() < b.x() for a, b in zip(geo, geo[1:])), [(k, g.x(), g.y()) for k, g in zip(keys, geo)])
+shown = {}
+for role in ("stabiliser", "fin", "wing"):
+    wing.Role = role
+    sp.refresh()
+    shown[role] = [k for k in ("aileron", "flap", "elevator", "rudder", "allmoving") if not sp.buttons[k].isHidden()]
+check("each surface shows its own moving parts", shown == {"wing": ["aileron", "flap"], "stabiliser": ["elevator", "allmoving"], "fin": ["rudder", "allmoving"]}, shown)
 check("the pictures have the size of those of FreeCAD's toolbars (24 px without a main window)", all(b.iconSize().width() == 24 for b in tools), [b.iconSize().width() for b in tools])
 check("the toolbar is above the list of elements", sp.buttons["flap"].geometry().bottom() < sp.list.geometry().top(), (sp.buttons["strip"].geometry().bottom(), sp.list.geometry().top()))
 check("every button is a picture only, with its name and what it does in the tooltip",
       all(b.toolButtonStyle() == QtCore.Qt.ToolButtonIconOnly and not b.icon().pixmap(24, 24).isNull() and b.toolTip().startswith(b.text() + "\n") and len(b.toolTip()) > len(b.text()) + 5 for b in tools),
       [(b.text(), b.toolTip()) for b in tools])
 hint = sp.minimumSizeHint()
-check("the structure panel asks for little room (it does not make the window grow): minimum width <= 330, height <= 400", hint.width() <= 330 and hint.height() <= 400, (hint.width(), hint.height()))
+check("the structure panel asks for little room (it does not make the window grow): minimum width <= 400 (its one-row toolbar of 33 px buttons), height <= 400", hint.width() <= 400 and hint.height() <= 400, (hint.width(), hint.height()))
 tab_hint = dock.tabs.minimumSizeHint()
-check("and the tab widget as a whole stays under 400 x 460", tab_hint.width() <= 400 and tab_hint.height() <= 460, (tab_hint.width(), tab_hint.height()))
+check("and the tab widget as a whole stays under 430 x 460", tab_hint.width() <= 430 and tab_hint.height() <= 460, (tab_hint.width(), tab_hint.height()))
 ribs_hint = dock.ribsTab.minimumSizeHint()
 check("the Ribs tab (its form, with the profile preview, asks 430 x 740) is in a scroll area: it asks for little, so it does not make the dock grow", ribs_hint.width() <= 330 and ribs_hint.height() <= 300, (ribs_hint.width(), ribs_hint.height()))
 dock_hint = dock.minimumSizeHint()
@@ -370,6 +374,66 @@ sp.onlyPanel.setChecked(True)
 settle()
 check("... and on again: the panel's elements", shown() == sorted([whole.Name, last.Name]), shown())
 done(doc, dock)
+
+# a flap reaches neither the root nor the tip: the preview shows the section of a rib it cuts between them
+from airplanedesign import automation as A
+
+doc = FreeCAD.newDocument("preview")
+flapped = doc.getObject(A.create_wing({"rows": [{"span": 500, "root_chord": 200, "tip_chord": 100, "ribs": 9}], "profile": "NACA 0010"}, document="preview")["wing"])
+doc.recompute()
+spar_all = ST.spar.makeSpar(flapped)
+ST._register(flapped, spar_all)
+flap = ST.addControlSurface(flapped, "flap")
+doc.recompute()
+dock = WD.WingDock()
+dock.setWing(flapped)
+dock.tabs.setCurrentWidget(dock.structureTab)  # the panel is made when its tab is first shown
+sp = dock.structurePanel
+dock.show()
+settle()
+
+
+def sections():
+    return [i.toPlainText() for i in sorted((i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsTextItem)), key=lambda i: i.pos().y())]
+
+
+def drawn(name):
+    return [i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsPolygonItem) and i.data(0) == name]
+
+
+sp.list.setCurrentRow([sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count())].index(flap.Name))
+settle()
+check("a selected flap: the preview adds the section of a rib it cuts, between root and tip, with the flap in it", len(sections()) == 3 and "mm" in sections()[1] and len(drawn(flap.Name)) == 1, (sections(), len(drawn(flap.Name))))
+sp.list.setCurrentRow([sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count())].index(spar_all.Name))
+settle()
+check("a spar that reaches the root and the tip: two sections only", len(sections()) == 2, sections())
+sp.buttons["comb"].click()
+settle()
+comb_ = sp.selected()
+
+
+def usable():
+    return sorted(n for n in ("ChordPosition", "ChordPositionEnd", "Position", "RootX", "TrailingOffset") if sp.form.widgets[n].isEnabled())
+
+
+comb_.Orientation = "trailing_edge"
+doc.recompute()
+sp.refresh()
+first_ = usable()
+box = sp.form.widgets["TrailingOffset"]
+box.setValue(25.0)
+box.editingFinished.emit()
+settle()
+check("a comb along the trailing edge: only its distance to it can be edited, and editing it moves the comb", first_ == ["TrailingOffset"] and abs(float(comb_.TrailingOffset) - 25.0) < 1e-9
+      and abs(float(flapped.RootRib.Chord) - comb_.Proxy._frame(comb_, flapped.RootRib)[0] - 25.0) < 1e-6, (first_, float(comb_.TrailingOffset)))
+comb_.Orientation = "chord"
+doc.recompute()
+sp.refresh()
+check("back along the chord: the chord positions can be edited again", usable() == ["ChordPosition", "ChordPositionEnd"], usable())
+dock.hide()
+dock.deleteLater()  # no observer on this one: it was made directly
+FreeCAD.closeDocument(doc.Name)
+settle()
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

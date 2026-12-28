@@ -9,6 +9,9 @@ lists both in ``StructureElements`` (they appear in a *Structure* folder of the 
 __title__ = "FreeCAD airPlaneStructure - wing structure"
 
 
+from airplanedesign.i18n import translate
+from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
+
 from . import comb, controlSurface, ribLightening, spar, wingkey
 
 DEFINITIONS = ("WingSpar", "WingKey", "WingComb", "WingLightening", "ControlSurface")
@@ -49,6 +52,9 @@ def _register(wing, *objects):
     wing.StructureElements = list(wing.StructureElements) + [o for o in objects if o is not None and o not in wing.StructureElements]
     from airplanedesign.modules.airPlaneWing.wingFrame import syncFrame
 
+    if any(_kind(o) == "ControlSurface" for o in elements(wing)):
+        controlSurface.syncPanels(wing)  # a new spar passes through the control surfaces too
+
     syncFrame(wing)  # the element and its body go in the frame of the wing, if it has one (roadmap 8.0.1c)
 
 
@@ -73,6 +79,39 @@ def addComb(wing, **kw):
 def addLightening(wing, **kw):
     """A pattern of lightening holes in the ribs of a span range (roadmap 8.4b.2); returns it."""
     definition = ribLightening.makeLightening(wing, **kw)
+    _register(wing, definition)
+    return definition
+
+
+PIVOT_DIAMETER = 4.0  # mm
+PIVOT_CHORD = 25.0  # % of the root chord: about where the aerodynamic forces act, so that the servo has little to hold
+
+
+def addAllMoving(wing, chord_position=PIVOT_CHORD, diameter=PIVOT_DIAMETER):
+    """Make the stabiliser or the fin ``wing`` move as a whole (roadmap 8.6.2): a straight pivot rod at ``chord_position``
+    % of the root chord, perpendicular to the root rib, that goes into the ribs. It is a wing key marked ``Pivot``."""
+    if getattr(wing, "Role", "wing") not in ("stabiliser", "fin"):
+        raise ValueError(translate("Structure", "only a stabiliser or a fin can move as a whole"))
+    if any(getattr(o, "Pivot", False) or _kind(o) == "ControlSurface" for o in elements(wing)):
+        raise ValueError(translate("Structure", "%s already has a pivot or a control surface: remove it first") % wing.Label)
+    ribs = spar.distinctRibs(spar.ribsOfWing(wing))
+    root = requireRoot(wing)
+    x = root.Placement.Base.x + chord_position / 100.0 * float(root.Chord)
+    low = root.Placement.Base.y
+    reach = low
+    for rib in ribs:  # as far as the pivot stays well inside the ribs, at most 40 % of the span
+        if rib.Placement.Base.y > low + 0.4 * (ribs[-1].Placement.Base.y - low) + 1e-6 and reach > low:
+            break
+        inside = (x - rib.Placement.Base.x) / float(rib.Chord)
+        if not 0.05 < inside < 0.8:
+            break
+        reach = rib.Placement.Base.y
+    if reach - low <= 1.0:
+        raise ValueError(translate("Structure", "a straight pivot at %.0f %% of the root chord does not stay inside the ribs: the sweep is too large") % chord_position)
+    definition = wingkey.makeKey(wing, chord_position=chord_position, diameter=diameter, length=reach - low + float(ribs[-1].Thickness) + 1.0,
+                                 sleeve_length=0.0, sleeve_diameter=diameter + 2.0, name="Pivot", orientation="perpendicular")
+    definition.addProperty("App::PropertyBool", "Pivot", "WingKey", "The rod the whole surface turns on").Pivot = True
+    definition.setEditorMode("Pivot", 2)
     _register(wing, definition)
     return definition
 
@@ -104,8 +143,8 @@ def remove(wing, definition):
             if links in body.PropertiesList:
                 setattr(body, links, [])
         doc.removeObject(body.Name)
-    if _kind(definition) == "ControlSurface":
-        controlSurface.syncPanels(wing, [o for o in elements(wing) if _kind(o) == "ControlSurface"])
+    # the control surfaces let go of what is removed (and a removed one lets go of the panels, spars and combs)
+    controlSurface.syncPanels(wing, [o for o in elements(wing) if _kind(o) == "ControlSurface"])
     for rib in list(definition.InList):
         if "Cutouts" in rib.PropertiesList:
             rib.Cutouts = [c for c in rib.Cutouts if c is not definition]
@@ -137,6 +176,8 @@ def duplicate(wing, definition):
     """A second element with the settings of ``definition``, after it in the list; returns it. A control surface cannot share
     the span of another: its copy goes to the free part of the span (``ValueError`` when there is none)."""
     kind = _kind(definition)
+    if getattr(definition, "Pivot", False):
+        raise ValueError(translate("Structure", "a surface that moves as a whole has one pivot only"))
     if kind == "ControlSurface":
         y_start, y_end = controlSurface.freeSpan(wing, float(definition.YEnd) - float(definition.YStart))
         return addControlSurface(wing, definition.Kind, y_start=y_start, y_end=y_end, start_chord=definition.StartChord,
