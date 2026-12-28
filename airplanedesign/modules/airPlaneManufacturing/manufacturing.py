@@ -15,10 +15,15 @@ NONE = "none"
 METHODS = (NONE, "traditional", "print3d", "hotwire")
 GROUP = "Manufacturing"
 
-# method: (property, default in mm, label, what it is)
+# method: (property, default, label, what it is[, type]); lengths in mm unless a type says otherwise
 SETTINGS = {
     "traditional": (
         ("CutWidth", 0.15, QT_TRANSLATE_NOOP("ManufacturingFields", "Width of the cut (laser, mill)"), "Material the cutter removes: the outlines are moved out by half of it"),
+        ("TabCount", 2, QT_TRANSLATE_NOOP("ManufacturingFields", "Building tabs under each rib"), "How many tabs a rib stands on", "App::PropertyInteger"),
+        ("TabFirst", 20.0, QT_TRANSLATE_NOOP("ManufacturingFields", "First tab at (% of the chord)"), "Position of the middle of the first tab", "App::PropertyFloat"),
+        ("TabLast", 60.0, QT_TRANSLATE_NOOP("ManufacturingFields", "Last tab at (% of the chord)"), "Position of the middle of the last tab; the others are evenly between", "App::PropertyFloat"),
+        ("TabWidth", 10.0, QT_TRANSLATE_NOOP("ManufacturingFields", "Width of a tab"), "Along the chord"),
+        ("TabHeight", 5.0, QT_TRANSLATE_NOOP("ManufacturingFields", "Height of the lowest tab"), "From the board of the panel to the profile, at the shortest tab"),
     ),
     "print3d": (
         ("PrinterX", 220.0, QT_TRANSLATE_NOOP("ManufacturingFields", "Printer width (X)"), "Printing volume, X"),
@@ -44,9 +49,9 @@ def _add(wing, kind, name, tip):
 
 
 def _addSettings(wing, chosen):
-    for name, default, _label, tip in SETTINGS.get(chosen, ()):
+    for name, default, _label, tip, *kind in SETTINGS.get(chosen, ()):
         if name not in wing.PropertiesList:
-            _add(wing, "App::PropertyLength", name, tip)
+            _add(wing, kind[0] if kind else "App::PropertyLength", name, tip)
             setattr(wing, name, default)
 
 
@@ -54,7 +59,7 @@ def setMethod(wing, chosen):
     """Choose how ``wing`` is made (one undo step). The settings of a method already chosen once are kept."""
     if chosen not in METHODS:
         raise ValueError("unknown manufacturing method %s" % chosen)
-    if chosen == method(wing):
+    if chosen == method(wing) and all(s[0] in wing.PropertiesList for s in SETTINGS.get(chosen, ())):
         return
     with undoStep(wing.Document, translate("Manufacturing", "Manufacturing method")):
         if "ManufacturingMethod" not in wing.PropertiesList:

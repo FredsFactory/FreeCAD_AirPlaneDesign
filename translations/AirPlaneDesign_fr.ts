@@ -1212,36 +1212,110 @@
 <context>
     <name>Manufacturing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="59"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="30"/>
+        <source>there must be at least one tab per rib</source>
+        <translation>il faut au moins un talon par nervure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="32"/>
+        <source>the tabs must stand between 0 and 100 % of the chord, the first one ahead of the last</source>
+        <translation>les talons doivent être entre 0 et 100 % de la corde, le premier devant le dernier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="34"/>
+        <source>the width and the height of the tabs must be more than zero</source>
+        <translation>la largeur et la hauteur des talons doivent être supérieures à zéro</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="146"/>
+        <source>building tabs are for the traditional build</source>
+        <translation>les talons de chantier sont pour la structure classique</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="149"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="123"/>
+        <source>Building tabs</source>
+        <translation>Talons de chantier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="167"/>
+        <source>Remove the building tabs</source>
+        <translation>Supprimer les talons de chantier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="103"/>
+        <source>a part could not be widened by the cut: it is drawn at its nominal size (%s)
+</source>
+        <translation>une pièce n'a pas pu être élargie de la coupe : elle est dessinée à sa taille nominale (%s)
+</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="277"/>
+        <source>the DXF files are for the traditional build</source>
+        <translation>les fichiers DXF sont pour la structure classique</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
+        <source>the files could not be written: %s</source>
+        <translation>les fichiers n'ont pas pu être écrits : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="64"/>
         <source>Manufacturing method</source>
         <translation>Méthode de fabrication</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="72"/>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="77"/>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="29"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="145"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="62"/>
         <source>Export folder</source>
         <translation>Dossier d'export</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="85"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
         <source>save the document first, or choose an export folder</source>
         <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="20"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="45"/>
         <source>Method</source>
         <translation>Méthode</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="43"/>
-        <source>These settings are kept with the surface. The parts and their files come with the next steps: nothing is made yet.</source>
-        <translation>Ces réglages sont gardés avec la surface. Les pièces et leurs fichiers viendront avec les prochaines étapes : rien n'est encore fabriqué.</translation>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="57"/>
+        <source>Remove them</source>
+        <translation>Les supprimer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="66"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="76"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="136"/>
+        <source>Export the files (DXF)</source>
+        <translation>Exporter les fichiers (DXF)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="83"/>
+        <source>The files of this method are not available yet: its settings are kept with the surface.</source>
+        <translation>Les fichiers de cette méthode ne sont pas encore disponibles : ses réglages sont gardés avec la surface.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="100"/>
+        <source>Remake the building tabs</source>
+        <translation>Refaire les talons de chantier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="100"/>
+        <source>Make the building tabs</source>
+        <translation>Créer les talons de chantier</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="112"/>
         <source>Part names like: %s</source>
         <translation>Noms de pièces, par exemple : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="138"/>
+        <source>%d files written in %s</source>
+        <translation>%d fichiers écrits dans %s</translation>
     </message>
 </context>
 <context>
@@ -1252,32 +1326,57 @@
         <translation>Largeur de coupe (laser, fraise)</translation>
     </message>
     <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="22"/>
+        <source>Building tabs under each rib</source>
+        <translation>Talons sous chaque nervure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="23"/>
+        <source>First tab at (% of the chord)</source>
+        <translation>Premier talon à (% de la corde)</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="24"/>
+        <source>Last tab at (% of the chord)</source>
+        <translation>Dernier talon à (% de la corde)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="25"/>
+        <source>Width of a tab</source>
+        <translation>Largeur d'un talon</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="26"/>
+        <source>Height of the lowest tab</source>
+        <translation>Hauteur du talon le plus bas</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="29"/>
         <source>Printer width (X)</source>
         <translation>Largeur de l'imprimante (X)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="25"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="30"/>
         <source>Printer depth (Y)</source>
         <translation>Profondeur de l'imprimante (Y)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="31"/>
         <source>Printer height (Z)</source>
         <translation>Hauteur de l'imprimante (Z)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="27"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="32"/>
         <source>Wall thickness</source>
         <translation>Épaisseur de paroi</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="30"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="35"/>
         <source>Width the wire melts</source>
         <translation>Largeur fondue par le fil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="31"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="36"/>
         <source>Longest core</source>
         <translation>Noyau le plus long</translation>
     </message>
@@ -1422,7 +1521,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/panelEdit.py" line="178"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="382"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="386"/>
         <source>the root chord of a panel is the tip chord of the one before it: edit that one</source>
         <translation>la corde à l'emplanture d'un tronçon est la corde en bout du précédent : modifiez celle-là</translation>
     </message>
@@ -3176,34 +3275,34 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="209"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="213"/>
         <source>Manufacturing</source>
         <translation>Fabrication</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="276"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="280"/>
         <source>Select a wing, a wing panel or a rib to see its panels.</source>
         <translation>Sélectionnez une aile, un tronçon ou une nervure pour voir ses tronçons.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="309"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="313"/>
         <source>%s was made with an older release (no rib list in its panels): the panel cannot show it. Use the menu Air Plane Design &gt; Convert wing to single sketches (some very old wings cannot be converted).</source>
         <translation>%s a été faite avec une version plus ancienne (pas de liste de nervures dans ses tronçons) : le panneau ne peut pas l'afficher. Utilisez le menu Air Plane Design &gt; Convertir l'aile en croquis uniques (certaines très anciennes ailes ne sont pas convertibles).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="324"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="349"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="328"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="353"/>
         <source>%d panel(s)</source>
         <translation>%d tronçon(s)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="546"/>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="573"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="550"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="577"/>
         <source>Edit panel: %s</source>
         <translation>Modifier le tronçon : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="610"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="614"/>
         <source>Edit cancelled</source>
         <translation>Modification annulée</translation>
     </message>
@@ -4366,12 +4465,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingDock</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="797"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="801"/>
         <source>Show/hide the wing panel</source>
         <translation>Afficher/masquer le panneau d'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="798"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wingDock.py" line="802"/>
         <source>Show or hide the wing panel: the panels of the selected wing, bound to the tree selection</source>
         <translation>Affiche ou masque le panneau Aile : les tronçons de l'aile sélectionnée, liés à la sélection de l'arbre</translation>
     </message>

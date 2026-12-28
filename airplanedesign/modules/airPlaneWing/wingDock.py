@@ -202,8 +202,12 @@ class WingDock(QtWidgets.QDockWidget):
         self.structurePanel = None  # a StructurePanel, made when the tab is shown for a wing
         self._structureWing = None
         self.tabs.addTab(self.structureTab, translate("WingDock", "Structure"))
-        self.manufacturingTab = QtWidgets.QWidget()  # how the surface is made (roadmap 8.6.4)
-        self.manufacturingLayout = QtWidgets.QVBoxLayout(self.manufacturingTab)
+        self.manufacturingTab = QtWidgets.QScrollArea()  # how the surface is made (roadmap 8.6.4); it scrolls rather than make the dock grow
+        self.manufacturingTab.setWidgetResizable(True)
+        self.manufacturingTab.setMinimumHeight(120)
+        self.manufacturingBody = QtWidgets.QWidget()
+        self.manufacturingTab.setWidget(self.manufacturingBody)
+        self.manufacturingLayout = QtWidgets.QVBoxLayout(self.manufacturingBody)
         self.manufacturingLayout.setContentsMargins(0, 0, 0, 0)
         self.manufacturingPanel = None  # a ManufacturingPanel, made when the tab is shown for a wing
         self.tabs.addTab(self.manufacturingTab, translate("WingDock", "Manufacturing"))
