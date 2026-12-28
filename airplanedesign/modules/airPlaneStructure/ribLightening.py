@@ -9,6 +9,9 @@ profile of the rib instead: each hole is a strip of the profile pulled in by ``M
 A hole keeps ``MinMaterial`` to everything else that goes through the rib: the other elements that cut it (the spars, the combs, the cut-outs, the other lightenings) and the
 wing key, which a rib with a thickness gets as a solid cutter and not in its profile (the rib hands the sections of the other elements as ``obstacles``).
 
+**Reuse:** the holes of a rib are kept with everything they were made from (the settings, the profile of the rib as the elements before left it, the other elements that go
+through it). A recompute makes them again only when one of these changes: a change of an element redoes it and the lightenings that come after it, not those before.
+
 **Remaining material:** ``MinMaterial`` (mm) is the least width left between a hole and the outline of the rib, the slots of the spars and the combs (the rib is cut by them
 first, so their edges are part of its outline) and the next hole. A hole that does not keep it is reduced about its centre; one that would have to be too small is left out,
 and it is counted. The rib asks the element for its holes with ``ribSectionIn(obj, rib, face)``; ``report(obj)`` says what was made in each rib.
@@ -22,7 +25,7 @@ import Part
 from . import lightening
 from .view import attachView
 
-_LAST = {}  # (document, element, rib) -> what was made in that rib at the last recompute (not saved: it is recomputed with the rib)
+_LAST = {}  # (document, element, rib) -> what was made in that rib at the last recompute, and from what (not saved: it is recomputed with the rib)
 
 
 def _thickness(face, x):
@@ -36,6 +39,13 @@ def _thickness(face, x):
     if best is None or best.Length <= 1e-6:
         return None
     return (best.BoundBox.ZMin + best.BoundBox.ZMax) / 2.0, best.Length
+
+
+def _madeFrom(obj, rib, face, obstacles):
+    """Everything the holes of ``rib`` depend on (see ``WingLightening.holes``), as a value that compares equal only when nothing of it has changed."""
+    settings = (int(obj.Count), float(obj.ChordFrom), float(obj.ChordTo), float(obj.MinMaterial), str(obj.HoleShape), float(obj.HeightFraction), float(obj.CornerRadius))
+    profile = tuple((v.x, v.z) for v in rib.Coordinates)
+    return settings, float(rib.Chord), profile, face.exportBrepToString(), tuple(other.exportBrepToString() for other in obstacles)
 
 
 class WingLightening:
@@ -126,10 +136,16 @@ class WingLightening:
 
     def ribSectionIn(self, obj, rib, face, obstacles=()):
         """What the rib subtracts from its profile ``face`` (already cut by the spars, the combs and the cut-outs); ``obstacles``: the sections of the other elements."""
+        slot = (obj.Document.Name, obj.Name, rib.Name)
+        source = _madeFrom(obj, rib, face, obstacles)
+        last = _LAST.get(slot)
+        if last is not None and last["source"] == source:
+            last["rib"] = rib.Label
+            return list(last["faces"])
         holes, (made, reduced, left_out) = self.holes(obj, rib, face, obstacles)
         removed = sum(lightening.area(hole) for hole in holes)
-        _LAST[(obj.Document.Name, obj.Name, rib.Name)] = {"rib": rib.Label, "area": lightening.area(face), "removed": removed, "holes": made, "reduced": reduced, "left_out": left_out, "faces": holes}
-        return holes
+        _LAST[slot] = {"rib": rib.Label, "area": lightening.area(face), "removed": removed, "holes": made, "reduced": reduced, "left_out": left_out, "faces": holes, "source": source}
+        return list(holes)
 
     def ribSection(self, obj, rib):
         """The holes of the rib as they were made at the last recompute, or on the bare profile before the first one (for the places that draw a section without cutting:
@@ -160,7 +176,7 @@ def report(obj):
     rows = []
     for (doc_name, element, rib_name), row in sorted(_LAST.items(), key=lambda kv: kv[1]["rib"]):
         if doc_name == obj.Document.Name and element == obj.Name and obj.Document.getObject(rib_name) is not None:
-            rows.append(dict(row, remaining=1.0 - row["removed"] / row["area"] if row["area"] > 0 else 1.0))
+            rows.append(dict({k: v for k, v in row.items() if k != "source"}, remaining=1.0 - row["removed"] / row["area"] if row["area"] > 0 else 1.0))
     return rows
 
 

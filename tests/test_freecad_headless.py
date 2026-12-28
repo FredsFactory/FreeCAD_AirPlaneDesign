@@ -330,3 +330,9 @@ def test_the_web_of_a_comb_can_be_lightened_keeping_the_margin():
     """Roadmap 8.4b.3 (tests/freecad/headless_comb_lightening.py): holes in the web of a comb, one or more between two ribs: circle, oblong, rounded rectangle, rectangle, profile; the
     margin to the edges of the bay and between holes; reduced or left out; teeth, the edge of the wing, save / reopen, a comb of before."""
     assert_passes(run_script(FREECAD_DIR / "headless_comb_lightening.py", timeout=900))
+
+
+@needs_freecad
+def test_a_lightening_is_made_again_only_when_what_it_depends_on_changes():
+    """tests/freecad/headless_lightening_reuse.py: a change of an element redoes it and what is after it, not the lightenings before it; a spar redoes them all."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening_reuse.py", timeout=600))
