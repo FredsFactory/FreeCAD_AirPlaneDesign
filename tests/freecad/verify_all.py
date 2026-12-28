@@ -32,7 +32,7 @@ PURGE = ("App", "airplanedesign", "airPlanePlane", "airPlaneRib", "airPlaneWing"
 results = []
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + (" — " + str(detail) if detail else ""))
 

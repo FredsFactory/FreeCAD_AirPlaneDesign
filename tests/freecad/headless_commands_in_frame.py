@@ -44,7 +44,7 @@ FRAME = Placement(Vector(800, 150, 60), Rotation(Vector(0, 0, 1), 25)).multiply(
 ROWS = [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 3}, {"span": 300, "tip_chord": 150, "ribs": 2}]
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
     if not ok:
         failures.append(name)

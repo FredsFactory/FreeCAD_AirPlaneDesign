@@ -53,7 +53,7 @@ class Verdict:
         self.log = []
         self.screenshot = None
 
-    def step(self, title, ok, detail=""):
+    def step(self, title, ok, detail: object = ""):
         self.steps.append({"step": title, "ok": bool(ok), "detail": "" if ok else str(detail)})
         print(("PASS " if ok else "FAIL ") + title + ("" if ok else " — %s" % (detail,)), flush=True)
         return bool(ok)

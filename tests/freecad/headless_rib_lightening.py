@@ -27,7 +27,7 @@ import airplanedesign.modules.airPlaneWing.wpanelObject as _PO_flat
 _WB_flat.DEFAULT_RIB_THICKNESS = _PO_flat.DEFAULT_RIB_THICKNESS = 0.0
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else " - %s" % (detail,)), flush=True)
     if not ok:
         failures.append(name)
