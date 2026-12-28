@@ -108,6 +108,8 @@ check("the boundary is a splitter handle between two parts that cannot be collap
 dock.splitter.setSizes([260, 300])
 settle()
 check("moving the handle gives the list more room", dock.list.width() > lw + 60, (lw, dock.list.width()))
+# the fonts of another system are wider: no tab may ask for so much width that the handle is stuck (it did in the CI)
+check("no tab of the panel sets a large minimum width", dock.detailBox.minimumSizeHint().width() <= 300, dock.detailBox.minimumSizeHint().width())
 check("the three buttons are one under the other in the list's column (same x, increasing y)", len({dock.buttons[k].geometry().x() for k in ("insert", "duplicate", "delete")}) == 1
       and dock.buttons["insert"].geometry().y() < dock.buttons["duplicate"].geometry().y() < dock.buttons["delete"].geometry().y(), [dock.buttons[k].geometry() for k in ("insert", "duplicate", "delete")])
 done(doc, dock)

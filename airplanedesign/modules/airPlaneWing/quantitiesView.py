@@ -38,13 +38,17 @@ class QuantitiesView(QtWidgets.QWidget):
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
         form = QtWidgets.QFormLayout()
+        # a value goes under its name when the panel is narrow: the long names must not set the width of the whole panel
+        form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
         self.values = {}
         for key, label, _format in TOTALS:
             value = QtWidgets.QLabel("")
             value.setObjectName("wingDockQuantity_" + key)
             value.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
             self.values[key] = value
-            form.addRow(translate("WingQuantities", label), value)
+            name = QtWidgets.QLabel(translate("WingQuantities", label))
+            name.setWordWrap(True)
+            form.addRow(name, value)
         layout.addLayout(form)
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
         self.table.setObjectName("wingDockQuantitiesPanels")

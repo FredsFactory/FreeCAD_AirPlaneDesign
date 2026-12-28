@@ -3549,7 +3549,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Effilement</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/quantitiesView.py" line="58"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/quantitiesView.py" line="62"/>
         <source>Planform seen from above: the dihedral does not change it; the areas count both sides of a symmetric wing.</source>
         <translation>Surface vue de dessus : le dièdre ne la change pas ; les surfaces comptent les deux côtés d'une aile symétrique.</translation>
     </message>
