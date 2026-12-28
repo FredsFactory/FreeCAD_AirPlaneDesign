@@ -221,6 +221,15 @@ Spars, a wing key and combs cut the ribs and have a solid body of their own, rea
 - **Ailerons and flaps**: the last two buttons of the toolbar cut one out of the wing (aileron: 55 to 95 % of the half-span, hinge at 75 % of the chord; flap: 5 to 45 %, hinge at 70 %; gap 1 mm), then edit its span, hinge and gap like any element. The ribs and the skin are cut and the moving part is a separate body. The elements are added with the **toolbar** above the list; the name of each picture is in its tooltip. The box of the selected element has **duplicate**, **move up** and **move down** on the left and the cross that removes it on the right (the order of the list counts for the lightening holes).
 - Select an element in the list to edit all its parameters; each change is one undo step. New ribs (when you add ribs to a panel, cut a panel, change the planform) are cut by the elements that cover them.
 
+### Lightening the ribs and the combs
+
+- **Ribs**: the *Lightening* button adds a pattern of holes between two positions of the chord, on a range of the span: circle, slot, rectangle with rounded corners or not, or *profile* (the default: the hole follows the outline of the rib). You set the number of holes and the **material left around a hole** (mm), to the outline, to the spars, combs and key, and between holes. A hole that would break it is reduced, or left out, and the panel says how much of the ribs is left. The wing needs ribs with a thickness (3 mm by default).
+- **Combs**: in the box of a comb, *Lightening holes in the web* puts one or more holes in each bay between two ribs, with the same margin.
+
+![A half wing with lightened ribs, a lightened comb and an aileron](images/lightened-wing.png)
+
+The [lightening and ailerons tutorial](LIGHTENING_TUTORIAL.md) builds this wing, which is `examples/LightenedWing.FCStd`.
+
 ![A spar with a comb under and over it, a comb behind it and the wing key](images/structure-wing.png)
 
 The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.

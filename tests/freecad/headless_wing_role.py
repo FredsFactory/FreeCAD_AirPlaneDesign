@@ -133,7 +133,7 @@ finally:
 check("%d example documents: identical shapes, invalid lists and object counts with and without the property" % len(with_role),
       all(without[k][:3] == with_role[k][:3] for k in with_role), [k for k in with_role if without[k][:3] != with_role[k][:3]])
 NEW = "Tail-example.FCStd"  # built after 8.0.1a: it stores its roles (a fin, a stabiliser, a wing), it is not an older document
-old_docs = {k: v for k, v in with_role.items() if k != NEW}
+old_docs = {k: v for k, v in with_role.items() if k not in (NEW, "LightenedWing.FCStd")}  # built after this step: not older documents either
 check("every wing of the older examples is a wing, and the old code path had none", sum(len(v[3]) for v in old_docs.values()) >= 7
       and all(set(v[3]) == {"wing"} for v in old_docs.values() if v[3]) and all(without[k][3] == [] for k in old_docs),
       {k: (v[3], without[k][3]) for k, v in old_docs.items()})

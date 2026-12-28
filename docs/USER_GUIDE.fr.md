@@ -221,6 +221,15 @@ Des longerons, une clé d'aile et des peignes découpent les nervures et ont cha
 - **Ailerons et volets** : les deux derniers boutons de la barre d'outils en découpent un dans l'aile (aileron : de 55 à 95 % de la demi-envergure, charnière à 75 % de la corde ; volet : de 5 à 45 %, charnière à 70 % ; jeu de 1 mm), puis son envergure, sa charnière et son jeu se modifient comme pour tout élément. Les nervures et la peau sont coupées, et la partie mobile est un corps à part. Les éléments s'ajoutent avec la **barre d'outils** au-dessus de la liste ; le nom de chaque image est dans son infobulle. Le cadre de l'élément sélectionné a **dupliquer**, **monter** et **descendre** à gauche, et la croix qui le supprime à droite (l'ordre de la liste compte pour les évidements).
 - Sélectionnez un élément dans la liste pour modifier tous ses paramètres ; chaque changement est une étape d'annulation. Les nouvelles nervures (quand vous ajoutez des nervures à un tronçon, coupez un tronçon ou changez la forme en plan) sont découpées par les éléments qui les couvrent.
 
+### Alléger les nervures et les peignes
+
+- **Nervures** : le bouton *Allègement* ajoute un motif d'évidements entre deux positions de la corde, sur une plage d'envergure : cercle, fente, rectangle à coins arrondis ou non, ou *profil* (par défaut : l'évidement suit le contour de la nervure). Vous fixez le nombre d'évidements et la **matière restante autour d'un évidement** (mm), au contour, aux longerons, peignes et clef, et entre évidements. Un évidement qui la romprait est réduit ou omis, et le panneau annonce la matière qui reste dans les nervures. L'aile doit avoir des nervures épaisses (3 mm par défaut).
+- **Peignes** : dans le cadre d'un peigne, *Évidements de l'âme* place un ou plusieurs évidements dans chaque travée entre deux nervures, avec la même marge.
+
+![Une demi-aile à nervures allégées, peigne allégé et aileron](images/lightened-wing.png)
+
+Le [tutoriel allègements et ailerons](LIGHTENING_TUTORIAL.md) construit cette aile, qui est `examples/LightenedWing.FCStd`.
+
 ![Un longeron avec un peigne dessous et dessus, un peigne derrière et la clé d'aile](images/structure-wing.png)
 
 Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque paramètre.

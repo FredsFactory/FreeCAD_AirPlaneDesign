@@ -235,7 +235,7 @@ finally:
 check("%d example documents: identical shapes, invalid lists and object counts with and without the properties" % len(with_props),
       all(without[k][:3] == with_props[k][:3] for k in with_props), [k for k in with_props if without[k][:3] != with_props[k][:3]])
 NEW = "Tail-example.FCStd"  # built after 8.0.2: it stores its symmetry (a fin is one surface), it is not an older document
-old_docs = {k: v for k, v in with_props.items() if k != NEW}
+old_docs = {k: v for k, v in with_props.items() if k not in (NEW, "LightenedWing.FCStd")}  # built after this step: not older documents either
 check("every wing of the older examples is symmetric with no mirror shown; the older code path had none",
       all(set(v[3]) <= {("True", "False")} for v in old_docs.values()) and sum(len(v[3]) for v in old_docs.values()) >= 7 and all(without[k][3] == [] for k in old_docs),
       {k: (v[3], without[k][3]) for k, v in old_docs.items()})

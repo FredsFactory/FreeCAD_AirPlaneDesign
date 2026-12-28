@@ -356,3 +356,11 @@ def test_a_lightening_is_made_again_only_when_what_it_depends_on_changes():
 def test_abnormal_data_is_refused_with_a_message():
     """tests/freecad/headless_degenerate_inputs.py: a hull curve without edge, an empty sketch to continue, structure elements on a wing without root rib."""
     assert_passes(run_script(FREECAD_DIR / "headless_degenerate_inputs.py", timeout=600))
+
+
+@needs_freecad
+def test_the_lightened_wing_example_builds(tmp_path):
+    """examples/lightened-wing.py (roadmap 8.4b.7), the wing of the lightening tutorial."""
+    target = tmp_path / "LightenedWing.FCStd"
+    assert_passes(run_script(FREECAD_DIR.parents[1] / "examples" / "lightened-wing.py", timeout=300, LIGHTENED_WING=str(target)), "written")
+    assert target.exists()
