@@ -17,10 +17,11 @@
 | **0.8.4** | Aircraft wizard: description, three views, wing + tail generation | Medium | 0.8.3 |
 | **0.8.4b** | Lighter structures (lightening holes in ribs and combs, remaining material), flaps and ailerons | Medium–High | 0.8.1, 0.8.4 |
 | **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 |
+| **0.8.6** | Control surfaces (wing and tail), manufacturing tab: traditional build with building tabs, 3D printing, hot-wire cutting | High | 0.8.4 |
 | **0.8.7** | Fuselage and recomputation of all model quantities | High | 0.8.3 |
 | *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 |
 
-Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
+Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the milestone of the control surfaces and manufacturing (decided 2026-12-28).
 
 **Status (2026-12-23): all the steps of 0.8.0 are done, 8.0.0 to 8.0.9, and released as 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0`; the tag follows the green CI of the merge). 8.0.8 and 8.0.9 were added at the maintainer's request after the breakdown.
 
@@ -165,7 +166,7 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 2. The **remaining material** is a minimal **margin in mm** (plus a report of the remaining fraction).
 3. A control surface is a **separate solid**, cut from the wing at the hinge (default taken, the question was not understood: it can be changed).
 4. The beta of this milestone is **0.8.4.1** in `package.xml` (the plan keeps the name 0.8.4b).
-5. 2026-12-28: the lightening holes (8.4b.1 to 8.4b.4) are released in the final **0.8.4**; the control surfaces (8.4b.5, 8.4b.6) and the documents (8.4b.7) remain.
+5. 2026-12-28: the lightening holes (8.4b.1 to 8.4b.4) are released in the final **0.8.4**; the control surfaces (8.4b.5, 8.4b.6) and the documents (8.4b.7) **move to 0.8.6**.
 
 ## V0.8.5 — Replace XFoil by flexfoil (Rust)
 
@@ -181,6 +182,31 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 | 8.5.6 | **XFoil removal:** delete `libxfoil.dylib`, `airplanedesign/xfoil/` and dead code; rib-editor button on `Analyzer` (needs the reshaped editor of 0.8.1) | no reference to `libxfoil`; `verify_all.py` green | to do |
 
 **Risks.** Shipping a Rust binary in a FreeCAD workbench; results will not equal XFoil's (decide the acceptable difference *before* removing it); if the spike is negative, fall back to phase 8.
+
+## V0.8.6 — Control surfaces and manufacturing
+
+**Goal (maintainer's request, 2026-12-28):** cut the moving parts out of the wing and the tail (ailerons, flaps, elevator, rudder, the two surfaces of a V tail), then prepare the aircraft for the way it will be built, chosen in a new **Manufacturing** tab: **traditional structure** (ribs, spars, combs, with **building tabs** on the ribs), **3D printing** or **hot-wire cutting**. Each method gives files ready to use. Takes over steps 8.4b.5 to 8.4b.7.
+
+**Decisions (maintainer, 2026-12-28):**
+1. A "*talon*" is a **building tab**: a foot under a rib that stands it on the building board, so that the surface is assembled without twisting it; it is cut off afterwards.
+2. The Manufacturing tab goes up to **ready files** (geometry adapted to the method, and its export). Machine toolpaths (G-code) are not part of 0.8.6.
+3. Order: **control surfaces**, then the traditional build, then 3D printing and hot wire.
+4. A control surface is a **separate part** with a **plain adjustable gap** at the hinge line (no bevel, no printed pin, no kerf hinge).
+
+| Step | Content | Verification |
+|------|---------|--------------|
+| 8.6.0 | **Wing quantities in the panel**: computed panel by panel and for the whole surface from the existing core (`core/surface.py`, `wingQuantities.py`, step 8.0.6): span, area, aspect ratio, taper, mean chord, mean aerodynamic chord and its position; for each panel its span, area, taper and share of the area. Shown in the Wing panel, updated after each change, nothing written in the document; a wing that cannot be measured says why. Feeds step 8.7.3 | analytic references; the panels add up to the whole; `gui_` scenario: a chord changed, the values follow |
+| 8.6.1 | **Control surfaces, core** (from 8.4b.5): a `ControlSurface` object on a lifting surface: kind, span range, hinge line (% of the chord at each end), gap. The ribs of the range are cut at the hinge (front part to the wing, rear part to the surface), the skin too; a rib is added at each end of the range when there is none. Spars, combs and lightening holes keep working, the holes keep their margin to the cut | `headless`: the two parts add up to the whole less the gap, every solid valid, one undo, the document reopens |
+| 8.6.2 | **Tail**: elevator on the stabiliser, rudder on the fin, the two surfaces of a V tail, on the two half surfaces where there are two | `headless` on the tail example |
+| 8.6.3 | **Interface** (from 8.4b.6): a *Control surfaces* tab in the Wing panel (list, add, span range, hinge, gap), drawn in the preview; the aircraft wizard proposes them; French | `gui_` scenario |
+| 8.6.4 | **Manufacturing tab**: the method of each lifting surface (traditional, 3D printing, hot wire) with its settings, kept in the document; choosing a method changes nothing until its parts are asked for; a common export folder and part names | `headless`, `gui_` scenario |
+| 8.6.5 | **Traditional build, building tabs**: a flat board reference for each panel; under each rib, tabs at chosen chord positions (number, width, height of the lowest one), their feet all in the plane of the board whatever the taper, the thickness and the twist; a mark where to cut them off | `headless`: all the feet of a panel lie in one plane, the chord lines stand at the incidence and twist of the model, the profile is unchanged |
+| 8.6.6 | **Traditional build, files**: 1:1 DXF of the ribs (with tabs and holes), combs, spars and control surface parts, each labelled; cutter width compensation | `headless`: dimensions of the DXF equal to the model, closed contours |
+| 8.6.7 | **3D printing**: parts cut to the size of the printer, wall thickness (reusing the shell and cavity tools), rod or spar holes to line the segments up, STL export | `headless`: every part is a watertight solid that fits in the printer volume |
+| 8.6.8 | **Hot wire**: cores between two sections, spar slots, wire kerf compensation, root and tip templates as DXF with numbered synchronisation marks | `headless`: same marks on both templates, kerf applied |
+| 8.6.9 | **Documents**: CHANGELOG, user guide (EN/FR), one tutorial per method, translations | link and version tests |
+
+**To settle when the step starts:** an all-moving stabiliser or fin (8.6.2); default size and positions of the tabs (8.6.5); DXF layers and line colours wanted by the laser or the mill (8.6.6); printer volume and material (8.6.7); wire kerf and maximum block size (8.6.8).
 
 ## V0.8.7 — Fuselage and recomputation of the model quantities
 
@@ -237,10 +263,11 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.4** | Assistant de création d'un aéronef : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 |
 | **0.8.4b** | Structures allégées (évidements des nervures et des peignes, matière restante), volets et ailerons | Moyen–Élevé | 0.8.1, 0.8.4 |
 | **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 |
+| **0.8.6** | Gouvernes (aile et empennage), onglet Fabrication : construction classique avec talons, impression 3D, découpe au fil chaud | Élevé | 0.8.4 |
 | **0.8.7** | Fuselage et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 |
 | *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 |
 
-Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalons.
+Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 0.8.6 est le jalon des gouvernes et de la fabrication (décidé le 28/12/2026).
 
 **État (23/12/2026) : toutes les étapes de la 0.8.0 sont faites, 8.0.0 à 8.0.9, et publiées en 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0` ; l'étiquette suit la CI verte de la fusion). Les 8.0.8 et 8.0.9 ont été ajoutées à la demande du mainteneur après le découpage.
 
@@ -385,7 +412,7 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 2. La **matière restante** est une **marge minimale en mm** (et un rapport de la fraction restante).
 3. Une gouverne est un **solide séparé**, découpé dans l'aile à la charnière (choix par défaut, la question n'a pas été comprise : modifiable).
 4. La bêta de ce jalon est **0.8.4.1** dans `package.xml` (le plan garde le nom 0.8.4b).
-5. 28/12/2026 : les évidements (8.4b.1 à 8.4b.4) sont publiés dans la **0.8.4** définitive ; les gouvernes (8.4b.5, 8.4b.6) et les documents (8.4b.7) restent à faire.
+5. 28/12/2026 : les évidements (8.4b.1 à 8.4b.4) sont publiés dans la **0.8.4** définitive ; les gouvernes (8.4b.5, 8.4b.6) et les documents (8.4b.7) **passent dans la 0.8.6**.
 
 ## V0.8.5 — Remplacer XFoil par flexfoil (Rust)
 
@@ -401,6 +428,31 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 | 8.5.6 | **Retrait de XFoil :** supprimer `libxfoil.dylib`, `airplanedesign/xfoil/` et le code mort ; bouton de l'éditeur de nervure branché sur `Analyzer` (demande l'éditeur refondu de la 0.8.1) | plus aucune référence à `libxfoil` ; `verify_all.py` vert | à faire |
 
 **Risques.** Distribuer un binaire Rust dans un workbench FreeCAD ; les résultats ne seront pas ceux de XFoil (décider l'écart acceptable *avant* de le retirer) ; si le spike est négatif, repli sur la phase 8.
+
+## V0.8.6 — Gouvernes et fabrication
+
+**Objectif (demande du mainteneur, 28/12/2026) :** découper les parties mobiles dans l'aile et l'empennage (ailerons, volets, profondeur, direction, les deux gouvernes d'un empennage en V), puis préparer l'avion pour la façon dont il sera construit, choisie dans un nouvel onglet **Fabrication** : **structure classique** (nervures, longerons, peignes, avec des **talons** sur les nervures), **impression 3D** ou **découpe au fil chaud**. Chaque méthode donne des fichiers prêts à l'emploi. Reprend les étapes 8.4b.5 à 8.4b.7.
+
+**Décisions (mainteneur, 28/12/2026) :**
+1. Un **talon** est une **cale de chantier** : un pied sous une nervure qui la pose sur la planche de montage, pour assembler la surface sans la vriller ; on le coupe ensuite.
+2. L'onglet Fabrication va jusqu'aux **fichiers prêts** (géométrie adaptée à la méthode, et son export). Les trajectoires machine (G-code) ne font pas partie de la 0.8.6.
+3. Ordre : **gouvernes**, puis construction classique, puis impression 3D et fil chaud.
+4. Une gouverne est une **pièce séparée** avec un **jeu simple réglable** à la ligne de charnière (pas de chanfrein, d'axe imprimé ni de saignée).
+
+| Étape | Contenu | Vérification |
+|-------|---------|--------------|
+| 8.6.0 | **Grandeurs de l'aile dans le panneau** : calculées tronçon par tronçon et pour toute la surface à partir du cœur existant (`core/surface.py`, `wingQuantities.py`, étape 8.0.6) : envergure, surface, allongement, effilement, corde moyenne, corde moyenne aérodynamique et sa position ; pour chaque tronçon son envergure, sa surface, son effilement et sa part de la surface. Affichées dans le panneau Aile, mises à jour après chaque modification, rien n'est écrit dans le document ; une aile non mesurable dit pourquoi. Alimente l'étape 8.7.3 | références analytiques ; la somme des tronçons égale le tout ; scénario `gui_` : une corde modifiée, les valeurs suivent |
+| 8.6.1 | **Gouvernes, cœur** (de la 8.4b.5) : un objet `ControlSurface` sur une surface portante : type, plage d'envergure, ligne de charnière (% de la corde à chaque extrémité), jeu. Les nervures de la plage sont coupées à la charnière (avant à l'aile, arrière à la gouverne), la peau aussi ; une nervure est ajoutée à chaque extrémité de la plage quand il n'y en a pas. Longerons, peignes et évidements continuent de marcher, les évidements gardent leur marge à la coupe | `headless` : les deux parties s'additionnent au tout moins le jeu, chaque solide valide, une annulation, le document se rouvre |
+| 8.6.2 | **Empennage** : profondeur sur le stabilisateur, direction sur la dérive, les deux gouvernes d'un V, sur les deux demi-surfaces quand il y en a deux | `headless` sur l'exemple d'empennage |
+| 8.6.3 | **Interface** (de la 8.4b.6) : un onglet *Gouvernes* dans le panneau Aile (liste, ajout, plage d'envergure, charnière, jeu), dessinées dans l'aperçu ; l'assistant de création d'un aéronef les propose ; français | scénario `gui_` |
+| 8.6.4 | **Onglet Fabrication** : la méthode de chaque surface portante (classique, impression 3D, fil chaud) avec ses réglages, gardée dans le document ; choisir une méthode ne change rien tant que ses pièces ne sont pas demandées ; un dossier d'export et des noms de pièces communs | `headless`, scénario `gui_` |
+| 8.6.5 | **Classique, talons** : une référence de planche plane par tronçon ; sous chaque nervure, des talons aux positions de corde choisies (nombre, largeur, hauteur du plus bas), leurs pieds tous dans le plan de la planche quels que soient l'effilement, l'épaisseur et le vrillage ; un repère de coupe pour les retirer | `headless` : les pieds d'un tronçon sont dans un même plan, les cordes sont à l'incidence et au vrillage du modèle, le profil est inchangé |
+| 8.6.6 | **Classique, fichiers** : DXF à l'échelle 1 des nervures (avec talons et évidements), peignes, longerons et pièces de gouvernes, chacun étiqueté ; compensation de la largeur de coupe | `headless` : cotes du DXF égales au modèle, contours fermés |
+| 8.6.7 | **Impression 3D** : pièces découpées à la taille de l'imprimante, épaisseur de paroi (outils de coque et de cavité réutilisés), trous de joncs ou de longerons pour aligner les tronçons, export STL | `headless` : chaque pièce est un solide étanche qui tient dans le volume de l'imprimante |
+| 8.6.8 | **Fil chaud** : noyaux entre deux sections, saignées de longerons, compensation de la largeur de fil, gabarits d'emplanture et de saumon en DXF avec repères de synchronisation numérotés | `headless` : mêmes repères sur les deux gabarits, compensation appliquée |
+| 8.6.9 | **Documents** : CHANGELOG, guide utilisateur (EN/FR), un tutoriel par méthode, traductions | tests des liens et de la version |
+
+**À trancher au début de l'étape :** un stabilisateur ou une dérive monobloc mobile (8.6.2) ; taille et positions par défaut des talons (8.6.5) ; calques et couleurs de traits attendus par la laser ou la fraiseuse (8.6.6) ; volume de l'imprimante et matière (8.6.7) ; largeur de fil et taille maximale des blocs (8.6.8).
 
 ## V0.8.7 — Fuselage et recalcul des grandeurs du modèle
 
