@@ -17,6 +17,7 @@ if not hasattr(FreeCADGui, "addLanguagePath"):
 import airplanedesign.modules.airPlaneWing.wizardBuild as WB
 from airplanedesign import automation as A
 from airplanedesign.core.surface import surface_quantities
+from airplanedesign.modules.airPlaneWing import wingQuantities as WQ
 
 failures = []
 
@@ -54,6 +55,13 @@ touched = [o.Name for o in doc.Objects if "Touched" in o.State]
 A.wing_quantities(wing, document="q")
 check("computing the quantities writes nothing and touches nothing", before == [(o.Name, tuple(o.PropertiesList)) for o in doc.Objects]
       and touched == [o.Name for o in doc.Objects if "Touched" in o.State])
+
+panels = WQ.panelQuantities(doc.getObject(wing))
+check("one line per panel: its span, its area (both sides) and its taper are those of its row",
+      [(p["span"], p["area"], p["taper"]) for p in panels] == [(600.0, 600 * 450.0, 0.8), (400.0, 400 * 350.0, 0.75)], panels)
+check("the panels add up to the wing: area and share", abs(sum(p["area"] for p in panels) - q["area"]) < 1e-6 and abs(sum(p["share"] for p in panels) - 1) < 1e-12, panels)
+one_side = WQ.panelQuantities(doc.getObject(wing), symmetric=False)
+check("for a half-surface the areas are those of one side", [p["area"] * 2 for p in one_side] == [p["area"] for p in panels], one_side)
 
 wide = A.create_wing({"rows": [{"span": 600, "root_chord": 250, "tip_chord": 250, "ribs": 19}], "profile": "NACA 2412", "planform": "elliptic", "name": "Elliptic"}, document="q")
 qe = A.wing_quantities(wide["wing"], symmetric=False, document="q")["quantities"]

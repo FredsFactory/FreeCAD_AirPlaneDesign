@@ -12,16 +12,17 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 4. [L'assistant de création d'un aéronef](#lassistant-de-création-dun-aéronef)
 5. [Créer une aile](#créer-une-aile)
 6. [Modifier une aile](#modifier-une-aile)
-7. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
-8. [Nervures et profils](#nervures-et-profils)
-9. [Structure de l'aile](#structure-de-laile)
-10. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
-11. [Ailes d'exemple](#ailes-dexemple)
-12. [Nacelles](#nacelles)
-13. [Vides de cavité](#vides-de-cavité)
-14. [Langues](#langues)
-15. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-16. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+7. [Grandeurs de l'aile](#grandeurs-de-laile)
+8. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+9. [Nervures et profils](#nervures-et-profils)
+10. [Structure de l'aile](#structure-de-laile)
+11. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
+12. [Ailes d'exemple](#ailes-dexemple)
+13. [Nacelles](#nacelles)
+14. [Vides de cavité](#vides-de-cavité)
+15. [Langues](#langues)
+16. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+17. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -132,13 +133,22 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un tronçon**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux tronçons, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
-**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en trois onglets :
+**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en quatre onglets : *Grandeurs* (voir [Grandeurs de l'aile](#grandeurs-de-laile)), *Tronçon*, *Nervures* et *Structure*.
 
 ![Panneau d'aile, onglet Tronçon](images/fr/wing-panel-panel.png)
 ![Panneau d'aile, onglet Nervures](images/fr/wing-panel-ribs.png)
 ![Panneau d'aile, onglet Structure](images/fr/wing-panel-structure.png)
 
 **Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez. Dans l'arbre, une **boîte de confirmation** demande d'abord (un tronçon part avec ses nervures ; *Annuler* le rend) ; supprimer une nervure intermédiaire demande aussi, et les nervures racine et de bout d'un tronçon sont refusées avec un message.
+
+## Grandeurs de l'aile
+
+L'onglet **Grandeurs**, le premier du panneau Aile, mesure la surface de l'aile affichée :
+
+* **toute l'aile :** envergure, surface, allongement, effilement (corde au saumon / corde à l'emplanture), corde moyenne, corde moyenne aérodynamique, sa distance à l'emplanture en envergure, et le recul de son bord d'attaque par rapport à celui d'emplanture ;
+* **chaque tronçon :** son envergure (un côté), sa surface, sa part de la surface de l'aile et son effilement. Le tronçon sélectionné dans la liste est mis en évidence.
+
+Les valeurs suivent chaque modification, et rien n'est écrit dans le document. La surface est celle vue de dessus : le dièdre ne la change pas, et les surfaces comptent les deux côtés d'une aile symétrique. Les cordes sont mesurées le long de la ligne de corde des nervures : une aile vrillée a donc une surface un peu supérieure à sa projection (+0,04 % à 3°, +0,45 % à 10°). Une ancienne aile sans nervure à son emplanture ne peut pas être mesurée : l'onglet dit pourquoi.
 
 ## Déplacer et modeler une aile avec les poignées 3D
 

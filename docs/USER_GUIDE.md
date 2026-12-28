@@ -12,16 +12,17 @@ For installation and a quick start, see the [README](../README.md). This guide c
 4. [The aircraft wizard](#the-aircraft-wizard)
 5. [Creating a wing](#creating-a-wing)
 6. [Changing a wing](#changing-a-wing)
-7. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
-8. [Ribs and profiles](#ribs-and-profiles)
-9. [Wing structure](#wing-structure)
-10. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
-11. [Example wings](#example-wings)
-12. [Nacelles](#nacelles)
-13. [Cavity voids](#cavity-voids)
-14. [Languages](#languages)
-15. [Documents made with an older release](#documents-made-with-an-older-release)
-16. [Reloading code during development](#reloading-code-during-development)
+7. [Wing quantities](#wing-quantities)
+8. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+9. [Ribs and profiles](#ribs-and-profiles)
+10. [Wing structure](#wing-structure)
+11. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
+12. [Example wings](#example-wings)
+13. [Nacelles](#nacelles)
+14. [Cavity voids](#cavity-voids)
+15. [Languages](#languages)
+16. [Documents made with an older release](#documents-made-with-an-older-release)
+17. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -132,13 +133,22 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
 
-**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in three tabs:
+**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in four tabs: *Quantities* (see [Wing quantities](#wing-quantities)), *Panel*, *Ribs* and *Structure*.
 
 ![Wing panel, Panel tab](images/wing-panel-panel.png)
 ![Wing panel, Ribs tab](images/wing-panel-ribs.png)
 ![Wing panel, Structure tab](images/wing-panel-structure.png)
 
 **Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo. In the tree, a **confirmation box** asks first (a panel goes with its ribs; *Undo* gets it back); deleting an intermediate rib asks too, and the root and tip ribs of a panel are refused with a message.
+
+## Wing quantities
+
+The **Quantities** tab, the first of the Wing panel, measures the planform of the wing shown:
+
+* **the whole wing:** span, area, aspect ratio, taper (tip chord / root chord), mean chord, mean aerodynamic chord, its distance from the root along the span, and how far its leading edge is behind the root one;
+* **each panel:** its span (one side), its area, its share of the area of the wing and its taper. The panel selected in the list is highlighted.
+
+The values follow every change, and nothing is written in the document. The planform is the one seen from above: the dihedral does not change it, and the areas count both sides of a symmetric wing. The chords are measured along the chord line of the ribs, so a twisted wing has a slightly higher area than its projection (+0.04 % for 3°, +0.45 % for 10°). An older wing without a rib at its root cannot be measured: the tab says why.
 
 ## Moving and shaping a wing with the 3D handles
 

@@ -35,6 +35,7 @@ import airplanedesign.modules.airPlaneStructure.structure as ST
 import airplanedesign.modules.airPlaneWing.wingDock as WD
 import airplanedesign.modules.airPlaneWing.wingDockModel as M
 import airplanedesign.modules.airPlaneWing.wingFrame as WF
+import airplanedesign.modules.airPlaneWing.panelEdit as PE
 from airplanedesign import automation as A
 
 failures = []
@@ -139,6 +140,37 @@ check("deleting the wing leaves no dead object in the dock", dock.wing is None o
 FreeCAD.closeDocument(doc_b.Name)
 settle()
 check("closing the document of the shown wing clears the dock", dock.wing is None, dock.wing)
+
+# ---------------------------------------------------------------- the Quantities tab (roadmap 8.6.0)
+doc_q = FreeCAD.newDocument("APD_DOCK_q")
+made_q = A.create_wing({"rows": ROWS[:2], "profile": "NACA 2412"}, document=doc_q.Name)
+doc_q.recompute()
+wing_q = doc_q.getObject(made_q["wing"])
+dock.setWing(wing_q, wing_q.WingPanels[1])
+view = dock.quantities
+check("the Quantities tab is the first one", dock.tabs.indexOf(view) == 0 and dock.tabs.indexOf(dock.panelTab) == 1)
+
+
+def cell(row, column):
+    return view.table.item(row, column).text()
+
+
+check("the tab shows the whole wing: span of both sides and area in dm2", view.values["span"].text() == "1400 mm"
+      and view.values["area"].text() == "%.2f dm\u00b2" % (2 * (400 * 225 + 300 * 175) / 1e4), (view.values["span"].text(), view.values["area"].text()))
+check("one line per panel with its span, area and share, the current panel highlighted", view.table.rowCount() == 2 and cell(0, 1) == "400 mm"
+      and cell(1, 2) == "%.2f dm\u00b2" % (2 * 300 * 175 / 1e4) and view.table.currentRow() == 1, (view.table.rowCount(), view.table.currentRow()))
+dock.list.setCurrentRow(0)
+check("a click on a panel in the list highlights its line", view.table.currentRow() == 0, view.table.currentRow())
+before = view.values["area"].text()
+PE.setField(wing_q, wing_q.WingPanels[1], "tip_chord", 100.0)
+doc_q.recompute()
+dock.refresh()
+check("a chord changed: the values follow", view.values["area"].text() != before
+      and view.values["area"].text() == "%.2f dm\u00b2" % (2 * (400 * 225 + 300 * 150) / 1e4), (before, view.values["area"].text()))
+dock.showNothing()
+check("without a wing the tab is empty", view.table.rowCount() == 0 and view.values["area"].text() == "")
+FreeCAD.closeDocument(doc_q.Name)
+settle()
 
 # ---------------------------------------------------------------- an older wing
 legacy_doc = FreeCAD.openDocument(os.path.join(ROOT, "examples", "Plane-example.FCStd"))  # panels of the older format: no rib list

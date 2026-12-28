@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.6 — unreleased, in progress / non publiée, en cours
+
+### Added / Ajouté
+- **Wing quantities in the Wing panel / Grandeurs de l'aile dans le panneau Aile.** A new *Quantities* tab: span, area, aspect ratio, taper, mean chord, mean aerodynamic chord and its position for the whole wing, and for each panel its span, area, share of the area and taper. The values follow every change; nothing is written in the document; a wing that cannot be measured says why. Un nouvel onglet *Grandeurs* : envergure, surface, allongement, effilement, corde moyenne, corde moyenne aérodynamique et sa position pour toute l'aile, et pour chaque tronçon son envergure, sa surface, sa part de la surface et son effilement. Les valeurs suivent chaque modification ; rien n'est écrit dans le document ; une aile non mesurable dit pourquoi.
+
 ## 0.8.4 — 2026-12-28
 
 The final 0.8.4: the aircraft wizard of the beta below, and lighter structures (lightening holes in the ribs and the combs). Flaps and ailerons, and plank profiles, come later. / La 0.8.4 définitive : l'assistant de création d'un aéronef de la bêta ci-dessous, et des structures allégées (évidements des nervures et des peignes). Les volets et ailerons, et les profils planche, viendront plus tard.

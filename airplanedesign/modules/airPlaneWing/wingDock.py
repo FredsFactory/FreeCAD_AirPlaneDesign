@@ -31,6 +31,7 @@ from airplanedesign.undo import Step
 from . import panelEdit as PE
 from . import wingDockModel as M
 from . import wingHandles as HANDLES
+from .quantitiesView import QuantitiesView
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path
 
 OBJECT_NAME = "AirPlaneDesignWingDock"
@@ -157,7 +158,10 @@ class WingDock(QtWidgets.QDockWidget):
         detail = QtWidgets.QVBoxLayout(self.detailBox)
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.setObjectName("wingDockTabs")
-        panelTab = QtWidgets.QWidget()
+        self.tabs.setStyleSheet("QTabWidget::tab-bar { alignment: left; }")  # macOS centres the tabs otherwise
+        self.quantities = QuantitiesView()  # the first tab, the one the panel opens on
+        self.tabs.addTab(self.quantities, translate("WingDock", "Quantities"))
+        panelTab = self.panelTab = QtWidgets.QWidget()
         panelLayout = QtWidgets.QVBoxLayout(panelTab)
         form = QtWidgets.QFormLayout()
         self.edits = {}
@@ -274,6 +278,7 @@ class WingDock(QtWidgets.QDockWidget):
             button.setEnabled(False)
 
     def _clearRibsAndStructure(self):
+        self.quantities.clear()
         self._ribLoading = True
         self.ribList.clear()
         self._ribLoading = False
@@ -324,6 +329,7 @@ class WingDock(QtWidgets.QDockWidget):
             self.buttons[key].setEnabled(True)
         self.buttons["delete"].setEnabled(len(self.rows) > 1)
         self._showRow(self.list.currentRow())
+        self.quantities.show_wing(wing, self.list.currentRow())
         HANDLES.sync(wing)
 
     def _update(self, skip=None):
@@ -339,6 +345,7 @@ class WingDock(QtWidgets.QDockWidget):
         for i, row in enumerate(self.rows):
             self.list.item(i).setText(M.title(row))
         self._showRow(self.list.currentRow(), skip=skip)
+        self.quantities.show_wing(wing, self.list.currentRow())
         HANDLES.sync(wing)
 
     def _currentName(self):
@@ -619,6 +626,7 @@ class WingDock(QtWidgets.QDockWidget):
         self._commitPreview()
         if self.wing is not None and self.rows:
             self._showRow(i)
+            self.quantities.highlight(i)
         if self._syncing or not 0 <= i < len(self.rows) or self.wing is None:
             return
         panel = self.wing.Document.getObject(self.rows[i]["name"])
