@@ -163,6 +163,8 @@ def _chainEnd(sketch, point):
             gap = (sketch.Placement.multVec(local) - point).Length
             if best is None or gap < best[0]:
                 best = (gap, index, position)
+    if best is None:
+        raise PanelError("the sketch %s is empty: there is no end to continue from" % sketch.Label)
     return best[1], best[2]
 
 

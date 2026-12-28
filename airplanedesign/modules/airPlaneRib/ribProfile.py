@@ -19,6 +19,14 @@ def wingRoot(wing):
     return min(ribs, key=lambda r: r.Placement.Base.y) if ribs else None
 
 
+def requireRoot(wing):
+    """``wingRoot(wing)``, or a ``ValueError`` that says what to do when the wing has none."""
+    root = wingRoot(wing)
+    if root is None:
+        raise ValueError("%s has no root rib: add a panel to it, or convert it if it was made with an older release" % wing.Label)
+    return root
+
+
 def specOfRib(rib):
     """The profile settings of ``rib`` as a ``core.profile`` spec (+ ``chord``)."""
     naca = rib.NacaProfil != ""

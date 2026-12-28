@@ -38,9 +38,9 @@ def addLegacyOrientation(obj):
 
 def rootReference(wing, percent):
     """``(position, root_x)`` for an element at ``percent`` of the root chord of ``wing``."""
-    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+    from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
 
-    root = wingRoot(wing)
+    root = requireRoot(wing)
     return percent / 100.0 * float(root.Chord), float(root.Placement.Base.x)
 
 

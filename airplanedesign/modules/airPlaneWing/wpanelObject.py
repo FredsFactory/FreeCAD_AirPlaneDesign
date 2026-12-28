@@ -1205,6 +1205,8 @@ class WingPanel:
                 gap = (end - point).dot(direction)
                 if best is None or abs(gap) < abs(best[0]):
                     best = (gap, end, edge.tangentAt(param))
+        if best is None:
+            raise ValueError("a curve with no edge does not reach the rib station and cannot be extended: check the sketches of the wing")
         gap, end, tangent = best
         slope = tangent.dot(direction)
         if abs(slope) < 1e-9:

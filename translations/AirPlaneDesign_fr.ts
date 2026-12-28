@@ -2761,7 +2761,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Reconstruire le chemin et les bords de l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="217"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="219"/>
         <source>Add a wing panel</source>
         <translation>Ajouter un tronçon d'aile</translation>
     </message>
@@ -3949,7 +3949,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignWingPanel</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="228"/>
+        <location filename="../airplanedesign/modules/airPlaneWing/wpanelCommand.py" line="230"/>
         <source>Create/Add a wing panel, select a panl and clic</source>
         <translation>Créer / ajouter un tronçon d'aile : sélectionnez un tronçon et cliquez</translation>
     </message>
