@@ -659,7 +659,12 @@ class WingPanel:
         for i in obj.Ribs:
             a.append(self._skinSection(i))
 
-        obj.Shape = makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
+        shape = makeSurfaceSolid(a, bool(getattr(obj, "Solid", False)))
+        if shape is not None and getattr(obj, "ControlSurfaces", None):
+            from airplanedesign.modules.airPlaneStructure.controlSurface import cutSkin
+
+            shape = cutSkin(obj, shape)
+        obj.Shape = shape
 
     def makeRibs(self, obj, update):
         """Create the panel ribs (or keep the existing ones) and the panel shape."""

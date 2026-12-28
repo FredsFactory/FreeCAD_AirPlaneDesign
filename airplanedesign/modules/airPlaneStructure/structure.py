@@ -9,10 +9,10 @@ lists both in ``StructureElements`` (they appear in a *Structure* folder of the 
 __title__ = "FreeCAD airPlaneStructure - wing structure"
 
 
-from . import comb, ribLightening, spar, wingkey
+from . import comb, controlSurface, ribLightening, spar, wingkey
 
-DEFINITIONS = ("WingSpar", "WingKey", "WingComb", "WingLightening")
-BODIES = ("WingSparBody", "WingCombBody")
+DEFINITIONS = ("WingSpar", "WingKey", "WingComb", "WingLightening", "ControlSurface")
+BODIES = ("WingSparBody", "WingCombBody", "ControlSurfaceBody")
 
 
 def _kind(obj):
@@ -30,15 +30,18 @@ def elements(wing):
     return [o for o in (getattr(wing, "StructureElements", None) or []) if _kind(o) in DEFINITIONS]
 
 
+def bodiesOf(wing, definition):
+    """The solids of ``definition``: none, the body of a spar or a comb, the three of a control surface."""
+    return [
+        o for o in definition.InList
+        if o.Document == wing.Document and _kind(o) in BODIES
+        and any(getattr(o, link, None) == definition for link in ("Spar", "Comb", "Control"))
+    ]
+
+
 def bodyOf(wing, definition):
-    return next(
-        (
-            o for o in definition.InList
-            if o.Document == wing.Document and _kind(o) in BODIES
-            and (getattr(o, "Spar", None) == definition or getattr(o, "Comb", None) == definition)
-        ),
-        None,
-    )
+    """The body of a spar or a comb, whose ``Ribs`` follow the wing; None for the other elements."""
+    return next((o for o in bodiesOf(wing, definition) if "Ribs" in o.PropertiesList), None)
 
 
 def _register(wing, *objects):
@@ -74,6 +77,13 @@ def addLightening(wing, **kw):
     return definition
 
 
+def addControlSurface(wing, kind="aileron", **kw):
+    """Cut an aileron or a flap out of ``wing`` (roadmap 8.6.1); returns its definition."""
+    definition, bodies = controlSurface.makeControlSurface(wing, kind, **kw)
+    _register(wing, definition, *bodies)
+    return definition
+
+
 def remove(wing, definition):
     """Remove an element: its body, then its links from the ribs and the wing, then the
     definition (in that order: removing an object that is still linked is what crashes
@@ -87,16 +97,59 @@ def remove(wing, definition):
             other.ChordPositionEnd = other.Proxy.chordAt(other, float(other.YEnd))
             other.BesideSpar = "none"
             other.Spar = None
-    body = bodyOf(wing, definition)
-    wing.StructureElements = [o for o in wing.StructureElements if o is not definition and o is not body]
-    if body is not None:
-        body.Ribs = []
+    bodies = bodiesOf(wing, definition)
+    wing.StructureElements = [o for o in wing.StructureElements if o is not definition and o not in bodies]
+    for body in bodies:
+        for links in ("Ribs", "Panels"):
+            if links in body.PropertiesList:
+                setattr(body, links, [])
         doc.removeObject(body.Name)
+    if _kind(definition) == "ControlSurface":
+        controlSurface.syncPanels(wing, [o for o in elements(wing) if _kind(o) == "ControlSurface"])
     for rib in list(definition.InList):
         if "Cutouts" in rib.PropertiesList:
             rib.Cutouts = [c for c in rib.Cutouts if c is not definition]
     doc.removeObject(definition.Name)
     doc.recompute()
+
+
+def move(wing, definition, other):
+    """Swap ``definition`` and ``other`` (two elements of ``wing``) in the list of the structure. The order matters: a lightening
+    keeps its margin to what comes before it, so the cut-outs of the ribs take the new order too."""
+    items = list(wing.StructureElements)
+    a, b = items.index(definition), items.index(other)
+    items[a], items[b] = items[b], items[a]
+    wing.StructureElements = items
+    order = elements(wing)
+    for rib in spar.ribsOfWing(wing):
+        cutouts = list(rib.Cutouts)
+        # the cut-outs that are not elements of the wing (a single cut-out made by a script) stay first
+        wanted = [c for c in cutouts if c not in order] + [e for e in order if e in cutouts]
+        if wanted != cutouts:
+            rib.Cutouts = wanted
+
+
+# the properties of an element that are not its settings
+_NOT_COPIED = ("OwningWing",)
+
+
+def duplicate(wing, definition):
+    """A second element with the settings of ``definition``, after it in the list; returns it. A control surface cannot share
+    the span of another: its copy goes to the free part of the span (``ValueError`` when there is none)."""
+    kind = _kind(definition)
+    if kind == "ControlSurface":
+        y_start, y_end = controlSurface.freeSpan(wing, float(definition.YEnd) - float(definition.YStart))
+        return addControlSurface(wing, definition.Kind, y_start=y_start, y_end=y_end, start_chord=definition.StartChord,
+                                 end_chord=definition.EndChord, gap=float(definition.Gap))
+    copy = {"WingSpar": addSpar, "WingKey": addKey, "WingComb": addComb, "WingLightening": addLightening}[kind](wing)
+    for name in definition.PropertiesList:
+        if definition.getGroupOfProperty(name) in ("", "Base") or name in _NOT_COPIED:
+            continue
+        value = getattr(definition, name)
+        if getattr(copy, name) != value:
+            setattr(copy, name, value)
+    syncWing(wing)  # the ribs it covers, now that it has its settings
+    return copy
 
 
 def setRibCutout(rib, definition, covered):
@@ -129,6 +182,7 @@ def syncWing(wing):
         return
     for rib in spar.ribsOfWing(wing):
         syncRib(wing, rib)
+    controlSurface.syncPanels(wing)
     for definition in elements(wing):
         body = bodyOf(wing, definition)
         if body is not None:

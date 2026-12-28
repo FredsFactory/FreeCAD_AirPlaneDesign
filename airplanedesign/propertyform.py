@@ -18,6 +18,8 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 # Every enumeration value a structure element can hold. The value is what a document stores and never
 # changes; the forms show its translation. Listed here so that the extractor finds them.
 VALUES = (
+    QT_TRANSLATE_NOOP("PropertyValue", "aileron"),
+    QT_TRANSLATE_NOOP("PropertyValue", "flap"),
     QT_TRANSLATE_NOOP("PropertyValue", "strip"),
     QT_TRANSLATE_NOOP("PropertyValue", "tube"),
     QT_TRANSLATE_NOOP("PropertyValue", "top"),

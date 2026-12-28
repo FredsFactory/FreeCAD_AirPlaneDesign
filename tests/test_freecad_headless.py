@@ -156,6 +156,12 @@ def test_the_planform_quantities_of_a_built_wing_are_those_of_its_rows():
     assert_passes(run_script(FREECAD_DIR / "headless_wing_quantities.py", timeout=300))
 
 
+def test_an_aileron_and_a_flap_are_cut_out_of_a_wing():
+    """tests/freecad/headless_control_surface.py (roadmap 8.6.1): the wing and the moving part add up to the whole less the
+    gap, ribs close the ends, lightening keeps its margin, removal and undo give the wing back, wrong requests are refused."""
+    assert_passes(run_script(FREECAD_DIR / "headless_control_surface.py", timeout=600))
+
+
 @needs_freecad
 def test_the_root_incidence_sets_the_angle_of_the_root_rib_and_survives_split_merge_undo_reload():
     """tests/freecad/headless_root_incidence.py (roadmap 8.0.3): RootIncidence of the first panel sets the angle of the

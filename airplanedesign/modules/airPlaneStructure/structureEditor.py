@@ -36,6 +36,9 @@ def describe(element):
     if kind == "WingLightening":
         return translate("StructurePanel", "%s: %d %s holes between %.0f and %.0f %% of the chord, span %.0f-%.0f mm, %.1f mm of material around") % (
             element.Label, element.Count, translate("PropertyValue", element.HoleShape), element.ChordFrom, element.ChordTo, float(element.YStart), float(element.YEnd), float(element.MinMaterial))
+    if kind == "ControlSurface":
+        return translate("StructurePanel", "%s (%s): span %.0f-%.0f mm, hinge at %.0f-%.0f %% of the chord, gap %.1f mm") % (
+            element.Label, translate("PropertyValue", element.Kind), float(element.YStart), float(element.YEnd), element.StartChord, element.EndChord, float(element.Gap))
     slots = ("%.1f mm" % float(element.SlotWidth)) if float(element.SlotWidth) > 0 else translate("StructurePanel", "as wide as the ribs")
     return translate("StructurePanel", "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s, opening on the %s") % (
         element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
@@ -50,6 +53,11 @@ SPECS = {
         ("Width", QT_TRANSLATE_NOOP("StructureFields", "Width (strip) / diameter (tube)")), ("Height", QT_TRANSLATE_NOOP("StructureFields", "Height (strip)")), ("Wall", QT_TRANSLATE_NOOP("StructureFields", "Wall of the tube (0 = solid rod)")),
         ("ZMode", QT_TRANSLATE_NOOP("StructureFields", "Height in the profile")), ("ZOffset", QT_TRANSLATE_NOOP("StructureFields", "Free: centre above the mean line / flush: inset")),
         ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
+    ],
+    "ControlSurface": [
+        ("Kind", QT_TRANSLATE_NOOP("StructureFields", "Kind")), ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
+        ("StartChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the start (%)")), ("EndChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the end (%)")),
+        ("Gap", QT_TRANSLATE_NOOP("StructureFields", "Gap")),
     ],
     "WingKey": [
         ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position of the axis (%, orientation chord)")),
@@ -91,7 +99,7 @@ SPECS = {
 
 
 HIGHLIGHT = "#ff9d2e"  # the colour of the selected element in the preview (the others are red)
-BUTTON_WIDTH = 124  # the column of buttons: the same width for all, short texts
+ICON_SIZE = 24  # px: the pictures of the toolbar when FreeCAD has no main window to say its own size
 
 
 class StructurePanel(QtWidgets.QWidget):
@@ -113,44 +121,71 @@ class StructurePanel(QtWidgets.QWidget):
         self.onlyPanel.toggled.connect(lambda _on: self.refresh())
         outer.addWidget(self.onlyPanel)
         ignore = QtWidgets.QSizePolicy.Ignored  # the big children give their size to the window, not the other way round: the tab does not grow it
-        # ---- the elements on the left, the buttons in one column on the right (short texts, the full sentence is the tooltip)
-        top = QtWidgets.QHBoxLayout()
-        self.list = QtWidgets.QListWidget()
-        self.list.setMinimumHeight(60)
-        self.list.setMaximumHeight(130)
-        self.list.setIconSize(QtCore.QSize(56, 24))
-        self.list.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
-        top.addWidget(self.list, 1)
-        column = QtWidgets.QVBoxLayout()
-        column.setSpacing(2)
-        column.addWidget(QtWidgets.QLabel(translate("StructurePanel", "Add")))
+        # ---- a toolbar of pictures (their names are in the tooltips), then the list of elements
+        # two rows: at the size of FreeCAD's toolbar buttons, eleven of them do not fit side by side in the narrow panel
+        rows = [QtWidgets.QHBoxLayout(), QtWidgets.QHBoxLayout()]
+        for row in rows:
+            row.setSpacing(0)
+        toolbar = rows[0]
         self.buttons = {}
         for key, label, tip in (
             ("strip", QT_TRANSLATE_NOOP("StructurePanel", "Strip spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a strip spar")),
             ("tube", QT_TRANSLATE_NOOP("StructurePanel", "Tube spar"), QT_TRANSLATE_NOOP("StructurePanel", "Add a tube spar")),
             ("key", QT_TRANSLATE_NOOP("StructurePanel", "Wing key"), QT_TRANSLATE_NOOP("StructurePanel", "Add the wing key")),
+            (None, None, None),
             ("comb", QT_TRANSLATE_NOOP("StructurePanel", "Comb"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb")),
             ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Combs around"), QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
             ("front", QT_TRANSLATE_NOOP("StructurePanel", "Comb in front"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
             ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Comb behind"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
+            ("row", None, None),
             ("lightening", QT_TRANSLATE_NOOP("StructurePanel", "Lightening"), QT_TRANSLATE_NOOP("StructurePanel", "Add a pattern of lightening holes in the ribs, keeping the material you set around each hole")),
+            (None, None, None),
+            ("aileron", QT_TRANSLATE_NOOP("StructurePanel", "Aileron"), QT_TRANSLATE_NOOP("StructurePanel", "Cut an aileron out of the outer part of the wing")),
+            ("flap", QT_TRANSLATE_NOOP("StructurePanel", "Flap"), QT_TRANSLATE_NOOP("StructurePanel", "Cut a flap out of the inner part of the wing")),
         ):
-            b = QtWidgets.QPushButton(translate("StructurePanel", label))
-            b.setToolTip(translate("StructurePanel", tip))
-            b.setFixedWidth(BUTTON_WIDTH)
+            if key == "row":
+                toolbar.addStretch(1)
+                toolbar = rows[1]
+                continue
+            if key is None:
+                line = QtWidgets.QFrame()
+                line.setFrameShape(QtWidgets.QFrame.VLine)
+                line.setFrameShadow(QtWidgets.QFrame.Sunken)
+                toolbar.addWidget(line)
+                continue
+            b = self._toolButton(key, translate("StructurePanel", label), translate("StructurePanel", tip))
             self.buttons[key] = b
             b.clicked.connect(lambda _c=False, k=key: self.add(k))
-            column.addWidget(b)
-        column.addStretch(1)
-        self.removeButton = QtWidgets.QPushButton(translate("StructurePanel", "Remove"))
-        self.removeButton.setToolTip(translate("StructurePanel", "Remove the selected element"))
-        self.removeButton.setFixedWidth(BUTTON_WIDTH)
-        self.removeButton.clicked.connect(self.removeSelected)
-        column.addWidget(self.removeButton)
-        top.addLayout(column)
-        outer.addLayout(top)
+            toolbar.addWidget(b)
+        toolbar.addStretch(1)
+        for row in rows:
+            outer.addLayout(row)
+        self.list = QtWidgets.QListWidget()
+        self.list.setMinimumHeight(60)
+        self.list.setMaximumHeight(130)
+        self.list.setIconSize(QtCore.QSize(56, 24))
+        self.list.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
+        outer.addWidget(self.list)
         self.combBox = QtWidgets.QGroupBox(translate("StructurePanel", "Selected element"))
         box_layout = QtWidgets.QVBoxLayout(self.combBox)
+        # the cross that removes the selected element belongs to it: at the top right of its box
+        self.removeButton = self._toolButton("remove", translate("StructurePanel", "Remove"), translate("StructurePanel", "Remove the selected element"))
+        self.removeButton.clicked.connect(self.removeSelected)
+        element_bar = QtWidgets.QHBoxLayout()  # on the left what keeps the element, on the right the cross
+        element_bar.setSpacing(0)
+        self.editButtons = {}
+        for key, label, tip, action in (
+            ("duplicate", QT_TRANSLATE_NOOP("StructurePanel", "Duplicate"), QT_TRANSLATE_NOOP("StructurePanel", "Add a copy of the selected element, with the same settings"), self.duplicateSelected),
+            ("up", QT_TRANSLATE_NOOP("StructurePanel", "Move up"), QT_TRANSLATE_NOOP("StructurePanel", "Move the selected element up in the list"), lambda: self.moveSelected(-1)),
+            ("down", QT_TRANSLATE_NOOP("StructurePanel", "Move down"), QT_TRANSLATE_NOOP("StructurePanel", "Move the selected element down in the list"), lambda: self.moveSelected(1)),
+        ):
+            button = self._toolButton(key, translate("StructurePanel", label), translate("StructurePanel", tip))
+            button.clicked.connect(lambda _c=False, run=action: run())
+            self.editButtons[key] = button
+            element_bar.addWidget(button)
+        element_bar.addStretch(1)
+        element_bar.addWidget(self.removeButton)
+        box_layout.addLayout(element_bar)
         self.form = PropertyForm(onChange=self.refresh, context="StructureFields")
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
@@ -181,6 +216,19 @@ class StructurePanel(QtWidgets.QWidget):
         self.list.itemSelectionChanged.connect(self._selectionChanged)
         self.refresh()
 
+    def _toolButton(self, key, name, tip):
+        """A button of the toolbar: a picture only; its name (kept as the text, for accessibility) and what it does are the tooltip."""
+        button = QtWidgets.QToolButton()
+        button.setObjectName("structure_" + key)
+        button.setText(name)
+        button.setToolTip("%s\n%s" % (name, tip))
+        button.setIcon(QtGui.QIcon(os.path.join(ICONS_DIR, "structure", key + ".svg")))
+        window = FreeCADGui.getMainWindow() if FreeCAD.GuiUp else None
+        button.setIconSize(window.iconSize() if window is not None else QtCore.QSize(ICON_SIZE, ICON_SIZE))  # as FreeCAD's toolbars
+        button.setToolButtonStyle(QtCore.Qt.ToolButtonIconOnly)
+        button.setAutoRaise(True)
+        return button
+
     def showEvent(self, event):
         super().showEvent(event)
         self._draw()  # again once it is on screen: the colours are read from what is shown
@@ -199,6 +247,9 @@ class StructurePanel(QtWidgets.QWidget):
         element = self.selected()
         specs = SPECS.get(type(element.Proxy).__name__) if element is not None else None
         self.combBox.setVisible(bool(specs))
+        row = self.list.currentRow()
+        self.editButtons["up"].setEnabled(row > 0)
+        self.editButtons["down"].setEnabled(0 <= row < self.list.count() - 1)
         if specs:
             if element is self.form.obj:
                 self.form.load()  # same element: keep the fields (this may run inside one of their own signals)
@@ -248,6 +299,13 @@ class StructurePanel(QtWidgets.QWidget):
                 ST.addKey(self.wing, chord_position=30.0, length=0.3 * span, sleeve_length=0.1 * span)  # 5 mm rod, following the chord
             elif key == "lightening":
                 ST.addLightening(self.wing, chord_from=0.0, chord_to=85.0, count=3)  # three rounded holes from the leading edge to a rear spar, 3 mm of material around
+            elif key in ("aileron", "flap"):
+                try:
+                    ST.addControlSurface(self.wing, key)
+                except ValueError as error:
+                    self.wing.Document.abortTransaction()
+                    QtWidgets.QMessageBox.warning(self, translate("StructurePanel", "Structure"), str(error))
+                    return
             elif key in ("front", "rear"):
                 spar = self.selected()
                 if spar is None or type(spar.Proxy).__name__ != "WingSpar":
@@ -285,6 +343,44 @@ class StructurePanel(QtWidgets.QWidget):
             if created and self.list.item(row).data(QtCore.Qt.UserRole) == created[-1].Name:
                 self.list.setCurrentRow(row)
                 break
+
+    def _select(self, element):
+        for row in range(self.list.count()):
+            if self.list.item(row).data(QtCore.Qt.UserRole) == element.Name:
+                self.list.setCurrentRow(row)
+                break
+
+    def moveSelected(self, step):
+        """Swap the selected element with its neighbour in the list shown (``step`` -1 up, +1 down); one undo step."""
+        element, row = self.selected(), self.list.currentRow()
+        if element is None or not 0 <= row + step < self.list.count():
+            return
+        other = self.wing.Document.getObject(self.list.item(row + step).data(QtCore.Qt.UserRole))
+        self.wing.Document.openTransaction(translate("StructurePanel", "Move structure"))
+        ST.move(self.wing, element, other)
+        self.wing.Document.recompute()
+        self.wing.Document.commitTransaction()
+        self.refresh()
+        self._select(element)
+
+    def duplicateSelected(self):
+        element = self.selected()
+        if element is None:
+            return
+        known = {e.Name for e in ST.elements(self.wing)}
+        self.wing.Document.openTransaction(translate("StructurePanel", "Duplicate structure"))
+        try:
+            ST.duplicate(self.wing, element)
+            self.wing.Document.recompute()
+        except ValueError as error:
+            self.wing.Document.abortTransaction()
+            QtWidgets.QMessageBox.warning(self, translate("StructurePanel", "Structure"), str(error))
+            return
+        except Exception:
+            self.wing.Document.abortTransaction()
+            raise
+        self.wing.Document.commitTransaction()
+        self._showNew(known)
 
     def removeSelected(self):
         item = self.list.currentItem()
