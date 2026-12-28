@@ -310,6 +310,10 @@ def insetConvex(points, distance):
             return None  # two parallel sides meet: not a corner
         t = ((qx - px) * (-vz) - (qz - pz) * (-vx)) / det
         moved.append((px + ux * t, pz + uz * t))
+    for i in range(n):  # a side that now runs backwards: the sides next to it have crossed (a web that is wide enough at one end only)
+        (x0, z0), (x1, z1), (ux, uz) = moved[i], moved[(i + 1) % n], lines[i][1]
+        if (x1 - x0) * ux + (z1 - z0) * uz <= 1e-9:
+            return None
     inner = sum(moved[i][0] * moved[(i + 1) % n][1] - moved[(i + 1) % n][0] * moved[i][1] for i in range(n))
     if inner * sign <= 1e-9 or abs(inner) >= abs(area2):
         return None  # it turned inside out: nothing is left

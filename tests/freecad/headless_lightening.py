@@ -180,4 +180,9 @@ doc.recompute()
 check("onDocumentRestored gives them back, as a rectangle", cut2.HoleShape == "rectangle" and near(float(cut2.CornerRadius), 0.0) and near(area0 - rib2.Shape.Area, 120.0))
 FreeCAD.closeDocument(doc.Name)
 
+# the web of a comb that tapers: tall enough for the margin at one end only, the sides of the hole would cross (a shape a boolean refuses)
+taper = [(3.0, -6.9), (133.33, -5.82), (133.33, 13.66), (3.0, 15.82)]
+check("a web narrower than twice the margin at one end gives no hole, not a crossed one", LT.insetConvex(taper, 10.13) is None and LT.quadHole(taper, 10.0, 3.0) is None, LT.insetConvex(taper, 10.13))
+check("the same web with a smaller margin gives a valid hole", LT.quadHole(taper, 3.0, 3.0).isValid())
+
 print("LIGHTENING DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)
