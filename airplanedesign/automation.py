@@ -12,7 +12,11 @@
 
 API_VERSION = 1
 
-__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane", "set_panel_rib_thickness"]
+__all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane", "set_panel_rib_thickness",
+           "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
+           "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
+           "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
+           "remove_building_tabs"]
 
 
 def _fail(message):
@@ -168,13 +172,15 @@ def wing_quantities(wing, symmetric=None, document=None):
     "mac", "mac_y", "mac_x_le", "symmetric"}}`` in mm and mm2. The wing is a half-surface mirrored when
     ``symmetric``; ``None`` (the default) reads the ``Symmetric`` property of the wing (true unless it is a fin), so the
     span, area and aspect ratio are the TOTAL ones; ``symmetric=False`` gives the modelled half alone. The span is the projected Y (dihedral does not change it) and the chord the length of the rib's chord line (twist is
-    not projected: +0.45 % of area for 10 degrees of twist at the tip). Nothing is written in the document."""
+    not projected: +0.45 % of area for 10 degrees of twist at the tip). Nothing is written in the document. ``"panels"`` (added in
+    0.8.6) holds the same panel by panel, root to tip: ``{"name", "label", "span", "area", "taper", "share"}``."""
     try:
         from airplanedesign.modules.airPlaneWing import wingQuantities as WQ
 
         doc = _document(document)
         w = _wing(doc, wing)
-        return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=None if symmetric is None else bool(symmetric))}
+        side = None if symmetric is None else bool(symmetric)
+        return {"ok": True, "wing": w.Name, "quantities": WQ.wingQuantities(w, symmetric=side), "panels": WQ.panelQuantities(w, symmetric=side)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -338,5 +344,422 @@ def set_panel_rib_thickness(panel, mm, document=None):
         doc.recompute()
         changed = [r.Name for r in p.Proxy.ownedRibs(p) if abs(before.get(r.Name, 0.0) - value) > 1e-9]
         return {"ok": True, "panel": p.Name, "rib_thickness": value, "changed": changed, "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+# ---------------------------------------------------------------------- aircraft, structure, manufacturing (0.8.4 and 0.8.6)
+def _element(doc, wing, name):
+    from airplanedesign.modules.airPlaneStructure import structure as ST
+
+    found = next((e for e in ST.elements(wing) if e.Name == name), None)
+    if found is None:
+        raise LookupError("%r is not a structure element of %s" % (name, wing.Label))
+    return found
+
+
+def _options(options, allowed):
+    options = dict(options or {})
+    unknown = sorted(set(options) - set(allowed))
+    if unknown:
+        raise ValueError("unknown option(s) %s; known: %s" % (", ".join(unknown), ", ".join(allowed)))
+    return options
+
+
+def _add(wing, document, label, adder, options, allowed):
+    """Add a structure element with ``adder(wing, **options)`` as one undo step."""
+    try:
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        options = _options(options, allowed)
+        with undoStep(doc, label):
+            definition = adder(ST, w, options)
+        return {"ok": True, "wing": w.Name, "element": definition.Name, "bodies": [b.Name for b in ST.bodiesOf(w, definition)], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
+        return _fail(exc)
+
+
+def build_aircraft(spec, plane=None, document=None):
+    """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step.
+    ``spec``: what differs from the defaults (from the spec the aircraft keeps, when ``plane`` is given): ``{"name", "span" (mm), "tail": "conventional" | "v", "vangle", "profiles": {surface: code},
+    "planforms": {surface: rows}, "points", "moving": {"wing": ["aileron", "flap"], "stabiliser": "" | "elevator" | "allmoving",
+    "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}}``. A ``document`` that is not open is created when
+    ``spec`` has ``"new_document"`` true. Returns ``{"ok", "document", "plane", "surfaces": {surface: wing name}, "warnings" (the moving
+    parts that could not be cut), "invalid": [names]}``."""
+    try:
+        import FreeCAD
+
+        from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
+
+        if not isinstance(spec, dict):
+            return _fail("spec must be a dict")
+        given = dict(spec)
+        new_document = given.pop("new_document", False)
+        _options(given, list(AS.newSpec()) + ["origins", "alignment"])
+        if document and document not in FreeCAD.listDocuments() and new_document:
+            doc = FreeCAD.newDocument(document)
+        else:
+            doc = _document(document)
+        target = None if plane is None else _plane(doc, plane)
+        full = AS.newSpec() if target is None else AS.loadSpec(target)
+        if full is None:
+            return _fail("%s was not made by the aircraft wizard: it keeps no spec" % target.Label)
+        for key, value in given.items():
+            if isinstance(value, dict) and isinstance(full.get(key), dict):
+                full[key].update(value)
+            else:
+                full[key] = value
+        built = AS.buildAircraft(doc, full, target)
+        doc.recompute()
+        return {"ok": True, "document": doc.Name, "plane": built["plane"].Name, "surfaces": {k: w.Name for k, w in built["surfaces"].items()},
+                "warnings": [str(w) for w in built["warnings"]], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _plane(doc, name):
+    obj = doc.getObject(name)
+    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "Plane":
+        raise LookupError("%r is not a plane of %s" % (name, doc.Name))
+    return obj
+
+
+def aircraft_spec(plane, document=None):
+    """The spec ``plane`` was made with, read only: ``{"ok", "plane", "spec"}`` (``spec`` is None for a plane the wizard did not make).
+    It is what ``build_aircraft(spec, plane)`` starts from."""
+    try:
+        import json
+
+        from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
+
+        doc = _document(document)
+        obj = _plane(doc, plane)
+        spec = AS.loadSpec(obj)
+        return {"ok": True, "plane": obj.Name, "spec": None if spec is None else json.loads(json.dumps(spec))}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def list_structure(wing, document=None):
+    """The structure elements of ``wing`` in their order, read only: ``{"ok", "wing", "elements": [{"name", "label", "type" (WingSpar,
+    WingKey, WingComb, WingLightening, ControlSurface), "properties": {name: value}, "bodies": [names]}]}``. The properties are the
+    ones ``set_structure`` can write."""
+    try:
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        out = [{"name": e.Name, "label": e.Label, "type": type(e.Proxy).__name__, "properties": _settings(e), "bodies": [b.Name for b in ST.bodiesOf(w, e)]}
+               for e in ST.elements(w)]
+        return {"ok": True, "wing": w.Name, "elements": out}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _settings(element):
+    """The properties of ``element`` that are its settings, as JSON values (no link, nothing hidden)."""
+    out = {}
+    for name in element.PropertiesList:
+        if element.getGroupOfProperty(name) in ("", "Base") or "Link" in element.getTypeIdOfProperty(name) or "Hidden" in element.getEditorMode(name):
+            continue
+        value = getattr(element, name)
+        value = getattr(value, "Value", value)
+        if isinstance(value, (list, tuple)):
+            value = list(value)
+        if isinstance(value, (bool, int, float, str, list)):
+            out[name] = value
+    return out
+
+
+def add_spar(wing, options=None, document=None):
+    """Add a spar, as ONE undo step. ``options``: ``kind`` ("strip" | "tube"), ``y_start``, ``y_end``, ``start_chord``, ``end_chord`` (%),
+    ``width``, ``height``, ``wall``, ``clearance`` (mm), ``z_mode``, ``z_offset``, ``orientation``. Returns ``{"ok", "wing", "element",
+    "bodies", "invalid"}``."""
+    return _add(wing, document, "Add spar", lambda ST, w, o: ST.addSpar(w, o.pop("kind", "strip"), **o), options,
+                ("kind", "y_start", "y_end", "start_chord", "end_chord", "width", "height", "wall", "clearance", "z_mode", "z_offset", "orientation"))
+
+
+def add_key(wing, options=None, document=None):
+    """Add a wing key at the root, as ONE undo step. ``options``: ``chord_position`` (%), ``diameter``, ``length``, ``sleeve_length``,
+    ``sleeve_diameter``, ``clearance`` (mm), ``orientation``. Answer as ``add_spar``."""
+    return _add(wing, document, "Add wing key", lambda ST, w, o: ST.addKey(w, **o), options,
+                ("chord_position", "diameter", "length", "sleeve_length", "sleeve_diameter", "clearance", "orientation"))
+
+
+def add_comb(wing, options=None, document=None):
+    """Add a comb, as ONE undo step. ``options``: ``y_start``, ``y_end``, ``chord`` (%), ``width``, ``slot_width``, ``slot_depth``,
+    ``side``, ``clearance``, ``slot_offset``, ``orientation`` ("chord" | "perpendicular" | "leading_edge" | "trailing_edge").
+    Answer as ``add_spar``."""
+    return _add(wing, document, "Add comb", lambda ST, w, o: ST.addComb(w, **o), options,
+                ("y_start", "y_end", "chord", "width", "slot_width", "slot_depth", "side", "clearance", "slot_offset", "orientation"))
+
+
+def add_lightening(wing, options=None, document=None):
+    """Add lightening holes in the ribs, as ONE undo step. ``options``: ``y_start``, ``y_end``, ``chord_from``, ``chord_to`` (%),
+    ``count``, ``shape``, ``height_fraction``, ``corner_radius``, ``min_material``. Answer as ``add_spar`` (no body)."""
+    return _add(wing, document, "Add lightening", lambda ST, w, o: ST.addLightening(w, **o), options,
+                ("y_start", "y_end", "chord_from", "chord_to", "count", "shape", "height_fraction", "corner_radius", "min_material"))
+
+
+def add_control_surface(wing, kind="aileron", options=None, document=None):
+    """Cut a control surface (``kind``: "aileron", "flap", "elevator", "rudder") out of ``wing``, as ONE undo step. ``options``:
+    ``y_start``, ``y_end`` (mm), ``start_chord``, ``end_chord`` (hinge, % of the chord), ``gap`` (mm). Answer as ``add_spar``."""
+    return _add(wing, document, "Add %s" % kind, lambda ST, w, o: ST.addControlSurface(w, kind, **o), options,
+                ("y_start", "y_end", "start_chord", "end_chord", "gap"))
+
+
+def add_all_moving(wing, options=None, document=None):
+    """Make a stabiliser or a fin move as a whole (a pivot rod), as ONE undo step. ``options``: ``chord_position`` (%), ``diameter``
+    (mm). Answer as ``add_spar``."""
+    return _add(wing, document, "All-moving surface", lambda ST, w, o: ST.addAllMoving(w, **o), options, ("chord_position", "diameter"))
+
+
+def set_structure(wing, element, values, document=None):
+    """Write settings of a structure element (``values``: ``{property: value}``, the names ``list_structure`` gives), as ONE undo
+    step; a refused value changes nothing. Returns ``{"ok", "wing", "element", "properties", "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        e = _element(doc, w, element)
+        if not values:
+            return _fail("values is empty")
+        values = _options(values, list(_settings(e)))
+        with undoStep(doc, "Edit %s" % e.Label):
+            for name, value in values.items():
+                setattr(e, name, value)
+            ST.syncWing(w)  # the ribs it covers now
+        return {"ok": True, "wing": w.Name, "element": e.Name, "properties": _settings(e), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def remove_structure(wing, element, document=None):
+    """Remove a structure element and its solids, as ONE undo step. Returns ``{"ok", "wing", "removed", "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        e = _element(doc, w, element)
+        with undoStep(doc, "Remove %s" % e.Label):
+            ST.remove(w, e)
+        return {"ok": True, "wing": w.Name, "removed": element, "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_manufacturing(wing, method=None, settings=None, export_folder=None, document=None):
+    """How ``wing`` is made, as ONE undo step: ``method`` ("none" | "traditional" | "print3d" | "hotwire", None: kept), ``settings``
+    (``{property: value}`` of that method), ``export_folder`` ("" for beside the document, None: kept). The building tabs, when made,
+    follow their settings. Returns ``{"ok", "wing", "method", "settings", "export_folder"}``."""
+    try:
+        from airplanedesign.modules.airPlaneManufacturing import buildingTabs as BT
+        from airplanedesign.modules.airPlaneManufacturing import manufacturing as MF
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        chosen = MF.method(w) if method is None else method
+        if chosen not in MF.METHODS:
+            return _fail("the method must be one of %s" % ", ".join(MF.METHODS))
+        names = [s[0] for s in MF.SETTINGS.get(chosen, ())]
+        values = _options(settings, names)
+        with undoStep(doc, "Manufacturing"):
+            MF.setMethod(w, chosen)
+            for name, value in values.items():
+                setattr(w, name, value)
+            if export_folder is not None:
+                MF.setExportFolder(w, export_folder)
+            tabs = BT.tabsOf(w)
+            if tabs is not None and values:
+                tabs.touch()
+        return {"ok": True, "wing": w.Name, "method": MF.method(w), "export_folder": str(getattr(w, "ExportFolder", "")),
+                "settings": {n: getattr(getattr(w, n), "Value", getattr(w, n)) for n in names if n in w.PropertiesList}}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def make_building_tabs(wing, document=None):
+    """Make, or make again, the building tabs of ``wing`` (traditional build), as ONE undo step. Returns ``{"ok", "wing", "object",
+    "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneManufacturing import buildingTabs as BT
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        obj = BT.makeTabs(w)
+        return {"ok": True, "wing": w.Name, "object": obj.Name, "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def export_parts(wing, document=None):
+    """Write the DXF files and the cut list of ``wing`` (traditional build) in its export folder. Returns ``{"ok", "wing", "folder",
+    "files": [paths]}``."""
+    try:
+        from airplanedesign.modules.airPlaneManufacturing import exportParts as EX
+        from airplanedesign.modules.airPlaneManufacturing import manufacturing as MF
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        files = EX.exportParts(w)
+        return {"ok": True, "wing": w.Name, "folder": MF.exportFolder(w), "files": files}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+# ------------------------------------------------------------------------------------------- panels and ribs (0.8.1)
+def _panel(wing, name):
+    found = next((p for p in wing.WingPanels if p.Name == name), None)
+    if found is None:
+        raise LookupError("%r is not a panel of %s" % (name, wing.Label))
+    return found
+
+
+def set_panel(wing, panel, values, whole=False, document=None):
+    """Edit a panel as the Wing panel does, as ONE undo step; a refused value changes nothing. ``values``: ``{field: value}`` among
+    ``root_chord`` (first panel only), ``tip_chord``, ``span``, ``sweep``, ``dihedral`` (mm), ``twist`` (degrees, at the tip), ``ribs``
+    (intermediate ribs), ``thickness`` (mm), ``profile`` (NACA code). ``whole``: give them to every panel. Returns ``{"ok", "wing",
+    "changed": [panel names], "geometry": {numbers of ``panel``}, "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import panelEdit as PE
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        p = _panel(w, panel)
+        if not values:
+            return _fail("values is empty")
+        values = _options(values, PE.FIELDS)
+        changed = []
+        with undoStep(doc, "Edit a panel"):
+            for field, value in values.items():
+                changed += [c.Name for c in PE.setField(w, p, field, value, whole=bool(whole))]
+        return {"ok": True, "wing": w.Name, "changed": sorted(set(changed)), "geometry": PE.geometryOf(w, p), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def insert_panel(panel, fraction=0.5, document=None):
+    """Cut ``panel`` in two at ``fraction`` of its span (the wing keeps its shape), as ONE undo step. Returns ``{"ok", "wing", "panel"
+    (the new one), "panels": [names], "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import panelSplit as PS
+        from airplanedesign.modules.airPlaneWing import wingFrame
+
+        doc = _document(document)
+        p = doc.getObject(panel)
+        if p is None or type(getattr(p, "Proxy", None)).__name__ != "WingPanel":
+            raise LookupError("%r is not a panel of %s" % (panel, doc.Name))
+        w = wingFrame.wingOfPanel(p)
+        new = PS.insertPanel(p, float(fraction))
+        doc.recompute()
+        return {"ok": True, "wing": w.Name, "panel": new.Name, "panels": [q.Name for q in w.WingPanels], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def duplicate_panel(wing, panel, document=None):
+    """Add at the tip a panel with the numbers of ``panel``, as ONE undo step. Answer as ``insert_panel``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import panelEdit as PE
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        new = PE.duplicatePanel(w, _panel(w, panel))
+        return {"ok": True, "wing": w.Name, "panel": new.Name, "panels": [q.Name for q in w.WingPanels], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def delete_panel(wing, panel, document=None):
+    """Remove ``panel`` (the next one absorbs its span; a wing keeps at least one), as ONE undo step. Returns ``{"ok", "wing", "panel"
+    (the one now in its place), "panels": [names], "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneWing import panelEdit as PE
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        heir = PE.deletePanel(w, _panel(w, panel))
+        return {"ok": True, "wing": w.Name, "panel": heir.Name, "panels": [q.Name for q in w.WingPanels], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_rib(rib, values, scope="rib", document=None):
+    """Change the profile or the chord of ``rib``, as ONE undo step. ``values``: ``{"naca": code}`` or ``{"dat": path}``, ``points``,
+    ``finite_te``, ``use_spline``, ``split_spline``, and ``chord`` (only for a rib no panel owns). ``scope``: ``rib`` | ``panel`` |
+    ``wing``. The thickness has its own function, ``set_rib_thickness``. Returns ``{"ok", "changed": [rib names], "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneRib import ribProfile as RP
+
+        doc = _document(document)
+        r = _rib(doc, rib)
+        if scope not in RP.SCOPES:
+            return _fail("scope must be one of %s" % ", ".join(RP.SCOPES))
+        values = _options(values, ("naca", "dat", "points", "finite_te", "use_spline", "split_spline", "chord"))
+        if not values or ("naca" in values and "dat" in values):
+            return _fail("give values, with a NACA code or a .dat file, not both")
+        if "chord" in values and (scope != "rib" or RP.generated(r)):
+            return _fail("the chord of this rib follows its panel: use set_panel")
+        spec = RP.specOfRib(r)
+        spec.update(values)
+        if "naca" in values or "dat" in values:
+            spec["source"] = "naca" if "naca" in values else "dat"
+        changed = RP.apply(r, spec, scope, chord="chord" in values)
+        doc.recompute()
+        return {"ok": True, "changed": [c.Name for c in changed], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+# ------------------------------------------------------------------------------------------- structure and tabs (0.8.6)
+def duplicate_structure(wing, element, document=None):
+    """A second element with the settings of ``element``, as ONE undo step (a copied control surface goes to the free part of the
+    span). Answer as ``add_spar``."""
+    return _add(wing, document, "Duplicate a structure element", lambda ST, w, o: ST.duplicate(w, _element(w.Document, w, element)), None, ())
+
+
+def move_structure(wing, element, offset, document=None):
+    """Move ``element`` by ``offset`` places in the list of the structure (-1: up, 1: down), as ONE undo step. Returns ``{"ok",
+    "wing", "elements": [names in their new order], "invalid"}``."""
+    try:
+        from airplanedesign.modules.airPlaneStructure import structure as ST
+        from airplanedesign.undo import undoStep
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        e = _element(doc, w, element)
+        items = list(ST.elements(w))
+        target = items.index(e) + int(offset)
+        if not 0 <= target < len(items):
+            return _fail("%s cannot move by %s: it is at place %d of %d" % (e.Label, offset, items.index(e) + 1, len(items)))
+        if target != items.index(e):
+            step = 1 if target > items.index(e) else -1
+            with undoStep(doc, "Move %s" % e.Label):
+                for i in range(items.index(e) + step, target + step, step):
+                    ST.move(w, e, items[i])
+        return {"ok": True, "wing": w.Name, "elements": [x.Name for x in ST.elements(w)], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def remove_building_tabs(wing, document=None):
+    """Remove the building tabs of ``wing``, as ONE undo step. Returns ``{"ok", "wing", "removed" (false when there were none)}``."""
+    try:
+        from airplanedesign.modules.airPlaneManufacturing import buildingTabs as BT
+
+        doc = _document(document)
+        w = _wing(doc, wing)
+        there = BT.tabsOf(w) is not None
+        BT.removeTabs(w)
+        return {"ok": True, "wing": w.Name, "removed": there}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
