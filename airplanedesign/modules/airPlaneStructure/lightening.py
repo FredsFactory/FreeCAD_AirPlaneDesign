@@ -14,6 +14,7 @@ Everything here is geometry: no document, no interface.
 
 __title__ = "FreeCAD airPlaneStructure - lightening holes"
 
+import copy
 import math
 
 import FreeCAD
@@ -24,6 +25,8 @@ PROFILE = "profile"  # a hole that follows the outer profile of the rib (a light
 HOLE_SHAPES = SHAPES + (PROFILE,)
 MIN_SCALE = 0.35  # a hole that has to be smaller than this part of what was asked is refused: it would no longer lighten anything
 EPSILON = 1e-6  # relative tolerance on areas
+DEFLECTION = 0.01  # mm: how far the polyline that stands for a curved outline may be from it, in the distance test
+BISECTIONS = 7  # halvings to find the size of a reduced hole: (1 - MIN_SCALE) / 2**7 is half a percent of what was asked
 
 
 def effectiveSize(shape, width, height=None, radius=0.0):
@@ -86,6 +89,20 @@ def area(face):
     return abs(face.Area) if face is not None else 0.0
 
 
+def _distanceOutline(wire):
+    """``(shape, slack)``: what the distance to ``wire`` is measured on, and how much more than the margin it must be. The distance to a spline is very slow in
+    OpenCascade (a tenth of a second for the outline of a rib), so each curved edge is replaced by a polyline within ``DEFLECTION`` of it, and ``DEFLECTION`` is added
+    to the margin. Straight edges are kept as they are (edge by edge, so that no corner is cut)."""
+    edges, slack = [], 0.0
+    for edge in wire.Edges:
+        if edge.Curve.TypeId == "Part::GeomLine":
+            edges.append(edge)
+        else:
+            edges.extend(Part.makePolygon(edge.discretize(Deflection=DEFLECTION)).Edges)
+            slack = DEFLECTION
+    return Part.makeCompound(edges), slack
+
+
 class Region:
     """Where a hole may lie so that the remaining material is at least ``margin`` everywhere: inside ``face`` (the profile of the rib, cut by the slots of the spars and the
     combs: their edges are part of its wires) and not nearer than ``margin`` to any wire of it, nor to the ``keep`` faces (the holes already there, obstacles).
@@ -94,7 +111,7 @@ class Region:
 
     def __init__(self, face, margin, keep=()):
         self.face, self.margin, self.keep = face, float(margin), list(keep)
-        self.wires = [wire for part in face.Faces for wire in part.Wires]
+        self.outlines = [_distanceOutline(wire) for part in face.Faces for wire in part.Wires]
 
     def accepts(self, hole):
         """True when ``hole`` is inside the face and keeps the margin to every wire and to every kept face."""
@@ -103,7 +120,7 @@ class Region:
         if self.margin <= 0.0:
             return not any(hole.common(other).Area > 0.0 for other in self.keep)
         limit = self.margin - 1e-6
-        return all(hole.distToShape(wire)[0] >= limit for wire in self.wires) and all(hole.distToShape(other)[0] >= limit for other in self.keep)
+        return all(hole.distToShape(outline)[0] >= limit + slack for outline, slack in self.outlines) and all(hole.distToShape(other)[0] >= limit for other in self.keep)
 
 
 def allowedRegion(rib_face, margin, obstacles=(), holes=()):
@@ -119,7 +136,9 @@ def allowedRegion(rib_face, margin, obstacles=(), holes=()):
 
 def reserve(region, hole, margin=None):
     """``region`` once ``hole`` is placed: the next holes keep the margin to it too."""
-    return Region(region.face, region.margin, region.keep + [hole])
+    reserved = copy.copy(region)  # the outlines of the face are made once
+    reserved.keep = region.keep + [hole]
+    return reserved
 
 
 def fits(face, region):
@@ -142,7 +161,7 @@ def fitMade(make, region):
     if ok(MIN_SCALE) is None:
         return None
     lo, hi = MIN_SCALE, 1.0  # lo fits, hi does not
-    for _ in range(18):
+    for _ in range(BISECTIONS):
         mid = (lo + hi) / 2.0
         if ok(mid) is not None:
             lo = mid
