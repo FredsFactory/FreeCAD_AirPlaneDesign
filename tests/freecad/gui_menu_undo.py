@@ -32,7 +32,7 @@ from airplanedesign import automation as A
 results, failures = [], []
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     results.append({"check": name, "ok": bool(ok), "detail": str(detail) if not ok else ""})
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
     if not ok:

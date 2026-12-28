@@ -49,7 +49,7 @@ def measure(case, **values):
     print("SPK " + json.dumps(dict(case=case, **values), default=str), flush=True)
 
 
-def expect(name, ok, detail=""):
+def expect(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
     if not ok:
         failures.append(name)

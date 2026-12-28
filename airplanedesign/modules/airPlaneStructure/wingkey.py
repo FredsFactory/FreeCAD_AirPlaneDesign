@@ -169,10 +169,10 @@ def makeKey(wing, chord_position=30.0, diameter=DEFAULT_KEY_DIAMETER, length=300
     Returns the key."""
     from .spar import _mean_line_z, ribsOfWing
 
-    from airplanedesign.modules.airPlaneRib.ribProfile import wingRoot
+    from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
 
     doc = wing.Document
-    root = wingRoot(wing)
+    root = requireRoot(wing)
     chord = float(root.Chord)
     fraction = chord_position / 100.0
     zc = _mean_line_z(root.Coordinates, fraction) * chord if len(root.Coordinates) else 0.0

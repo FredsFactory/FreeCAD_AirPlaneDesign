@@ -263,13 +263,13 @@ def makeSpar(wing, kind="strip", y_start=None, y_end=None, start_chord=30.0, end
     wing by default): the definition, its body, and ``Cutouts`` on every rib in range.
     Returns the definition."""
     doc = wing.Document
+    position, root_x = OR.rootReference(wing, start_chord)  # refuses a wing without root rib, before anything is made
     ribs = ribsOfWing(wing)
     ys = [r.Placement.Base.y for r in ribs]
     y_start = min(ys) if y_start is None else y_start
     y_end = max(ys) if y_end is None else y_end
     spar = doc.addObject("Part::FeaturePython", name)
     attachView(spar)
-    position, root_x = OR.rootReference(wing, start_chord)
     WingSpar(spar, kind, y_start, y_end, start_chord, end_chord, width, height, wall, clearance, z_mode, z_offset,
              orientation, position, root_x)
     covered = [r for r in ribs if spar.Proxy.covers(spar, r.Placement.Base.y)]

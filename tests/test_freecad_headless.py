@@ -336,3 +336,9 @@ def test_the_web_of_a_comb_can_be_lightened_keeping_the_margin():
 def test_a_lightening_is_made_again_only_when_what_it_depends_on_changes():
     """tests/freecad/headless_lightening_reuse.py: a change of an element redoes it and what is after it, not the lightenings before it; a spar redoes them all."""
     assert_passes(run_script(FREECAD_DIR / "headless_lightening_reuse.py", timeout=600))
+
+
+@needs_freecad
+def test_abnormal_data_is_refused_with_a_message():
+    """tests/freecad/headless_degenerate_inputs.py: a hull curve without edge, an empty sketch to continue, structure elements on a wing without root rib."""
+    assert_passes(run_script(FREECAD_DIR / "headless_degenerate_inputs.py", timeout=600))

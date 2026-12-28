@@ -30,10 +30,9 @@ try:
     import FreeCAD, FreeCADGui, os, math
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui, Vector, Console
+    from freecad_imports import App, Gui
     import os, math
 
-from PySide import QtCore
 from PySide import QtGui
 from airplanedesign import colors
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path

@@ -27,7 +27,7 @@ V = FreeCAD.Vector
 failures = []
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""))
     if not ok:
         failures.append(name)

@@ -32,16 +32,14 @@ try:
     from freecad_imports import App, Gui, Console
 except ImportError:
     # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
-    from freecad_imports import App, Gui, Vector, Part, Draft, Console
+    from freecad_imports import App, Gui, Vector, Part, Draft
 
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
-from PySide import QtGui, QtCore
+from PySide import QtGui
 import math
-import os
 import WorkingPlane
-import CompoundTools.Explode
 
 import CompoundTools
 

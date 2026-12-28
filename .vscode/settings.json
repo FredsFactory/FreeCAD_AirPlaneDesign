@@ -4,18 +4,23 @@
     "/Applications/FreeCAD.app/Contents/Resources/lib/python3.10/site-packages"
     ],
     "python.analysis.extraPaths": [
-        "/Applications/FreeCAD.app/Contents/lib",
-        "/Applications/FreeCAD.app/Contents/Resources/lib/python3.11/site-packages",
-        "/Applications/FreeCAD.app/Contents/Mod",
         "${workspaceFolder}",
-        "/Applications/FreeCAD.app/lib",
-        "/Users/frederic.nivoix/Library/Application Support/FreeCAD/Mod",
+        "/Applications/FreeCAD.app/Contents/Resources/lib",
+        "/Applications/FreeCAD.app/Contents/Resources/lib/python3.13/site-packages",
+        "/Applications/FreeCAD.app/Contents/Resources/Ext",
         "/Applications/FreeCAD.app/Contents/Resources/Mod",
-        "/Applications/FreeCAD.app/Contents/Resources/bin",
+        "/Applications/FreeCAD.app/Contents/Resources/Mod/Draft",
+        "/Applications/FreeCAD.app/Contents/Resources/Mod/Part",
+        "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages",
+        "/Users/frederic.nivoix/Library/Application Support/FreeCAD/Mod",
         "./airplanedesign/modules/airPlaneWing"
     ],
     "python.analysis.autoImportCompletions": true,
     "python.analysis.typeCheckingMode": "basic",
+    // FreeCAD is a compiled module: there is no Python source to find
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingModuleSource": "none"
+    },
     "python.analysis.autoSearchPaths": true,
     "python.analysis.stubPath": "${workspaceFolder}",
     "python.analysis.completeFunctionParens": true,

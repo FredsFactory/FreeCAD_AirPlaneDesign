@@ -381,11 +381,11 @@ def makeComb(wing, y_start=None, y_end=None, chord=2.0, width=2.0, lower=("conto
     reference ``"contour"`` (the surface of the profile, offset = distance inside) or
     ``"meanline"`` (offset = height above it). Returns the definition."""
     doc = wing.Document
+    position, root_x = OR.rootReference(wing, chord)  # refuses a wing without root rib, before anything is made
     ribs = ribsOfWing(wing)
     ys = [r.Placement.Base.y for r in ribs]
     comb = doc.addObject("Part::FeaturePython", name)
     attachView(comb)
-    position, root_x = OR.rootReference(wing, chord)
     WingComb(comb, min(ys) if y_start is None else y_start, max(ys) if y_end is None else y_end, chord, width,
              lower, upper, slot_width, slot_depth, side, clearance, slot_offset, orientation, position, root_x)
     covered = [r for r in ribs if comb.Proxy.covers(comb, r.Placement.Base.y)]

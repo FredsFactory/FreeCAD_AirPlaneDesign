@@ -30,7 +30,7 @@ from airplanedesign.modules.airPlanePlans.planPicker import PlanPicker
 failures = []
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else " - %s" % (detail,)), flush=True)
     if not ok:
         failures.append(name)

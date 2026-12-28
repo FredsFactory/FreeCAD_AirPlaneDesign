@@ -1,7 +1,6 @@
 """What the rib editor does to ribs, without any user interface: read the profile
 settings of a rib, find the ribs of its panel / wing, apply settings to them."""
 
-import FreeCAD
 
 from airplanedesign.core import profile as core
 from airplanedesign.undo import undoStep
@@ -17,6 +16,14 @@ def wingRoot(wing):
         return root
     ribs = [r for p in wing.WingPanels for r in (getattr(p, "Ribs", None) or [])]
     return min(ribs, key=lambda r: r.Placement.Base.y) if ribs else None
+
+
+def requireRoot(wing):
+    """``wingRoot(wing)``, or a ``ValueError`` that says what to do when the wing has none."""
+    root = wingRoot(wing)
+    if root is None:
+        raise ValueError("%s has no root rib: add a panel to it, or convert it if it was made with an older release" % wing.Label)
+    return root
 
 
 def specOfRib(rib):

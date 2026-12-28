@@ -30,7 +30,7 @@ try:
     import FreeCAD, FreeCADGui, os, math
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui, Vector, Console
+    from freecad_imports import App, Gui, Vector
     import os, math
 
 from PySide import QtCore

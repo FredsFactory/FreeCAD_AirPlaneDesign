@@ -42,7 +42,7 @@ try:
     import FreeCAD, FreeCADGui, Part
     from freecad_imports import App, Gui, Vector, Console, Units
 except ImportError:
-    from freecad_imports import App, Gui, Vector, Console, FreeCAD, FreeCADGui, Part
+    from freecad_imports import App, Gui, FreeCAD, FreeCADGui, Part
 
 from FreeCAD import Units
 from PySide import QtCore

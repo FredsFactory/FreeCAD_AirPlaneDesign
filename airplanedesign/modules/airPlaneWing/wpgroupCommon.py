@@ -34,7 +34,7 @@ try:
     import FreeCAD, FreeCADGui
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui, Vector, Console, FreeCAD, FreeCADGui
+    from freecad_imports import App, Gui, FreeCAD
 
 import sys
 import os

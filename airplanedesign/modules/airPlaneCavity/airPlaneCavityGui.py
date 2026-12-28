@@ -27,7 +27,7 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import os
 
 import FreeCAD, FreeCADGui
-from PySide import QtCore, QtGui
+from PySide import QtGui
 
 from . import airPlaneCavityDoc
 from airplanedesign.modules.airPlaneRib.airPlaneAirFoilNaca import generateNacaCoords

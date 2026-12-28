@@ -32,22 +32,20 @@ try:
     from freecad_imports import App, Gui, Console
 except ImportError:
     # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
-    from freecad_imports import App, Gui, Vector, Part, Draft, Console
+    from freecad_imports import App, Gui, Vector, Part, Draft
 
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
 from PySide import QtGui, QtCore
 import math
-import os
 import WorkingPlane
-import CompoundTools.Explode
 
 import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.ribObject import DEFAULT_RIB_THICKNESS
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
-from .panelCommon import epsilon, translate
+from .panelCommon import epsilon
 from .panelGeometry import (
     distribute,
     getNormal,
@@ -1205,6 +1203,8 @@ class WingPanel:
                 gap = (end - point).dot(direction)
                 if best is None or abs(gap) < abs(best[0]):
                     best = (gap, end, edge.tangentAt(param))
+        if best is None:
+            raise ValueError("a curve with no edge does not reach the rib station and cannot be extended: check the sketches of the wing")
         gap, end, tangent = best
         slope = tangent.dot(direction)
         if abs(slope) < 1e-9:

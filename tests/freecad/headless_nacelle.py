@@ -42,7 +42,7 @@ ELLIPSOID = math.pi / 6.0 * LENGTH * DIAMETER**2  # volume of the ellipsoid of t
 TYPES = (("Lyon", 0.0), ("EllipseCos", 0.4), ("Duhamel", 0.0), ("NACA", 0.0))
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail: object = ""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
     if not ok:
         failures.append(name)

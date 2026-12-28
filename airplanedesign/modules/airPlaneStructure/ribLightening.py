@@ -189,8 +189,11 @@ def remainingFraction(obj):
 
 def makeLightening(wing, y_start=None, y_end=None, chord_from=0.0, chord_to=65.0, count=3, shape="profile", height_fraction=60.0, corner_radius=3.0, min_material=3.0, name="WingLightening"):
     """Create a ``WingLightening`` for ``wing`` (the whole span by default) and make it cut the ribs in its range."""
+    from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
+
     from .spar import ribsOfWing
 
+    requireRoot(wing)
     doc = wing.Document
     ribs = ribsOfWing(wing)
     ys = [r.Placement.Base.y for r in ribs]

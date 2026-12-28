@@ -20,7 +20,6 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.undo import undoStep
 from .wingCommon import FreeCAD, FreeCADGui, Part, QtCore, os, smWB_icons_path  # noqa: F401
 from .edgeFeature import _geometry_matching
-from .panelGeometry import orientedSegments
 
 try:
     import Sketcher

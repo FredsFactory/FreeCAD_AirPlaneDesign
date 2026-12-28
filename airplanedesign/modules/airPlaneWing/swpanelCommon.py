@@ -41,7 +41,7 @@ try:
     import FreeCAD, FreeCADGui, Part
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui, Vector, Console, FreeCAD, FreeCADGui, Part
+    from freecad_imports import App, Gui, FreeCAD, Part
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from PySide import QtCore
