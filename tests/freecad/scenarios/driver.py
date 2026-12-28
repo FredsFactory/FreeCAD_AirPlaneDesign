@@ -182,10 +182,23 @@ def first_rib(doc, index=0):
     return ribs[index]
 
 
-def edit_rib(rib, actions, timeout=30.0):
-    """Open the rib editor of ``rib`` as a double click does, run ``actions(editor)`` in it, and close it.
+def _editor_of(rib, widgets):
+    """What a double click on ``rib`` showed: the rib editor dialog, or the form of the *Ribs* tab of the Wing panel once it is on that rib."""
+    for w in widgets.QApplication.allWidgets():
+        if not w.isVisible():
+            continue
+        if w.objectName() == "ribEditor":
+            return w
+        if w.objectName() == "wingDockRibForm" and (w.rib.Document.Name, w.rib.Name) == (rib.Document.Name, rib.Name):
+            return w
+    return None
 
-    ``actions`` runs once the dialog is shown; whatever it leaves open is cancelled. Exceptions of
+
+def edit_rib(rib, actions, timeout=30.0):
+    """Edit ``rib`` as a double click does, run ``actions(editor)``, and close what the double click opened. With an interface that is the *Ribs* tab of the
+    Wing panel (the dialog for a wing the panel cannot show); in a console session, the dialog.
+
+    ``actions`` runs once the editor is shown; whatever it leaves open in a dialog is cancelled. Exceptions of
     ``actions`` are returned (not raised through Qt's event loop)."""
     core, _test, widgets = _qt()
     outcome = {"error": None, "ran": False, "dialogs": []}
@@ -211,7 +224,7 @@ def edit_rib(rib, actions, timeout=30.0):
 
     def run():
         try:
-            editor = find("ribEditor", timeout=timeout)
+            editor = wait_until(lambda: _editor_of(rib, widgets), timeout, "the rib editor (dialog, or Ribs tab of the Wing panel)")
             outcome["ran"] = True
             if editor.rib is not rib:  # the editor must be on THE rib of the scenario
                 raise RuntimeError("the rib editor opened on %s of %s, not on %s of %s" % (
@@ -227,10 +240,17 @@ def edit_rib(rib, actions, timeout=30.0):
     if gui_available() and FreeCADGui_active_document(rib):
         import FreeCADGui
 
+        from airplanedesign.modules.airPlaneWing import wingDock
+
+        docked = wingDock.current() is not None and wingDock.current().isVisible()
         core.QTimer.singleShot(0, run)
         # the interface's active document is not always the one opened from a script: name it
         FreeCADGui.setActiveDocument(rib.Document.Name)
-        FreeCADGui.getDocument(rib.Document.Name).setEdit(rib.Name)  # modal: returns when the dialog closes
+        FreeCADGui.getDocument(rib.Document.Name).setEdit(rib.Name)  # the dialog is modal (returns when it closes), the Wing panel is not
+        pump()  # ... so with the panel the actions have still to run
+        if not docked and wingDock.current() is not None:
+            wingDock.current().close()  # it was not there before: leave the interface as it was
+            pump()
     else:
         from airplanedesign.modules.airPlaneRib.ribEditor import RibEditor
 
@@ -266,7 +286,8 @@ def choose_scope(editor, scope):
 
 
 def apply(editor):
-    click(find("applyButton", editor))
+    """*Apply*: the button of the dialog (found by its name), or the form's own button in the Wing panel."""
+    click(getattr(editor, "applyButton", None) or find("applyButton", editor))
 
 
 def undo(doc):
