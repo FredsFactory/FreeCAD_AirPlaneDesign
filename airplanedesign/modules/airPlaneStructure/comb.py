@@ -16,6 +16,7 @@ import FreeCAD
 import Part
 
 from .view import attachView
+from . import combLightening
 from . import orientation as OR
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
@@ -71,8 +72,10 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
         _addSparProperties(obj)
         OR.addOrientationProperties(obj, orientation, position, root_x)
+        combLightening.addProperties(obj)
 
     def onDocumentRestored(self, obj):
+        combLightening.addProperties(obj)  # a comb saved before the lightening holes: it keeps no hole
         if "ApplySlotOffset" not in obj.PropertiesList:  # a comb saved before the offset could be applied
             obj.addProperty("App::PropertyBool", "ApplySlotOffset", "Comb", "Apply SlotOffset to the 3D model: every slot of the comb and every notch of a rib is widened by it on each side. Off: the model is the nominal one").ApplySlotOffset = False
         if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
@@ -129,6 +132,37 @@ class WingComb:
         z0 = self._edge(obj.LowerRef, float(obj.LowerOffset), lo, hi, mean, chord, lower=True)
         z1 = self._edge(obj.UpperRef, float(obj.UpperOffset), lo, hi, mean, chord, lower=False)
         return x, z0, max(z1, z0 + 1e-3)
+
+    def leavesEnvelope(self, obj, ribs):
+        """True when, on one of ``ribs``, the web is not entirely between the leading edge and the trailing edge of the wing (``WingLeadingEdge`` and ``WingTrailingEdge``:
+        x = 0 and x = chord in the frame of the rib)."""
+        half = float(obj.Width) / 2.0
+        for rib in ribs:
+            x = self._frame(obj, rib)[0]
+            if x - half < -1e-6 or x + half > float(rib.Chord) + 1e-6:
+                return True
+        return False
+
+    @staticmethod
+    def envelope(ribs):
+        """The wing between its leading edge and its trailing edge as a tall solid (the planform through the ribs, extruded far above and below): what a comb is cut by where it
+        comes out of the wing. The edges are straight between two ribs, like the strip of the comb."""
+        ordered = sorted(ribs, key=lambda r: r.Placement.Base.y)
+        leading = [(r.Placement.Base.x, r.Placement.Base.y) for r in ordered]
+        trailing = [(r.Placement.Base.x + float(r.Chord), r.Placement.Base.y) for r in ordered]
+        reach = 20.0 * max(float(r.Chord) for r in ordered) + 1.0
+        zs = [r.Placement.Base.z for r in ordered]
+        z0, z1 = min(zs) - reach, max(zs) + reach
+        points = [FreeCAD.Vector(x, y, z0) for x, y in leading + trailing[::-1]]
+        return Part.Face(Part.makePolygon(points + [points[0]])).extrude(FreeCAD.Vector(0, 0, z1 - z0))
+
+    def trimmed(self, solids, ribs):
+        """``solids`` cut at the leading edge and at the trailing edge of the wing: the comb keeps its line and ends where it meets them."""
+        wing = self.envelope(ribs)
+        kept = []
+        for solid in solids:
+            kept += [part for part in solid.common(wing).Solids if part.Volume > 1e-9]
+        return kept
 
     @staticmethod
     def _edge(ref, offset, lo, hi, mean, chord, lower):
@@ -187,6 +221,7 @@ class WingComb:
         slow): between two ribs the full strip, from one slot to the next; at each rib the
         unslotted plate that fills the slot's width, so the strip is slotted there."""
         out = []
+        combLightening.forget(obj)
 
         def wire(points):
             return Part.makePolygon(points + [points[0]])
@@ -232,13 +267,13 @@ class WingComb:
                 nxt = ribs[k + 1]
                 _cx2, a0, a1 = self._frame(obj, nxt)
                 next_full = self._corners(obj, nxt, a0, a1)
-                out.append(Part.makeLoft(
-                    [wire(shifted(full, rib, end)),
-                     wire(shifted(next_full, nxt, bounds[k + 1][0]))],
-                    True, True,
-                ))
+                here, there = shifted(full, rib, end), shifted(next_full, nxt, bounds[k + 1][0])
+                strip = Part.makeLoft([wire(here), wire(there)], True, True)
+                out += combLightening.lightened(obj, strip, k, here, there)  # the web between two slots, with its lightening holes
             elif end < 0:
                 out.append(Part.makeLoft([wire(shifted(full, rib, end)), wire(full)], True, True))
+        if self.leavesEnvelope(obj, ribs):
+            out = self.trimmed(out, ribs)  # the comb is cut where it meets the leading edge or the trailing edge, it is not moved
         return out
 
     def cuts(self, obj):

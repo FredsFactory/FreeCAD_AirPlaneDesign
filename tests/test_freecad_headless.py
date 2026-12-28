@@ -289,3 +289,50 @@ def test_the_wizard_and_the_wing_panel_share_one_panel_model():
 def test_the_plans_and_the_model_scale_hold(script):
     """Roadmap 8.3: the plan images of an aircraft (8.3.1), their scale (8.3.2), the planform read off them (8.3.3) and the 1:n scale of the model (8.3.4)."""
     assert_passes(run_script(FREECAD_DIR / script, timeout=600))
+
+
+@needs_freecad
+def test_the_lightening_holes_keep_the_remaining_material():
+    """Roadmap 8.4b.1 (tests/freecad/headless_lightening.py): circle, oblong, rounded rectangle and rectangle holes, the margin of remaining material (outline, obstacles,
+    other holes), a hole reduced or refused, the remaining fraction, and a WingCutout of each shape in a rib (saved, reopened, a document of before keeps its rectangle)."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening.py", timeout=600))
+
+
+@needs_freecad
+def test_the_lightening_pattern_of_the_ribs_keeps_the_margin():
+    """Roadmap 8.4b.2 (tests/freecad/headless_rib_lightening.py): a WingLightening on a wing with a spar: the holes keep MinMaterial to the outline, the spar slot and each other,
+    a span range, a rib with a thickness, save / reopen, remove."""
+    assert_passes(run_script(FREECAD_DIR / "headless_rib_lightening.py", timeout=900))
+
+
+@needs_freecad
+def test_the_lightening_is_in_the_structure_panel():
+    """Roadmap 8.4b.4 (tests/freecad/headless_lightening_panel.py, offscreen Qt): the Lightening button, the list, the fields, the line of remaining material, undo, remove."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening_panel.py", timeout=900))
+
+
+@needs_freecad
+def test_a_comb_is_cut_at_the_edges_of_the_wing():
+    """tests/freecad/headless_comb_envelope.py: a comb whose line leaves a tapered, swept wing keeps its position and its orientation and is cut where it meets the leading
+    edge or the trailing edge; a comb inside is not touched; the body stays valid."""
+    assert_passes(run_script(FREECAD_DIR / "headless_comb_envelope.py", timeout=600))
+
+
+@needs_freecad
+def test_a_new_wing_has_the_defaults_of_0_8_4b_thick_ribs_visible_root_rib_and_colours():
+    """tests/freecad/headless_default_look.py: ribs of 3 mm, the first rib visible, the lightening of the profile shape from 0 %, the skin light blue at 50 %, the ribs a darker
+    blue, the wing key and its sleeve in two colours."""
+    assert_passes(run_script(FREECAD_DIR / "headless_default_look.py", timeout=600))
+
+
+@needs_freecad
+def test_the_web_of_a_comb_can_be_lightened_keeping_the_margin():
+    """Roadmap 8.4b.3 (tests/freecad/headless_comb_lightening.py): holes in the web of a comb, one or more between two ribs: circle, oblong, rounded rectangle, rectangle, profile; the
+    margin to the edges of the bay and between holes; reduced or left out; teeth, the edge of the wing, save / reopen, a comb of before."""
+    assert_passes(run_script(FREECAD_DIR / "headless_comb_lightening.py", timeout=900))
+
+
+@needs_freecad
+def test_a_lightening_is_made_again_only_when_what_it_depends_on_changes():
+    """tests/freecad/headless_lightening_reuse.py: a change of an element redoes it and what is after it, not the lightenings before it; a spar redoes them all."""
+    assert_passes(run_script(FREECAD_DIR / "headless_lightening_reuse.py", timeout=600))

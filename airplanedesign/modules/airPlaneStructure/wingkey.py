@@ -10,7 +10,7 @@ __title__ = "FreeCAD airPlaneStructure - wing key"
 import FreeCAD
 import Part
 
-from .view import attachView
+from .view import attachKeyView
 
 
 KEY_ORIENTATIONS = ("perpendicular", "leading_edge", "chord")
@@ -179,7 +179,7 @@ def makeKey(wing, chord_position=30.0, diameter=DEFAULT_KEY_DIAMETER, length=300
     local = FreeCAD.Vector(fraction * chord, 0, zc)
     axis = root.Placement.multVec(local)
     key = doc.addObject("Part::FeaturePython", name)
-    attachView(key)
+    attachKeyView(key)
     WingKey(key, axis.x, axis.z, root.Placement.Base.y, length, diameter, sleeve_length, sleeve_diameter, clearance,
             orientation, _leadingEdgeSlope(wing), chord_position)
     for rib in ribsOfWing(wing):

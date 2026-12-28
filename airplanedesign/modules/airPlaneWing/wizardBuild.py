@@ -25,7 +25,7 @@ A *row* describes one panel, root to tip:
     twist       absolute twist at the tip, degrees, positive = nose up
     ribs        ribs between the root rib and the tip rib of the panel
     cavity      wall thickness (mm) of a cavity in the panel; None = solid
-    rib_thickness  optional: thickness (mm) of the ribs of this panel (0 = flat profiles); set per panel, never for the wing
+    rib_thickness  optional: thickness (mm) of the ribs of this panel (0 = flat profiles, default 3); set per panel, never for the wing
 
 The wing is built in the current architecture: a root rib, the path, leading edge
 and trailing edge sketches with one segment per panel, one panel per row reading
@@ -38,6 +38,8 @@ __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
 import math
+
+from airplanedesign.modules.airPlaneRib.ribObject import DEFAULT_RIB_THICKNESS
 
 from .wingCommon import FreeCAD, PROFILE_DIR, os
 
@@ -68,9 +70,11 @@ def _number(row, key, index, default=None):
 
 
 def _thickness(row, index):
-    """``rib_thickness`` of a row (optional, mm, 0 = flat profiles): the thickness of the ribs of THAT panel."""
-    if row.get("rib_thickness") in (None, ""):
-        return 0.0  # an empty cell of the table: flat profiles
+    """``rib_thickness`` of a row (optional, mm, 0 = flat profiles): the thickness of the ribs of THAT panel. Without the key: ``DEFAULT_RIB_THICKNESS`` (3 mm)."""
+    if row.get("rib_thickness") is None:
+        return DEFAULT_RIB_THICKNESS
+    if row.get("rib_thickness") == "":
+        return 0.0  # a cell of the table that was emptied: flat profiles
     value = _number(row, "rib_thickness", index, 0.0)
     if not 0.0 <= value <= 50.0:
         raise WizardError("panel %d: the thickness of the ribs must be between 0 and 50 mm" % (index + 1))
@@ -263,7 +267,7 @@ def buildWing(doc, rows, profile=None, planform=None, name=None, attach_to=None,
         if abs(row["twist"]) > 1e-9:
             panel.TipTwist = row["twist"]
             doc.recompute()
-        if row["rib_thickness"] > 0:
+        if abs(float(panel.RibThickness) - row["rib_thickness"]) > 1e-9:  # a new panel is 3 mm: a row of 0 makes it flat
             panel.RibThickness = row["rib_thickness"]  # its ribs follow, and keep it when they are rebuilt
             doc.recompute()
         panels.append(panel)

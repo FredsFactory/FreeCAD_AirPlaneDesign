@@ -10,9 +10,9 @@ __title__ = "FreeCAD airPlaneStructure - wing structure"
 
 import FreeCAD
 
-from . import comb, spar, wingkey
+from . import comb, ribLightening, spar, wingkey
 
-DEFINITIONS = ("WingSpar", "WingKey", "WingComb")
+DEFINITIONS = ("WingSpar", "WingKey", "WingComb", "WingLightening")
 BODIES = ("WingSparBody", "WingCombBody")
 
 
@@ -65,6 +65,13 @@ def addKey(wing, **kw):
 def addComb(wing, **kw):
     definition = comb.makeComb(wing, **kw)
     _register(wing, definition, bodyOf(wing, definition))
+    return definition
+
+
+def addLightening(wing, **kw):
+    """A pattern of lightening holes in the ribs of a span range (roadmap 8.4b.2); returns it."""
+    definition = ribLightening.makeLightening(wing, **kw)
+    _register(wing, definition)
     return definition
 
 

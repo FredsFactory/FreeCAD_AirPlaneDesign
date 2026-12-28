@@ -33,6 +33,11 @@ VALUES = (
     QT_TRANSLATE_NOOP("PropertyValue", "perpendicular"),
     QT_TRANSLATE_NOOP("PropertyValue", "leading_edge"),
     QT_TRANSLATE_NOOP("PropertyValue", "chord"),
+    QT_TRANSLATE_NOOP("PropertyValue", "circle"),
+    QT_TRANSLATE_NOOP("PropertyValue", "oblong"),
+    QT_TRANSLATE_NOOP("PropertyValue", "rounded"),
+    QT_TRANSLATE_NOOP("PropertyValue", "rectangle"),
+    QT_TRANSLATE_NOOP("PropertyValue", "profile"),
 )
 
 LENGTHS = ("App::PropertyLength", "App::PropertyDistance")

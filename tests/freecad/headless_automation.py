@@ -14,6 +14,12 @@ from airplanedesign import automation as A
 
 failures = []
 
+# these checks are about the geometry of FLAT ribs: the default thickness of 3 mm of a new panel (0.8.4b) is not what they measure
+import airplanedesign.modules.airPlaneWing.wizardBuild as _WB_flat
+import airplanedesign.modules.airPlaneWing.wpanelObject as _PO_flat
+
+_WB_flat.DEFAULT_RIB_THICKNESS = _PO_flat.DEFAULT_RIB_THICKNESS = 0.0
+
 
 def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)

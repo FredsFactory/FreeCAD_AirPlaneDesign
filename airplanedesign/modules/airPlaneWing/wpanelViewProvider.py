@@ -45,6 +45,8 @@ import CompoundTools.Explode
 
 import CompoundTools
 
+from airplanedesign import colors
+
 from .panelCommon import smWB_icons_path
 
 
@@ -52,6 +54,7 @@ class ViewProviderPanel:
     def __init__(self, vobj):
         vobj.Proxy = self
         self.Object = vobj.Object
+        colors.paint(vobj, colors.SKIN, colors.SKIN_TRANSPARENCY)  # the skin of the wing: light blue, 50 % transparent
 
     def getIcon(self):
         return os.path.join(smWB_icons_path, "panel.xpm")

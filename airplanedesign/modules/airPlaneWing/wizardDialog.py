@@ -57,11 +57,11 @@ TOOLTIPS = {
     "cavity": QT_TRANSLATE_NOOP("WingWizard", "Wall thickness of a hollow panel (mm); empty = solid panel (needs a NACA profile with enough points)"),
 }
 EXAMPLE_ROWS = [
-    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2, "rib_thickness": 0},
-    {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1, "rib_thickness": 0},
-    {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0, "rib_thickness": 0},
+    {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2, "rib_thickness": 3},
+    {"span": 300, "tip_chord": 150, "sweep": 40, "dihedral": 60, "twist": -2, "ribs": 1, "rib_thickness": 3},
+    {"span": 200, "tip_chord": 80, "sweep": 50, "dihedral": 80, "twist": -4, "ribs": 0, "rib_thickness": 3},
 ]
-NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1, "rib_thickness": 0}
+NEW_ROW = {"span": 200, "tip_chord": 80, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 1, "rib_thickness": 3}
 DEFAULT_PROFILE = "NACA 2412"
 ELLIPTIC_SHAPES = (
     ("elliptic", QT_TRANSLATE_NOOP("WingWizard", "Elliptic (leading and trailing edges, quarter-chord line straight)")),

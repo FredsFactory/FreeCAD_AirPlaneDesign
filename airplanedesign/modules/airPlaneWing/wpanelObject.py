@@ -45,6 +45,7 @@ import CompoundTools.Explode
 
 import CompoundTools
 
+from airplanedesign.modules.airPlaneRib.ribObject import DEFAULT_RIB_THICKNESS
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 from .panelCommon import epsilon, translate
 from .panelGeometry import (
@@ -228,7 +229,7 @@ class WingPanel:
         self._addIntermediateRibs(obj, items)
         self._addMinTipChord(obj)
         self._addRootIncidence(obj)
-        self._addRibThickness(obj)
+        self._addRibThickness(obj, DEFAULT_RIB_THICKNESS)  # a panel saved before has none: _addRibThickness(obj) gives it 0 when it is loaded
         obj.addProperty(
             "App::PropertyFloat",
             "OffsetStart",
@@ -267,8 +268,7 @@ class WingPanel:
         self.extract = extract
         self.doScaleXYZ = []
         self.doScaleXYZsum = [False, False, False]
-        obj.Base.Visibility = False
-        obj.Proxy = self
+        obj.Proxy = self  # the base rib stays visible (it used to be hidden: the first rib of a new wing was not seen)
 
     def onChanged(self, obj, prop):
         """Do something when a property has changed"""

@@ -19,6 +19,7 @@ from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.propertyform import PropertyForm
 
+from . import combLightening, ribLightening
 from . import structure as ST
 from .spar import ribsOfWing
 
@@ -32,6 +33,9 @@ def describe(element):
     if kind == "WingKey":
         return translate("StructurePanel", "%s: diameter %.1f mm, length %.0f mm, sleeve %.1f x %.0f mm") % (
             element.Label, float(element.Diameter), float(element.Length), float(element.SleeveDiameter), float(element.SleeveLength))
+    if kind == "WingLightening":
+        return translate("StructurePanel", "%s: %d %s holes between %.0f and %.0f %% of the chord, span %.0f-%.0f mm, %.1f mm of material around") % (
+            element.Label, element.Count, translate("PropertyValue", element.HoleShape), element.ChordFrom, element.ChordTo, float(element.YStart), float(element.YEnd), float(element.MinMaterial))
     slots = ("%.1f mm" % float(element.SlotWidth)) if float(element.SlotWidth) > 0 else translate("StructurePanel", "as wide as the ribs")
     return translate("StructurePanel", "%s: span %.0f-%.0f mm, at %.0f %% of the chord, web %.1f mm thick, slots %s, opening on the %s") % (
         element.Label, float(element.YStart), float(element.YEnd), element.ChordPosition, float(element.Width),
@@ -68,13 +72,25 @@ SPECS = {
         ("Clearance", QT_TRANSLATE_NOOP("StructureFields", "Clearance in the ribs")),
         ("SplitAt", QT_TRANSLATE_NOOP("StructureFields", "Cut the comb at (span, mm)")), ("Teeth", QT_TRANSLATE_NOOP("StructureFields", "Join the parts with teeth")),
         ("TeethCount", QT_TRANSLATE_NOOP("StructureFields", "Number of teeth")), ("TeethDepth", QT_TRANSLATE_NOOP("StructureFields", "Tooth depth (0 = half of the web)")),
+        ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Lightening holes in the web (shape)")), ("HolesPerBay", QT_TRANSLATE_NOOP("StructureFields", "Holes between two ribs")),
+        ("HoleHeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the web; not for the profile shape)")),
+        ("HoleCornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius of the holes (rounded rectangle and profile)")),
+        ("MinMaterial", QT_TRANSLATE_NOOP("StructureFields", "Material left around a hole (mm)")),
+    ],
+    "WingLightening": [
+        ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
+        ("ChordFrom", QT_TRANSLATE_NOOP("StructureFields", "First hole starts at (% of the chord)")), ("ChordTo", QT_TRANSLATE_NOOP("StructureFields", "Last hole ends at (% of the chord)")),
+        ("Count", QT_TRANSLATE_NOOP("StructureFields", "Holes in a rib")), ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Shape of the holes")),
+        ("HeightFraction", QT_TRANSLATE_NOOP("StructureFields", "Height of a hole (% of the thickness of the rib; not for the profile shape)")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle and profile)")),
+        ("MinMaterial", QT_TRANSLATE_NOOP("StructureFields", "Material left around a hole (mm)")),
     ],
     "WingCutout": [
-        ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position (%)")), ("Width", QT_TRANSLATE_NOOP("StructureFields", "Width")), ("Height", QT_TRANSLATE_NOOP("StructureFields", "Height")), ("HeightOffset", QT_TRANSLATE_NOOP("StructureFields", "Height above the chord line (%)")),
+        ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position (%)")), ("HoleShape", QT_TRANSLATE_NOOP("StructureFields", "Shape of the hole")), ("CornerRadius", QT_TRANSLATE_NOOP("StructureFields", "Corner radius (rounded rectangle)")), ("Width", QT_TRANSLATE_NOOP("StructureFields", "Width")), ("Height", QT_TRANSLATE_NOOP("StructureFields", "Height")), ("HeightOffset", QT_TRANSLATE_NOOP("StructureFields", "Height above the chord line (%)")),
     ],
 }
 
 
+HIGHLIGHT = "#ff9d2e"  # the colour of the selected element in the preview (the others are red)
 BUTTON_WIDTH = 124  # the column of buttons: the same width for all, short texts
 
 
@@ -117,6 +133,7 @@ class StructurePanel(QtWidgets.QWidget):
             ("combs", QT_TRANSLATE_NOOP("StructurePanel", "Combs around"), QT_TRANSLATE_NOOP("StructurePanel", "Add combs around the selected spar")),
             ("front", QT_TRANSLATE_NOOP("StructurePanel", "Comb in front"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb in front of the selected spar")),
             ("rear", QT_TRANSLATE_NOOP("StructurePanel", "Comb behind"), QT_TRANSLATE_NOOP("StructurePanel", "Add a comb behind the selected spar")),
+            ("lightening", QT_TRANSLATE_NOOP("StructurePanel", "Lightening"), QT_TRANSLATE_NOOP("StructurePanel", "Add a pattern of lightening holes in the ribs, keeping the material you set around each hole")),
         ):
             b = QtWidgets.QPushButton(translate("StructurePanel", label))
             b.setToolTip(translate("StructurePanel", tip))
@@ -143,6 +160,12 @@ class StructurePanel(QtWidgets.QWidget):
         scroll.setMinimumHeight(110)
         scroll.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         box_layout.addWidget(scroll)
+        self.remaining = QtWidgets.QLabel()  # for a lightening: how much of the ribs is left, live
+        self.remaining.setWordWrap(True)
+        self.remaining.setStyleSheet("font-weight: bold;")
+        self.remaining.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
+        self.remaining.hide()
+        box_layout.addWidget(self.remaining)
         outer.addWidget(self.combBox, 3)
         hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
         hint.setWordWrap(True)
@@ -151,11 +174,11 @@ class StructurePanel(QtWidgets.QWidget):
         # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
-        self.view.setMinimumHeight(108)  # 120 before the tick box *Only the selected panel*: the panel keeps asking for at most 400 px
+        self.view.setMinimumHeight(84)  # 120, then 108 (the tick box *Only the selected panel*), then 84 (the button *Lightening*): the panel keeps asking for at most 400 px; the preview fits its frame
         self.view.setSizePolicy(ignore, QtWidgets.QSizePolicy.Expanding)
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
         outer.addWidget(self.view, 3)
-        self.list.itemSelectionChanged.connect(self.showComb)
+        self.list.itemSelectionChanged.connect(self._selectionChanged)
         self.refresh()
 
     def showEvent(self, event):
@@ -165,6 +188,11 @@ class StructurePanel(QtWidgets.QWidget):
     def selected(self):
         item = self.list.currentItem()
         return self.wing.Document.getObject(item.data(QtCore.Qt.UserRole)) if item is not None else None
+
+    def _selectionChanged(self):
+        """The selected element changes: its fields, and its colour in the preview under the list."""
+        self.showComb()
+        self._draw()
 
     def showComb(self):
         """Show the parameters of the selected element (spar, key, comb or cut-out)."""
@@ -176,6 +204,29 @@ class StructurePanel(QtWidgets.QWidget):
                 self.form.load()  # same element: keep the fields (this may run inside one of their own signals)
             else:
                 self.form.setObject(element, specs)
+        self._showRemaining(element)
+
+    def _showRemaining(self, element):
+        """For a lightening, say how much material is left in the ribs it lightens (after the last recompute), and what could not be made as asked."""
+        kind = type(element.Proxy).__name__ if element is not None else ""
+        if kind == "WingComb" and combLightening.active(element):
+            module, where = combLightening, translate("StructurePanel", "Material left in the web of the comb: %.0f %% (%d holes)")
+        elif kind == "WingLightening":
+            module, where = ribLightening, translate("StructurePanel", "Material left in the ribs: %.0f %% (%d holes)")
+        else:
+            self.remaining.hide()
+            return
+        fraction = module.remainingFraction(element)
+        if fraction is None:
+            self.remaining.hide()
+            return
+        rows = module.report(element)
+        reduced, left_out = sum(r["reduced"] for r in rows), sum(r["left_out"] for r in rows)
+        text = where % (100.0 * fraction, sum(r["holes"] for r in rows))
+        if reduced or left_out:
+            text += " - " + translate("StructurePanel", "%d reduced and %d left out to keep the material around them") % (reduced, left_out)
+        self.remaining.setText(text)
+        self.remaining.show()
 
     def _defaults(self):
         ribs = ribsOfWing(self.wing)
@@ -185,6 +236,7 @@ class StructurePanel(QtWidgets.QWidget):
         return chord, max(r.Placement.Base.y for r in ribs)
 
     def add(self, key):
+        known = {e.Name for e in ST.elements(self.wing)}
         chord, span = self._defaults()
         self.wing.Document.openTransaction(translate("StructurePanel", "Add structure"))
         try:
@@ -194,6 +246,8 @@ class StructurePanel(QtWidgets.QWidget):
                 ST.addSpar(self.wing, "tube", start_chord=30.0, end_chord=30.0, width=0.04 * chord, wall=0.5)  # following the chord
             elif key == "key":
                 ST.addKey(self.wing, chord_position=30.0, length=0.3 * span, sleeve_length=0.1 * span)  # 5 mm rod, following the chord
+            elif key == "lightening":
+                ST.addLightening(self.wing, chord_from=0.0, chord_to=85.0, count=3)  # three rounded holes from the leading edge to a rear spar, 3 mm of material around
             elif key in ("front", "rear"):
                 spar = self.selected()
                 if spar is None or type(spar.Proxy).__name__ != "WingSpar":
@@ -216,7 +270,21 @@ class StructurePanel(QtWidgets.QWidget):
             self.wing.Document.abortTransaction()
             raise
         self.wing.Document.commitTransaction()
+        self._showNew(known)
+
+    def _showNew(self, known):
+        """Show and select what was just made: an element that the filter *Only the selected panel* hides (a key at the root while another panel is selected) would
+        look as if it had not been created, so the filter is lifted."""
+        created = [e for e in ST.elements(self.wing) if e.Name not in known]
+        if created and self.onlyPanel.isChecked() and not all(e in self._elements() for e in created):
+            self.onlyPanel.blockSignals(True)
+            self.onlyPanel.setChecked(False)
+            self.onlyPanel.blockSignals(False)
         self.refresh()
+        for row in range(self.list.count()):
+            if created and self.list.item(row).data(QtCore.Qt.UserRole) == created[-1].Name:
+                self.list.setCurrentRow(row)
+                break
 
     def removeSelected(self):
         item = self.list.currentItem()
@@ -283,7 +351,9 @@ class StructurePanel(QtWidgets.QWidget):
         shown = []
         for element in elements:
             try:
-                start, end = float(element.YStart), float(element.YEnd)
+                start = float(element.YStart)
+                # a wing key has a start and a length, no end
+                end = float(element.YEnd) if "YEnd" in element.PropertiesList else start + float(element.Length)
                 crosses = min(end, y1) - max(start, y0) > 1e-6
             except (AttributeError, TypeError, ValueError):
                 crosses = any(element.Proxy.covers(element, y) for y in middles)
@@ -323,6 +393,11 @@ class StructurePanel(QtWidgets.QWidget):
         pen.setWidthF(1.4)
         accent = QtGui.QPen(QtGui.QColor("#c0392b"))
         accent.setWidthF(1.2)
+        chosen = self.selected()  # the element selected in the list is drawn in another colour, thicker and filled
+        highlight = QtGui.QPen(QtGui.QColor(HIGHLIGHT))
+        highlight.setWidthF(2.4)
+        fill = QtGui.QColor(HIGHLIGHT)
+        fill.setAlpha(90)
         width = 360.0
         scale = width / max(float(ribs[0].Chord), 1.0)
         y = 0.0  # the top of the next section: the root section first, the tip section below it
@@ -342,7 +417,11 @@ class StructurePanel(QtWidgets.QWidget):
                 for face in element.Proxy.ribSection(element, rib):
                     pts = [QtCore.QPointF(v.x * scale, -v.z * scale + dy) for v in face.OuterWire.discretize(Deflection=0.1)]
                     if len(pts) >= 3:
-                        self.scene.addPolygon(QtGui.QPolygonF(pts), accent)
+                        picked = chosen is not None and element.Name == chosen.Name
+                        shape = self.scene.addPolygon(QtGui.QPolygonF(pts), highlight if picked else accent, QtGui.QBrush(fill) if picked else QtGui.QBrush())
+                        shape.setData(0, element.Name)
+                        if picked:
+                            shape.setZValue(1)  # on top of the others
             y = bottom + dy + 50
         self.scene.setSceneRect(self.scene.itemsBoundingRect().adjusted(-10, -10, 10, 10))
         self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.KeepAspectRatio)
