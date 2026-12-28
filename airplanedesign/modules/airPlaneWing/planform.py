@@ -220,7 +220,6 @@ class CommandPlanform:
         return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
-        from .panelRibs import panelsOf
         from .wpanelObject import WingPanel
 
         wing = None

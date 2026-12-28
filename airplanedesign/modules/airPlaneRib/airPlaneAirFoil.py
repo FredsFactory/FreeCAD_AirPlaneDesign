@@ -26,10 +26,9 @@
 # ***************************************************************************
 
 
-import FreeCAD, FreeCADGui, Part, re
+import FreeCAD, FreeCADGui, Part
 from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
-from airplanedesign.i18n import translate
 
 if FreeCAD.GuiUp:
     FreeCADGui.addLanguagePath(":/translations")

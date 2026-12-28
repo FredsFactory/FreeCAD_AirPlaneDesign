@@ -26,7 +26,6 @@ __url__ = "https://fredsfactory.fr"
 # No GUI import here: the cavity code (and its tests) must stay usable headless.
 import FreeCAD
 import Part
-from FreeCAD import Vector
 
 from airplanedesign.core import naca as _core_naca
 from airplanedesign.core.naca import interpolate, linspace  # noqa: F401  (re-exported)

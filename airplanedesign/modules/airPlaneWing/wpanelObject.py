@@ -32,22 +32,20 @@ try:
     from freecad_imports import App, Gui, Console
 except ImportError:
     # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
-    from freecad_imports import App, Gui, Vector, Part, Draft, Console
+    from freecad_imports import App, Gui, Vector, Part, Draft
 
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
 from PySide import QtGui, QtCore
 import math
-import os
 import WorkingPlane
-import CompoundTools.Explode
 
 import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.ribObject import DEFAULT_RIB_THICKNESS
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
-from .panelCommon import epsilon, translate
+from .panelCommon import epsilon
 from .panelGeometry import (
     distribute,
     getNormal,

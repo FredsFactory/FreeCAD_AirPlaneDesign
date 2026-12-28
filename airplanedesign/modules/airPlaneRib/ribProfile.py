@@ -1,7 +1,6 @@
 """What the rib editor does to ribs, without any user interface: read the profile
 settings of a rib, find the ribs of its panel / wing, apply settings to them."""
 
-import FreeCAD
 
 from airplanedesign.core import profile as core
 from airplanedesign.undo import undoStep

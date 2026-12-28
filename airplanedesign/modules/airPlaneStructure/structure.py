@@ -8,7 +8,6 @@ lists both in ``StructureElements`` (they appear in a *Structure* folder of the 
 
 __title__ = "FreeCAD airPlaneStructure - wing structure"
 
-import FreeCAD
 
 from . import comb, ribLightening, spar, wingkey
 

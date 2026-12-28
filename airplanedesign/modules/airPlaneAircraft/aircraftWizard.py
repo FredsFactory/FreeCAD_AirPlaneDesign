@@ -129,7 +129,7 @@ def planformApply(wizard, surface, panels, steps, points):
 def makeWizard(doc, parent=None, plane=None):
     """The wizard (a ``QWizard``) for the document ``doc``. ``plane``: an aircraft the wizard made before (its spec is kept in it): the wizard reopens on it, with what it
     was given, and *Regenerate* replaces its surfaces (its plans stay). ``AS.SpecError`` when the aircraft has no spec."""
-    from PySide import QtCore, QtWidgets
+    from PySide import QtWidgets
 
     class Wizard(QtWidgets.QWizard):
         def __init__(self):

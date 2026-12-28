@@ -25,7 +25,6 @@
 import os
 
 import FreeCADGui
-from PySide import QtCore
 
 from airplanedesign.paths import ICONS_DIR, ROOT_DIR
 from freecad_imports import Workbench
