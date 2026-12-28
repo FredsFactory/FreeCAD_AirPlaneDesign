@@ -186,6 +186,11 @@ def makeWizard(doc, parent=None, plane=None):
                 self.profileEdits["stabiliser"].setText(spec["profiles"].get("vtail", AS.DEFAULT_PROFILES["vtail"]))
             self.vangle.setValue(float(spec.get("vangle", AS.DEFAULT_V_ANGLE)))
             (self.vtail if spec["tail"] == "v" else self.conventional).setChecked(True)
+            moving = spec.get("moving", {})
+            self.ailerons.setChecked("aileron" in (moving.get("wing") or []))
+            self.flaps.setChecked("flap" in (moving.get("wing") or []))
+            for key, saved in (("stabiliser", "vtail" if spec["tail"] == "v" else "stabiliser"), ("fin", "fin")):
+                self.tailParts[key].setCurrentIndex(max(self.tailParts[key].findData(moving.get(saved, "")), 0))
             from airplanedesign.modules.airPlanePlans import sheetCut as SC
 
             plans = PI.plans(self.doc, plane)
@@ -245,6 +250,24 @@ def makeWizard(doc, parent=None, plane=None):
             row.addWidget(self.vangle)
             form.addRow(translate("AircraftWizard", "Tail"), self.conventional)
             form.addRow("", row)
+            self.ailerons = QtWidgets.QCheckBox(translate("AircraftWizard", "Ailerons"))
+            self.flaps = QtWidgets.QCheckBox(translate("AircraftWizard", "Flaps"))
+            parts = QtWidgets.QHBoxLayout()
+            parts.addWidget(self.ailerons)
+            parts.addWidget(self.flaps)
+            parts.addStretch(1)
+            form.addRow(translate("AircraftWizard", "Moving parts of the wing"), parts)
+            self.tailParts = {}
+            for key, surface_kind in (("stabiliser", ("elevator", translate("AircraftWizard", "Elevator"))), ("fin", ("rudder", translate("AircraftWizard", "Rudder")))):
+                combo = QtWidgets.QComboBox()
+                combo.addItem(translate("AircraftWizard", "Fixed"), "")
+                combo.addItem(surface_kind[1], surface_kind[0])
+                combo.addItem(translate("AircraftWizard", "All-moving"), "allmoving")
+                self.tailParts[key] = combo
+            self.stabPartLabel = QtWidgets.QLabel()
+            self.finPartLabel = QtWidgets.QLabel(translate("AircraftWizard", "Fin"))
+            form.addRow(self.stabPartLabel, self.tailParts["stabiliser"])
+            form.addRow(self.finPartLabel, self.tailParts["fin"])
             self.vtail.toggled.connect(self._tailChanged)
             self._tailChanged()
             return page
@@ -255,6 +278,9 @@ def makeWizard(doc, parent=None, plane=None):
             self.finLabel.setVisible(not v)
             self.profileEdits["fin"].setVisible(not v)
             self.vangle.setEnabled(v)
+            self.stabPartLabel.setText(translate("AircraftWizard", "V tail") if v else translate("AircraftWizard", "Stabiliser"))
+            self.finPartLabel.setVisible(not v)
+            self.tailParts["fin"].setVisible(not v)
             self._updateHint()
 
         def _readPage1(self):
@@ -267,6 +293,9 @@ def makeWizard(doc, parent=None, plane=None):
             s["vangle"] = self.vangle.value()
             s["profiles"] = {"wing": self.profileEdits["wing"].text(), "stabiliser": self.profileEdits["stabiliser"].text(), "fin": self.profileEdits["fin"].text(),
                              "vtail": self.profileEdits["stabiliser"].text()}
+            stab = self.tailParts["stabiliser"].currentData()
+            s["moving"] = {"wing": [kind for kind, box in (("aileron", self.ailerons), ("flap", self.flaps)) if box.isChecked()],
+                           "stabiliser": stab, "vtail": stab, "fin": self.tailParts["fin"].currentData()}
 
         # ------------------------------------------------------------------ page 2
         def _plansPage(self):
@@ -481,6 +510,8 @@ def makeWizard(doc, parent=None, plane=None):
                 return None
             self.doc.recompute()
             self.alignPlans(self._plane)
+            if self.result["warnings"]:  # the aircraft is there: say which moving part could not be cut
+                self.warn("\n".join(self.result["warnings"]))
             self._plane = None  # the aircraft is made: closing the wizard afterwards must not take it away
             return self.result
 

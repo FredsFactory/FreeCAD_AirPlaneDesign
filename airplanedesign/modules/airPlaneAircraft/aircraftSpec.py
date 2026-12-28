@@ -34,7 +34,8 @@ class SpecError(Exception):
 
 def newSpec():
     return {"name": "Aircraft", "description": "", "span": 1600.0, "tail": "conventional", "vangle": DEFAULT_V_ANGLE,
-            "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {}}
+            "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {},
+            "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}}
 
 
 def surfacesOf(spec):
@@ -152,6 +153,22 @@ def loadSpec(plane):
     return spec
 
 
+def addMoving(spec, surface, wing):
+    """Cut the moving parts the spec asks for on ``surface`` (roadmap 8.6.3): ``spec["moving"]["wing"]`` lists ``aileron`` and ``flap``; a tail
+    surface has ``""`` (fixed), its control surface (``elevator``, ``rudder``) or ``allmoving``. Returns the messages for what could not be made."""
+    from airplanedesign.modules.airPlaneStructure import structure as ST
+
+    asked = spec.get("moving", {}).get(surface) or []
+    refused = []
+    for kind in [asked] if isinstance(asked, str) else asked:
+        wing.Document.recompute()  # the ribs the part is cut in
+        try:
+            ST.addAllMoving(wing) if kind == "allmoving" else ST.addControlSurface(wing, kind)
+        except ValueError as exc:
+            refused.append("%s: %s" % (translate("AircraftSpec", LABELS[surface]), exc))
+    return refused
+
+
 def clearAircraft(doc, plane):
     """Remove the surfaces of ``plane`` (the wing, the tail, their frames, panels, ribs and structure) and keep the rest (its plans). Inside the caller's undo step.
     Returns how many objects were removed."""
@@ -174,7 +191,8 @@ def clearAircraft(doc, plane):
 
 
 def buildAircraft(doc, spec, plane=None):
-    """Make the aircraft of ``spec`` in ``doc`` as ONE undo step; returns ``{"plane": plane, "surfaces": {surface: wing object}}``. ``plane``: an aircraft that
+    """Make the aircraft of ``spec`` in ``doc`` as ONE undo step; returns ``{"plane": plane, "surfaces": {surface: wing object}, "warnings": [...]}``
+    (``warnings``: the moving parts that could not be cut). ``plane``: an aircraft that
     already exists (the wizard made it to hold the plans) is filled instead of making a new one. ``SpecError`` (nothing built) when the spec is wrong."""
     from airplanedesign.modules.airPlanePlane import planeCommand as PLC
     from airplanedesign.modules.airPlaneWing import airPlaneWingWizard as AW
@@ -188,7 +206,7 @@ def buildAircraft(doc, spec, plane=None):
     points = pointsOf(spec)
     origin = points["wing"]
     rel = {k: (v[0] - origin[0], v[1] - origin[1]) for k, v in points.items()}
-    built = {}
+    built, warnings = {}, []
     with undoStep(doc, translate("AircraftSpec", "Aircraft wizard")):
         if plane is not None and plane.Wings:
             clearAircraft(doc, plane)  # regenerating: the surfaces of the first generation go, the plans stay
@@ -205,7 +223,8 @@ def buildAircraft(doc, spec, plane=None):
             wing, _warnings = AW.createFromSpec(doc, {"rows": rows, "profile": spec["profiles"][surface].strip(), "planform": None,
                                                       "name": translate("AircraftSpec", LABELS[surface]), "role": ROLE_OF[surface], "placement": placement}, plane)
             built[surface] = wing
+            warnings += addMoving(spec, surface, wing)
         tail_end = max([rel[s][0] + rowsOf(spec, s)[0]["root_chord"] for s in surfacesOf(spec) if s != "wing"] + [0.0])
         plane.fuselageLength = max(0.0, tail_end - rel["nose"][0])
         plane.AircraftSpec = json.dumps(spec)
-    return {"plane": plane, "surfaces": built}
+    return {"plane": plane, "surfaces": built, "warnings": warnings}
