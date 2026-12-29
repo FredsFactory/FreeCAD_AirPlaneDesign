@@ -251,6 +251,8 @@ The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 
 **Structure (formers and stringers)...** builds the traditional structure inside the fuselage: a 4 mm **motor former** behind the spinner (nothing is built ahead of it), at least three 3 mm **formers** at the wing and where the shape changes, and four 5 x 5 mm **stringers** flush under the skin, notched in the formers. Move the motor former, edit the table (*From nose*, *Thickness*), *Add a former* after the selected one or *Remove* it; each change is one undo step and takes a few seconds. *Write the DXF files* gives the formers at 1:1, labelled (`Fuselage_formers.dxf`), and the list of parts with the stringer lengths. From a script: `create_fuselage_structure`, `set_fuselage_structure`, `describe_fuselage_structure`, `export_fuselage_parts`. Formers are solid: no lightening holes, firewall drilling or wing doublers yet.
 
+**Quantities of the model** (from a script for now: `model_quantities(plane, mass=None, static_margin=10)`): area, span, aspect ratio, mean chord and volume of the wing, stabiliser and fin; length, volume and wetted area of the fuselage; tail volume coefficients; an estimated neutral point; the centre of gravity for the static margin (from the wing root leading edge and from the nose); with a mass in grams, the wing loading. The neutral point counts the wing and the tail only, not the fuselage nor the propeller: balance a little ahead for a first flight.
+
 Not there yet: a sketch as a section.
 
 ## Plans: the three views of a model

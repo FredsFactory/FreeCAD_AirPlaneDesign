@@ -220,7 +220,7 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | 8.7.2 | **Plane integration:** wing position (high, mid, low), incidence (0.8.0), dihedral, tail on the fuselage; wing ↔ fuselage junctions | complete aircraft example | done 2026-12-29 (straight seats: the dihedral is not followed inside the fuselage) |
 | 8.7.6 | **Fuselage structure** (maintainer's request, 2026-12-29; traditional build; done after 8.7.2): formers at chosen stations, taken from the shape of 8.7.1, longerons and stringers with their notches, seats and reinforcements for the wing and the tail (wing key, spars, fin, stabiliser), openings (hatch, motor mount), building tabs or a keel reference; flat parts with labels, 1:1 DXF as in 8.6.6, and the facade | `headless`: every former and longeron valid, the notches match, the DXF files include them, one undo; `gui_` scenario | partly done 2026-12-29: formers, stringers, DXF (not done: lightening, wing doublers, firewall drilling) |
 | 8.7.7 | 3D handles on the fuselage stations | — | done 2026-12-29 |
-| 8.7.3 | **Model quantities** (list below), built on the single-surface functions of 8.0.6 | analytic tests | to do |
+| 8.7.3 | **Model quantities** (list below), built on the single-surface functions of 8.0.6 | analytic tests | done 2026-12-29 (core and facade; the table is 8.7.4) |
 | 8.7.4 | **Cascade recomputation:** any change (chord, panel, scale, fuselage) updates the quantities; table in the Plane panel; CSV export | one parameter changed → quantities changed, nothing "touched" | to do |
 | 8.7.5 | **Example, guide, screenshots** | links checked | to do |
 
@@ -472,7 +472,7 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | 8.7.2 | **Intégration au plan :** position de l'aile (haute, médiane, basse), incidence (0.8.0), dièdre, empennage sur le fuselage ; raccords aile ↔ fuselage | exemple d'avion complet | faite le 29/12/2026 (logements droits : le dièdre n'est pas suivi dans le fuselage) |
 | 8.7.6 | **Structure du fuselage** (demande du mainteneur, 29/12/2026 ; construction traditionnelle ; faite après la 8.7.2) : couples à des stations choisies, tirés de la forme de la 8.7.1, lisses et longerons avec leurs encoches, assises et renforts de l'aile et de l'empennage (clé d'aile, longerons, dérive, stabilisateur), ouvertures (trappe, support moteur), talons ou référence de quille ; pièces plates étiquetées, DXF à l'échelle 1 comme en 8.6.6, et la façade | `headless` : chaque couple et lisse valide, les encoches correspondent, les fichiers DXF les contiennent, une annulation ; scénario `gui_` | en partie faite le 29/12/2026 : couples, lisses, DXF (non faits : allègements, renforts d'aile, perçage du couple moteur) |
 | 8.7.7 | Poignées 3D sur les stations du fuselage | — | faite le 29/12/2026 |
-| 8.7.3 | **Grandeurs du modèle** (liste ci-dessous), construites sur les fonctions d'une surface de 8.0.6 | tests analytiques | à faire |
+| 8.7.3 | **Grandeurs du modèle** (liste ci-dessous), construites sur les fonctions d'une surface de 8.0.6 | tests analytiques | faite le 29/12/2026 (calcul et façade ; le tableau est la 8.7.4) |
 | 8.7.4 | **Recalcul en cascade :** toute modification (corde, tronçon, échelle, fuselage) met à jour les grandeurs ; tableau dans le panneau Plan ; export CSV | un paramètre modifié → grandeurs changées, rien « touché » | à faire |
 | 8.7.5 | **Exemple, guide, captures** | liens vérifiés | à faire |
 

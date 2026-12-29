@@ -18,6 +18,14 @@
     </message>
 </context>
 <context>
+    <name>Aircraft</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="46"/>
+        <source>%s has no wing</source>
+        <translation>%s n'a pas d'aile</translation>
+    </message>
+</context>
+<context>
     <name>AircraftSpec</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="23"/>

@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities"]
 
 
 def _fail(message):
@@ -914,5 +914,22 @@ def export_fuselage_parts(structure, folder=None, document=None):
 
         doc = _document(document)
         return {"ok": True, "files": FS.exportStructure(_fuselage_structure(doc, structure), folder)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def model_quantities(plane, mass=None, static_margin=10.0, document=None):
+    """The quantities of the whole model, read only. ``mass`` (g, optional) gives the wing loading; ``static_margin`` (% of the mean chord)
+    places the centre of gravity. ``{"ok", "plane", "wing", "stabiliser", "fin" (each {"area" mm2, "span", "aspect_ratio", "root_chord",
+    "tip_chord", "taper", "mac", "mac_y", "x_le", "volume" mm3} or None), "fuselage" ({"length", "volume", "wetted_area", "nose_x"} or None),
+    "tail" ({"horizontal_arm", "horizontal_volume", "vertical_arm", "vertical_volume"}), "balance" ({"neutral_point_x",
+    "neutral_point_percent", "cg_x", "cg_percent", "static_margin", "from_wing_leading_edge", "from_nose"}), "loading" ({"mass",
+    "wing_loading" g/dm2})}``. The neutral point is an estimate from the wing and the tail alone (``core.aircraft``)."""
+    try:
+        from airplanedesign.modules.airPlaneAircraft import modelQuantities as MQ
+
+        doc = _document(document)
+        out = MQ.modelQuantities(_plane(doc, plane), None if mass is None else float(mass), float(static_margin))
+        return dict({"ok": True, "plane": plane}, **out)
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

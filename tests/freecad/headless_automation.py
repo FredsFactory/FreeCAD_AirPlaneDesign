@@ -174,6 +174,19 @@ again = A.build_aircraft({"span": 1500}, plane=made["plane"], document="plane")
 kept = A.aircraft_spec(made["plane"], document="plane")["spec"]
 check("build_aircraft of an existing plane keeps what is not given", answered(again) and kept["span"] == 1500 and kept["moving"]["fin"] == "allmoving"
       and kept["moving"]["wing"] == ["aileron"] and kept["moving"]["stabiliser"] == "elevator", (again, kept))
+
+count = doc.UndoCount
+model = A.model_quantities(made["plane"], mass=1500, document="plane")
+alone = A.wing_quantities(wing, document="plane")["quantities"]
+check("model_quantities: the surfaces, the tail and the balance of the aircraft, nothing written", model["ok"] and jsonable(model) and doc.UndoCount == count
+      and abs(model["wing"]["area"] - alone["area"]) < 1.0 and model["wing"]["volume"] > 0 and model["fuselage"] is None and model["balance"]["from_nose"] is None
+      and 0.2 < model["tail"]["horizontal_volume"] < 1.2 and 0.01 < model["tail"]["vertical_volume"] < 0.15
+      and 20 < model["balance"]["cg_percent"] < model["balance"]["neutral_point_percent"] < 70 and abs(model["loading"]["wing_loading"] - 1500 / (alone["area"] / 1e4)) < 1e-6, model)
+body = A.create_fuselage(made["plane"], document="plane")
+model = A.model_quantities(made["plane"], document="plane")
+check("... with its fuselage, the centre of gravity is placed from the nose", body["ok"] and model["fuselage"]["volume"] > 0 and model["balance"]["from_nose"] > 0
+      and model["loading"]["wing_loading"] is None, model)
+check("an unknown plane or a mass of zero is refused", turned_down(doc, lambda: A.model_quantities("nope", document="plane")) and turned_down(doc, lambda: A.model_quantities(made["plane"], mass=0, document="plane")))
 FreeCAD.closeDocument("plane")
 
 # ---------------------------------------------------------------- panels and ribs (0.8.1)

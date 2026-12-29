@@ -2,6 +2,7 @@
 
 ## 0.8.7 — unreleased, in progress / non publiée, en cours
 
+- **Quantities of the model (8.7.3).** Surfaces, tail volumes, estimated neutral point, centre of gravity, wing loading (`model_quantities`). Grandeurs du modèle : surfaces, volumes d'empennage, foyer estimé, centrage, charge alaire.
 - A change of the fuselage or an assembly whose seats or structure cannot be built is refused, with the reason, and nothing is changed. Une modification du fuselage ou un assemblage dont les logements ou la structure ne peuvent pas être construits est refusé, avec la raison, sans rien changer.
 - **3D handles of the fuselage (8.7.7).** Drag the top, bottom, side or position of each station; add or remove one by right click. Poignées 3D du fuselage : tirer le dessus, le dessous, le côté ou la position de chaque station ; ajout et retrait par clic droit.
 - **Fuselage structure (8.7.6).** Motor former (4 mm), formers (3 mm) added and moved at will, 5 x 5 mm stringers notched in them, seats cut, DXF of the formers and list of parts. Couple moteur (4 mm), couples (3 mm) ajoutables et déplaçables, lisses de 5 x 5 mm encochées, logements découpés, DXF des couples et liste des pièces.
