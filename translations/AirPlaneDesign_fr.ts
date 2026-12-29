@@ -20,9 +20,220 @@
 <context>
     <name>Aircraft</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="46"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="55"/>
+        <source>the mass cannot be negative</source>
+        <translation>la masse ne peut pas être négative</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="57"/>
+        <source>the static margin is between -20 and 50 %</source>
+        <translation>la marge statique est comprise entre -20 et 50 %</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="76"/>
         <source>%s has no wing</source>
         <translation>%s n'a pas d'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="95"/>
+        <source>Wing</source>
+        <translation>Aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="95"/>
+        <source>Stabiliser</source>
+        <translation>Stabilisateur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="96"/>
+        <source>Fin</source>
+        <translation>Dérive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="98"/>
+        <source>Area</source>
+        <translation>Surface</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="98"/>
+        <source>Span</source>
+        <translation>Envergure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="99"/>
+        <source>Aspect ratio</source>
+        <translation>Allongement</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="99"/>
+        <source>Root chord</source>
+        <translation>Corde à l'emplanture</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="100"/>
+        <source>Tip chord</source>
+        <translation>Corde au saumon</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="100"/>
+        <source>Taper ratio</source>
+        <translation>Effilement</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="101"/>
+        <source>Mean aerodynamic chord</source>
+        <translation>Corde moyenne aérodynamique</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="101"/>
+        <source>Mean chord: from the root</source>
+        <translation>Corde moyenne : depuis l'emplanture</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="102"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="105"/>
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="104"/>
+        <source>Fuselage</source>
+        <translation>Fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="104"/>
+        <source>Length</source>
+        <translation>Longueur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="106"/>
+        <source>Wetted area</source>
+        <translation>Surface mouillée</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="107"/>
+        <source>Tail</source>
+        <translation>Empennage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="107"/>
+        <source>Horizontal tail arm</source>
+        <translation>Bras de levier horizontal</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="108"/>
+        <source>Horizontal tail volume</source>
+        <translation>Volume d'empennage horizontal</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="109"/>
+        <source>Vertical tail arm</source>
+        <translation>Bras de levier vertical</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="110"/>
+        <source>Vertical tail volume</source>
+        <translation>Volume d'empennage vertical</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="111"/>
+        <source>Balance</source>
+        <translation>Centrage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="111"/>
+        <source>Neutral point (estimate)</source>
+        <translation>Foyer (estimation)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="112"/>
+        <source>Centre of gravity</source>
+        <translation>Centre de gravité</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="113"/>
+        <source>Centre of gravity behind the wing root leading edge</source>
+        <translation>Centre de gravité derrière le bord d'attaque à l'emplanture</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="114"/>
+        <source>Centre of gravity from the nose</source>
+        <translation>Centre de gravité depuis le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="115"/>
+        <source>Loading</source>
+        <translation>Charge</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="115"/>
+        <source>Wing loading</source>
+        <translation>Charge alaire</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="141"/>
+        <source>Part</source>
+        <translation>Élément</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="30"/>
+        <source>Quantity</source>
+        <translation>Grandeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="30"/>
+        <source>Value</source>
+        <translation>Valeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="30"/>
+        <source>Unit</source>
+        <translation>Unité</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="24"/>
+        <source>Mass (g):</source>
+        <translation>Masse (g) :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="24"/>
+        <source>Static margin (%):</source>
+        <translation>Marge statique (%) :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="38"/>
+        <source>The neutral point is an estimate from the wing and the tail alone: balance a little ahead for a first flight.</source>
+        <translation>Le foyer est une estimation à partir de l'aile et de l'empennage seuls : centrez un peu en avant pour un premier vol.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="41"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="95"/>
+        <source>Export to CSV...</source>
+        <translation>Exporter en CSV...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="135"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="178"/>
+        <source>Quantities of the model</source>
+        <translation>Grandeurs du modèle</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="141"/>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="160"/>
+        <source>there is no aircraft in the document</source>
+        <translation>il n'y a pas d'avion dans le document</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeTaskPanel.py" line="40"/>
+        <source>Quantities of the model...</source>
+        <translation>Grandeurs du modèle...</translation>
     </message>
 </context>
 <context>
@@ -1700,16 +1911,17 @@
 <context>
     <name>Manufacturing</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="362"/>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
-        <source>save the document first, or choose an export folder</source>
-        <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
-    </message>
-    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="144"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="382"/>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
         <source>the files could not be written: %s</source>
         <translation>les fichiers n'ont pas pu être écrits : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="362"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
+        <source>save the document first, or choose an export folder</source>
+        <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="30"/>
@@ -3901,6 +4113,11 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>UndoStep</name>
     <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="60"/>
+        <source>Mass and balance</source>
+        <translation>Masse et centrage</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/assembly.py" line="93"/>
         <source>Assemble the aircraft</source>
         <translation>Assembler l'avion</translation>
@@ -5262,6 +5479,19 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
 </context>
 <context>
+    <name>airPlaneDesignQuantities</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="166"/>
+        <source>Quantities of the model...</source>
+        <translation>Grandeurs du modèle...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/quantitiesPanel.py" line="167"/>
+        <source>Areas, tail volumes, centre of gravity and wing loading of the aircraft</source>
+        <translation>Surfaces, volumes d'empennage, centre de gravité et charge alaire de l'avion</translation>
+    </message>
+</context>
+<context>
     <name>airPlaneDesignRebuildSketches</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneWing/wingRepair.py" line="196"/>
@@ -5380,7 +5610,7 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     <name>draft</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleTaskPanel.py" line="81"/>
-        <location filename="../airplanedesign/modules/airPlanePlane/planeTaskPanel.py" line="73"/>
+        <location filename="../airplanedesign/modules/airPlanePlane/planeTaskPanel.py" line="85"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>

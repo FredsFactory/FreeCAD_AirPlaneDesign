@@ -56,7 +56,9 @@ CONTRACT = {
     "set_fuselage_structure": "(structure, values, document=None)",
     "describe_fuselage_structure": "(structure, document=None)",
     "export_fuselage_parts": "(structure, folder=None, document=None)",
-    "model_quantities": "(plane, mass=None, static_margin=10.0, document=None)",
+    "model_quantities": "(plane, mass=None, static_margin=None, document=None)",
+    "set_model_data": "(plane, mass=None, static_margin=None, document=None)",
+    "export_model_quantities": "(plane, path, document=None)",
 }
 
 

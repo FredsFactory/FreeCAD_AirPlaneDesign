@@ -186,6 +186,33 @@ body = A.create_fuselage(made["plane"], document="plane")
 model = A.model_quantities(made["plane"], document="plane")
 check("... with its fuselage, the centre of gravity is placed from the nose", body["ok"] and model["fuselage"]["volume"] > 0 and model["balance"]["from_nose"] > 0
       and model["loading"]["wing_loading"] is None, model)
+count = doc.UndoCount
+kept = A.set_model_data(made["plane"], mass=2000, static_margin=8, document="plane")
+model = A.model_quantities(made["plane"], document="plane")
+check("set_model_data keeps the mass and the margin on the plane, one undo step", kept["ok"] and jsonable(kept) and doc.UndoCount == count + 1 and model["loading"]["mass"] == 2000
+      and model["balance"]["static_margin"] == 8, (kept, doc.UndoCount - count))
+check("... and refuses what makes no sense", turned_down(doc, lambda: A.set_model_data(made["plane"], mass=-1, document="plane"))
+      and turned_down(doc, lambda: A.set_model_data(made["plane"], static_margin=90, document="plane")))
+target = os.path.join(tempfile.mkdtemp(), "q.csv")
+saved = A.export_model_quantities(made["plane"], target, document="plane")
+text = open(target, encoding="utf-8-sig").read() if saved["ok"] else ""
+check("export_model_quantities writes the table", saved["ok"] and jsonable(saved) and "g/dm²" in text and len(text.splitlines()) > 30, saved)
+area = model["wing"]["area"]
+grown = A.build_aircraft({"span": 1800}, plane=made["plane"], document="plane")
+doc.recompute()
+check("a change of the model changes the quantities, and reading them touches nothing", grown["ok"] and A.model_quantities(made["plane"], document="plane")["wing"]["area"] > area * 1.1
+      and not [o.Name for o in doc.Objects if "Touched" in o.State], [o.Name for o in doc.Objects if "Touched" in o.State])
+from PySide import QtWidgets
+
+from airplanedesign.modules.airPlaneAircraft import quantitiesPanel
+
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+window = quantitiesPanel.QuantitiesPanel(doc.getObject(made["plane"]))
+rows = window.table.rowCount()
+window.mass.setText("2500")
+window._onData()
+check("the window shows the table and keeps what is typed", rows > 30 and doc.getObject(made["plane"]).ModelMass == 2500, (rows, window.message.text()))
 check("an unknown plane or a mass of zero is refused", turned_down(doc, lambda: A.model_quantities("nope", document="plane")) and turned_down(doc, lambda: A.model_quantities(made["plane"], mass=0, document="plane")))
 FreeCAD.closeDocument("plane")
 
