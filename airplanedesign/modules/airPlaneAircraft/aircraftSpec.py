@@ -35,7 +35,7 @@ class SpecError(Exception):
 def newSpec():
     return {"name": "Aircraft", "description": "", "span": 1600.0, "tail": "conventional", "vangle": DEFAULT_V_ANGLE,
             "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {},
-            "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}}
+            "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}, "extensions": {}}
 
 
 def surfacesOf(spec):
@@ -160,10 +160,12 @@ def addMoving(spec, surface, wing):
 
     asked = spec.get("moving", {}).get(surface) or []
     refused = []
+    # {"below": [...], "above": [...]}: where the moving part goes beyond the surface (roadmap 8.6.11)
+    beyond = {k: v for k, v in (spec.get("extensions", {}).get(surface) or {}).items() if k in ("below", "above")}
     for kind in [asked] if isinstance(asked, str) else asked:
         wing.Document.recompute()  # the ribs the part is cut in
         try:
-            ST.addAllMoving(wing) if kind == "allmoving" else ST.addControlSurface(wing, kind)
+            ST.addAllMoving(wing) if kind == "allmoving" else ST.addControlSurface(wing, kind, **beyond)
         except ValueError as exc:
             refused.append("%s: %s" % (translate("AircraftSpec", LABELS[surface]), exc))
     return refused

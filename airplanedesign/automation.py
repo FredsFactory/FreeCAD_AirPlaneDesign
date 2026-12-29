@@ -468,7 +468,7 @@ def _settings(element):
         value = getattr(element, name)
         value = getattr(value, "Value", value)
         if isinstance(value, (list, tuple)):
-            value = list(value)
+            value = [list(v) if hasattr(v, "x") else v for v in value]
         if isinstance(value, (bool, int, float, str, list)):
             out[name] = value
     return out
@@ -506,9 +506,11 @@ def add_lightening(wing, options=None, document=None):
 
 def add_control_surface(wing, kind="aileron", options=None, document=None):
     """Cut a control surface (``kind``: "aileron", "flap", "elevator", "rudder") out of ``wing``, as ONE undo step. ``options``:
-    ``y_start``, ``y_end`` (mm), ``start_chord``, ``end_chord`` (hinge, % of the chord), ``gap`` (mm). Answer as ``add_spar``."""
+    ``y_start``, ``y_end`` (mm), ``start_chord``, ``end_chord`` (hinge, % of the chord), ``gap`` (mm), and ``below`` / ``above``: the
+    outline of the part that goes beyond the root / the tip, ``[[distance, front, rear], ...]`` in mm, front and rear measured from the
+    hinge line (front negative: a balance horn). Answer as ``add_spar``."""
     return _add(wing, document, "Add %s" % kind, lambda ST, w, o: ST.addControlSurface(w, kind, **o), options,
-                ("y_start", "y_end", "start_chord", "end_chord", "gap"))
+                ("y_start", "y_end", "start_chord", "end_chord", "gap", "below", "above"))
 
 
 def add_all_moving(wing, options=None, document=None):
@@ -530,6 +532,14 @@ def set_structure(wing, element, values, document=None):
         if not values:
             return _fail("values is empty")
         values = _options(values, list(_settings(e)))
+        for name, value in values.items():
+            if e.getTypeIdOfProperty(name) == "App::PropertyVectorList":
+                import FreeCAD
+
+                check = getattr(e.Proxy, "checkValue", None)
+                if check is not None:
+                    check(e, name, value)
+                values[name] = [FreeCAD.Vector(*[float(x) for x in v]) for v in value]
         with undoStep(doc, "Edit %s" % e.Label):
             for name, value in values.items():
                 setattr(e, name, value)

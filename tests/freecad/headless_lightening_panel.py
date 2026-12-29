@@ -207,6 +207,13 @@ settle()
 check("back to no hole: the line goes", panel2.remaining.isHidden())
 FreeCAD.closeDocument(doc2.Name)
 
+# ---- the help button of the Structure tab (roadmap 8.6.11)
+panel3 = SE.StructurePanel(doc.getObject(wing.Name))
+panel3.helpButton.click()
+settle()
+shown = panel3.guides[0].findChild(QtWidgets.QTextBrowser).toPlainText() if panel3.guides else ""
+check("the help button opens the guide of the control surfaces", "40 0 78; 90 0 68; 122 0 30" in shown, shown[:100])
+
 FreeCAD.closeDocument(doc.Name)
 print("LIGHTENING PANEL DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

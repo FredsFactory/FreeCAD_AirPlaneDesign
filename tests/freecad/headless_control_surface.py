@@ -16,7 +16,10 @@ import FreeCADGui
 if not hasattr(FreeCADGui, "addLanguagePath"):
     FreeCADGui.addLanguagePath = lambda *a, **k: None
 
+import json
+
 import airplanedesign.modules.airPlaneStructure.structure as ST
+from airplanedesign.modules.airPlaneManufacturing import exportParts as MFP
 from airplanedesign.modules.airPlaneWing import wingFrame as WF
 from airplanedesign import automation as A
 from airplanedesign.undo import undoStep
@@ -293,6 +296,80 @@ ST.remove(moving, pivot)
 doc.recompute()
 check("removing the pivot gives the ribs back", abs(webs() - flat) < 1e-6 * flat, (webs(), flat))
 FreeCAD.closeDocument("tail")
+
+# ---------------------------------------------------------------- a rudder that goes beyond the fin (8.6.11)
+doc = FreeCAD.newDocument("beyond")
+doc.UndoMode = 1
+fin = doc.getObject(A.create_wing({"rows": [{"span": 200, "root_chord": 120, "tip_chord": 80, "ribs": 3}], "profile": "NACA 0010", "role": "fin"}, document="beyond")["wing"])
+doc.recompute()
+finRibs = ST.spar.distinctRibs(ST.spar.ribsOfWing(fin))
+rootWhole = finRibs[0].Shape.optimalBoundingBox().XMax
+with undoStep(doc, "plain"):
+    plain = ST.addControlSurface(fin, "rudder", start_chord=60)
+plainBox = next(o for o in ST.bodiesOf(fin, plain) if o.Part == "skin").Shape.optimalBoundingBox()
+with undoStep(doc, "remove"):  # as the interface does: a removal outside a step would confuse the undo stack
+    ST.remove(fin, plain)
+check("a wrong outline is refused, nothing made", all(refused(lambda s=s: ST.addControlSurface(fin, "rudder", **s)) for s in
+      ({"below": [(0, 0, 30)]}, {"below": [(50, 0, 30), (40, 0, 20)]}, {"below": [(50, 30, 10)]}, {"below": [(50, 0)]}, {"below": [(50, 0, 30)], "y_start": 40})))
+count = len(doc.Objects)
+with undoStep(doc, "rudder"):
+    rudder = ST.addControlSurface(fin, "rudder", start_chord=60, below=[(30, 0, 45), (60, 0, 25)], above=[(10, -20, 30), (18, -12, 20)])
+doc.recompute()
+parts = {o.Part: o for o in ST.bodiesOf(fin, rudder)}
+skinBox = parts["skin"].Shape.optimalBoundingBox()
+check("the rudder reaches the whole fin and beyond it, below and above", abs(float(rudder.YStart)) < 1e-6 and abs(float(rudder.YEnd) - 200) < 1e-6
+      and abs(skinBox.YMin + 60) < 0.01 and abs(skinBox.YMax - 218) < 0.01, (float(rudder.YStart), float(rudder.YEnd), skinBox.YMin, skinBox.YMax))
+pieces = parts["skin"].Shape.childShapes()
+check("the skin is the part of the fin and the two beyond it, all valid", not invalid() and len(pieces) == 3 and all(p.isValid() and p.Area > 0 for p in pieces), (invalid(), len(pieces)))
+check("the root rib is cut at the hinge, once, so that the rudder runs through", finRibs[0].Cutouts.count(rudder) == 1 and finRibs[0].Shape.optimalBoundingBox().XMax < rootWhole - 30, finRibs[0].Shape.optimalBoundingBox().XMax)
+ribSolids = parts["ribs"].Shape.Solids
+boxes = [s.optimalBoundingBox() for s in ribSolids]
+check("ribs at the stations of the outlines, inside the skin", sum(b.YMax < 0.01 for b in boxes) == 2 and sum(b.YMin > 202.9 for b in boxes) == 2
+      and all(b.YMin >= -60.01 and b.YMax <= 218.01 and b.YLength < 3.1 for b in boxes), [(round(b.YMin, 1), round(b.YMax, 1)) for b in boxes])
+horn = [p.optimalBoundingBox() for p in pieces if p.optimalBoundingBox().YMax > 210]
+hinge = plainBox.XMin
+check("the horn above the tip reaches ahead of the hinge", horn and horn[0].XMin < hinge - 5, horn and (horn[0].XMin, hinge))
+low = min(pieces, key=lambda p: p.optimalBoundingBox().YMin)
+main = max(pieces, key=lambda p: p.Area)
+check("the part below continues the rudder with no gap", low.distToShape(main)[0] < 0.01, low.distToShape(main)[0])
+names = [o.Name for o in doc.Objects]
+doc.undo()
+doc.recompute()
+undone = (doc.getObject("Rudder") is None, finRibs[0].Shape.optimalBoundingBox().XMax, [o.Name for o in finRibs[0].Cutouts])
+gone = doc.getObject("Rudder") is None and abs(finRibs[0].Shape.optimalBoundingBox().XMax - rootWhole) < 0.01
+doc.redo()
+doc.recompute()
+check("one undo step takes it all away", gone and [o.Name for o in doc.Objects] == names, (gone, undone, rootWhole, names))
+rudder = doc.getObject("Rudder")
+parts = {o.Part: o for o in ST.bodiesOf(fin, rudder)}
+ribSolids = parts["ribs"].Shape.Solids
+cut = MFP.surfaceRibParts(fin)
+check("the DXF parts include the ribs beyond the fin", len(cut) >= len(ribSolids), (len(cut), len(ribSolids)))
+path = os.path.join(tempfile.mkdtemp(), "beyond.FCStd")
+doc.saveAs(path)
+rudderName, finName = rudder.Name, fin.Name
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+doc.UndoMode = 1
+again = doc.getObject(rudderName)
+doc.recompute()
+check("saved and opened again, the outlines are kept", len(again.Below) == 2 and len(again.Above) == 2 and not invalid(), invalid())
+fin = doc.getObject(finName)
+listed = A.list_structure(fin.Name, document=doc.Name)
+check("the facade reads and writes the outlines as lists", listed["ok"] and json.dumps(listed) and listed["elements"][0]["properties"]["Below"] == [[30.0, 0.0, 45.0], [60.0, 0.0, 25.0]], listed)
+changed = A.set_structure(fin.Name, again.Name, {"Below": [[80, 0, 20]], "Above": []}, document=doc.Name)
+box = next(o for o in ST.bodiesOf(fin, again) if o.Part == "skin").Shape.optimalBoundingBox()
+check("a changed outline is followed", changed["ok"] and abs(box.YMin + 80) < 0.01 and box.YMax < 200.01, (changed, box.YMin, box.YMax))
+check("a wrong outline from the facade is refused", not A.set_structure(fin.Name, again.Name, {"Below": [[10, 5]]}, document=doc.Name)["ok"] and len(again.Below) == 1)
+cleared = A.set_structure(fin.Name, again.Name, {"Below": []}, document=doc.Name)
+root = ST.spar.distinctRibs(ST.spar.ribsOfWing(fin))[0]
+check("without outline, the root rib is whole again and the gap is back at the end", cleared["ok"] and again not in root.Cutouts, cleared)
+FreeCAD.closeDocument(doc.Name)
+made = A.build_aircraft({"new_document": True, "moving": {"fin": "rudder"}, "extensions": {"fin": {"below": [[40, 0, 30]]}}}, document="plane")
+doc = FreeCAD.getDocument("plane")
+rudders = [o for o in doc.Objects if type(getattr(o, "Proxy", None)).__name__ == "ControlSurface" and o.Kind == "rudder"]
+check("the aircraft spec gives the outline to the rudder", made["ok"] and not made["warnings"] and not made["invalid"] and len(rudders) == 1 and len(rudders[0].Below) == 1, made)
+FreeCAD.closeDocument("plane")
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

@@ -2,6 +2,8 @@
 
 ## 0.8.6 — unreleased, in progress / non publiée, en cours
 
+- **A rudder that goes beyond the fin / Une direction qui dépasse la dérive.** A control surface can have its own outline below the root or above the tip (a balance horn too): Structure tab, the facade (`below`, `above`) and the `extensions` of the aircraft spec. A **?** button in the Structure tab and a [tutorial](docs/CONTROL_SURFACE_TUTORIAL.md) explain it. Une gouverne peut avoir son propre contour sous l'emplanture ou au-dessus du saumon (corne de compensation comprise) : onglet Structure, façade (`below`, `above`) et `extensions` de la description d'un aéronef. Un bouton **?** dans l'onglet Structure et un tutoriel l'expliquent.
+
 - **Documents of the lightening / Documents des allègements.** A [tutorial](docs/LIGHTENING_TUTORIAL.md), a section of the user guides and an example, `examples/LightenedWing.FCStd`. Un tutoriel, une section des guides et une aile d'exemple.
 
 ### Added / Ajouté

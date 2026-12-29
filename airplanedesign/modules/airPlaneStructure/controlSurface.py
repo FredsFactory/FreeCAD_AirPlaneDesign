@@ -10,7 +10,13 @@ It acts on the wing through two existing chains:
 What is taken away is rebuilt as the moving part, three ``ControlSurfaceBody`` objects: its *skin*, its *ribs* (the rear part
 of the ribs of the range and one rib at each end) and the *closing ribs* added to the wing where the range has no rib.
 
-Half the gap is taken on each side of the hinge line; at each end the moving part stops ``Gap`` short of the wing."""
+Half the gap is taken on each side of the hinge line; at each end the moving part stops ``Gap`` short of the wing.
+
+**Beyond the wing** (roadmap 8.6.11): a surface that starts at the root may go on ``Below`` it, one that ends at the tip ``Above`` it
+(the rudder of most aircraft reaches under the fin, or carries a balance horn over it). Each is a list of stations ``(distance, front,
+rear)``: the distance beyond the end rib, then where the part starts and ends along the chord, in mm from the hinge line carried on
+straight (``front`` negative = ahead of the hinge, a horn). The moving part then runs through that end: the end rib of the wing is cut
+at the hinge and there is no gap nor closing rib there."""
 
 __title__ = "FreeCAD airPlaneStructure - control surface"
 
@@ -48,17 +54,35 @@ class ControlSurface:
         obj.addProperty("App::PropertyFloat", "StartChord", "Control surface", "Hinge line at the start (% of the chord)").StartChord = start_chord
         obj.addProperty("App::PropertyFloat", "EndChord", "Control surface", "Hinge line at the end (% of the chord)").EndChord = end_chord
         obj.addProperty("App::PropertyLength", "Gap", "Control surface", "Gap at the hinge line and at each end (mm)").Gap = gap
+        _addOutlines(obj)
+
+    def onDocumentRestored(self, obj):
+        _addOutlines(obj)
 
     def execute(self, obj):
-        pass  # parameters only
+        for name, _end in ENDS:
+            if list(getattr(obj, name, None) or []) and not extension(obj, name):
+                FreeCAD.Console.PrintWarning(translate("ControlSurface", "%s: the outline beyond the wing is ignored: the surface must reach that end of the wing and each station be (distance, front, rear)\n") % obj.Label)
+
+    def checkValue(self, obj, prop, value):
+        """What the form asks before it writes ``value`` (``ValueError``)."""
+        if prop in ("Below", "Above"):
+            checkExtension(value)
 
     def onChanged(self, obj, prop):
         doc = obj.Document
-        if prop not in ("YStart", "YEnd") or doc is None or doc.Restoring or doc.Transacting:
+        if prop not in ("YStart", "YEnd", "Below", "Above") or doc is None or doc.Restoring or doc.Transacting:
             return
         wing = getattr(obj, "OwningWing", None)
-        if wing is not None:
+        if wing is not None and "Gap" in obj.PropertiesList:
             from .structure import setRibCutout
+
+            # an outline beyond an end takes the surface to that end
+            if prop in ("Below", "Above") and list(getattr(obj, prop)):
+                ribs = distinctRibs(ribsOfWing(wing))
+                name, rib = ("YStart", ribs[0]) if prop == "Below" else ("YEnd", ribs[-1])
+                if abs(float(getattr(obj, name)) - rib.Placement.Base.y) > END_TOLERANCE:
+                    setattr(obj, name, rib.Placement.Base.y)
 
             for rib in ribsOfWing(wing):
                 setRibCutout(rib, obj, self.covers(obj, rib.Placement.Base.y))
@@ -66,7 +90,9 @@ class ControlSurface:
 
     def covers(self, obj, y, tolerance=TOLERANCE):
         """True for a rib strictly inside the range: a rib at an end stays whole and closes the wing."""
-        return float(obj.YStart) + tolerance < y < float(obj.YEnd) - tolerance
+        low = float(obj.YStart) + (-END_TOLERANCE if extension(obj, "Below") else tolerance)
+        high = float(obj.YEnd) - (-END_TOLERANCE if extension(obj, "Above") else tolerance)
+        return low < y < high
 
     def hingePercent(self, obj, y):
         span = float(obj.YEnd) - float(obj.YStart)
@@ -98,6 +124,146 @@ class ControlSurface:
 
     def loads(self, state):
         return None
+
+
+# ---------------------------------------------------------------------- the outlines beyond the wing
+ENDS = (("Below", 0), ("Above", -1))  # the property and the rib of the wing it goes beyond
+END_TOLERANCE = 0.01  # mm
+SAMPLES = 24  # points along each side of a section beyond the wing
+
+
+def _addOutlines(obj):
+    for name, tip in (("Below", "Outline below the root: stations (distance beyond the root rib, front, rear), mm from the hinge line"),
+                      ("Above", "Outline above the tip: stations (distance beyond the tip rib, front, rear), mm from the hinge line")):
+        if name not in obj.PropertiesList:
+            obj.addProperty("App::PropertyVectorList", name, "Control surface", tip)
+
+
+def checkExtension(points):
+    """``points`` as ``[(distance, front, rear), ...]``; ``ValueError`` when they are not an outline."""
+    out = []
+    for point in points:
+        values = tuple(float(v) for v in point)
+        if len(values) != 3:
+            raise ValueError(translate("ControlSurface", "each station of an outline is three numbers: distance, front, rear"))
+        distance, front, rear = values
+        if distance <= (out[-1][0] if out else 0.0) or rear <= front or rear <= 0:
+            raise ValueError(translate("ControlSurface", "the distances of an outline must grow from the end of the wing, the rear behind the front and behind the hinge"))
+        out.append(values)
+    return out
+
+
+def extension(definition, name):
+    """The stations of the outline ``name`` (``Below`` or ``Above``) of ``definition``; empty when it has none, when the surface does
+    not reach that end of the wing, or when they are not an outline."""
+    points = list(getattr(definition, name, None) or [])
+    wing = getattr(definition, "OwningWing", None)
+    if not points or wing is None:
+        return []
+    ribs = distinctRibs(ribsOfWing(wing))
+    if len(ribs) < 2:
+        return []
+    end, value = (ribs[0], definition.YStart) if name == "Below" else (ribs[-1], definition.YEnd)
+    if abs(float(value) - end.Placement.Base.y) > END_TOLERANCE:
+        return []
+    try:
+        return checkExtension(points)
+    except ValueError:
+        return []
+
+
+def _profile(rib):
+    """``(upper(x), lower(x))`` of the profile of ``rib``, x and the heights in mm in the frame of the rib."""
+    from airplanedesign.modules.airPlaneWing.wpanelObject import WingPanel
+
+    inverse = rib.Placement.inverse()
+    face = WingPanel._skinSection(rib)
+    points = [inverse.multVec(p) for p in (face.Wires[0] if face.Faces else face).discretize(400)]
+    segments = list(zip(points, points[1:] + points[:1]))
+    low, high = min(p.x for p in points), max(p.x for p in points)
+
+    def heights(x):
+        x = min(max(x, low + 1e-6), high - 1e-6)
+        found = [a.z + (b.z - a.z) * (x - a.x) / (b.x - a.x) for a, b in segments if abs(b.x - a.x) > 1e-9 and min(a.x, b.x) <= x <= max(a.x, b.x)]
+        return (max(found), min(found)) if found else (0.0, 0.0)
+
+    return lambda x: heights(x)[0], lambda x: heights(x)[1]
+
+
+def _outlineSections(definition, ribs, name):
+    """``(distances, section)`` of the moving part beyond the wing: the distances of its stations from the end rib (the first is 0, the rib
+    itself) and ``section(distance) -> (y, wire)``, linear between two stations. None without an outline."""
+    stations = extension(definition, name)
+    if not stations:
+        return None
+    rib, side = (ribs[0], -1.0) if name == "Below" else (ribs[-1], 1.0)
+    all_stations = _stations(ribs)
+    y_end, chord = rib.Placement.Base.y, float(rib.Chord)
+    half = float(definition.Gap) / 2.0
+
+    def hinge(y):
+        _y, placement, c = _at(all_stations, y)
+        return placement.Base.x + definition.Proxy.hingePercent(definition, y) / 100.0 * c
+
+    y0, y1 = float(definition.YStart), float(definition.YEnd)
+    slope = (hinge(y1) - hinge(y0)) / (y1 - y0)  # the hinge is a straight line, carried on beyond the wing
+    at_end = definition.Proxy.hingePercent(definition, y_end) / 100.0 * chord
+    upper, lower = _profile(rib)
+    start = at_end + half  # where the profile of the end rib is taken from
+    width = chord - start
+    sharp = abs(upper(chord) - lower(chord)) < 1e-3
+    table = [(0.0, 0.0, chord - at_end)] + stations
+
+    def section(distance):
+        a, b = next(((a, b) for a, b in zip(table, table[1:]) if a[0] <= distance <= b[0]), (table[-2], table[-1]))
+        t = (distance - a[0]) / (b[0] - a[0])
+        front, rear = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+        y = y_end + side * distance
+        _y, placement, _c = _at(all_stations, y)
+        x_hinge = hinge(y_end) + slope * (y - y_end) - placement.Base.x
+        x0, x1 = x_hinge + front + half, x_hinge + rear
+        if x1 - x0 < 0.5:
+            raise ValueError(translate("ControlSurface", "%s: a station of its outline is narrower than the gap") % definition.Label)
+        scale = min(1.0, (x1 - x0) / width)  # a narrower station is thinner; a wider one (a horn) is not thicker
+        us = [i / SAMPLES for i in range(SAMPLES + 1)]
+        points = [(x0 + u * (x1 - x0), upper(start + u * width) * scale) for u in us]
+        points += [(x0 + u * (x1 - x0), lower(start + u * width) * scale) for u in reversed(us[:-1] if sharp else us)]
+        placed = [placement.multVec(FreeCAD.Vector(px, 0, pz)) for px, pz in points]
+        return y, Part.makePolygon(placed + placed[:1])
+
+    return [s[0] for s in table], section
+
+
+def outlineSkin(definition, panels, ribs):
+    """The moving part beyond the wing, solid or shell like the skin of the panels."""
+    solid = bool(getattr(panels[0], "Solid", False))
+    pieces = []
+    for name, _end in ENDS:
+        outline = _outlineSections(definition, ribs, name)
+        if outline:
+            distances, section = outline
+            pieces.append(Part.makeLoft([section(d)[1] for d in distances], solid, True))
+    return pieces
+
+
+def outlineRibs(definition, panels, ribs):
+    """A rib at each station of the outlines, towards the wing from it."""
+    pieces = []
+    for name, _end in ENDS:
+        outline = _outlineSections(definition, ribs, name)
+        if not outline:
+            continue
+        distances, section = outline
+        thickness = _ribThickness(panels, section(0.0)[0])
+        previous = 0.0
+        for index, distance in enumerate(distances[1:], 1):
+            if thickness <= 0:
+                pieces.append(Part.Face(section(distance)[1]))
+            elif distance - previous > thickness or index == len(distances) - 1:
+                inner = max(distance - thickness, 0.0)
+                pieces.append(Part.makeLoft([section(inner)[1], section(distance)[1]], True, True))
+                previous = distance
+    return pieces
 
 
 # ---------------------------------------------------------------------- the volume behind the hinge
@@ -244,14 +410,16 @@ def opening(definition, ribs):
     whole there and reach into it."""
     y0, y1 = float(definition.YStart), float(definition.YEnd)
     start, end = y0, y1
+    below, above = bool(extension(definition, "Below")), bool(extension(definition, "Above"))
     for rib in ribs:
         y = rib.Placement.Base.y
         low, high = _extent(rib)
-        if y <= y0 + TOLERANCE:
+        if y <= y0 + TOLERANCE and not below:
             start = max(start, high)
-        if y >= y1 - TOLERANCE:
+        if y >= y1 - TOLERANCE and not above:
             end = min(end, low)
-    return start + float(definition.Gap), end - float(definition.Gap)
+    # the moving part runs through an end it goes beyond: no gap there
+    return start if below else start + float(definition.Gap), end if above else end - float(definition.Gap)
 
 
 def _uncutSkin(panel):
@@ -298,7 +466,7 @@ def movingSkin(definition, panels):
         piece = _uncutSkin(panel).common(prism(definition, stations, low, high, 1))
         if not piece.isNull():
             pieces.append(piece)
-    return Part.makeCompound(pieces)
+    return Part.makeCompound(pieces + outlineSkin(definition, panels, ribs))
 
 
 def movingRibs(definition, panels, members=()):
@@ -310,9 +478,17 @@ def movingRibs(definition, panels, members=()):
     start, end = opening(definition, ribs)
     if end <= start:
         return Part.makeCompound([])
-    behind = prism(definition, stations, start - 1e-4, end + 1e-4, 1)
+    below, above = bool(extension(definition, "Below")), bool(extension(definition, "Above"))
+    # beyond an end with an outline, the rib of the wing there is part of the moving surface: the whole of its thickness
+    first = min([start] + [_extent(r)[0] for r in ribs]) if below else start
+    last = max([end] + [_extent(r)[1] for r in ribs]) if above else end
+    behind = prism(definition, stations, first - 1e-4, last + 1e-4, 1)
     pieces, limits = [], [start, end]
+    outer = (below, above)
     for index, y in enumerate((start, end)):
+        if outer[index]:  # no end rib there: the part goes on, and the ribs of the wing at that end are its own
+            limits[index] = -1e9 if index == 0 else 1e9
+            continue
         thickness = _ribThickness(panels, y)
         slab = _sectionSlab(panels, y if index == 0 else y - thickness, thickness)
         if slab is not None:
@@ -329,6 +505,7 @@ def movingRibs(definition, panels, members=()):
             slab.translate(FreeCAD.Vector(0, thicknessOffset(rib), 0))
             passing = [e for e in rib.Cutouts if e in members]
             pieces.append(_drill(slab.common(behind), _passages(passing, rib, low, float(rib.Thickness))))
+    pieces += outlineRibs(definition, panels, ribs)
     return Part.makeCompound([p for p in pieces if not p.isNull() and (p.Solids or p.Faces)])
 
 
@@ -338,6 +515,8 @@ def closingRibs(definition, panels, members=()):
     stations = _stations(ribs)
     pieces = []
     for y, side in ((float(definition.YStart), -1), (float(definition.YEnd), 1)):
+        if extension(definition, "Below" if side < 0 else "Above"):
+            continue
         thickness = _ribThickness(panels, y)
         if any(abs(r.Placement.Base.y - y) <= max(thickness, 1.0) for r in ribs):
             continue
@@ -463,9 +642,10 @@ def freeSpan(wing, length):
     return a, b
 
 
-def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_chord=None, end_chord=None, gap=DEFAULT_GAP):
+def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_chord=None, end_chord=None, gap=DEFAULT_GAP, below=None, above=None):
     """Cut an aileron or a flap out of ``wing`` between the spans ``y_start`` and ``y_end``; returns ``(definition, bodies)``.
-    Everything is checked before anything is made (``ValueError``)."""
+    Everything is checked before anything is made (``ValueError``). ``below`` / ``above``: the outlines beyond the root / the tip (see the
+    module text); the surface then starts / ends there when its span is not given."""
     if kind not in KINDS:
         raise ValueError("kind must be one of %s" % ", ".join(KINDS))
     requireRoot(wing)
@@ -476,8 +656,11 @@ def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_cho
         raise SurfaceError("%s needs at least two ribs" % wing.Label)
     low, high = ribs[0].Placement.Base.y, ribs[-1].Placement.Base.y
     first, last, hinge = DEFAULTS[kind]
-    y_start = low + (high - low) * first / 100.0 if y_start is None else float(y_start)
-    y_end = low + (high - low) * last / 100.0 if y_end is None else float(y_end)
+    below, above = checkExtension(below or []), checkExtension(above or [])
+    y_start = (low if below else low + (high - low) * first / 100.0) if y_start is None else float(y_start)
+    y_end = (high if above else low + (high - low) * last / 100.0) if y_end is None else float(y_end)
+    if (below and abs(y_start - low) > END_TOLERANCE) or (above and abs(y_end - high) > END_TOLERANCE):
+        raise ValueError(translate("ControlSurface", "to go beyond the wing, the surface must reach that end of it (%.0f or %.0f mm)") % (low, high))
     start_chord = hinge if start_chord is None else float(start_chord)
     end_chord = start_chord if end_chord is None else float(end_chord)
     if not low - TOLERANCE <= y_start < y_end <= high + TOLERANCE:
@@ -499,9 +682,12 @@ def makeControlSurface(wing, kind="aileron", y_start=None, y_end=None, start_cho
     definition.addProperty("App::PropertyLinkHidden", "OwningWing", "Control surface", "The wing it is cut out of")
     definition.OwningWing = wing
     definition.setEditorMode("OwningWing", 2)
+    definition.Below = [FreeCAD.Vector(*s) for s in below]
+    definition.Above = [FreeCAD.Vector(*s) for s in above]
+    from .structure import setRibCutout
+
     for rib in ribsOfWing(wing):
-        if definition.Proxy.covers(definition, rib.Placement.Base.y):
-            rib.Cutouts = list(rib.Cutouts) + [definition]
+        setRibCutout(rib, definition, definition.Proxy.covers(definition, rib.Placement.Base.y))
     panels = [p for p in wing.WingPanels if _runsAlong(definition, p)]
     bodies = []
     for part, suffix in zip(PARTS, ("Skin", "Ribs", "ClosingRibs")):

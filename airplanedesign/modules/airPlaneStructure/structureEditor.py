@@ -17,6 +17,8 @@ from airplanedesign import selection as SEL
 from airplanedesign import theme
 from airplanedesign.paths import ICONS_DIR
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.modules.airPlaneAircraft.wizardHelp import showGuide
+from airplanedesign.modules.airPlaneStructure import structureHelp
 from airplanedesign.propertyform import PropertyForm
 
 from . import combLightening, ribLightening
@@ -63,6 +65,8 @@ SPECS = {
         ("Kind", QT_TRANSLATE_NOOP("StructureFields", "Kind")), ("YStart", QT_TRANSLATE_NOOP("StructureFields", "Starts at (span)")), ("YEnd", QT_TRANSLATE_NOOP("StructureFields", "Ends at (span)")),
         ("StartChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the start (%)")), ("EndChord", QT_TRANSLATE_NOOP("StructureFields", "Chord position at the end (%)")),
         ("Gap", QT_TRANSLATE_NOOP("StructureFields", "Gap")),
+        ("Below", QT_TRANSLATE_NOOP("StructureFields", "Outline below the root (distance front rear; ...)")),
+        ("Above", QT_TRANSLATE_NOOP("StructureFields", "Outline above the tip (distance front rear; ...)")),
     ],
     "WingKey": [
         ("Orientation", QT_TRANSLATE_NOOP("StructureFields", "Orientation")), ("ChordPosition", QT_TRANSLATE_NOOP("StructureFields", "Chord position of the axis (%, orientation chord)")),
@@ -206,7 +210,14 @@ class StructurePanel(QtWidgets.QWidget):
         hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
         hint.setWordWrap(True)
         hint.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
-        outer.addWidget(hint)
+        # the help button sits beside this line, not in the toolbar: it is always there and the panel stays as narrow
+        self.guides = []  # the open help windows
+        self.helpButton = self._toolButton("help", translate("StructurePanel", "Help"), translate("StructurePanel", "How to make a control surface, and one that goes beyond the fin"))
+        self.helpButton.clicked.connect(lambda _c=False: self.showHelp())
+        help_row = QtWidgets.QHBoxLayout()
+        help_row.addWidget(hint, 1)
+        help_row.addWidget(self.helpButton)
+        outer.addLayout(help_row)
         # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
@@ -229,6 +240,10 @@ class StructurePanel(QtWidgets.QWidget):
         button.setToolButtonStyle(QtCore.Qt.ToolButtonIconOnly)
         button.setAutoRaise(True)
         return button
+
+    def showHelp(self):
+        """The guide of the control surfaces, in a window that does not block the panel."""
+        return showGuide(self, translate("StructurePanel", "Help - Control surfaces"), structureHelp.controlSurfaceGuide(), self.guides)
 
     def _showForRole(self):
         """The buttons of the moving parts that the surface can have: aileron and flap (wing), elevator (stabiliser), rudder (fin),

@@ -61,6 +61,18 @@ def parseNumbers(text):
     return sorted(float(t) for t in tokens)
 
 
+def parseVectors(text):
+    """``"40 0 60; 90 -10 35"`` -> ``[(40.0, 0.0, 60.0), (90.0, -10.0, 35.0)]``. ``ValueError`` if a group is not three numbers."""
+    out = []
+    for group in text.split(";"):
+        values = [float(t) for t in group.replace(",", " ").split()]
+        if values:
+            if len(values) != 3:
+                raise ValueError(translate("PropertyForm", "three numbers in each group, the groups separated by ;"))
+            out.append(tuple(values))
+    return out
+
+
 class PropertyForm(QtWidgets.QWidget):
     """Fields for ``specs`` = ``[(property, label), ...]`` (or ``(property, label, tooltip)``)
     of ``obj``. ``onChange()`` is called after each applied change."""
@@ -134,6 +146,11 @@ class PropertyForm(QtWidgets.QWidget):
             edit.setPlaceholderText(translate("PropertyForm", "numbers separated by commas"))
             edit.editingFinished.connect(lambda p=prop, e=edit: self._commitList(p, e))
             return edit
+        if kind == "App::PropertyVectorList":
+            edit = QtWidgets.QLineEdit()
+            edit.setPlaceholderText(translate("PropertyForm", "distance front rear; distance front rear"))
+            edit.editingFinished.connect(lambda p=prop, e=edit: self._commitVectors(p, e))
+            return edit
         return None
 
     # ------------------------------------------------------------ values
@@ -152,6 +169,8 @@ class PropertyForm(QtWidgets.QWidget):
                 widget.setChecked(bool(value))
             elif isinstance(widget, QtWidgets.QComboBox):
                 widget.setCurrentIndex(max(0, widget.findData(str(value))))
+            elif isinstance(widget, QtWidgets.QLineEdit) and self.obj.getTypeIdOfProperty(prop) == "App::PropertyVectorList":
+                widget.setText("; ".join("%g %g %g" % (v.x, v.y, v.z) for v in value))
             elif isinstance(widget, QtWidgets.QLineEdit):
                 widget.setText(", ".join("%g" % v for v in value))
             widget.blockSignals(False)
@@ -164,6 +183,20 @@ class PropertyForm(QtWidgets.QWidget):
             self.load()
             return
         self.commit(prop, values)
+
+    def _commitVectors(self, prop, edit):
+        try:
+            values = parseVectors(edit.text())
+            check = getattr(getattr(self.obj, "Proxy", None), "checkValue", None)
+            if check is not None:
+                check(self.obj, prop, values)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("PropertyForm", "Edit"), "%s: %s" % (prop, exc))
+            self.load()
+            return
+        import FreeCAD
+
+        self.commit(prop, [FreeCAD.Vector(*v) for v in values])
 
     def commit(self, prop, value):
         """Write ``value`` to the property: one undo step, then recompute. A value the object
