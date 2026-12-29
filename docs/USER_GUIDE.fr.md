@@ -248,7 +248,9 @@ Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque pa
 
 **Aile et empennage sur le fuselage** (bas de la fenêtre) : placez l'aile *haute*, *médiane* ou *basse* (ou laissez-la *telle quelle*), *Poser l'empennage dessus* amène la dérive sur le dos du fuselage (et y ramène un stabilisateur qui flotte à côté), *Découper les logements* retire du fuselage ce que l'aile et l'empennage occupent ; puis **Assembler** (une étape d'annulation). Les logements suivent une aile qu'on déplace. Le calage et le dièdre restent dans le panneau Aile. Un logement est le profil d'emplanture prolongé tout droit à travers le fuselage : le dièdre n'y est pas suivi. Par script : `assemble_aircraft`. Exemple : `examples/complete-aircraft.py`.
 
-Pas encore là : un sketch comme section, la structure (couples, lisses).
+**Structure (couples et lisses)...** construit la structure classique dans le fuselage : un **couple moteur** de 4 mm derrière le cône d'hélice (rien n'est construit devant lui), au moins trois **couples** de 3 mm à l'aile et aux ruptures de forme, et quatre **lisses** de 5 x 5 mm au ras du revêtement, encochées dans les couples. Déplacez le couple moteur, modifiez le tableau (*Depuis le nez*, *Épaisseur*), *Ajouter un couple* après celui sélectionné ou *Retirer* ; chaque changement est une étape d'annulation et prend quelques secondes. *Écrire les fichiers DXF* donne les couples à l'échelle 1, repérés (`Fuselage_formers.dxf`), et la liste des pièces avec la longueur des lisses. Par script : `create_fuselage_structure`, `set_fuselage_structure`, `describe_fuselage_structure`, `export_fuselage_parts`. Les couples sont pleins : pas encore d'allègements, de perçage du couple moteur ni de renforts d'aile.
+
+Pas encore là : un sketch comme section.
 
 ## Plans : les trois vues d'un modèle
 

@@ -1341,7 +1341,7 @@
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="45"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="230"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="247"/>
         <source>Fuselage</source>
         <translation>Fuselage</translation>
     </message>
@@ -1377,6 +1377,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="16"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="31"/>
         <source>From nose</source>
         <translation>Depuis le nez</translation>
     </message>
@@ -1437,12 +1438,13 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="42"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="39"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="50"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="180"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="197"/>
         <source>Read the outlines on the plans...</source>
         <translation>Relever les contours sur les plans...</translation>
     </message>
@@ -1497,36 +1499,93 @@
         <translation>Assembler</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="110"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="78"/>
+        <source>Structure (formers and stringers)...</source>
+        <translation>Structure (couples et lisses)...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="115"/>
         <source>Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²</source>
         <translation>Longueur %.0f mm, volume %.2f dm³, surface mouillée %.1f dm²</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="134"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="139"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="78"/>
         <source>'%s' is not a number</source>
         <translation>« %s » n'est pas un nombre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="155"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="207"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="160"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="224"/>
         <source>Select a station first.</source>
         <translation>Sélectionnez d'abord une station.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="180"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="197"/>
         <source>Points on each line:</source>
         <translation>Points sur chaque ligne :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="209"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="226"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="43"/>
         <source>Import an outline...</source>
         <translation>Importer un contour...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="235"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="252"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="149"/>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="121"/>
+        <source>a former needs a thickness</source>
+        <translation>un couple a besoin d'une épaisseur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="123"/>
+        <source>the motor former must be inside the fuselage, behind the nose</source>
+        <translation>le couple moteur doit être dans le fuselage, derrière le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="127"/>
+        <source>the former at %.1f mm overlaps another one or is not between the motor former and the tail</source>
+        <translation>le couple à %.1f mm en chevauche un autre ou n'est pas entre le couple moteur et la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="130"/>
+        <source>the structure needs a former behind the motor former</source>
+        <translation>la structure a besoin d'un couple derrière le couple moteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="132"/>
+        <source>0 to 12 stringers, of a positive size</source>
+        <translation>0 à 12 lisses, de taille positive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="140"/>
+        <source>there is no section at %.1f mm</source>
+        <translation>il n'y a pas de section à %.1f mm</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="257"/>
+        <source>the former at %.1f mm cannot be made: move it</source>
+        <translation>le couple à %.1f mm ne peut pas être construit : déplacez-le</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="276"/>
+        <source>the fuselage of this structure is gone</source>
+        <translation>le fuselage de cette structure n'existe plus</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="310"/>
+        <source>the width of the cut cannot be negative</source>
+        <translation>la largeur de coupe ne peut pas être négative</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="326"/>
+        <source>%s already has a structure</source>
+        <translation>%s a déjà une structure</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="19"/>
@@ -1558,9 +1617,72 @@
         <source>Follow each line from the nose to the tail, with more points where it bends. Leave the canopy out. The wheel zooms.</source>
         <translation>Suivez chaque ligne du nez à la queue, avec plus de points là où elle tourne. Laissez la verrière de côté. La molette zoome.</translation>
     </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="12"/>
+        <source>Motor former, from the nose</source>
+        <translation>Couple moteur, depuis le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="12"/>
+        <source>Motor former thickness</source>
+        <translation>Épaisseur du couple moteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="13"/>
+        <source>Stringers</source>
+        <translation>Lisses</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="13"/>
+        <source>Stringer side</source>
+        <translation>Côté des lisses</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="14"/>
+        <source>Width of the cut</source>
+        <translation>Largeur de coupe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="31"/>
+        <source>Thickness</source>
+        <translation>Épaisseur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="38"/>
+        <source>Add a former</source>
+        <translation>Ajouter un couple</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="40"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="118"/>
+        <source>Write the DXF files</source>
+        <translation>Écrire les fichiers DXF</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="109"/>
+        <source>Select a former first.</source>
+        <translation>Sélectionnez d'abord un couple.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/structurePanel.py" line="144"/>
+        <source>Fuselage structure</source>
+        <translation>Structure du fuselage</translation>
+    </message>
 </context>
 <context>
     <name>Manufacturing</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="363"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
+        <source>save the document first, or choose an export folder</source>
+        <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="383"/>
+        <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
+        <source>the files could not be written: %s</source>
+        <translation>les fichiers n'ont pas pu être écrits : %s</translation>
+    </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="30"/>
         <source>there must be at least one tab per rib</source>
@@ -1605,11 +1727,6 @@
         <translation>les fichiers DXF sont pour la structure classique</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
-        <source>the files could not be written: %s</source>
-        <translation>les fichiers n'ont pas pu être écrits : %s</translation>
-    </message>
-    <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="64"/>
         <source>Manufacturing method</source>
         <translation>Méthode de fabrication</translation>
@@ -1620,11 +1737,6 @@
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="62"/>
         <source>Export folder</source>
         <translation>Dossier d'export</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
-        <source>save the document first, or choose an export folder</source>
-        <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturingPanel.py" line="45"/>
@@ -1740,7 +1852,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="63"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="153"/>
         <source>the scale must be positive</source>
         <translation>l'échelle doit être positive</translation>
     </message>
@@ -1750,33 +1862,33 @@
         <translation>%s ne peut pas être mis à l'échelle de %g : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="185"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="153"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="190"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="158"/>
         <source>Scale the model</source>
         <translation>Mettre le modèle à l'échelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="190"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="195"/>
         <source>Select an aircraft (or a wing) in the tree first.</source>
         <translation>Sélectionnez d'abord un avion (ou une aile) dans l'arbre.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="192"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="197"/>
         <source>Scale of %s (1:5 = five times smaller; 2:1 = twice as big):</source>
         <translation>Échelle de %s (1:5 = cinq fois plus petit ; 2:1 = deux fois plus grand) :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="197"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="202"/>
         <source>Scale the material too?</source>
         <translation>Mettre aussi le matériau à l'échelle ?</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="198"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="203"/>
         <source>No (recommended): the rib thickness, the section of the spars and the slots keep their value, as the balsa of a small model is still as thick. Yes: everything is scaled.</source>
         <translation>Non (recommandé) : l'épaisseur des nervures, la section des longerons et les fentes gardent leur valeur, le balsa d'une petite maquette ayant la même épaisseur. Oui : tout est mis à l'échelle.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="211"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="216"/>
         <source>%s scaled %s: %d wing(s), %d panel(s), %d value(s) changed</source>
         <translation>%s mis à l'échelle %s : %d aile(s), %d tronçon(s), %d valeur(s) changée(s)</translation>
     </message>
@@ -3776,6 +3888,16 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Modifier le fuselage</translation>
     </message>
     <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="334"/>
+        <source>Create the fuselage structure</source>
+        <translation>Créer la structure du fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="352"/>
+        <source>Change the fuselage structure</source>
+        <translation>Modifier la structure du fuselage</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="51"/>
         <source>Create a nacelle</source>
         <translation>Créer une nacelle</translation>
@@ -5007,12 +5129,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignModelScale</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="171"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="176"/>
         <source>Scale the model...</source>
         <translation>Mettre le modèle à l'échelle...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="172"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="177"/>
         <source>Scale the selected aircraft (or wing) 1:n, in one undo step: the dimensions and the positions of the structure follow, the material (rib thickness, section of the spars, slots) keeps its value unless you ask to scale it too</source>
         <translation>Met l'avion (ou l'aile) sélectionné à l'échelle 1:n, en une étape d'annulation : les dimensions et les positions de la structure suivent, le matériau (épaisseur de nervure, section des longerons, fentes) garde sa valeur sauf si vous demandez de le mettre aussi à l'échelle</translation>
     </message>

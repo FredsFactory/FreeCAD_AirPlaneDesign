@@ -75,6 +75,11 @@ class FuselagePanel(QtWidgets.QWidget):
         self.buttons["assemble"] = button
         row.addWidget(button)
         layout.addWidget(self.assembly)
+        structure = QtWidgets.QPushButton(translate("Fuselage", "Structure (formers and stringers)..."))
+        structure.setAutoDefault(False)
+        structure.clicked.connect(lambda _c=False: self.openStructure())
+        self.buttons["structure"] = structure
+        layout.addWidget(structure)
         self.results = QtWidgets.QLabel()
         self.results.setWordWrap(True)
         layout.addWidget(self.results)
@@ -167,6 +172,18 @@ class FuselagePanel(QtWidgets.QWidget):
         stations = FO.stationsOf(self.obj)
         stations[row].update(shape="outline", outline=outline)
         self.apply(stations)
+
+    def openStructure(self):
+        """The window of the structure, made first when the fuselage has none."""
+        from . import fuselageStructure as FS
+        from . import structurePanel
+
+        try:
+            obj = FS.structureOf(self.obj) or FS.createStructure(self.obj)
+        except ValueError as exc:
+            self.message.setText(str(exc))
+            return
+        structurePanel.show(obj)
 
     def assemble(self):
         try:

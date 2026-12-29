@@ -135,6 +135,11 @@ def _plan(target, factor, materials):
             for name in ("StationX", "StationWidth", "StationHeight", "StationZ", "StationCorner"):
                 changes.append((body, name, [float(v) * factor for v in getattr(body, name)]))
             changes.append((body, "Placement", (body.Placement.Base * factor, body.Placement.Rotation)))
+        for frame in [o for o in target.Group if _kind(o) == "FuselageStructure"]:
+            changes += _scaled(frame, ("MotorX",) + (("MotorThickness", "StringerSize") if materials else ()), factor)
+            changes.append((frame, "FormerX", [float(v) * factor for v in frame.FormerX]))
+            if materials:
+                changes.append((frame, "FormerThickness", [float(v) * factor for v in frame.FormerThickness]))
     return panel_values, changes
 
 

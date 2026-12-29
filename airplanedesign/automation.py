@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts"]
 
 
 def _fail(message):
@@ -852,5 +852,67 @@ def assemble_aircraft(plane, wing_position=None, tail=False, seats=True, documen
         doc = _document(document)
         done = assembly.assemble(_plane(doc, plane), wing_position, bool(tail), bool(seats))
         return {"ok": True, "plane": plane, "fuselage": done["fuselage"].Name, "moved": done["moved"], "seats": done["seats"], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _fuselage_structure(doc, name):
+    obj = doc.getObject(name)
+    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "FuselageStructure":
+        raise LookupError("%r is not a fuselage structure of %s" % (name, doc.Name))
+    return obj
+
+
+def create_fuselage_structure(fuselage, options=None, document=None):
+    """The formers and stringers of a fuselage, as ONE undo step. ``options``: ``motor`` (position of the motor former from the nose, mm),
+    ``motor_thickness`` (4), ``formers`` (positions, or ``[position, thickness]``, thickness 3; default: at the wing and where the shape
+    changes), ``stringers`` (number, 4), ``stringer_size`` (side of the square, 5), ``cut_width`` (DXF). Returns as
+    ``describe_fuselage_structure``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+        doc = _document(document)
+        obj = FS.createStructure(_fuselage(doc, fuselage), **dict(options or {}))
+        return describe_fuselage_structure(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_fuselage_structure(structure, values, document=None):
+    """Change a fuselage structure as ONE undo step (``values`` as the options of ``create_fuselage_structure``; ``formers`` is the whole
+    list). Refused with nothing changed. Returns as ``describe_fuselage_structure``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+        doc = _document(document)
+        obj = _fuselage_structure(doc, structure)
+        FS.setStructure(obj, **dict(values))
+        return describe_fuselage_structure(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def describe_fuselage_structure(structure, document=None):
+    """A fuselage structure, read only: ``{"ok", "structure", "fuselage", "settings", "formers": [part names], "stringers": [{"name",
+    "length"}], "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+        doc = _document(document)
+        obj = _fuselage_structure(doc, structure)
+        made, stringers = FS.parts(obj)
+        return {"ok": True, "structure": obj.Name, "fuselage": obj.Fuselage.Name, "settings": FS.settingsOf(obj), "formers": [n for n, _s, _t in made],
+                "stringers": [{"name": n, "length": round(length, 1)} for n, _s, length in stringers], "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def export_fuselage_parts(structure, folder=None, document=None):
+    """Write the DXF of the formers and the list of the parts (``folder``: default beside the document). ``{"ok", "files": [paths]}``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+        doc = _document(document)
+        return {"ok": True, "files": FS.exportStructure(_fuselage_structure(doc, structure), folder)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

@@ -52,6 +52,10 @@ CONTRACT = {
     "describe_fuselage": "(fuselage, document=None)",
     "fuselage_from_outlines": "(top, bottom, side, plane=None, stations=10, document=None)",
     "assemble_aircraft": "(plane, wing_position=None, tail=False, seats=True, document=None)",
+    "create_fuselage_structure": "(fuselage, options=None, document=None)",
+    "set_fuselage_structure": "(structure, values, document=None)",
+    "describe_fuselage_structure": "(structure, document=None)",
+    "export_fuselage_parts": "(structure, folder=None, document=None)",
 }
 
 

@@ -26,3 +26,11 @@ class ViewProviderFuselage:
 
     def loads(self, state):
         return None
+
+
+class ViewProviderStructure(ViewProviderFuselage):
+    def doubleClicked(self, vobj):
+        from . import structurePanel
+
+        structurePanel.show(vobj.Object)
+        return True

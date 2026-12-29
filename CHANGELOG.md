@@ -2,6 +2,7 @@
 
 ## 0.8.7 — unreleased, in progress / non publiée, en cours
 
+- **Fuselage structure (8.7.6).** Motor former (4 mm), formers (3 mm) added and moved at will, 5 x 5 mm stringers notched in them, seats cut, DXF of the formers and list of parts. Couple moteur (4 mm), couples (3 mm) ajoutables et déplaçables, lisses de 5 x 5 mm encochées, logements découpés, DXF des couples et liste des pièces.
 - **Wing and tail on the fuselage (8.7.2).** Wing high, middle or low, the tail resting on the fuselage, the seats cut in it (`assemble_aircraft`, `examples/complete-aircraft.py`). Aile haute, médiane ou basse, empennage posé sur le fuselage, logements découpés (`assemble_aircraft`).
 - **Fuselage (8.7.1).** *Air Plane Design > Fuselage...*: a fuselage through stations (round, ellipse, rounded rectangle, `.dat` outline), its station table, volume and wetted area, the facade (`create_fuselage`, `set_fuselage`, `describe_fuselage`); scaled with the model; its outlines can be read on the profile and the top plan. Un fuselage passant par des stations (rond, ellipse, rectangle arrondi, contour `.dat`), son tableau de stations, volume et surface mouillée, la façade ; mis à l'échelle avec le modèle ; ses contours peuvent être relevés sur le profil et la vue de dessus.
 

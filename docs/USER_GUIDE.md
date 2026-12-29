@@ -248,7 +248,9 @@ The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 
 **Wing and tail on the fuselage** (bottom of the window): put the wing *high*, *middle* or *low* (or leave it *as it is*), *Rest the tail on it* brings the fin onto the back of the fuselage (and a stabiliser floating clear of it back), *Cut the seats* takes out of the fuselage what the wing and the tail occupy; then **Assemble** (one undo step). The seats follow a wing that moves. Incidence and dihedral stay in the Wing panel. A seat is the root profile carried straight through the fuselage: the dihedral is not followed inside it. From a script: `assemble_aircraft`. Example: `examples/complete-aircraft.py`.
 
-Not there yet: a sketch as a section, the structure (formers, stringers).
+**Structure (formers and stringers)...** builds the traditional structure inside the fuselage: a 4 mm **motor former** behind the spinner (nothing is built ahead of it), at least three 3 mm **formers** at the wing and where the shape changes, and four 5 x 5 mm **stringers** flush under the skin, notched in the formers. Move the motor former, edit the table (*From nose*, *Thickness*), *Add a former* after the selected one or *Remove* it; each change is one undo step and takes a few seconds. *Write the DXF files* gives the formers at 1:1, labelled (`Fuselage_formers.dxf`), and the list of parts with the stringer lengths. From a script: `create_fuselage_structure`, `set_fuselage_structure`, `describe_fuselage_structure`, `export_fuselage_parts`. Formers are solid: no lightening holes, firewall drilling or wing doublers yet.
+
+Not there yet: a sketch as a section.
 
 ## Plans: the three views of a model
 

@@ -26,6 +26,7 @@ from airplanedesign import automation as A
 from airplanedesign.core import fuselage as F
 from airplanedesign.modules.airPlaneFuselage import assembly
 from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
 from airplanedesign.modules.airPlaneWing import wingFrame as WF
 from airplanedesign.undo import undoStep
 
@@ -242,6 +243,53 @@ body = doc.getObject(name)
 body.touch()
 doc.recompute()
 check("saved and opened again, the seats are there", body.Shape.isValid() and close(body.Shape.Volume, volume, 1e-4), (body.Shape.Volume, volume))
+FreeCAD.closeDocument(doc.Name)
+
+# ---------------------------------------------------------------- formers and stringers (8.7.6)
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body = doc.getObject(made["fuselage"])
+count, undos = len(doc.Objects), doc.UndoCount
+built = A.create_fuselage_structure(body.Name, document=doc.Name)
+obj = doc.getObject(built.get("structure", "")) if built["ok"] else None
+settings = built.get("settings", {})
+check("a motor former of 4 mm behind the nose and at least three of 3 mm", obj is not None and settings["motor"] > 10 and settings["motor_thickness"] == 4
+      and len(settings["formers"]) >= 3 and all(t == 3 for _x, t in settings["formers"]) and built["formers"][0].startswith("C0"), built)
+made_parts, stringers = FS.parts(obj)
+check("every part is a valid solid, four stringers of 5 x 5", obj.Shape.isValid() and all(s.isValid() and s.Volume > 0 for _n, s, _v in made_parts + stringers)
+      and len({n[:2] for n, _s, _v in stringers}) == 4 and not built["invalid"] and doc.UndoCount == undos + 1, (built["formers"], [n for n, _s, _v in stringers], built["invalid"]))
+overlap = sum(former.common(stringer).Volume for _n, former, _t in made_parts for _m, stringer, _l in stringers)
+check("the stringers sit in the notches without going into the formers", overlap < 0.02 * sum(s.Volume for _n, s, _t in made_parts) and overlap < 30.0, overlap)
+touching = [n for n, former, _t in made_parts if not any(former.distToShape(stringer)[0] < 0.2 for _m, stringer, _l in stringers)]
+check("and every former holds them", not touching, touching)
+skin = FS._body(body)
+outside = [n for n, s, _v in made_parts if s.cut(skin).Volume > 0.01 * s.Volume]
+check("no former sticks out of the fuselage", not outside, outside)
+formers = settings["formers"]
+added = A.set_fuselage_structure(obj.Name, {"formers": formers + [[(formers[-2][0] + formers[-1][0]) / 2, 3]]}, document=doc.Name)
+check("a former can be added afterwards, one undo step", added["ok"] and len(added["settings"]["formers"]) == len(formers) + 1 and doc.UndoCount == undos + 2, added)
+refused_change = A.set_fuselage_structure(obj.Name, {"formers": [[5, 3]]}, document=doc.Name)
+check("a former ahead of the motor former is refused, nothing changed", not refused_change["ok"] and len(obj.FormerX) == len(formers) + 1 and not A.create_fuselage_structure(body.Name, document=doc.Name)["ok"])
+folder = tempfile.mkdtemp()
+files = A.export_fuselage_parts(obj.Name, folder, document=doc.Name)
+text = open(files["files"][0]).read() if files["ok"] else ""
+check("the DXF files hold every former, the list the stringers", files["ok"] and all(("\n%s " % n) in text for n in added["formers"]) and "L1" in open(files["files"][1]).read(), files)
+from airplanedesign.modules.airPlaneFuselage import structurePanel
+
+table = structurePanel.StructurePanel(obj)
+rows = table.table.rowCount()
+table.table.setCurrentCell(0, 0)
+table.addFormer()
+settle()
+check("the table adds a former", table.table.rowCount() == rows + 1, table.message.text())
+table.table.setCurrentCell(1, 0)
+table.removeFormer()
+settle()
+check("and removes one", table.table.rowCount() == rows)
+volume = obj.Shape.Volume
+A.set_fuselage(body.Name, {"position": [body.Placement.Base.x, 0, body.Placement.Base.z + 5]}, document=doc.Name)
+check("the structure follows the fuselage", abs(obj.Placement.Base.z - body.Placement.Base.z) < 1e-6 and obj.Shape.isValid())
 FreeCAD.closeDocument(doc.Name)
 
 doc = FreeCAD.newDocument("ref")

@@ -57,6 +57,8 @@ OPERATIONS = {
     "buildingTabs:makeTabs": ("make_building_tabs",),
     "buildingTabs:removeTabs": ("remove_building_tabs",),
     "assembly:assemble": ("assemble_aircraft",),
+    "fuselageStructure:createStructure": ("create_fuselage_structure",),
+    "fuselageStructure:setStructure": ("set_fuselage_structure",),
     "fuselageObject:createFuselage": ("create_fuselage",),
     "fuselageObject:setStations": ("set_fuselage",),
     "manufacturing:setExportFolder": ("set_manufacturing",),
