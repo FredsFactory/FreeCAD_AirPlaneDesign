@@ -235,6 +235,18 @@ The [lightening and ailerons tutorial](LIGHTENING_TUTORIAL.md) builds this wing,
 
 The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 
+## Fuselage
+
+*Air Plane Design > Fuselage...* makes the fuselage of the aircraft and opens its station table; it opens the table again when the fuselage exists (double-click on the fuselage does the same).
+
+- A new fuselage takes the reference dimensions of the plane when they are given (an aircraft made by the wizard has its length and the place of its nose), else it is in proportion to the span.
+- **One row per station**, from the nose to the tail: distance from the nose, width, height, height of the centre, shape (round, ellipse, rounded rectangle with its corner radius, or an outline read from a `.dat` file with one `y z` per line). A width and height of 0 at an end make a point.
+- *Add a station* puts one half way to the next; *Straight lines between the stations* replaces the smooth surface by a ruled one.
+- The window shows the length, the volume and the wetted area. Each change is one undo step; a change that cannot make a sound solid is refused.
+- From a script: `create_fuselage`, `set_fuselage`, `describe_fuselage`.
+
+Not there yet: the outlines read on the plans, a sketch as a section, the junctions with the wing and the tail, the structure (formers, stringers).
+
 ## Plans: the three views of a model
 
 To draw a wing, a stabiliser and a fin from the plans of a real model, put its three views behind the 3D view as transparent underlays (menu *Air Plane Design > Plans*):

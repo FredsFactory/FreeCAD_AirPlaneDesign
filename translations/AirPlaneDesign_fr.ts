@@ -1237,6 +1237,198 @@
     </message>
 </context>
 <context>
+    <name>Fuselage</name>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="26"/>
+        <source>the stations are a list</source>
+        <translation>les stations forment une liste</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="31"/>
+        <source>station %d: unknown value(s) %s</source>
+        <translation>station %d : valeur(s) inconnue(s) %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="33"/>
+        <source>station %d: x and width are needed</source>
+        <translation>station %d : x et la largeur sont nécessaires</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="36"/>
+        <source>station %d: the shape is one of %s</source>
+        <translation>station %d : la forme est l'une de %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="40"/>
+        <source>station %d: a size cannot be negative</source>
+        <translation>station %d : une dimension ne peut pas être négative</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="42"/>
+        <source>station %d: give a width and a height, or 0 for both (a point)</source>
+        <translation>station %d : donnez une largeur et une hauteur, ou 0 pour les deux (un point)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="44"/>
+        <source>station %d: import an outline (.dat) first</source>
+        <translation>station %d : importez d'abord un contour (.dat)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="46"/>
+        <source>station %d: the positions must grow from the nose to the tail</source>
+        <translation>station %d : les positions doivent croître du nez à la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="49"/>
+        <source>a fuselage needs at least two stations, one of them with a section</source>
+        <translation>un fuselage demande au moins deux stations, dont une avec une section</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="51"/>
+        <source>only the first and the last station can be a point</source>
+        <translation>seules la première et la dernière station peuvent être un point</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="69"/>
+        <source>an outline needs at least three points, one 'y z' per line</source>
+        <translation>un contour demande au moins trois points, un « y z » par ligne</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="73"/>
+        <source>the outline is flat</source>
+        <translation>le contour est plat</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="45"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="24"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="169"/>
+        <source>Fuselage</source>
+        <translation>Fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="114"/>
+        <source>the sections cannot be joined: %s</source>
+        <translation>les sections ne peuvent pas être reliées : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="116"/>
+        <source>the sections do not make a solid: change the stations</source>
+        <translation>les sections ne font pas un solide : modifiez les stations</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="200"/>
+        <source>%s already has a fuselage</source>
+        <translation>%s a déjà un fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="205"/>
+        <source>the length, width and height must be positive</source>
+        <translation>la longueur, la largeur et la hauteur doivent être positives</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="208"/>
+        <source>give the stations, or the dimensions, not both</source>
+        <translation>donnez les stations ou les dimensions, pas les deux</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="14"/>
+        <source>From nose</source>
+        <translation>Depuis le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="14"/>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="14"/>
+        <source>Height</source>
+        <translation>Hauteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="15"/>
+        <source>Centre Z</source>
+        <translation>Centre Z</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="15"/>
+        <source>Shape</source>
+        <translation>Forme</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="15"/>
+        <source>Corner</source>
+        <translation>Coin</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="16"/>
+        <source>Round</source>
+        <translation>Rond</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="16"/>
+        <source>Ellipse</source>
+        <translation>Ellipse</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="17"/>
+        <source>Rounded rectangle</source>
+        <translation>Rectangle arrondi</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="17"/>
+        <source>Outline (.dat)</source>
+        <translation>Contour (.dat)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
+        <source>One row per station, from the nose to the tail (mm). A width and height of 0 at an end make a point. Each change is one undo step.</source>
+        <translation>Une ligne par station, du nez à la queue (mm). Une largeur et une hauteur nulles à un bout font un point. Chaque changement est une étape d'annulation.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="39"/>
+        <source>Add a station</source>
+        <translation>Ajouter une station</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="40"/>
+        <source>Remove</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="48"/>
+        <source>Straight lines between the stations</source>
+        <translation>Lignes droites entre les stations</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="82"/>
+        <source>Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²</source>
+        <translation>Longueur %.0f mm, volume %.2f dm³, surface mouillée %.1f dm²</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="106"/>
+        <source>'%s' is not a number</source>
+        <translation>« %s » n'est pas un nombre</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="127"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="146"/>
+        <source>Select a station first.</source>
+        <translation>Sélectionnez d'abord une station.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="41"/>
+        <source>Import an outline...</source>
+        <translation>Importer un contour...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="174"/>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+</context>
+<context>
     <name>Manufacturing</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/buildingTabs.py" line="30"/>
@@ -1417,7 +1609,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="63"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="144"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="148"/>
         <source>the scale must be positive</source>
         <translation>l'échelle doit être positive</translation>
     </message>
@@ -1427,33 +1619,33 @@
         <translation>%s ne peut pas être mis à l'échelle de %g : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="181"/>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="149"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="185"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="153"/>
         <source>Scale the model</source>
         <translation>Mettre le modèle à l'échelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="186"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="190"/>
         <source>Select an aircraft (or a wing) in the tree first.</source>
         <translation>Sélectionnez d'abord un avion (ou une aile) dans l'arbre.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="188"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="192"/>
         <source>Scale of %s (1:5 = five times smaller; 2:1 = twice as big):</source>
         <translation>Échelle de %s (1:5 = cinq fois plus petit ; 2:1 = deux fois plus grand) :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="193"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="197"/>
         <source>Scale the material too?</source>
         <translation>Mettre aussi le matériau à l'échelle ?</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="194"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="198"/>
         <source>No (recommended): the rib thickness, the section of the spars and the slots keep their value, as the balsa of a small model is still as thick. Yes: everything is scaled.</source>
         <translation>Non (recommandé) : l'épaisseur des nervures, la section des longerons et les fentes gardent leur valeur, le balsa d'une petite maquette ayant la même épaisseur. Oui : tout est mis à l'échelle.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="207"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="211"/>
         <source>%s scaled %s: %d wing(s), %d panel(s), %d value(s) changed</source>
         <translation>%s mis à l'échelle %s : %d aile(s), %d tronçon(s), %d valeur(s) changée(s)</translation>
     </message>
@@ -3438,6 +3630,16 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>UndoStep</name>
     <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="212"/>
+        <source>Create a fuselage</source>
+        <translation>Créer un fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="232"/>
+        <source>Change the fuselage</source>
+        <translation>Modifier le fuselage</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="51"/>
         <source>Create a nacelle</source>
         <translation>Créer une nacelle</translation>
@@ -4654,14 +4856,27 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
     </message>
 </context>
 <context>
+    <name>airPlaneDesignFuselage</name>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="30"/>
+        <source>Fuselage...</source>
+        <translation>Fuselage...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="31"/>
+        <source>Make the fuselage of the aircraft, or edit its stations</source>
+        <translation>Faire le fuselage de l'avion, ou modifier ses stations</translation>
+    </message>
+</context>
+<context>
     <name>airPlaneDesignModelScale</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="167"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="171"/>
         <source>Scale the model...</source>
         <translation>Mettre le modèle à l'échelle...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="168"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/modelScale.py" line="172"/>
         <source>Scale the selected aircraft (or wing) 1:n, in one undo step: the dimensions and the positions of the structure follow, the material (rib thickness, section of the spars, slots) keeps its value unless you ask to scale it too</source>
         <translation>Met l'avion (ou l'aile) sélectionné à l'échelle 1:n, en une étape d'annulation : les dimensions et les positions de la structure suivent, le matériau (épaisseur de nervure, section des longerons, fentes) garde sa valeur sauf si vous demandez de le mettre aussi à l'échelle</translation>
     </message>

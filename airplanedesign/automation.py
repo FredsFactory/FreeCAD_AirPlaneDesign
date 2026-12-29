@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage"]
 
 
 def _fail(message):
@@ -317,7 +317,8 @@ def describe_plane(plane, document=None):
                           "frame": frame.Name if frame is not None else None})
         return {"ok": True, "plane": obj.Name, "wings": wings,
                 "fuselage": {"length": float(obj.fuselageLength), "height": float(obj.fuselageHeight), "width": float(obj.fuselageWidth)},
-                "three_views_file": str(obj.getPropertyByName("_3viewsFile") or ""), "group": [o.Name for o in obj.Group]}
+                "three_views_file": str(obj.getPropertyByName("_3viewsFile") or ""), "group": [o.Name for o in obj.Group],
+                "fuselage_objects": [o.Name for o in obj.Group if type(getattr(o, "Proxy", None)).__name__ == "Fuselage"]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -771,5 +772,57 @@ def remove_building_tabs(wing, document=None):
         there = BT.tabsOf(w) is not None
         BT.removeTabs(w)
         return {"ok": True, "wing": w.Name, "removed": there}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _fuselage(doc, name):
+    obj = doc.getObject(name)
+    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "Fuselage":
+        raise LookupError("%r is not a fuselage of %s" % (name, doc.Name))
+    return obj
+
+
+def create_fuselage(plane=None, options=None, document=None):
+    """Make the fuselage of ``plane`` (the aircraft; None: a fuselage of its own), as ONE undo step. ``options``: ``stations`` (a list of
+    ``{"x", "width", "height", "z", "shape", "corner_radius", "outline"}``: ``x`` and ``width`` needed, mm, ``x`` from the nose aft; shape "round",
+    "ellipse", "rectangle" or "outline" with ``outline`` = [[y, z], ...] in a box of -0.5 to 0.5; 0 x 0 at an end = a point) or else ``length``,
+    ``width``, ``height`` of a plain one (default: the reference dimensions of the plane, else from the span), ``ruled`` (straight between the
+    stations), ``position`` (the nose, [x, y, z]). Returns as ``describe_fuselage``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        options = _options(options, ("stations", "ruled", "length", "width", "height", "position"))
+        obj = FO.createFuselage(doc, _plane(doc, plane) if plane else None, **options)
+        return describe_fuselage(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
+        return _fail(exc)
+
+
+def set_fuselage(fuselage, values, document=None):
+    """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``.
+    Refused with nothing changed. Returns as ``describe_fuselage``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = _fuselage(doc, fuselage)
+        FO.setStations(obj, **_options(values, ("stations", "ruled", "position")))
+        return describe_fuselage(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def describe_fuselage(fuselage, document=None):
+    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "position", "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
+    the flat ends), "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = _fuselage(doc, fuselage)
+        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "position": [float(v) for v in obj.Placement.Base],
+                "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

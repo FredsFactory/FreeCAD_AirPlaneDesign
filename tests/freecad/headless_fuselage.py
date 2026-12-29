@@ -1,0 +1,182 @@
+"""Run with ``freecadcmd`` (separate process). Roadmap step 8.7.1: the fuselage, a loft through its stations.
+
+Volume and wetted area against analytic shapes, every kind of section, refusals that leave nothing behind, one undo step, save and reopen,
+the facade, the station table and the scaling of the model. Prints ``ALL OK``."""
+import json
+import math
+import os
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import FreeCAD
+import FreeCADGui
+
+if not hasattr(FreeCADGui, "addLanguagePath"):
+    FreeCADGui.addLanguagePath = lambda *a, **k: None
+
+from PySide import QtWidgets
+
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+from airplanedesign import automation as A
+from airplanedesign.core import fuselage as F
+from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+failures = []
+
+
+def check(name, ok, detail: object = ""):
+    print(("PASS " if ok else "FAIL ") + name + (" — %s" % (detail,) if detail and not ok else ""), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def refused(call):
+    try:
+        call()
+    except ValueError:
+        return True
+    return False
+
+
+def close(a, b, rel=1e-3):
+    return abs(a - b) <= rel * abs(b)
+
+
+doc = FreeCAD.newDocument("fus")
+doc.UndoMode = 1
+
+
+def make(stations, **kw):
+    made = A.create_fuselage(options=dict(stations=stations, **kw), document="fus")
+    assert made["ok"], made
+    return made
+
+
+cylinder = make([{"x": 0, "width": 100, "shape": "round"}, {"x": 500, "width": 100, "shape": "round"}])
+check("a cylinder: volume and wetted area", close(cylinder["volume"], math.pi * 50**2 * 500) and close(cylinder["wetted_area"], 2 * math.pi * 50 * 500)
+      and cylinder["length"] == 500, cylinder)
+cone = make([{"x": 0, "width": 0}, {"x": 300, "width": 100, "shape": "round"}], ruled=True)
+check("a cone with a point at the nose", close(cone["volume"], math.pi * 50**2 * 300 / 3) and close(cone["wetted_area"], math.pi * 50 * math.hypot(50, 300)), cone)
+oval = make([{"x": 0, "width": 60, "height": 120}, {"x": 400, "width": 60, "height": 120}])
+check("an elliptic tube, taller than wide", close(oval["volume"], math.pi * 30 * 60 * 400), oval)
+box = make([{"x": 0, "width": 80, "height": 100, "shape": "rectangle", "corner_radius": 10}, {"x": 200, "width": 80, "height": 100, "shape": "rectangle", "corner_radius": 10}])
+area = 80 * 100 - (4 - math.pi) * 100
+perimeter = 2 * (60 + 80) + 2 * math.pi * 10
+check("a rounded box", close(box["volume"], area * 200) and close(box["wetted_area"], perimeter * 200), (box["volume"], box["wetted_area"]))
+square = F.parseOutline("square\n0 0\n10 0\n10 10\n0 10\n0 0\n")
+tube = make([{"x": 0, "width": 40, "height": 30, "shape": "outline", "outline": square}, {"x": 100, "width": 40, "height": 30, "shape": "outline", "outline": square}])
+check("a free outline is stretched to the size of the station", close(tube["volume"], 40 * 30 * 100), tube["volume"])
+round_outline = [[0.5 * math.cos(a), 0.5 * math.sin(a)] for a in [2 * math.pi * i / 36 for i in range(36)]]
+mixed = make([{"x": 0, "width": 0}, {"x": 60, "width": 80, "shape": "round"}, {"x": 150, "width": 100, "height": 130, "shape": "rectangle", "corner_radius": 25},
+              {"x": 300, "width": 90, "height": 110, "shape": "outline", "outline": round_outline}, {"x": 500, "width": 20, "height": 40, "z": 30}])
+body = doc.getObject(mixed["fuselage"])
+bound = body.Shape.optimalBoundingBox()
+check("sections of every kind make one valid solid, not twisted", body.Shape.isValid() and len(body.Shape.Solids) == 1 and not mixed["invalid"] and mixed["volume"] > 0
+      and abs(bound.YMax + bound.YMin) < 0.5 and bound.YLength < 115, (mixed["volume"], bound))
+
+# ---------------------------------------------------------------- refusals and undo
+count, undos = len(doc.Objects), doc.UndoCount
+wrong = ([], [{"x": 0, "width": 10}], [{"x": 0, "width": 0}, {"x": 10, "width": 0}], [{"x": 10, "width": 10}, {"x": 5, "width": 10}],
+         [{"x": 0, "width": 10, "height": 0}, {"x": 5, "width": 10}], [{"x": 0, "width": 10}, {"x": 5, "width": 0}, {"x": 9, "width": 10}],
+         [{"x": 0, "width": 10, "shape": "egg"}, {"x": 5, "width": 10}], [{"x": 0, "width": 10, "colour": 1}, {"x": 5, "width": 10}])
+answers = [A.create_fuselage(options={"stations": s}, document="fus") for s in wrong]
+check("wrong stations are refused, nothing made", not any(a["ok"] for a in answers) and len(doc.Objects) == count and doc.UndoCount == undos, answers)
+check("a flat or short outline is refused", refused(lambda: F.parseOutline("0 0\n1 0\n")) and refused(lambda: F.parseOutline("0 0\n1 0\n2 0\n")))
+before = A.describe_fuselage(body.Name, "fus")
+refusal = A.set_fuselage(body.Name, {"stations": [{"x": 0, "width": 10}]}, "fus")
+check("a refused change leaves the fuselage as it was", not refusal["ok"] and A.describe_fuselage(body.Name, "fus") == before and doc.UndoCount == undos)
+changed = A.set_fuselage(body.Name, {"stations": before["stations"][:3], "position": [-100, 0, 5]}, "fus")
+check("a change is one undo step", changed["ok"] and changed["length"] == 150 and changed["position"] == [-100, 0, 5] and doc.UndoCount == undos + 1, changed)
+doc.undo()
+doc.recompute()
+check("undo takes it back", A.describe_fuselage(body.Name, "fus") == before)
+
+path = os.path.join(tempfile.mkdtemp(), "fus.FCStd")
+doc.saveAs(path)
+name = body.Name
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+doc.UndoMode = 1
+body = doc.getObject(name)
+body.touch()
+doc.recompute()
+again = A.describe_fuselage(name, doc.Name)
+check("saved and opened again, the fuselage is the same", again["ok"] and again["stations"] == before["stations"] and close(again["volume"], before["volume"], 1e-6) and not again["invalid"], again)
+check("the facade answers in JSON", bool(json.dumps(again)))
+
+# ---------------------------------------------------------------- the table
+from airplanedesign.modules.airPlaneFuselage.fuselagePanel import FuselagePanel
+
+panel = FuselagePanel(body)
+
+
+def settle():
+    for _i in range(3):
+        app.processEvents()
+
+
+rows = panel.table.rowCount()
+panel.table.setCurrentCell(1, 0)
+panel.addStation()
+settle()
+check("the table adds a station half way", panel.table.rowCount() == rows + 1 and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6, FO.stationsOf(body))
+panel.table.item(2, 1).setText("150")
+settle()
+check("a cell changes the fuselage", FO.stationsOf(body)[2]["width"] == 150 and body.Shape.isValid())
+panel.table.item(2, 0).setText("9999")
+settle()
+check("a refused cell is explained and put back", panel.message.text() and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6 and panel.table.item(2, 0).text() == "105")
+panel.table.setCurrentCell(2, 0)
+panel.removeStation()
+settle()
+check("the table removes a station", panel.table.rowCount() == rows)
+dat = os.path.join(tempfile.mkdtemp(), "o.dat")
+with open(dat, "w") as handle:
+    handle.write("o\n0 0\n1 0\n1 1\n0 1\n")
+panel.importOutline(1, dat)
+settle()
+check("the table imports an outline", FO.stationsOf(body)[1]["shape"] == "outline" and body.Shape.isValid(), FO.stationsOf(body)[1])
+from airplanedesign.modules.airPlaneFuselage import fuselagePanel
+
+first = fuselagePanel.show(body)
+second = fuselagePanel.show(body)
+settle()
+check("the table opens in one window that does not block", second.isVisible() and not second.isModal() and second.findChild(FuselagePanel) is not None and not first.isVisible())
+second.close()
+FreeCAD.closeDocument(doc.Name)
+
+# ---------------------------------------------------------------- on an aircraft
+plane = A.build_aircraft({"new_document": True}, document="plane")
+doc = FreeCAD.getDocument("plane")
+doc.UndoMode = 1
+made = A.create_fuselage(plane["plane"], document="plane")
+body = doc.getObject(made.get("fuselage", "")) if made["ok"] else None
+check("the fuselage of an aircraft is in its group", body is not None and made["fuselage"] in A.describe_plane(plane["plane"], "plane")["fuselage_objects"], made)
+span = 2 * max(r.Placement.Base.y for r in doc.Objects if type(getattr(r, "Proxy", None)).__name__ == "WingRib")
+aircraft = doc.getObject(plane["plane"])
+check("its length is that of the aircraft and its nose where the wizard puts it", made["ok"] and close(made["length"], float(aircraft.fuselageLength), 1e-6)
+      and close(made["position"][0], -0.3 * span, 1e-3), (made.get("length"), float(aircraft.fuselageLength), span, made.get("position")))
+check("a second fuselage is refused", not A.create_fuselage(plane["plane"], document="plane")["ok"])
+from airplanedesign.modules.airPlanePlans import modelScale as MS
+
+volume = made["volume"]
+MS.scaleModel(doc.getObject(plane["plane"]), 0.5)
+half = A.describe_fuselage(body.Name, "plane")
+check("scaling the model scales the fuselage", close(half["volume"], volume / 8) and close(half["length"], made["length"] / 2) and close(half["position"][0], made["position"][0] / 2), (half["volume"], volume))
+FreeCAD.closeDocument("plane")
+
+doc = FreeCAD.newDocument("ref")
+from airplanedesign.modules.airPlanePlane.planeCommand import createPlane
+
+p = createPlane(doc)
+p.fuselageLength, p.fuselageWidth, p.fuselageHeight = 900, 90, 120
+made = A.create_fuselage(p.Name, document="ref")
+check("the reference dimensions of the plane are used", made["ok"] and made["length"] == 900 and made["stations"][2]["width"] == 90 and made["stations"][2]["height"] == 120, made)
+
+print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
+os._exit(0 if not failures else 1)

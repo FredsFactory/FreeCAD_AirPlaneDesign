@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 512 512">
+  <!-- the aircraft of plane.png, wings, tail and engines faded, the fuselage brought out -->
+  <g fill="#9aa7b3">
+    <rect x="178" y="68" width="74" height="42" rx="14" transform="rotate(-45 215 89)"/>
+    <rect x="398" y="282" width="42" height="74" rx="14" transform="rotate(45 419 319)"/>
+  </g>
+  <g fill="#b9d7f3" stroke="#7fa6cc" stroke-width="8" stroke-linejoin="round">
+    <path d="M66 96 L336 106 L250 208 L48 137 C26 128 30 96 66 96 Z"/>
+    <path d="M406 176 L414 447 C414 484 380 486 370 455 L305 262 Z"/>
+    <path d="M44 312 L135 318 L96 392 L28 348 C10 332 18 310 44 312 Z"/>
+    <path d="M118 420 L193 378 L202 473 C204 496 180 502 168 484 Z"/>
+  </g>
+  <path d="M96 420 C80 400 92 374 112 350 L380 62 C412 30 458 16 484 24 C498 56 486 100 454 134 L166 402 C138 426 112 436 96 420 Z"
+        fill="#f5922e" stroke="#8a4300" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M405 62 C438 50 466 80 454 107 L443 107 C444 82 428 68 405 68 Z" fill="#5a3000"/>
+  <path d="M84 431 C100 396 164 328 202 311 C186 349 120 415 84 431 Z" fill="#8a4300"/>
+</svg>

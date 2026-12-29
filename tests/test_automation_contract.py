@@ -47,6 +47,9 @@ CONTRACT = {
     "duplicate_structure": "(wing, element, document=None)",
     "move_structure": "(wing, element, offset, document=None)",
     "remove_building_tabs": "(wing, document=None)",
+    "create_fuselage": "(plane=None, options=None, document=None)",
+    "set_fuselage": "(fuselage, values, document=None)",
+    "describe_fuselage": "(fuselage, document=None)",
 }
 
 

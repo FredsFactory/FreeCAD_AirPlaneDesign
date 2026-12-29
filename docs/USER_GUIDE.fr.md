@@ -235,6 +235,18 @@ Le [tutoriel allègements et ailerons](LIGHTENING_TUTORIAL.md) construit cette a
 
 Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque paramètre.
 
+## Fuselage
+
+*Air Plane Design > Fuselage...* fait le fuselage de l'avion et ouvre son tableau de stations ; il rouvre le tableau quand le fuselage existe (un double-clic sur le fuselage fait de même).
+
+- Un nouveau fuselage prend les dimensions de référence du plan quand elles sont données (un avion fait par l'assistant a sa longueur et la place de son nez), sinon il est proportionné à l'envergure.
+- **Une ligne par station**, du nez à la queue : distance depuis le nez, largeur, hauteur, hauteur du centre, forme (rond, ellipse, rectangle arrondi avec son rayon, ou contour lu dans un fichier `.dat` à un `y z` par ligne). Une largeur et une hauteur nulles à un bout font un point.
+- *Ajouter une station* en place une à mi-chemin de la suivante ; *Lignes droites entre les stations* remplace la surface lisse par une surface réglée.
+- La fenêtre affiche la longueur, le volume et la surface mouillée. Chaque changement est une étape d'annulation ; un changement qui ne peut pas faire un solide sain est refusé.
+- Par script : `create_fuselage`, `set_fuselage`, `describe_fuselage`.
+
+Pas encore là : le relevé des contours sur les plans, un sketch comme section, les liaisons avec l'aile et l'empennage, la structure (couples, lisses).
+
 ## Plans : les trois vues d'un modèle
 
 Pour dessiner une aile, un stabilisateur et une dérive d'après les plans d'un modèle réel, posez ses trois vues derrière la vue 3D en fonds transparents (menu *Air Plane Design > Plans*) :
