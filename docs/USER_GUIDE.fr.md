@@ -246,7 +246,9 @@ Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque pa
 - La fenêtre affiche la longueur, le volume et la surface mouillée. Chaque changement est une étape d'annulation ; un changement qui ne peut pas faire un solide sain est refusé.
 - Par script : `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`.
 
-Pas encore là : un sketch comme section, les liaisons avec l'aile et l'empennage, la structure (couples, lisses).
+**Aile et empennage sur le fuselage** (bas de la fenêtre) : placez l'aile *haute*, *médiane* ou *basse* (ou laissez-la *telle quelle*), *Poser l'empennage dessus* amène la dérive sur le dos du fuselage (et y ramène un stabilisateur qui flotte à côté), *Découper les logements* retire du fuselage ce que l'aile et l'empennage occupent ; puis **Assembler** (une étape d'annulation). Les logements suivent une aile qu'on déplace. Le calage et le dièdre restent dans le panneau Aile. Un logement est le profil d'emplanture prolongé tout droit à travers le fuselage : le dièdre n'y est pas suivi. Par script : `assemble_aircraft`. Exemple : `examples/complete-aircraft.py`.
+
+Pas encore là : un sketch comme section, la structure (couples, lisses).
 
 ## Plans : les trois vues d'un modèle
 

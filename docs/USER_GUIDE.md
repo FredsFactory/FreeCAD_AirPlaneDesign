@@ -246,7 +246,9 @@ The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 - The window shows the length, the volume and the wetted area. Each change is one undo step; a change that cannot make a sound solid is refused.
 - From a script: `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`.
 
-Not there yet: a sketch as a section, the junctions with the wing and the tail, the structure (formers, stringers).
+**Wing and tail on the fuselage** (bottom of the window): put the wing *high*, *middle* or *low* (or leave it *as it is*), *Rest the tail on it* brings the fin onto the back of the fuselage (and a stabiliser floating clear of it back), *Cut the seats* takes out of the fuselage what the wing and the tail occupy; then **Assemble** (one undo step). The seats follow a wing that moves. Incidence and dihedral stay in the Wing panel. A seat is the root profile carried straight through the fuselage: the dihedral is not followed inside it. From a script: `assemble_aircraft`. Example: `examples/complete-aircraft.py`.
+
+Not there yet: a sketch as a section, the structure (formers, stringers).
 
 ## Plans: the three views of a model
 

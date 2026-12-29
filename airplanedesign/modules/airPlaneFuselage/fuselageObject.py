@@ -120,6 +120,41 @@ def buildShape(stations, ruled=False):
     return solid, solid.Area - ends
 
 
+def _addSeats(obj):
+    if "Seats" not in obj.PropertiesList:
+        # global: the surfaces live in frames of their own; the frames are linked too so that moving one recomputes the fuselage
+        obj.addProperty("App::PropertyLinkListGlobal", "Seats", GROUP, "The surfaces whose seats are cut in the fuselage, and their frames")
+
+
+def seatedSurfaces(obj):
+    return [o for o in getattr(obj, "Seats", []) if "WingPanels" in o.PropertiesList]
+
+
+def setSeats(obj, surfaces):
+    """Cut the seats of ``surfaces`` in the fuselage (none: a whole body); part of the caller's undo step."""
+    from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+    obj.Seats = list(surfaces) + [f for f in (WF.frameOf(w) for w in surfaces) if f is not None]
+    obj.touch()
+
+
+def _seated(obj, solid):
+    """``solid`` (at the origin of the fuselage) less the seats."""
+    surfaces = seatedSurfaces(obj)
+    if not surfaces:
+        return solid
+    from .assembly import seatPrisms
+
+    back = obj.Placement.inverse().toMatrix()
+    prisms = seatPrisms(obj, surfaces)
+    for prism in prisms:
+        prism.transformShape(back)
+    cut = solid.cut(prisms)
+    if not cut.isValid() or not cut.Solids:
+        raise ValueError(translate("Fuselage", "the seats cannot be cut in the fuselage: move the surfaces or turn the seats off"))
+    return cut.Solids[0] if len(cut.Solids) == 1 else cut
+
+
 class Fuselage:
     def __init__(self, obj, stations, ruled=False):
         obj.Proxy = self
@@ -129,13 +164,17 @@ class Fuselage:
             obj.addProperty(kind, name, GROUP, TOOLTIPS[name])
             obj.setEditorMode(name, 1)  # read only
         obj.addProperty("App::PropertyBool", "Ruled", GROUP, TOOLTIPS["Ruled"]).Ruled = ruled
+        _addSeats(obj)
         _write(obj, stations)
+
+    def onDocumentRestored(self, obj):
+        _addSeats(obj)
 
     def execute(self, obj):
         stations = F.checkStations(stationsOf(obj))
         placement = obj.Placement
         solid, wetted = buildShape(stations, obj.Ruled)
-        obj.Shape = solid
+        obj.Shape = _seated(obj, solid)  # length, volume and wetted area are those of the whole body
         obj.Placement = placement
         obj.FuselageLength = stations[-1]["x"] - stations[0]["x"]
         obj.FuselageVolume = solid.Volume

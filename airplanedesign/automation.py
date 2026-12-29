@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft"]
 
 
 def _fail(message):
@@ -815,14 +815,14 @@ def set_fuselage(fuselage, values, document=None):
 
 
 def describe_fuselage(fuselage, document=None):
-    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "position", "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
+    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "seats" (the surfaces whose seats are cut), "position", "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
     the flat ends), "invalid": [names]}``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "position": [float(v) for v in obj.Placement.Base],
+        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "position": [float(v) for v in obj.Placement.Base],
                 "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
@@ -838,5 +838,19 @@ def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=
         doc = _document(document)
         obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations)
         return describe_fuselage(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def assemble_aircraft(plane, wing_position=None, tail=False, seats=True, document=None):
+    """Place the surfaces of ``plane`` on its fuselage, as ONE undo step: ``wing_position`` None (as it is), "high", "mid" or "low"; ``tail``:
+    rest the fin on the fuselage and bring back a stabiliser floating clear of it; ``seats``: cut in the fuselage what the wing and the tail take
+    (False: whole again). Returns ``{"ok", "plane", "fuselage", "moved": {wing: mm up}, "seats": [wings], "invalid": [names]}``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import assembly
+
+        doc = _document(document)
+        done = assembly.assemble(_plane(doc, plane), wing_position, bool(tail), bool(seats))
+        return {"ok": True, "plane": plane, "fuselage": done["fuselage"].Name, "moved": done["moved"], "seats": done["seats"], "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)

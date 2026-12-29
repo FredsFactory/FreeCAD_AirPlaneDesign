@@ -24,7 +24,10 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 from airplanedesign import automation as A
 from airplanedesign.core import fuselage as F
+from airplanedesign.modules.airPlaneFuselage import assembly
 from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+from airplanedesign.modules.airPlaneWing import wingFrame as WF
+from airplanedesign.undo import undoStep
 
 failures = []
 
@@ -188,6 +191,58 @@ from airplanedesign.modules.airPlaneFuselage import fuselageTrace
 thirds = fuselageTrace.outlinesOf([FreeCAD.Vector(x, y, z) for x, y, z in ((0, 9, 5), (1, 9, 6), (0, 9, -5), (1, 9, -6), (0, 3, 9), (1, 4, 9))])
 check("the clicks are read a third per outline", thirds == ([(0, 5), (1, 6)], [(0, -5), (1, -6)], [(0, 3), (1, 4)]), thirds)
 FreeCAD.closeDocument("lines")
+
+# ---------------------------------------------------------------- the surfaces on the fuselage (8.7.2)
+import runpy
+
+os.environ.pop("COMPLETE_AIRCRAFT", None)
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body, plane = doc.getObject(made["fuselage"]), doc.getObject(made["plane"])
+wings = {str(w.Role): w for w in plane.Wings}
+info = A.describe_fuselage(body.Name, doc.Name)
+check("the complete aircraft example: every seat cut in one valid fuselage", made["ok"] and body.Shape.isValid() and len(body.Shape.Solids) == 1 and len(info["seats"]) == 3
+      and not info["invalid"] and body.Shape.Volume < info["volume"] - 1000, (made, info.get("invalid"), body.Shape.Volume, info["volume"]))
+inside = [s for s in (assembly.rootSection(w) for w in plane.Wings if str(w.Role) != "fin") if body.Shape.common(s.extrude(FreeCAD.Vector(0, 1, 0))).Volume > 1.0]
+check("nothing of the fuselage is left where the wing and the stabiliser go", not inside, len(inside))
+
+
+def rootBox(role):
+    return assembly.rootSection(wings[role]).BoundBox
+
+
+top, bottom = assembly._lines(body)
+whole = body.Shape.Volume
+undos = doc.UndoCount
+for position, ok in (("high", lambda b, x: close(b.ZMax, top(x), 0.01)), ("low", lambda b, x: abs(b.ZMin - bottom(x)) < 0.5),
+                     ("mid", lambda b, x: abs((b.ZMin + b.ZMax) / 2 - (top(x) + bottom(x)) / 2) < 0.5)):
+    answer = A.assemble_aircraft(plane.Name, position, document=doc.Name)
+    b = rootBox("wing")
+    check("the wing %s" % position, answer["ok"] and ok(b, b.XMin + 0.3 * b.XLength) and body.Shape.isValid() and not answer["invalid"], (answer, b.ZMin, b.ZMax))
+check("one undo step each, the seats follow the wing", doc.UndoCount == undos + 3, doc.UndoCount - undos)
+answer = A.assemble_aircraft(plane.Name, tail=True, document=doc.Name)
+b = rootBox("fin")
+check("the fin rests on the fuselage", answer["ok"] and abs(b.ZMin - min(top(b.XMin + b.XLength * i / 10.0) for i in range(11))) < 0.5, (answer, b.ZMin))
+frame = WF.frameOf(wings["wing"])
+before = body.Shape.CenterOfMass
+with undoStep(doc, "move"):
+    frame.Placement = FreeCAD.Placement(frame.Placement.Base + FreeCAD.Vector(60, 0, 0), frame.Placement.Rotation)
+check("moving a wing moves its seat", (body.Shape.CenterOfMass - before).Length > 0.01 and body.Shape.isValid())
+answer = A.assemble_aircraft(plane.Name, seats=False, document=doc.Name)
+check("without the seats the fuselage is whole again", answer["ok"] and close(body.Shape.Volume, A.describe_fuselage(body.Name, doc.Name)["volume"], 1e-6) and body.Shape.Volume > whole)
+check("a wrong position or a plane without fuselage is refused", not A.assemble_aircraft(plane.Name, "top", document=doc.Name)["ok"])
+path = os.path.join(tempfile.mkdtemp(), "asm.FCStd")
+A.assemble_aircraft(plane.Name, document=doc.Name)
+volume, name = body.Shape.Volume, body.Name
+doc.saveAs(path)
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+body = doc.getObject(name)
+body.touch()
+doc.recompute()
+check("saved and opened again, the seats are there", body.Shape.isValid() and close(body.Shape.Volume, volume, 1e-4), (body.Shape.Volume, volume))
+FreeCAD.closeDocument(doc.Name)
 
 doc = FreeCAD.newDocument("ref")
 from airplanedesign.modules.airPlanePlane.planeCommand import createPlane

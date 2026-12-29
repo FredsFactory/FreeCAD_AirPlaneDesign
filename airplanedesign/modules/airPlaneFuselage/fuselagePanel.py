@@ -7,7 +7,9 @@ from PySide import QtCore, QtWidgets
 
 from airplanedesign.core import fuselage as F
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
+from airplanedesign.modules.airPlanePlans import planImages as PI
 
+from . import assembly
 from . import fuselageObject as FO
 
 # (column title, key of the station)
@@ -54,6 +56,25 @@ class FuselagePanel(QtWidgets.QWidget):
         self.ruled = QtWidgets.QCheckBox(translate("Fuselage", "Straight lines between the stations"))
         self.ruled.toggled.connect(lambda value: self.apply(ruled=value))
         layout.addWidget(self.ruled)
+        self.assembly = QtWidgets.QGroupBox(translate("Fuselage", "Wing and tail on the fuselage"))
+        row = QtWidgets.QHBoxLayout(self.assembly)
+        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Wing:")))
+        self.position = QtWidgets.QComboBox()
+        for text, value in ((QT_TRANSLATE_NOOP("Fuselage", "As it is"), None), (QT_TRANSLATE_NOOP("Fuselage", "High"), "high"),
+                            (QT_TRANSLATE_NOOP("Fuselage", "Middle"), "mid"), (QT_TRANSLATE_NOOP("Fuselage", "Low"), "low")):
+            self.position.addItem(translate("Fuselage", text), value)
+        row.addWidget(self.position)
+        self.tail = QtWidgets.QCheckBox(translate("Fuselage", "Rest the tail on it"))
+        self.seats = QtWidgets.QCheckBox(translate("Fuselage", "Cut the seats"))
+        self.seats.setChecked(True)
+        row.addWidget(self.tail)
+        row.addWidget(self.seats)
+        button = QtWidgets.QPushButton(translate("Fuselage", "Assemble"))
+        button.setAutoDefault(False)
+        button.clicked.connect(lambda _c=False: self.assemble())
+        self.buttons["assemble"] = button
+        row.addWidget(button)
+        layout.addWidget(self.assembly)
         self.results = QtWidgets.QLabel()
         self.results.setWordWrap(True)
         layout.addWidget(self.results)
@@ -83,6 +104,7 @@ class FuselagePanel(QtWidgets.QWidget):
         if 0 <= row < len(stations):
             self.table.setCurrentCell(row, 0)
         self.ruled.setChecked(bool(self.obj.Ruled))
+        self.assembly.setVisible(PI.planeOf(self.obj) is not None)
         self.table.blockSignals(False)
         self.ruled.blockSignals(False)
         self.results.setText(translate("Fuselage", "Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²")
@@ -145,6 +167,14 @@ class FuselagePanel(QtWidgets.QWidget):
         stations = FO.stationsOf(self.obj)
         stations[row].update(shape="outline", outline=outline)
         self.apply(stations)
+
+    def assemble(self):
+        try:
+            assembly.assemble(PI.planeOf(self.obj), self.position.currentData(), self.tail.isChecked(), self.seats.isChecked())
+            self.message.setText("")
+        except ValueError as exc:
+            self.message.setText(str(exc))
+        self.load()
 
     def askTrace(self):
         count, ok = QtWidgets.QInputDialog.getInt(self, translate("Fuselage", "Read the outlines on the plans..."), translate("Fuselage", "Points on each line:"), 10, 3, 30)

@@ -56,6 +56,7 @@ OPERATIONS = {
     "airPlaneWingWizard:createFromSpec": ("create_wing",),
     "buildingTabs:makeTabs": ("make_building_tabs",),
     "buildingTabs:removeTabs": ("remove_building_tabs",),
+    "assembly:assemble": ("assemble_aircraft",),
     "fuselageObject:createFuselage": ("create_fuselage",),
     "fuselageObject:setStations": ("set_fuselage",),
     "manufacturing:setExportFolder": ("set_manufacturing",),
