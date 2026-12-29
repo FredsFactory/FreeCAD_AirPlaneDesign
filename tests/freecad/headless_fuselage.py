@@ -292,6 +292,42 @@ A.set_fuselage(body.Name, {"position": [body.Placement.Base.x, 0, body.Placement
 check("the structure follows the fuselage", abs(obj.Placement.Base.z - body.Placement.Base.z) < 1e-6 and obj.Shape.isValid())
 FreeCAD.closeDocument(doc.Name)
 
+# ---------------------------------------------------------------- a change that cannot be built is refused
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body = doc.getObject(made["fuselage"])
+A.create_fuselage_structure(body.Name, document=doc.Name)
+before, volume, undos = FO.stationsOf(body), body.Shape.Volume, doc.UndoCount
+sound = FO._seated
+
+
+attempt = [False]
+
+
+def fails(obj, solid):
+    """Fails for the change being tried only, not when the shape of before is built again."""
+    if attempt[0]:
+        attempt[0] = False
+        raise ValueError("no seat there")
+    return sound(obj, solid)
+
+
+FO._seated = fails
+attempt[0] = True
+wider = [dict(s, width=s["width"] * 1.1) for s in before]
+refused_change = A.set_fuselage(body.Name, {"stations": wider}, document=doc.Name)
+attempt[0] = True
+moved_wing = A.assemble_aircraft(made["plane"], "high", document=doc.Name)
+FO._seated = sound
+check("a change whose seats cannot be cut is refused with its reason", not refused_change["ok"] and "no seat there" in refused_change["error"], refused_change)
+check("and nothing is changed: stations, shape, undo list", FO.stationsOf(body) == before and close(body.Shape.Volume, volume, 1e-6) and doc.UndoCount == undos
+      and "Invalid" not in body.State, (doc.UndoCount - undos, body.Shape.Volume, volume, body.State))
+check("so is an assembly", not moved_wing["ok"] and doc.UndoCount == undos, moved_wing)
+refused_change = A.set_fuselage(body.Name, {"stations": [dict(s, width=s["width"] * 0.02, height=s["height"] * 0.02) for s in before]}, document=doc.Name)
+check("a fuselage too small for its structure is refused too", not refused_change["ok"] and FO.stationsOf(body) == before and doc.UndoCount == undos, refused_change)
+FreeCAD.closeDocument(doc.Name)
+
 doc = FreeCAD.newDocument("ref")
 from airplanedesign.modules.airPlanePlane.planeCommand import createPlane
 
@@ -302,3 +338,5 @@ check("the reference dimensions of the plane are used", made["ok"] and made["len
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)
+
+

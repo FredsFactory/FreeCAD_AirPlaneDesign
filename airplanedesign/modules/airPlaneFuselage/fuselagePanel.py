@@ -124,7 +124,10 @@ class FuselagePanel(QtWidgets.QWidget):
         self.results.setText(translate("Fuselage", "Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²")
                              % (float(self.obj.FuselageLength), self.obj.FuselageVolume.Value / 1e6, self.obj.WettedArea.Value / 1e4))
         if self.tracer is None:
-            fuselageHandles.sync(self.obj, changed=self.later)
+            fuselageHandles.sync(self.obj, changed=self.later, refused=self.showMessage)
+
+    def showMessage(self, text):
+        self.message.setText(text)
 
     def later(self):
         """Reload once the running signal is over; nothing happens if the window is gone."""
@@ -139,11 +142,11 @@ class FuselagePanel(QtWidgets.QWidget):
 
     def _onOutline(self, value):
         fuselageHandles.setOutlineShown(value)
-        fuselageHandles.sync(self.obj, changed=self.later)
+        fuselageHandles.sync(self.obj, changed=self.later, refused=self.showMessage)
 
     def _onHandles(self, value):
         fuselageHandles.setShown(value)
-        fuselageHandles.sync(self.obj, changed=self.later)
+        fuselageHandles.sync(self.obj, changed=self.later, refused=self.showMessage)
 
     def apply(self, stations=None, ruled=None):
         """Write to the fuselage; a refused change is explained and the table shows again what the object holds."""

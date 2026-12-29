@@ -89,19 +89,24 @@ def assemble(plane, wing_position=None, tail=False, seats=True):
         raise ValueError(translate("Fuselage", "%s has no fuselage: make it first") % plane.Label)
     body, wings = bodies[0], list(plane.Wings or [])
     moved = {}
-    with undoStep(plane.Document, translate("UndoStep", "Assemble the aircraft")):
-        for wing in wings:
-            main = _role(wing) == "wing"
-            if not (main and wing_position) and not (not main and tail):
-                continue
-            up = _lift(body, wing, wing_position if main else "tail")
-            if abs(up) < 0.01:
-                continue
-            frame = WF.frameOf(wing) or WF.wrapWing(wing)
-            placement = frame.Placement
-            frame.Placement = FreeCAD.Placement(placement.Base + FreeCAD.Vector(0, 0, up), placement.Rotation)
-            moved[wing.Name] = round(up, 3)
-        FO.setSeats(body, wings if seats else [])
+    try:
+        with undoStep(plane.Document, translate("UndoStep", "Assemble the aircraft")):
+            for wing in wings:
+                main = _role(wing) == "wing"
+                if not (main and wing_position) and not (not main and tail):
+                    continue
+                up = _lift(body, wing, wing_position if main else "tail")
+                if abs(up) < 0.01:
+                    continue
+                frame = WF.frameOf(wing) or WF.wrapWing(wing)
+                placement = frame.Placement
+                frame.Placement = FreeCAD.Placement(placement.Base + FreeCAD.Vector(0, 0, up), placement.Rotation)
+                moved[wing.Name] = round(up, 3)
+            FO.setSeats(body, wings if seats else [])
+            FO.checkBuilt(body)
+    except ValueError:
+        FO.restore(body)
+        raise
     return {"fuselage": body, "moved": moved, "seats": [w.Name for w in wings] if seats else []}
 
 

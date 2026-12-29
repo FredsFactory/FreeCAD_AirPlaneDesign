@@ -138,6 +138,27 @@ def setSeats(obj, surfaces):
     obj.touch()
 
 
+def _cuts(solid, prism):
+    result = solid.cut(prism)
+    return result.isValid() and bool(result.Solids)
+
+
+def checkBuilt(obj):
+    """Recompute inside the running undo step; ``ValueError`` with the reason when the fuselage, or its structure, cannot be built. The step
+    is then to be aborted."""
+    obj.Document.recompute()
+    for part in [obj] + [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "FuselageStructure"]:
+        if "Invalid" in part.State:
+            raise ValueError(part.getStatusString())
+
+
+def restore(obj):
+    """After a refused change: the shapes of before, and no error flag left by the attempt."""
+    for part in [obj] + [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "FuselageStructure"]:
+        part.touch()
+    obj.Document.recompute()
+
+
 def _seated(obj, solid):
     """``solid`` (at the origin of the fuselage) less the seats."""
     surfaces = seatedSurfaces(obj)
@@ -151,7 +172,9 @@ def _seated(obj, solid):
         prism.transformShape(back)
     cut = solid.cut(prisms)
     if not cut.isValid() or not cut.Solids:
-        raise ValueError(translate("Fuselage", "the seats cannot be cut in the fuselage: move the surfaces or turn the seats off"))
+        blocking = [w.Label for w, prism in zip(surfaces, prisms) if not _cuts(solid, prism)]
+        raise ValueError(translate("Fuselage", "the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off")
+                         % (", ".join(blocking) or ", ".join(w.Label for w in surfaces)))
     return cut.Solids[0] if len(cut.Solids) == 1 else cut
 
 
@@ -268,11 +291,16 @@ def setStations(obj, stations=None, ruled=None, position=None):
     ruled = bool(obj.Ruled if ruled is None else ruled)
     buildShape(stations, ruled)
     at = None if position is None else FreeCAD.Vector(*[float(v) for v in position])
-    with undoStep(obj.Document, translate("UndoStep", "Change the fuselage")):
-        _write(obj, stations)
-        obj.Ruled = ruled
-        if at is not None:
-            obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+    try:
+        with undoStep(obj.Document, translate("UndoStep", "Change the fuselage")):
+            _write(obj, stations)
+            obj.Ruled = ruled
+            if at is not None:
+                obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+            checkBuilt(obj)  # the seats and the structure too: nothing is kept that cannot be built
+    except ValueError:
+        restore(obj)
+        raise
 
 
 def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):

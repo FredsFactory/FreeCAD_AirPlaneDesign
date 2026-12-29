@@ -44,8 +44,9 @@ def specs(obj, stations=None):
 
 
 class Handles(WH.Handles):
-    def __init__(self, view, obj, changed=None):
+    def __init__(self, view, obj, changed=None, refused=None):
         self.changed = changed
+        self.refused = refused
         super().__init__(view, obj)
 
     # ------------------------------------------------------------------ nodes
@@ -157,16 +158,20 @@ class Handles(WH.Handles):
 
     def apply(self, stations):
         """Write the stations (one undo step) and put the balls where the fuselage really is."""
+        reason = None
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)  # the seats and the structure can take seconds
         try:
             FO.setStations(self.wing, stations)
         except ValueError as exc:
-            FreeCAD.Console.PrintWarning("%s\n" % exc)
+            reason = str(exc)
+            FreeCAD.Console.PrintWarning("%s\n" % reason)
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
         self.rebuild(self.wing)
         if self.changed is not None:
             self.changed()
+        if self.refused is not None:
+            self.refused(reason or "")
 
     # ------------------------------------------------------------------ add and remove
     def addAfter(self, station):
@@ -227,7 +232,7 @@ def clear():
         handles.remove()
 
 
-def sync(obj, changed=None):
+def sync(obj, changed=None, refused=None):
     """Show the handles and the outline of the fuselage ``obj`` in its document's 3D view, as the user asked for them."""
     if not WH.available():
         return
@@ -246,7 +251,7 @@ def sync(obj, changed=None):
             return
         if handles is None or handles.view is not view or handles.wing != obj:
             clear()
-            _state["handles"] = Handles(view, obj, changed)
+            _state["handles"] = Handles(view, obj, changed, refused)
         else:
             handles.rebuild(obj)
     except Exception:  # noqa: BLE001 - a convenience: never break the window
