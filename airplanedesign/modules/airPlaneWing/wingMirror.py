@@ -30,6 +30,10 @@ def mirroredShape(wing):
         if shape is None or shape.isNull():
             continue
         shapes.append(shape.mirror(plane_point, normal))
+    # the moving part of an elevator (or aileron, flap) is on the two halves too
+    for body in getattr(wing, "StructureElements", None) or []:
+        if getattr(body, "Part", None) == "skin" and "Control" in body.PropertiesList and not body.Shape.isNull():
+            shapes.append(body.Shape.mirror(plane_point, normal))
     return Part.makeCompound(shapes) if shapes else None
 
 

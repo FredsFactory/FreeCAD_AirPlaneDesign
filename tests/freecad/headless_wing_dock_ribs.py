@@ -155,21 +155,32 @@ check("the Structure panel is not built before the tab is shown", dock.structure
 dock.tabs.setCurrentWidget(dock.structureTab)
 settle()
 check("showing the Structure tab builds the structure panel for the wing", dock.structurePanel is not None and dock.structurePanel.wing is wing)
-# the layout (8.1.5, adjusted): the buttons in one column on the right, short texts with tooltips, the root rib above the tip rib, no big minimum size
+# the layout (8.6.1): a toolbar of pictures above the list (names in the tooltips), the root rib above the tip rib, no big minimum size
 sp = dock.structurePanel
 dock.resize(520, 640)
 dock.adjustSize()
 settle()
-keys = list(sp.buttons)
-geo = [sp.buttons[k].geometry() for k in keys] + [sp.removeButton.geometry()]
-check("the buttons are in ONE column: same x, one above the other (top to bottom in the order Strip, Tube, Key, Comb, Combs, Front, Rear, Remove)",
-      len({g.x() for g in geo}) == 1 and all(a.y() < b.y() for a, b in zip(geo, geo[1:])), [(g.x(), g.y()) for g in geo])
-check("the column is on the right of the list of elements", sp.buttons["strip"].geometry().x() > sp.list.geometry().right(), (sp.buttons["strip"].geometry().x(), sp.list.geometry().right()))
-check("every button has a short text and a longer tooltip", all(len(b.text()) <= 16 and len(b.toolTip()) > len(b.text()) for b in list(sp.buttons.values()) + [sp.removeButton]), [(b.text(), b.toolTip()) for b in sp.buttons.values()])
+keys = [k for k, b in sp.buttons.items() if not b.isHidden()]
+tools = [sp.buttons[k] for k in keys]
+geo = [b.geometry() for b in tools]
+tools.append(sp.removeButton)
+check("the toolbar of a wing is ONE row: spars and key, combs, lightening, aileron and flap", keys == ["strip", "tube", "key", "comb", "combs", "front", "rear", "lightening", "aileron", "flap"]
+      and len({g.center().y() for g in geo}) == 1 and all(a.x() < b.x() for a, b in zip(geo, geo[1:])), [(k, g.x(), g.y()) for k, g in zip(keys, geo)])
+shown = {}
+for role in ("stabiliser", "fin", "wing"):
+    wing.Role = role
+    sp.refresh()
+    shown[role] = [k for k in ("aileron", "flap", "elevator", "rudder", "allmoving") if not sp.buttons[k].isHidden()]
+check("each surface shows its own moving parts", shown == {"wing": ["aileron", "flap"], "stabiliser": ["elevator", "allmoving"], "fin": ["rudder", "allmoving"]}, shown)
+check("the pictures have the size of those of FreeCAD's toolbars (24 px without a main window)", all(b.iconSize().width() == 24 for b in tools), [b.iconSize().width() for b in tools])
+check("the toolbar is above the list of elements", sp.buttons["flap"].geometry().bottom() < sp.list.geometry().top(), (sp.buttons["strip"].geometry().bottom(), sp.list.geometry().top()))
+check("every button is a picture only, with its name and what it does in the tooltip",
+      all(b.toolButtonStyle() == QtCore.Qt.ToolButtonIconOnly and not b.icon().pixmap(24, 24).isNull() and b.toolTip().startswith(b.text() + "\n") and len(b.toolTip()) > len(b.text()) + 5 for b in tools),
+      [(b.text(), b.toolTip()) for b in tools])
 hint = sp.minimumSizeHint()
-check("the structure panel asks for little room (it does not make the window grow): minimum width <= 330, height <= 400", hint.width() <= 330 and hint.height() <= 400, (hint.width(), hint.height()))
+check("the structure panel asks for little room (it does not make the window grow): minimum width <= 400 (its one-row toolbar of 33 px buttons), height <= 400", hint.width() <= 400 and hint.height() <= 400, (hint.width(), hint.height()))
 tab_hint = dock.tabs.minimumSizeHint()
-check("and the tab widget as a whole stays under 400 x 460", tab_hint.width() <= 400 and tab_hint.height() <= 460, (tab_hint.width(), tab_hint.height()))
+check("and the tab widget as a whole stays under 430 x 460", tab_hint.width() <= 430 and tab_hint.height() <= 460, (tab_hint.width(), tab_hint.height()))
 ribs_hint = dock.ribsTab.minimumSizeHint()
 check("the Ribs tab (its form, with the profile preview, asks 430 x 740) is in a scroll area: it asks for little, so it does not make the dock grow", ribs_hint.width() <= 330 and ribs_hint.height() <= 300, (ribs_hint.width(), ribs_hint.height()))
 dock_hint = dock.minimumSizeHint()
@@ -188,6 +199,82 @@ check("... and nothing is invalid", not UF.fingerprint(doc)["invalid"], UF.finge
 doc.undo()
 settle()
 check("one Undo takes the spar away and the panel's list follows", not UF.diff(fp0, UF.fingerprint(doc)) and dock.structurePanel.list.count() == count0, (UF.diff(fp0, UF.fingerprint(doc)), dock.structurePanel.list.count()))
+# the aileron and flap buttons (8.6.1)
+for key in ("aileron", "flap"):
+    dock.structurePanel.buttons[key].click()
+    settle()
+kinds = [e.Kind for e in ST.elements(doc.getObject(wing.Name)) if "Kind" in e.PropertiesList and "Gap" in e.PropertiesList]
+check("the Aileron and Flap buttons cut the two surfaces, listed with the elements, nothing invalid",
+      kinds == ["aileron", "flap"] and dock.structurePanel.list.count() == count0 + 2 and not UF.fingerprint(doc)["invalid"], (kinds, dock.structurePanel.list.count(), UF.fingerprint(doc)["invalid"]))
+dock.structurePanel.list.setCurrentRow(0)
+settle()
+sp = dock.structurePanel
+check("the cross is in the box of the selected element, and shown with it", sp.removeButton.parentWidget() is sp.combBox and sp.removeButton.isVisibleTo(sp) and sp.combBox.isVisibleTo(sp))
+# the toolbar of the selected element: duplicate, up, down on the left, the cross on the right
+sp = dock.structurePanel
+bar = [sp.editButtons[k] for k in ("duplicate", "up", "down")] + [sp.removeButton]
+dock.resize(520, 700)
+settle()
+check("duplicate, up and down are on the left of the cross, on one line", all(a.geometry().x() < b.geometry().x() for a, b in zip(bar, bar[1:])) and len({b.geometry().y() for b in bar}) == 1,
+      [(b.text(), b.geometry().x(), b.geometry().y()) for b in bar])
+names = lambda: [sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count())]
+sp.list.setCurrentRow(0)
+settle()
+check("the first element cannot go up", not sp.editButtons["up"].isEnabled() and sp.editButtons["down"].isEnabled())
+order, undos = names(), doc.UndoCount
+sp.editButtons["down"].click()
+settle()
+moved = names()
+check("Move down swaps it with the next, keeps it selected, one undo entry", moved[:2] == [order[1], order[0]] and sp.selected().Name == order[0] and doc.UndoCount == undos + 1, (order, moved))
+check("the structure of the wing has the same order", [e.Name for e in ST.elements(doc.getObject(wing.Name)) if e.Name in moved] == moved)
+sp.editButtons["up"].click()
+settle()
+check("Move up puts it back", names() == order, (order, names()))
+doc.undo()
+doc.undo()
+settle()
+# duplicate: a spar keeps its settings, a control surface goes where there is room
+sp.buttons["strip"].click()
+settle()
+spar_name = next(n for n in names() if "Spar" in n)
+sp.list.setCurrentRow(names().index(spar_name))
+original = doc.getObject(spar_name)
+original.StartChord = 40.0
+doc.recompute()
+count = len(names())
+sp.editButtons["duplicate"].click()
+settle()
+copy = sp.selected()
+check("Duplicate a spar: one more element, selected, with the same settings", len(names()) == count + 1 and copy.Name != spar_name and copy.StartChord == 40.0
+      and float(copy.YEnd) == float(original.YEnd) and not UF.fingerprint(doc)["invalid"], (len(names()), count, copy.Name, copy.StartChord))
+doc.undo()
+settle()
+flap_name = next(n for n in names() if n.startswith("Flap"))
+sp.list.setCurrentRow(names().index(flap_name))
+said = []
+real, QtWidgets.QMessageBox.warning = QtWidgets.QMessageBox.warning, lambda *a: said.append(a[2])
+sp.editButtons["duplicate"].click()
+settle()
+QtWidgets.QMessageBox.warning = real
+surfaces = sorted(((float(e.YStart), float(e.YEnd)) for e in ST.elements(doc.getObject(wing.Name)) if "Gap" in e.PropertiesList))
+check("Duplicate a flap: a copy that overlaps no other surface, or a message", (len(surfaces) == 3 and all(a[1] <= b[0] for a, b in zip(surfaces, surfaces[1:]))) or (len(said) == 1 and len(surfaces) == 2),
+      (surfaces, said))
+if len(surfaces) == 3:
+    doc.undo()
+    settle()
+doc.undo()  # the spar
+settle()
+warnings = []
+original, QtWidgets.QMessageBox.warning = QtWidgets.QMessageBox.warning, lambda *a: warnings.append(a[2])
+undos = doc.UndoCount
+dock.structurePanel.buttons["aileron"].click()
+settle()
+QtWidgets.QMessageBox.warning = original
+check("a second aileron on the same span is refused with a message, no undo entry", len(warnings) == 1 and "already uses" in warnings[0] and doc.UndoCount == undos, (warnings, doc.UndoCount - undos))
+doc.undo()
+doc.undo()
+settle()
+check("two undos take them away", not UF.diff(fp0, UF.fingerprint(doc)) and dock.structurePanel.list.count() == count0, UF.diff(fp0, UF.fingerprint(doc)))
 other = FreeCAD.newDocument("APD_DR_other")
 other.UndoMode = 1
 FreeCAD.setActiveDocument(other.Name)
@@ -287,6 +374,66 @@ sp.onlyPanel.setChecked(True)
 settle()
 check("... and on again: the panel's elements", shown() == sorted([whole.Name, last.Name]), shown())
 done(doc, dock)
+
+# a flap reaches neither the root nor the tip: the preview shows the section of a rib it cuts between them
+from airplanedesign import automation as A
+
+doc = FreeCAD.newDocument("preview")
+flapped = doc.getObject(A.create_wing({"rows": [{"span": 500, "root_chord": 200, "tip_chord": 100, "ribs": 9}], "profile": "NACA 0010"}, document="preview")["wing"])
+doc.recompute()
+spar_all = ST.spar.makeSpar(flapped)
+ST._register(flapped, spar_all)
+flap = ST.addControlSurface(flapped, "flap")
+doc.recompute()
+dock = WD.WingDock()
+dock.setWing(flapped)
+dock.tabs.setCurrentWidget(dock.structureTab)  # the panel is made when its tab is first shown
+sp = dock.structurePanel
+dock.show()
+settle()
+
+
+def sections():
+    return [i.toPlainText() for i in sorted((i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsTextItem)), key=lambda i: i.pos().y())]
+
+
+def drawn(name):
+    return [i for i in sp.scene.items() if isinstance(i, QtWidgets.QGraphicsPolygonItem) and i.data(0) == name]
+
+
+sp.list.setCurrentRow([sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count())].index(flap.Name))
+settle()
+check("a selected flap: the preview adds the section of a rib it cuts, between root and tip, with the flap in it", len(sections()) == 3 and "mm" in sections()[1] and len(drawn(flap.Name)) == 1, (sections(), len(drawn(flap.Name))))
+sp.list.setCurrentRow([sp.list.item(i).data(QtCore.Qt.UserRole) for i in range(sp.list.count())].index(spar_all.Name))
+settle()
+check("a spar that reaches the root and the tip: two sections only", len(sections()) == 2, sections())
+sp.buttons["comb"].click()
+settle()
+comb_ = sp.selected()
+
+
+def usable():
+    return sorted(n for n in ("ChordPosition", "ChordPositionEnd", "Position", "RootX", "TrailingOffset") if sp.form.widgets[n].isEnabled())
+
+
+comb_.Orientation = "trailing_edge"
+doc.recompute()
+sp.refresh()
+first_ = usable()
+box = sp.form.widgets["TrailingOffset"]
+box.setValue(25.0)
+box.editingFinished.emit()
+settle()
+check("a comb along the trailing edge: only its distance to it can be edited, and editing it moves the comb", first_ == ["TrailingOffset"] and abs(float(comb_.TrailingOffset) - 25.0) < 1e-9
+      and abs(float(flapped.RootRib.Chord) - comb_.Proxy._frame(comb_, flapped.RootRib)[0] - 25.0) < 1e-6, (first_, float(comb_.TrailingOffset)))
+comb_.Orientation = "chord"
+doc.recompute()
+sp.refresh()
+check("back along the chord: the chord positions can be edited again", usable() == ["ChordPosition", "ChordPositionEnd"], usable())
+dock.hide()
+dock.deleteLater()  # no observer on this one: it was made directly
+FreeCAD.closeDocument(doc.Name)
+settle()
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

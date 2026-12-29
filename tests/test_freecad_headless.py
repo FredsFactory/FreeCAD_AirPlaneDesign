@@ -157,6 +157,20 @@ def test_the_planform_quantities_of_a_built_wing_are_those_of_its_rows():
 
 
 @needs_freecad
+def test_the_manufacturing_method_is_kept_with_the_surface():
+    """tests/freecad/headless_manufacturing.py: the method and its settings on the wing, without recompute, one undo each, kept by a
+    save and reload; the export folder, the part names and the Manufacturing tab."""
+    assert_passes(run_script(FREECAD_DIR / "headless_manufacturing.py", timeout=600))
+
+
+@needs_freecad
+def test_an_aileron_and_a_flap_are_cut_out_of_a_wing():
+    """tests/freecad/headless_control_surface.py (roadmap 8.6.1): the wing and the moving part add up to the whole less the
+    gap, ribs close the ends, lightening keeps its margin, removal and undo give the wing back, wrong requests are refused."""
+    assert_passes(run_script(FREECAD_DIR / "headless_control_surface.py", timeout=600))
+
+
+@needs_freecad
 def test_the_root_incidence_sets_the_angle_of_the_root_rib_and_survives_split_merge_undo_reload():
     """tests/freecad/headless_root_incidence.py (roadmap 8.0.3): RootIncidence of the first panel sets the angle of the
     root rib, the ribs between interpolate to TipTwist, the next panels are untouched; undo / redo, save / reload,
@@ -342,3 +356,11 @@ def test_a_lightening_is_made_again_only_when_what_it_depends_on_changes():
 def test_abnormal_data_is_refused_with_a_message():
     """tests/freecad/headless_degenerate_inputs.py: a hull curve without edge, an empty sketch to continue, structure elements on a wing without root rib."""
     assert_passes(run_script(FREECAD_DIR / "headless_degenerate_inputs.py", timeout=600))
+
+
+@needs_freecad
+def test_the_lightened_wing_example_builds(tmp_path):
+    """examples/lightened-wing.py (roadmap 8.4b.7), the wing of the lightening tutorial."""
+    target = tmp_path / "LightenedWing.FCStd"
+    assert_passes(run_script(FREECAD_DIR.parents[1] / "examples" / "lightened-wing.py", timeout=300, LIGHTENED_WING=str(target)), "written")
+    assert target.exists()

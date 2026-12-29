@@ -108,6 +108,8 @@ check("the boundary is a splitter handle between two parts that cannot be collap
 dock.splitter.setSizes([260, 300])
 settle()
 check("moving the handle gives the list more room", dock.list.width() > lw + 60, (lw, dock.list.width()))
+# the fonts of another system are wider: no tab may ask for so much width that the handle is stuck (it did in the CI)
+check("no tab of the panel sets a large minimum width", dock.detailBox.minimumSizeHint().width() <= 300, dock.detailBox.minimumSizeHint().width())
 check("the three buttons are one under the other in the list's column (same x, increasing y)", len({dock.buttons[k].geometry().x() for k in ("insert", "duplicate", "delete")}) == 1
       and dock.buttons["insert"].geometry().y() < dock.buttons["duplicate"].geometry().y() < dock.buttons["delete"].geometry().y(), [dock.buttons[k].geometry() for k in ("insert", "duplicate", "delete")])
 done(doc, dock)
@@ -299,6 +301,16 @@ for _ in range(20):
 field.editingFinished.emit()
 settle()
 check("Enter after the preview commits it: ONE entry, the span is 360", dock._step is None and doc.UndoCount - n0 == 1 and abs(span_of(doc, wing, 1) - 360) < 1e-3, (doc.UndoCount - n0, span_of(doc, wing, 1)))
+done(doc, dock)
+
+# ---------------------------------------------------------------- the box of the legend shows or hides the handles
+before = WD.HANDLES.shown()
+doc, wing, dock = setup("legend")
+dock.legend.setChecked(False)
+hidden = not WD.HANDLES.shown()
+dock.legend.setChecked(True)
+check("the box beside the title of the legend hides and shows the handles, and the choice is kept", hidden and WD.HANDLES.shown(), (hidden, WD.HANDLES.shown()))
+WD.HANDLES.setShown(before)  # the test writes the preference of the user: put it back
 done(doc, dock)
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)

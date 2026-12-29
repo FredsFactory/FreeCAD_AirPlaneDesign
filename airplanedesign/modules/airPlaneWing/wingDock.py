@@ -31,6 +31,7 @@ from airplanedesign.undo import Step
 from . import panelEdit as PE
 from . import wingDockModel as M
 from . import wingHandles as HANDLES
+from .quantitiesView import QuantitiesView
 from .wingCommon import FreeCAD, FreeCADGui, os, smWB_icons_path
 
 OBJECT_NAME = "AirPlaneDesignWingDock"
@@ -137,6 +138,7 @@ class WingDock(QtWidgets.QDockWidget):
         self.list.setMinimumWidth(LIST_MIN_WIDTH)
         self.list.currentRowChanged.connect(self._onRow)
         left.addWidget(self.list, 1)
+        left.addWidget(self._handleLegend())
         buttons = QtWidgets.QVBoxLayout()  # one under the other: the list column can stay narrow
         self.buttons = {}
         for key, text, tip in (
@@ -157,7 +159,10 @@ class WingDock(QtWidgets.QDockWidget):
         detail = QtWidgets.QVBoxLayout(self.detailBox)
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.setObjectName("wingDockTabs")
-        panelTab = QtWidgets.QWidget()
+        self.tabs.setStyleSheet("QTabWidget::tab-bar { alignment: left; }")  # macOS centres the tabs otherwise
+        self.quantities = QuantitiesView()  # the first tab, the one the panel opens on
+        self.tabs.addTab(self.quantities, translate("WingDock", "Quantities"))
+        panelTab = self.panelTab = QtWidgets.QWidget()
         panelLayout = QtWidgets.QVBoxLayout(panelTab)
         form = QtWidgets.QFormLayout()
         self.edits = {}
@@ -198,6 +203,15 @@ class WingDock(QtWidgets.QDockWidget):
         self.structurePanel = None  # a StructurePanel, made when the tab is shown for a wing
         self._structureWing = None
         self.tabs.addTab(self.structureTab, translate("WingDock", "Structure"))
+        self.manufacturingTab = QtWidgets.QScrollArea()  # how the surface is made (roadmap 8.6.4); it scrolls rather than make the dock grow
+        self.manufacturingTab.setWidgetResizable(True)
+        self.manufacturingTab.setMinimumHeight(120)
+        self.manufacturingBody = QtWidgets.QWidget()
+        self.manufacturingTab.setWidget(self.manufacturingBody)
+        self.manufacturingLayout = QtWidgets.QVBoxLayout(self.manufacturingBody)
+        self.manufacturingLayout.setContentsMargins(0, 0, 0, 0)
+        self.manufacturingPanel = None  # a ManufacturingPanel, made when the tab is shown for a wing
+        self.tabs.addTab(self.manufacturingTab, translate("WingDock", "Manufacturing"))
         self.tabs.currentChanged.connect(self._tabChanged)
         detail.addWidget(self.tabs, 1)
         self.status = QtWidgets.QLabel("")
@@ -212,6 +226,41 @@ class WingDock(QtWidgets.QDockWidget):
         self.setWidget(body)
         self.setMinimumWidth(460)
         self.showNothing()
+
+    def _handleLegend(self):
+        """What each ball on the wing in the 3D view does, by its colour."""
+        legend = QtWidgets.QGroupBox(translate("WingDock", "Handles"))
+        legend.setObjectName("wingDockLegend")
+        legend.setCheckable(True)  # the box beside the title shows or hides the balls
+        legend.setChecked(HANDLES.shown())
+        legend.setToolTip(translate("WingDock", "Show the handles in the 3D view"))
+        legend.toggled.connect(self._showHandles)
+        self.legend = legend
+        layout = QtWidgets.QVBoxLayout(legend)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(0)
+        for key, color, text, tip in (
+            ("le", HANDLES.COLOR_LE, QT_TRANSLATE_NOOP("WingDock", "Leading edge"),
+             QT_TRANSLATE_NOOP("WingDock", "At the tip of each panel. Along the span: span of the panel; along the chord: sweep; up and down: dihedral")),
+            ("te", HANDLES.COLOR_TE, QT_TRANSLATE_NOOP("WingDock", "Trailing edge"),
+             QT_TRANSLATE_NOOP("WingDock", "At the tip of each panel. Along the span: span; along the chord: tip chord (root chord at the root); up and down: dihedral")),
+            ("twist", HANDLES.COLOR_TWIST, QT_TRANSLATE_NOOP("WingDock", "Twist"),
+             QT_TRANSLATE_NOOP("WingDock", "Behind the tip rib of each panel: move it up or down to twist the tip")),
+            ("origin", HANDLES.COLOR_ORIGIN, QT_TRANSLATE_NOOP("WingDock", "Move wing"),
+             QT_TRANSLATE_NOOP("WingDock", "At the leading edge of the root: moves the whole wing")),
+            ("structure", HANDLES.COLOR_STRUCTURE, QT_TRANSLATE_NOOP("WingDock", "Spar / comb"),
+             QT_TRANSLATE_NOOP("WingDock", "At the two ends of a spar, a comb or a key: their position along the chord")),
+        ):
+            label = QtWidgets.QLabel('<span style="color:#%02x%02x%02x">&#9679;</span> ' % tuple(int(round(255 * c)) for c in color) + translate("WingDock", text))
+            label.setObjectName("wingDockLegend_" + key)
+            label.setWordWrap(True)
+            label.setToolTip("%s\n%s" % (translate("WingDock", tip), translate("WingDock", "Shift: along the main direction only. Escape: cancel the move.")))
+            layout.addWidget(label)
+        return legend
+
+    def _showHandles(self, value):
+        HANDLES.setShown(value)
+        HANDLES.sync(self.wing)
 
     def _makeEdit(self, field):
         if field == "profile":
@@ -274,6 +323,7 @@ class WingDock(QtWidgets.QDockWidget):
             button.setEnabled(False)
 
     def _clearRibsAndStructure(self):
+        self.quantities.clear()
         self._ribLoading = True
         self.ribList.clear()
         self._ribLoading = False
@@ -324,6 +374,7 @@ class WingDock(QtWidgets.QDockWidget):
             self.buttons[key].setEnabled(True)
         self.buttons["delete"].setEnabled(len(self.rows) > 1)
         self._showRow(self.list.currentRow())
+        self.quantities.show_wing(wing, self.list.currentRow())
         HANDLES.sync(wing)
 
     def _update(self, skip=None):
@@ -339,6 +390,7 @@ class WingDock(QtWidgets.QDockWidget):
         for i, row in enumerate(self.rows):
             self.list.item(i).setText(M.title(row))
         self._showRow(self.list.currentRow(), skip=skip)
+        self.quantities.show_wing(wing, self.list.currentRow())
         HANDLES.sync(wing)
 
     def _currentName(self):
@@ -373,6 +425,8 @@ class WingDock(QtWidgets.QDockWidget):
         self._updateRibs()
         if self.tabs.currentWidget() is self.structureTab:
             self._ensureStructure()
+        elif self.tabs.currentWidget() is self.manufacturingTab:
+            self._ensureManufacturing()
 
     def currentPanel(self):
         name = self._currentName()
@@ -490,10 +544,27 @@ class WingDock(QtWidgets.QDockWidget):
         self._structureWing = self.wing
         self.structurePanel.setPanel(self.currentPanel())
 
+    def _ensureManufacturing(self):
+        """The *Manufacturing* tab, built for the wing when the tab is shown (nothing is written in the document)."""
+        if self.wing is None or not M.isAlive(self.wing):
+            return
+        if self.manufacturingPanel is not None and self.manufacturingPanel.wing is self.wing:
+            self.manufacturingPanel.refresh()
+            return
+        if self.manufacturingPanel is not None:
+            self.manufacturingLayout.removeWidget(self.manufacturingPanel)
+            self.manufacturingPanel.deleteLater()
+        from airplanedesign.modules.airPlaneManufacturing.manufacturingPanel import ManufacturingPanel
+
+        self.manufacturingPanel = ManufacturingPanel(self.wing)
+        self.manufacturingLayout.addWidget(self.manufacturingPanel)
+
     def _tabChanged(self, i):
         self._commitPreview()
         if self.tabs.widget(i) is self.structureTab:
             self._ensureStructure()
+        elif self.tabs.widget(i) is self.manufacturingTab:
+            self._ensureManufacturing()
         elif self.tabs.widget(i) is self.ribsTab:
             self._updateRibs()  # the thumbnails again, with the colour that reads on the list now that it is shown
 
@@ -619,6 +690,7 @@ class WingDock(QtWidgets.QDockWidget):
         self._commitPreview()
         if self.wing is not None and self.rows:
             self._showRow(i)
+            self.quantities.highlight(i)
         if self._syncing or not 0 <= i < len(self.rows) or self.wing is None:
             return
         panel = self.wing.Document.getObject(self.rows[i]["name"])

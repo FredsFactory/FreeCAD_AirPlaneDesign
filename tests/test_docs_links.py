@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTS = [ROOT / "README.md", ROOT / "docs" / "USER_GUIDE.md", ROOT / "docs" / "USER_GUIDE.fr.md"]
+DOCUMENTS = [ROOT / "README.md", ROOT / "docs" / "USER_GUIDE.md", ROOT / "docs" / "USER_GUIDE.fr.md", ROOT / "docs" / "LIGHTENING_TUTORIAL.md", ROOT / "docs" / "CONTROL_SURFACE_TUTORIAL.md"]
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 

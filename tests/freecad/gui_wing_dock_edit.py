@@ -84,6 +84,7 @@ try:
     pump()
     dock = WD.current()
     check("the Wing panel command shows the dock", dock is not None and dock.isVisible())
+    dock.tabs.setCurrentWidget(dock.panelTab)  # the panel opens on Quantities: the checks below use the fields
     FreeCADGui.Selection.clearSelection()
     FreeCADGui.Selection.addSelection(list(wing.WingPanels)[1])
     pump()
@@ -187,7 +188,7 @@ try:
     FreeCADGui.runCommand("Std_Undo", 0)
     pump()
     check("the Undo button takes the spar away and the structure list follows", not UF.diff(fps, UF.fingerprint(doc)) and dock.structurePanel.list.count() == count0, (UF.diff(fps, UF.fingerprint(doc)), dock.structurePanel.list.count()))
-    dock.tabs.setCurrentIndex(0)
+    dock.tabs.setCurrentWidget(dock.panelTab)
     pump()
 
     # ------------------------------------------------------------ a double click on the wing

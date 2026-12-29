@@ -12,16 +12,17 @@ For installation and a quick start, see the [README](../README.md). This guide c
 4. [The aircraft wizard](#the-aircraft-wizard)
 5. [Creating a wing](#creating-a-wing)
 6. [Changing a wing](#changing-a-wing)
-7. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
-8. [Ribs and profiles](#ribs-and-profiles)
-9. [Wing structure](#wing-structure)
-10. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
-11. [Example wings](#example-wings)
-12. [Nacelles](#nacelles)
-13. [Cavity voids](#cavity-voids)
-14. [Languages](#languages)
-15. [Documents made with an older release](#documents-made-with-an-older-release)
-16. [Reloading code during development](#reloading-code-during-development)
+7. [Wing quantities](#wing-quantities)
+8. [Moving and shaping a wing with the 3D handles](#moving-and-shaping-a-wing-with-the-3d-handles)
+9. [Ribs and profiles](#ribs-and-profiles)
+10. [Wing structure](#wing-structure)
+11. [Plans: the three views of a model](#plans-the-three-views-of-a-model)
+12. [Example wings](#example-wings)
+13. [Nacelles](#nacelles)
+14. [Cavity voids](#cavity-voids)
+15. [Languages](#languages)
+16. [Documents made with an older release](#documents-made-with-an-older-release)
+17. [Reloading code during development](#reloading-code-during-development)
 
 ## The commands
 
@@ -68,7 +69,7 @@ Use **Create a Plane**. The plane is a group in the model tree: select it before
 
 *Air Plane Design > Aircraft wizard...* makes a whole aircraft in three pages (you can go back):
 
-1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default).
+1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default). The same page offers the **moving parts**: ailerons and flaps on the wing, and for each tail surface *fixed*, its control surface (elevator, rudder) or *all-moving*; nothing is asked for at first. A part that cannot be made is reported after the aircraft is built.
 2. **The three views** (optional; without them the surfaces take the proportions of the span: a wing of aspect ratio 7, a stabiliser of 35 % of the span, a fin of 14 %): *a* cut the three-view sheet, *b* scale the plans (click the two wing tips: the target span is the length; then the nose and the tail on the top plan and on the profile), *c* click on the profile the nose and the leading edge of the root of the wing, of the stabiliser (or V tail) and of the fin, *d, e, f* read the shape of each surface (leading and trailing edge of each station). Each step can be done again; the plans go in the tree of the aircraft, which is made when the first plan arrives.
 3. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces, **each in a frame of its own** (a container that carries its position and its direction: the wing's sits at the origin, the fin's points up, the V tail's is tilted), the tail frames at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
 
@@ -132,13 +133,22 @@ The planform and a read-out (half span, area, aspect ratio, panels and ribs) upd
 
 The menu commands do the same things on a selection: **Planform shape...**, **Ribs per section...**, **Insert a panel**. If a sketch of the wing was deleted or no longer matches the panels, **Rebuild wing path and edges** restores it from the ribs.
 
-**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in three tabs:
+**The Wing panel** (*Show/hide the wing panel*, or a double click on a wing) edits the wing panel by panel, in four tabs: *Quantities* (see [Wing quantities](#wing-quantities)), *Panel*, *Ribs* and *Structure*.
 
 ![Wing panel, Panel tab](images/wing-panel-panel.png)
 ![Wing panel, Ribs tab](images/wing-panel-ribs.png)
 ![Wing panel, Structure tab](images/wing-panel-structure.png)
 
 **Deleting a panel.** Select it and delete it. A panel in the middle (or the first one) is merged into the next: the next panel covers its span, the wing keeps its length, the junction disappears. Deleting the tip panel shortens the wing. A wing with curved edges (elliptic) refuses and says why. The root rib of the wing and the root and tip ribs of a panel are protected: delete the panel instead, or undo. In the tree, a **confirmation box** asks first (a panel goes with its ribs; *Undo* gets it back); deleting an intermediate rib asks too, and the root and tip ribs of a panel are refused with a message.
+
+## Wing quantities
+
+The **Quantities** tab, the first of the Wing panel, measures the planform of the wing shown:
+
+* **the whole wing:** span, area, aspect ratio, taper (tip chord / root chord), mean chord, mean aerodynamic chord, its distance from the root along the span, and how far its leading edge is behind the root one;
+* **each panel:** its span (one side), its area, its share of the area of the wing and its taper. The panel selected in the list is highlighted.
+
+The values follow every change, and nothing is written in the document. The planform is the one seen from above: the dihedral does not change it, and the areas count both sides of a symmetric wing. The chords are measured along the chord line of the ribs, so a twisted wing has a slightly higher area than its projection (+0.04 % for 3°, +0.45 % for 10°). An older wing without a rib at its root cannot be measured: the tab says why.
 
 ## Moving and shaping a wing with the 3D handles
 
@@ -204,7 +214,22 @@ Spars, a wing key and combs cut the ribs and have a solid body of their own, rea
 - **Spars**: a *strip* (rectangle) or a *tube* (rod, or hollow with a wall). Choose its place along the chord, its height in the profile (centred on the mean line, free, or flush with the top or bottom surface) and its **orientation**: *perpendicular* to the root rib (the default), *leading edge* (parallel to it) or *chord* (a percentage of the local chord).
 - **Wing key**: a rod with its sleeve from the root, straight or inclined like the leading edge; it makes a round hole in the ribs it crosses.
 - **Combs**: a thin web perpendicular to the ribs, slotted at each rib while the ribs are notched, so that they interlock. A comb can be placed around or beside a spar (in front or behind), can follow the profile from the bottom to the top surface, can open its slots on the top or the bottom, and can be cut in several parts with interlocking teeth.
+- **Spars, combs and keys with a moving surface**: they pass through its ribs and through the ribs added at the ends of the opening. A spar or comb wholly behind the hinge is interrupted at the two gaps and its middle part goes with the surface; one that crosses the hinge is left whole, with a warning in the report view.
+- **Manufacturing** (tab of the Wing panel): choose for each surface how it is made (traditional build, 3D printing, hot wire), its settings and the export folder (by default `<document>_parts` beside the document). They are saved with the document. For the traditional build, **Make the building tabs** puts legs under each rib (2 at 20 and 60 % of the chord, 10 mm wide, the lowest 5 mm high, all adjustable) whose feet lie in the plane of the flat board of the panel: build each panel on its board and cut the tabs off along the profile. The ribs are not changed. **Export the files (DXF)** writes in the export folder, at 1:1 in millimetres: the ribs (with holes, notches and tabs), the ribs of the control surfaces, the combs and strip spars unrolled, and a cut list with the rods and tubes. Layers: `CUT` (red), `MARK` (blue: where to cut the tabs off), `TEXT` (labels); the outlines are widened by half the width of the cut. For a symmetric surface cut two of each. A notch for a comb or spar under a rib goes on through the tab that stands there.
+- **Comb along the trailing edge**: choose the orientation *trailing edge* in the box of the comb, then the distance ahead of the trailing edge (10 mm at first). The comb keeps that distance on every rib, whatever the taper.
+- **Tail surfaces**: on a stabiliser the toolbar offers an **elevator** (hinge at 65 % of the chord) and on a fin a **rudder** (60 %), both from 8 to 95 % of the span; either can instead be **all-moving**: a straight pivot rod at 25 % of the root chord that goes into the ribs. A V tail is a stabiliser: its elevators are on both halves.
+- **Ailerons and flaps**: the last two buttons of the toolbar cut one out of the wing (aileron: 55 to 95 % of the half-span, hinge at 75 % of the chord; flap: 5 to 45 %, hinge at 70 %; gap 1 mm), then edit its span, hinge and gap like any element. The ribs and the skin are cut and the moving part is a separate body. The elements are added with the **toolbar** above the list; the name of each picture is in its tooltip. The box of the selected element has **duplicate**, **move up** and **move down** on the left and the cross that removes it on the right (the order of the list counts for the lightening holes).
+- **A rudder that goes beyond the fin**: in the box of the control surface, *Outline below the root* (or *above the tip*) takes stations `distance front rear; ...` in mm: the distance beyond that end, then where the part starts and ends, measured from the hinge line carried on straight (`front` negative: a balance horn). For instance `40 0 78; 90 0 68; 122 0 30`. The surface then reaches that end of the fin, whose end rib is cut at the hinge. The same works for the other control surfaces; the wing quantities do not count what is beyond. See the [control surfaces tutorial](CONTROL_SURFACE_TUTORIAL.md), or the **?** button of the selected element (each type of element has its own help).
 - Select an element in the list to edit all its parameters; each change is one undo step. New ribs (when you add ribs to a panel, cut a panel, change the planform) are cut by the elements that cover them.
+
+### Lightening the ribs and the combs
+
+- **Ribs**: the *Lightening* button adds a pattern of holes between two positions of the chord, on a range of the span: circle, slot, rectangle with rounded corners or not, or *profile* (the default: the hole follows the outline of the rib). You set the number of holes and the **material left around a hole** (mm), to the outline, to the spars, combs and key, and between holes. A hole that would break it is reduced, or left out, and the panel says how much of the ribs is left. The wing needs ribs with a thickness (3 mm by default).
+- **Combs**: in the box of a comb, *Lightening holes in the web* puts one or more holes in each bay between two ribs, with the same margin.
+
+![A half wing with lightened ribs, a lightened comb and an aileron](images/lightened-wing.png)
+
+The [lightening and ailerons tutorial](LIGHTENING_TUTORIAL.md) builds this wing, which is `examples/LightenedWing.FCStd`.
 
 ![A spar with a comb under and over it, a comb behind it and the wing key](images/structure-wing.png)
 

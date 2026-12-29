@@ -18,6 +18,14 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 # Every enumeration value a structure element can hold. The value is what a document stores and never
 # changes; the forms show its translation. Listed here so that the extractor finds them.
 VALUES = (
+    QT_TRANSLATE_NOOP("PropertyValue", "aileron"),
+    QT_TRANSLATE_NOOP("PropertyValue", "flap"),
+    QT_TRANSLATE_NOOP("PropertyValue", "elevator"),
+    QT_TRANSLATE_NOOP("PropertyValue", "rudder"),
+    QT_TRANSLATE_NOOP("PropertyValue", "none"),
+    QT_TRANSLATE_NOOP("PropertyValue", "traditional"),
+    QT_TRANSLATE_NOOP("PropertyValue", "print3d"),
+    QT_TRANSLATE_NOOP("PropertyValue", "hotwire"),
     QT_TRANSLATE_NOOP("PropertyValue", "strip"),
     QT_TRANSLATE_NOOP("PropertyValue", "tube"),
     QT_TRANSLATE_NOOP("PropertyValue", "top"),
@@ -32,6 +40,7 @@ VALUES = (
     QT_TRANSLATE_NOOP("PropertyValue", "lower_surface"),
     QT_TRANSLATE_NOOP("PropertyValue", "perpendicular"),
     QT_TRANSLATE_NOOP("PropertyValue", "leading_edge"),
+    QT_TRANSLATE_NOOP("PropertyValue", "trailing_edge"),
     QT_TRANSLATE_NOOP("PropertyValue", "chord"),
     QT_TRANSLATE_NOOP("PropertyValue", "circle"),
     QT_TRANSLATE_NOOP("PropertyValue", "oblong"),
@@ -50,6 +59,18 @@ def parseNumbers(text):
     """``"250, 500;750"`` -> ``[250.0, 500.0, 750.0]``, sorted. ``ValueError`` if a token is not a number."""
     tokens = [t for t in text.replace(";", ",").replace(" ", ",").split(",") if t.strip()]
     return sorted(float(t) for t in tokens)
+
+
+def parseVectors(text):
+    """``"40 0 60; 90 -10 35"`` -> ``[(40.0, 0.0, 60.0), (90.0, -10.0, 35.0)]``. ``ValueError`` if a group is not three numbers."""
+    out = []
+    for group in text.split(";"):
+        values = [float(t) for t in group.replace(",", " ").split()]
+        if values:
+            if len(values) != 3:
+                raise ValueError(translate("PropertyForm", "three numbers in each group, the groups separated by ;"))
+            out.append(tuple(values))
+    return out
 
 
 class PropertyForm(QtWidgets.QWidget):
@@ -125,6 +146,11 @@ class PropertyForm(QtWidgets.QWidget):
             edit.setPlaceholderText(translate("PropertyForm", "numbers separated by commas"))
             edit.editingFinished.connect(lambda p=prop, e=edit: self._commitList(p, e))
             return edit
+        if kind == "App::PropertyVectorList":
+            edit = QtWidgets.QLineEdit()
+            edit.setPlaceholderText(translate("PropertyForm", "distance front rear; distance front rear"))
+            edit.editingFinished.connect(lambda p=prop, e=edit: self._commitVectors(p, e))
+            return edit
         return None
 
     # ------------------------------------------------------------ values
@@ -143,6 +169,8 @@ class PropertyForm(QtWidgets.QWidget):
                 widget.setChecked(bool(value))
             elif isinstance(widget, QtWidgets.QComboBox):
                 widget.setCurrentIndex(max(0, widget.findData(str(value))))
+            elif isinstance(widget, QtWidgets.QLineEdit) and self.obj.getTypeIdOfProperty(prop) == "App::PropertyVectorList":
+                widget.setText("; ".join("%g %g %g" % (v.x, v.y, v.z) for v in value))
             elif isinstance(widget, QtWidgets.QLineEdit):
                 widget.setText(", ".join("%g" % v for v in value))
             widget.blockSignals(False)
@@ -155,6 +183,20 @@ class PropertyForm(QtWidgets.QWidget):
             self.load()
             return
         self.commit(prop, values)
+
+    def _commitVectors(self, prop, edit):
+        try:
+            values = parseVectors(edit.text())
+            check = getattr(getattr(self.obj, "Proxy", None), "checkValue", None)
+            if check is not None:
+                check(self.obj, prop, values)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, translate("PropertyForm", "Edit"), "%s: %s" % (prop, exc))
+            self.load()
+            return
+        import FreeCAD
+
+        self.commit(prop, [FreeCAD.Vector(*v) for v in values])
 
     def commit(self, prop, value):
         """Write ``value`` to the property: one undo step, then recompute. A value the object

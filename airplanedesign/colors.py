@@ -28,3 +28,4 @@ def paint(view, colour, transparency=None):
     except (AttributeError, TypeError, ValueError):
         return False
     return True
+TABS = (0.85, 0.65, 0.20)  # the building tabs, cut off once the surface is built: a light wood

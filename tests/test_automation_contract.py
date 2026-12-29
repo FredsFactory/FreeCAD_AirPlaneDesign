@@ -25,6 +25,28 @@ CONTRACT = {
     "describe_plane": "(plane, document=None)",  # added in 0.8.0
     "set_panel_rib_thickness": "(panel, mm, document=None)",  # added in 0.8.0
     "set_frame_placement": "(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=0.0, document=None)",  # added in 0.8.0
+    "build_aircraft": "(spec, plane=None, document=None)",  # added in 0.8.6, as all the ones below
+    "list_structure": "(wing, document=None)",
+    "add_spar": "(wing, options=None, document=None)",
+    "add_key": "(wing, options=None, document=None)",
+    "add_comb": "(wing, options=None, document=None)",
+    "add_lightening": "(wing, options=None, document=None)",
+    "add_control_surface": "(wing, kind='aileron', options=None, document=None)",
+    "add_all_moving": "(wing, options=None, document=None)",
+    "set_structure": "(wing, element, values, document=None)",
+    "remove_structure": "(wing, element, document=None)",
+    "set_manufacturing": "(wing, method=None, settings=None, export_folder=None, document=None)",
+    "make_building_tabs": "(wing, document=None)",
+    "export_parts": "(wing, document=None)",
+    "aircraft_spec": "(plane, document=None)",
+    "set_panel": "(wing, panel, values, whole=False, document=None)",
+    "insert_panel": "(panel, fraction=0.5, document=None)",
+    "duplicate_panel": "(wing, panel, document=None)",
+    "delete_panel": "(wing, panel, document=None)",
+    "set_rib": "(rib, values, scope='rib', document=None)",
+    "duplicate_structure": "(wing, element, document=None)",
+    "move_structure": "(wing, element, offset, document=None)",
+    "remove_building_tabs": "(wing, document=None)",
 }
 
 

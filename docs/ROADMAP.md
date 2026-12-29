@@ -8,19 +8,20 @@
 
 ## Overview
 
-| Version | Theme | Risk | Depends on |
-|---------|-------|------|------------|
-| **0.7** | Close the IMPROVEMENT_PLAN, remove CurvedShapes, start the flexfoil spike | Low–Medium | — |
-| **0.8.0** | Multi-surface model: wing, stabiliser and fin (local frame, symmetry, incidence) | High | 0.7 |
-| **0.8.1** | UI reshape: wing, panels, ribs, structure, wizard | High | 0.8.0 |
-| **0.8.3** | Three-view underlays, scale | Medium–High | 0.8.1 |
-| **0.8.4** | Aircraft wizard: description, three views, wing + tail generation | Medium | 0.8.3 |
-| **0.8.4b** | Lighter structures (lightening holes in ribs and combs, remaining material), flaps and ailerons | Medium–High | 0.8.1, 0.8.4 |
-| **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 |
-| **0.8.7** | Fuselage and recomputation of all model quantities | High | 0.8.3 |
-| *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 |
+| Version | Theme | Risk | Depends on | Status |
+|---------|-------|------|------------|--------|
+| **0.7** | Close the IMPROVEMENT_PLAN, remove CurvedShapes, start the flexfoil spike | Low–Medium | — | done 2026-12-22 (7.7, 7.9 and 7.12 postponed) |
+| **0.8.0** | Multi-surface model: wing, stabiliser and fin (local frame, symmetry, incidence) | High | 0.7 | done 2026-12-23 |
+| **0.8.1** | UI reshape: wing, panels, ribs, structure, wizard | High | 0.8.0 | done 2026-12-24 |
+| **0.8.3** | Three-view underlays, scale | Medium–High | 0.8.1 | done 2026-12-25 |
+| **0.8.4** | Aircraft wizard: description, three views, wing + tail generation | Medium | 0.8.3 | released 2026-12-28, tag `V0.8.4` (8.4.4 to do) |
+| **0.8.4b** | Lighter structures (lightening holes in ribs and combs, remaining material), flaps and ailerons | Medium–High | 0.8.1, 0.8.4 | done 2026-12-28 (8.4b.5 and 8.4b.6 taken over by 0.8.6) |
+| **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 | to do |
+| **0.8.6** | Control surfaces (wing and tail), manufacturing tab: traditional build with building tabs, 3D printing, hot-wire cutting | High | 0.8.4 | in progress: 8.6.0 to 8.6.6 and 8.6.11 done (8.6.3 partly); 8.6.7 to 8.6.10 to do |
+| **0.8.7** | Fuselage (shape and structure) and recomputation of all model quantities | High | 0.8.3 | to do |
+| *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 | proposed, not started |
 
-Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
+Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the milestone of the control surfaces and manufacturing (decided 2026-12-28).
 
 **Status (2026-12-23): all the steps of 0.8.0 are done, 8.0.0 to 8.0.9, and released as 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0`; the tag follows the green CI of the merge). 8.0.8 and 8.0.9 were added at the maintainer's request after the breakdown.
 
@@ -80,7 +81,7 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 ## V0.8.1 — UI reshape (wing, panels, ribs, structure, wizard)
 
-**Status (2026-12-24): all the steps of 0.8.1 are done, 8.1.0 to 8.1.8, except 8.1.2 (optional and throw-away, not done on purpose). Beta 0.8.1 prepared:** `package.xml` 0.8.1, CHANGELOG `## 0.8.1 — 2026-12-24 (beta)`, tag `V0.8.1-beta` created locally on the branch `v0.8.1/8.1.6-handles` (**not pushed yet, not merged into `master`**). Added at the maintainer's request after the breakdown: the confirmation box before deleting a panel or a rib in the tree; a ball on the root leading edge that moves the whole wing (frame placement); the handles on an elliptic wing (dihedral only); the README animation (`docs/images/wing-demo.gif`) and the guide sections with EN / FR screenshots.
+**Status (2026-12-24): all the steps of 0.8.1 are done, 8.1.0 to 8.1.8, except 8.1.2 (optional and throw-away, not done on purpose). 0.8.1 prepared:** `package.xml` 0.8.1, CHANGELOG `## 0.8.1 — 2026-12-24`, tag `V0.8.1-beta` created locally on the branch `v0.8.1/8.1.6-handles` (**not pushed yet, not merged into `master`**). Added at the maintainer's request after the breakdown: the confirmation box before deleting a panel or a rib in the tree; a ball on the root leading edge that moves the whole wing (frame placement); the handles on an elliptic wing (dihedral only); the README animation (`docs/images/wing-demo.gif`) and the guide sections with EN / FR screenshots.
 **Fixed after the beta (2026-12-24):** a spar or a comb cut the ribs of a panel with a dihedral in the wrong place when the profile is read from a file (`airPlaneAirFoil.process` turned the face by its angle read in radians; NACA profiles were not affected) — `headless_rib_cut_rotated`.
 **Open points for the next versions:** (2) handles: the wing key has none, an elliptic wing edits only the dihedral and the twist, a move perpendicular to the view needs a change of view; (3) the screenshots of the tree and the 3D view are French only (the Wing panel ones are EN and FR).
 
@@ -112,7 +113,7 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 **Goal:** build the lifting surfaces of a real model from its plans (top, front, side) placed as underlays.
 
-**Status (2026-12-25): all the steps of 0.8.3 are done, 8.3.1 to 8.3.6, and released as the beta 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). 8.3.6 (the assisted cut of a three-view sheet) was added at the maintainer's request.
+**Status (2026-12-25): all the steps of 0.8.3 are done, 8.3.1 to 8.3.6, and released as 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). 8.3.6 (the assisted cut of a three-view sheet) was added at the maintainer's request.
 
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
@@ -152,9 +153,9 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 | 8.4b.2 | **Ribs**: a *lightening pattern* between two chord positions (from the leading edge, 0 %, by default; typically up to the rear spar): N holes, sized from the **margin** (uniform web), following the chord and the profile thickness rib by rib; single holes stay possible (position, size) | `headless`: every rib of a tapered wing keeps the margin, none cuts a spar slot and none touches the wing key, also in a rib with a thickness (the rib hands the sections of the other elements to the lightening as obstacles), area report; the ribs stay one solid each | done 2026-12-26 (`ribLightening.py`, `headless_rib_lightening`; the margin is a distance test, not an offset: the 2D offset of OpenCascade ends the process on a real profile) |
 | 8.4b.3 | **Combs**: **round** holes or **rounded rectangles** in the web of the comb, one per bay between two ribs (or the pattern of 8.4b.2 along the span), the margin kept to the rib slots and to the edges; the comb pieces and `split` still work | `headless`: pieces valid (one solid, no zero-thickness wall), volume lower by the computed amount | done 2026-12-27 (`combLightening.py`, `headless_comb_lightening`: circle, oblong, rounded rectangle, rectangle and *profile* = the outline of the bay pulled in by the margin; one or more holes per bay; `HoleShape` none by default, so a comb of before is unchanged; holes go through the web along the chord; the margin is the same distance test as for the ribs) |
 | 8.4b.4 | **Interface**: in the Structure tab, a *Lightening* group for a rib set and for a comb (shape, size or count, **margin**, offset), the remaining fraction shown live; commands in the menu and the toolbar; French | `gui_` scenario (a hole is drawn, the margin refuses a too small web, one undo) | **ribs and combs done 2026-12-26 / 27** (the *Lightening* button, fields, shapes, the line *Material left in the ribs*, the element selected in the list drawn in another colour in the preview, `headless_lightening_panel`); the comb fields and the line *Material left in the web of the comb* with 8.4b.3 |
-| 8.4b.5 | **Control surfaces, core**: a `ControlSurface` object on a wing (or on one panel): kind *aileron* or *flap*, span range, **hinge line** (% of the chord), gap, and the split of the wing there: the ribs of the range are cut at the hinge, the rear part belongs to the control surface, the front part to the wing; a hinge gap; symmetric (flap) or opposite (aileron) on the two half wings | `headless`: split volumes add up to the wing's (less the gap), the two half wings, one undo, document reopens | to do |
-| 8.4b.6 | **Control surfaces, interface**: a *Control surfaces* tab in the Wing panel (list, add aileron / flap, span range, hinge, gap), the aircraft wizard optionally proposes them (by span fractions); lightening of the ribs of a control surface uses 8.4b.2 | `gui_` scenario, wizard test | to do |
-| 8.4b.7 | **Documents**: CHANGELOG, user guide (EN/FR), a tutorial (a lightened rib and comb, an aileron), the example wing with holes, translations | link and version tests | to do |
+| 8.4b.5 | **Control surfaces, core**: a `ControlSurface` object on a wing (or on one panel): kind *aileron* or *flap*, span range, **hinge line** (% of the chord), gap, and the split of the wing there: the ribs of the range are cut at the hinge, the rear part belongs to the control surface, the front part to the wing; a hinge gap; symmetric (flap) or opposite (aileron) on the two half wings | `headless`: split volumes add up to the wing's (less the gap), the two half wings, one undo, document reopens | done 2026-12-28 as 8.6.1 |
+| 8.4b.6 | **Control surfaces, interface**: a *Control surfaces* tab in the Wing panel (list, add aileron / flap, span range, hinge, gap), the aircraft wizard optionally proposes them (by span fractions); lightening of the ribs of a control surface uses 8.4b.2 | `gui_` scenario, wizard test | partly done 2026-12-28 as 8.6.3 |
+| 8.4b.7 | **Documents**: CHANGELOG, user guide (EN/FR), a tutorial (a lightened rib and comb, an aileron), the example wing with holes, translations | link and version tests | done 2026-12-28 (`docs/LIGHTENING_TUTORIAL.md`, `examples/LightenedWing.FCStd`, user guides) |
 
 **Defaults and colours, 2026-12-27 (maintainer's request):** ribs 3 mm thick by default (`DEFAULT_RIB_THICKNESS`, given by the panel: a root rib that is thick from its creation is not recognised by its panel), lightening of the `profile` shape from 0 %, the first rib visible, `colors.py`: skin light blue at 50 %, ribs a darker blue, wing key and sleeve in two colours (`headless_default_look`).
 
@@ -165,7 +166,7 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 2. The **remaining material** is a minimal **margin in mm** (plus a report of the remaining fraction).
 3. A control surface is a **separate solid**, cut from the wing at the hinge (default taken, the question was not understood: it can be changed).
 4. The beta of this milestone is **0.8.4.1** in `package.xml` (the plan keeps the name 0.8.4b).
-5. 2026-12-28: the lightening holes (8.4b.1 to 8.4b.4) are released in the final **0.8.4**; the control surfaces (8.4b.5, 8.4b.6) and the documents (8.4b.7) remain.
+5. 2026-12-28: the lightening holes (8.4b.1 to 8.4b.4) are released in the final **0.8.4**; the control surfaces (8.4b.5, 8.4b.6) and the documents (8.4b.7) **move to 0.8.6**.
 
 ## V0.8.5 — Replace XFoil by flexfoil (Rust)
 
@@ -182,12 +183,42 @@ Numbers 0.8.2 / 0.8.4 / 0.8.6 stay free for fixes between milestones.
 
 **Risks.** Shipping a Rust binary in a FreeCAD workbench; results will not equal XFoil's (decide the acceptable difference *before* removing it); if the spike is negative, fall back to phase 8.
 
+## V0.8.6 — Control surfaces and manufacturing
+
+**Goal (maintainer's request, 2026-12-28):** cut the moving parts out of the wing and the tail (ailerons, flaps, elevator, rudder, the two surfaces of a V tail), then prepare the aircraft for the way it will be built, chosen in a new **Manufacturing** tab: **traditional structure** (ribs, spars, combs, with **building tabs** on the ribs), **3D printing** or **hot-wire cutting**. Each method gives files ready to use. Takes over steps 8.4b.5 to 8.4b.7.
+
+**Decisions (maintainer, 2026-12-28):**
+1. A "*talon*" is a **building tab**: a foot under a rib that stands it on the building board, so that the surface is assembled without twisting it; it is cut off afterwards.
+2. The Manufacturing tab goes up to **ready files** (geometry adapted to the method, and its export). Machine toolpaths (G-code) are not part of 0.8.6.
+3. Order: **control surfaces**, then the traditional build, then 3D printing and hot wire.
+4. A control surface is a **separate part** with a **plain adjustable gap** at the hinge line (no bevel, no printed pin, no kerf hinge).
+
+| Step | Content | Verification | Status |
+|------|---------|--------------|--------|
+| 8.6.0 | **Wing quantities in the panel**: computed panel by panel and for the whole surface from the existing core (`core/surface.py`, `wingQuantities.py`, step 8.0.6): span, area, aspect ratio, taper, mean chord, mean aerodynamic chord and its position; for each panel its span, area, taper and share of the area. Shown in the Wing panel, updated after each change, nothing written in the document; a wing that cannot be measured says why. Feeds step 8.7.3 | analytic references; the panels add up to the whole; a chord changed, the values follow (`headless_wing_quantities`, `headless_wing_dock`). **Done 2026-12-28** (tab *Quantities*) | done 2026-12-28 |
+| 8.6.1 | **Control surfaces, core** (from 8.4b.5): a `ControlSurface` object on a lifting surface: kind, span range, hinge line (% of the chord at each end), gap. The ribs of the range are cut at the hinge (front part to the wing, rear part to the surface), the skin too; a rib is added at each end of the range when there is none. Spars, combs and lightening holes keep working, the holes keep their margin to the cut | `headless`: the two parts add up to the whole less the gap, every solid valid, one undo, the document reopens. **Done 2026-12-28** (`controlSurface.py`, `headless_control_surface`); the ribs added at the ends are objects of the control surface, not ribs of the panel; a hinge line that is not straight gives a warning. Completed 2026-12-28: a spar or comb wholly behind the hinge is interrupted at the gaps (its middle part goes with the surface), the ribs of the surface and the added ribs have the passages; an element across the hinge is left whole, with a warning | done 2026-12-28 |
+| 8.6.2 | **Tail**: elevator on the stabiliser, rudder on the fin, the two surfaces of a V tail, on the two half surfaces where there are two | `headless` on the tail example. **Done 2026-12-28**, with the all-moving option (a pivot rod, `addAllMoving`); checked in `headless_control_surface` | done 2026-12-28 |
+| 8.6.3 | **Interface** (from 8.4b.6): a *Control surfaces* tab in the Wing panel (list, add, span range, hinge, gap), drawn in the preview; the aircraft wizard proposes them; French. **Partly done 2026-12-28:** *Aileron* and *Flap* buttons in the toolbar of the Structure tab (no tab of its own). **Done 2026-12-28:** the wizard (first page: moving parts) | `gui_` scenario | partly done 2026-12-28 |
+| 8.6.4 | **Manufacturing tab**: the method of each lifting surface (traditional, 3D printing, hot wire) with its settings, kept in the document; choosing a method changes nothing until its parts are asked for; a common export folder and part names | `headless`, `gui_` scenario. **Done 2026-12-28** (`headless_manufacturing`; no `gui_` scenario yet) | done 2026-12-28 |
+| 8.6.5 | **Traditional build, building tabs**: a flat board reference for each panel; under each rib, tabs at chosen chord positions (number, width, height of the lowest one), their feet all in the plane of the board whatever the taper, the thickness and the twist; a mark where to cut them off | `headless`: all the feet of a panel lie in one plane, the chord lines stand at the incidence and twist of the model, the profile is unchanged. **Done 2026-12-28** (`buildingTabs.py`, `headless_manufacturing`; 2 tabs at 20 and 60 %, 10 mm wide, 5 mm high) | done 2026-12-28 |
+| 8.6.6 | **Traditional build, files**: 1:1 DXF of the ribs (with tabs and holes), combs, spars and control surface parts, each labelled; cutter width compensation | `headless`: dimensions of the DXF equal to the model, closed contours. **Done 2026-12-28** (`exportParts.py`, `headless_manufacturing`; layers CUT, MARK, TEXT) | done 2026-12-28 |
+| 8.6.7 | **3D printing**: parts cut to the size of the printer, wall thickness (reusing the shell and cavity tools), rod or spar holes to line the segments up, STL export | `headless`: every part is a watertight solid that fits in the printer volume | to do |
+| 8.6.8 | **Hot wire**: cores between two sections, spar slots, wire kerf compensation, root and tip templates as DXF with numbered synchronisation marks | `headless`: same marks on both templates, kerf applied | to do |
+| 8.6.9 | **Documents**: CHANGELOG, user guide (EN/FR), one tutorial per method, translations | link and version tests | to do |
+| 8.6.10 | **Cutting with the CAM workbench** (traditional build; can follow 8.6.6): from the flat parts of a surface, a CAM job ready to post-process: sheet of the material thickness, parts laid out on sheets of a given size, profile operation (outlines and holes, offset by the tool), engraving of the tab cut lines and of the labels, depths and passes set for a laser or a mill, dog-bone corners for the notches with a mill; the user chooses the post-processor and writes the G-code from CAM. **Feasibility checked 2026-12-28** on FreeCAD 26.3, without the interface: job, profile and engrave operations and `grbl` G-code from test ribs; the tool offset replaces the kerf compensation of the DXF; the depths must be set explicitly. Not covered: hot wire (4-axis, XY + UV), which CAM does not do; 3D printing (a slicer does it) | `headless`: the job is up to date, the path goes around every part at the tool radius and through the sheet, G-code comes out; `gui_` scenario | to do |
+| 8.6.11 | **Fin and rudder with their own outlines** (maintainer's request, 2026-12-28): a fin is a fixed part and a moving part, and the moving part can **reach beyond** the fixed one (below its root or above its tip, a balance horn ahead of the hinge). Today the rudder is cut out of the outline of the fin (8 to 95 % of its span) and cannot go past it. To do: an outline of its own for the moving part, its ribs, skin and gap, the aircraft wizard, the manufacturing files and the facade; **Example** ([picture](images/rudder-below-fin.png), the fin of the Typhoon read on the plan): on the drawing the rudder goes **below the root of the fin**, behind the hinge, down to the bottom of the fuselage; the generated surface stops at the root, so its moving part is wrong. The hinge is one straight line for both parts. To be done before 8.6.7, so that the manufacturing files take it into account | `headless`: a rudder reaching below and above the fin, every solid valid, the gap held all along, the DXF files include it, one undo | done 2026-12-28 (by typed outlines: neither the wizard's pages nor the reading of the plans give them yet) |
+
+**To settle when the step starts:** an all-moving stabiliser or fin (8.6.2); default size and positions of the tabs (8.6.5); DXF layers and line colours wanted by the laser or the mill (8.6.6); printer volume and material (8.6.7); wire kerf and maximum block size (8.6.8).
+
 ## V0.8.7 — Fuselage and recomputation of the model quantities
+
+**Order of work** (decided 2026-12-29, the fuselage before the cutting with CAM): 8.7.1 and 8.7.2 (shape of the fuselage, wing and tail junctions), then 8.7.6 (its structure), then 8.6.10 (CAM, for the wing, the tail and the fuselage together), then 8.7.3 to 8.7.5, then 8.6.7 to 8.6.9. The only part of 8.6.3 left (its `gui_` scenario) can be done at any time. The fuselage starts with a **traditional structure** (formers and stringers); hot wire, a shell and 3D printing are treated later.
 
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
 | 8.7.1 | **Fuselage:** sections by stations (round, ellipse, rounded rectangle, `.dat` section), loft, station table or sketch; common frame with the plane and the surfaces of 0.8.0; reuse or migrate the `Plane` properties decided in 8.0.5 | volume and wetted area against analytic shapes | to do |
 | 8.7.2 | **Plane integration:** wing position (high, mid, low), incidence (0.8.0), dihedral, tail on the fuselage; wing ↔ fuselage junctions | complete aircraft example | to do |
+| 8.7.6 | **Fuselage structure** (maintainer's request, 2026-12-29; traditional build; done after 8.7.2): formers at chosen stations, taken from the shape of 8.7.1, longerons and stringers with their notches, seats and reinforcements for the wing and the tail (wing key, spars, fin, stabiliser), openings (hatch, motor mount), building tabs or a keel reference; flat parts with labels, 1:1 DXF as in 8.6.6, and the facade | `headless`: every former and longeron valid, the notches match, the DXF files include them, one undo; `gui_` scenario | to do |
 | 8.7.3 | **Model quantities** (list below), built on the single-surface functions of 8.0.6 | analytic tests | to do |
 | 8.7.4 | **Cascade recomputation:** any change (chord, panel, scale, fuselage) updates the quantities; table in the Plane panel; CSV export | one parameter changed → quantities changed, nothing "touched" | to do |
 | 8.7.5 | **Example, guide, screenshots** | links checked | to do |
@@ -228,19 +259,20 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 
 ## Vue d'ensemble
 
-| Version | Thème | Risque | Dépend de |
-|---------|-------|--------|-----------|
-| **0.7** | Solder l'IMPROVEMENT_PLAN, retirer CurvedShapes, lancer le spike flexfoil | Faible–Moyen | — |
-| **0.8.0** | Modèle multi-surfaces : aile, stabilisateur et dérive (repère local, symétrie, incidence) | Élevé | 0.7 |
-| **0.8.1** | Refonte de l'UI : aile, tronçons, nervures, structure, assistant | Élevé | 0.8.0 |
-| **0.8.3** | Plans 3 vues en calque, échelle | Moyen–Élevé | 0.8.1 |
-| **0.8.4** | Assistant de création d'un aéronef : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 |
-| **0.8.4b** | Structures allégées (évidements des nervures et des peignes, matière restante), volets et ailerons | Moyen–Élevé | 0.8.1, 0.8.4 |
-| **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 |
-| **0.8.7** | Fuselage et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 |
-| *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 |
+| Version | Thème | Risque | Dépend de | État |
+|---------|-------|--------|-----------|--------|
+| **0.7** | Solder l'IMPROVEMENT_PLAN, retirer CurvedShapes, lancer le spike flexfoil | Faible–Moyen | — | faite le 22/12/2026 (7.7, 7.9 et 7.12 reportées) |
+| **0.8.0** | Modèle multi-surfaces : aile, stabilisateur et dérive (repère local, symétrie, incidence) | Élevé | 0.7 | faite le 23/12/2026 |
+| **0.8.1** | Refonte de l'UI : aile, tronçons, nervures, structure, assistant | Élevé | 0.8.0 | faite le 24/12/2026 |
+| **0.8.3** | Plans 3 vues en calque, échelle | Moyen–Élevé | 0.8.1 | faite le 25/12/2026 |
+| **0.8.4** | Assistant de création d'un aéronef : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 | publiée le 28/12/2026, étiquette `V0.8.4` (8.4.4 à faire) |
+| **0.8.4b** | Structures allégées (évidements des nervures et des peignes, matière restante), volets et ailerons | Moyen–Élevé | 0.8.1, 0.8.4 | faite le 28/12/2026 (8.4b.5 et 8.4b.6 reprises par la 0.8.6) |
+| **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 | à faire |
+| **0.8.6** | Gouvernes (aile et empennage), onglet Fabrication : construction classique avec talons, impression 3D, découpe au fil chaud | Élevé | 0.8.4 | en cours : 8.6.0 à 8.6.6 et 8.6.11 faites (8.6.3 en partie) ; 8.6.7 à 8.6.10 à faire |
+| **0.8.7** | Fuselage (forme et structure) et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 | à faire |
+| *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 | proposé, non commencé |
 
-Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalons.
+Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 0.8.6 est le jalon des gouvernes et de la fabrication (décidé le 28/12/2026).
 
 **État (23/12/2026) : toutes les étapes de la 0.8.0 sont faites, 8.0.0 à 8.0.9, et publiées en 0.8.0** (`package.xml` 0.8.0, CHANGELOG `## 0.8.0` ; l'étiquette suit la CI verte de la fusion). Les 8.0.8 et 8.0.9 ont été ajoutées à la demande du mainteneur après le découpage.
 
@@ -300,7 +332,7 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 
 ## V0.8.1 — Refonte de l'UI (aile, tronçons, nervures, structure, assistant)
 
-**Statut (24/12/2026) : toutes les étapes de la 0.8.1 sont faites, 8.1.0 à 8.1.8, sauf la 8.1.2 (facultative et jetable, non faite volontairement). Bêta 0.8.1 préparée :** `package.xml` 0.8.1, CHANGELOG `## 0.8.1 — 2026-12-24 (beta)`, étiquette `V0.8.1-beta` créée en local sur la branche `v0.8.1/8.1.6-handles` (**pas encore poussée, pas fusionnée dans `master`**). Ajoutés à la demande du mainteneur après le découpage : la boîte de confirmation avant de supprimer un tronçon ou une nervure dans l'arbre ; une bille au bord d'attaque de la racine qui déplace toute l'aile (placement du repère) ; les poignées sur une aile elliptique (dièdre seul) ; l'animation du README (`docs/images/wing-demo.gif`) et les sections des guides avec captures EN / FR.
+**Statut (24/12/2026) : toutes les étapes de la 0.8.1 sont faites, 8.1.0 à 8.1.8, sauf la 8.1.2 (facultative et jetable, non faite volontairement). 0.8.1 préparée :** `package.xml` 0.8.1, CHANGELOG `## 0.8.1 — 2026-12-24`, étiquette `V0.8.1-beta` créée en local sur la branche `v0.8.1/8.1.6-handles` (**pas encore poussée, pas fusionnée dans `master`**). Ajoutés à la demande du mainteneur après le découpage : la boîte de confirmation avant de supprimer un tronçon ou une nervure dans l'arbre ; une bille au bord d'attaque de la racine qui déplace toute l'aile (placement du repère) ; les poignées sur une aile elliptique (dièdre seul) ; l'animation du README (`docs/images/wing-demo.gif`) et les sections des guides avec captures EN / FR.
 **Corrigé après la bêta (24/12/2026) :** un longeron ou un peigne découpait mal les nervures d'un tronçon à dièdre quand le profil est lu dans un fichier (`airPlaneAirFoil.process` tournait la face de son angle lu en radians ; les profils NACA n'étaient pas touchés) — `headless_rib_cut_rotated`.
 **Points ouverts pour les versions suivantes :** (2) poignées : la clef d'aile n'en a pas, une aile elliptique n'édite que le dièdre et le vrillage, un déplacement perpendiculaire à la vue demande de changer de vue ; (3) les captures de l'arbre et de la vue 3D sont en français seulement (celles du panneau d'aile sont en EN et FR).
 
@@ -332,7 +364,7 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 
 **Objectif :** construire les surfaces portantes d'un modèle réel à partir de ses plans (dessus, face, côté) posés en calque.
 
-**État (2026-12-25) : toutes les étapes de la 0.8.3 sont faites, 8.3.1 à 8.3.6, et publiées en bêta 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). La 8.3.6 (découpe assistée d'une planche trois vues) a été ajoutée à la demande du mainteneur.
+**État (2026-12-25) : toutes les étapes de la 0.8.3 sont faites, 8.3.1 à 8.3.6, et publiées en 0.8.3** (`package.xml` 0.8.3, CHANGELOG `## 0.8.3`, tag `V0.8.3-beta` local). La 8.3.6 (découpe assistée d'une planche trois vues) a été ajoutée à la demande du mainteneur.
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
@@ -372,9 +404,9 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 | 8.4b.2 | **Nervures** : un *motif d'allègement* entre deux positions de corde (du bord d'attaque, 0 %, par défaut ; typiquement jusqu'au longeron arrière) : N évidements dimensionnés à partir de la **marge** (âme uniforme), qui suivent la corde et l'épaisseur du profil nervure par nervure ; les évidements isolés restent possibles (position, taille) | `headless` : chaque nervure d'une aile effilée garde la marge, aucune ne coupe une fente de longeron ni ne touche la clef, même dans une nervure épaisse (la nervure donne à l'allègement les sections des autres éléments comme obstacles), rapport d'aire ; les nervures restent un seul solide chacune | fait le 26/12/2026 (`ribLightening.py`, `headless_rib_lightening` ; la marge est un test de distance, pas un décalage : le décalage 2D d'OpenCascade arrête le processus sur un vrai profil) |
 | 8.4b.3 | **Peignes** : évidements **ronds** ou **rectangles à coins arrondis** dans l'âme du peigne, un par intervalle entre deux nervures (ou le motif de la 8.4b.2 le long de l'envergure), la marge gardée vis-à-vis des fentes de nervures et des bords ; les morceaux du peigne et `split` marchent toujours | `headless` : morceaux valides (un solide, pas de paroi d'épaisseur nulle), volume réduit de la quantité calculée | fait le 27/12/2026 (`combLightening.py`, `headless_comb_lightening` : cercle, oblong, rectangle arrondi, rectangle et *profil* = le contour de l'intervalle rentré de la marge ; un ou plusieurs évidements par intervalle ; `HoleShape` vaut none par défaut, un peigne d'avant est donc inchangé ; les évidements traversent l'âme dans le sens de la corde ; la marge est le même test de distance que pour les nervures) |
 | 8.4b.4 | **Interface** : dans l'onglet Structure, un groupe *Allègement* pour un ensemble de nervures et pour un peigne (forme, taille ou nombre, **marge**, décalage), la fraction restante affichée en direct ; commandes dans le menu et la barre d'outils ; français | scénario `gui_` (un évidement est dessiné, la marge refuse une âme trop mince, une annulation) | **nervures et peignes faits les 26 et 27/12/2026** (le bouton *Allègement*, les champs, les formes, la ligne *Matière restante dans les nervures*, l'élément sélectionné dans la liste dessiné d'une autre couleur dans l'aperçu, `headless_lightening_panel`) ; les champs du peigne et la ligne *Matière restante dans l'âme du peigne* avec la 8.4b.3 |
-| 8.4b.5 | **Gouvernes, cœur** : un objet `ControlSurface` sur une aile (ou sur un tronçon) : type *aileron* ou *volet*, plage d'envergure, **ligne de charnière** (% de la corde), jeu, et la coupure de l'aile à cet endroit : les nervures de la plage sont coupées à la charnière, la partie arrière appartient à la gouverne, la partie avant à l'aile ; un jeu de charnière ; symétrique (volet) ou opposée (aileron) sur les deux demi-ailes | `headless` : les volumes coupés s'additionnent à celui de l'aile (moins le jeu), les deux demi-ailes, une annulation, le document se rouvre | à faire |
-| 8.4b.6 | **Gouvernes, interface** : un onglet *Gouvernes* dans le panneau Aile (liste, ajout d'aileron / de volet, plage d'envergure, charnière, jeu), l'assistant de création d'un aéronef les propose en option (par fractions d'envergure) ; l'allègement des nervures d'une gouverne réutilise la 8.4b.2 | scénario `gui_`, test de l'assistant | à faire |
-| 8.4b.7 | **Documents** : CHANGELOG, guide utilisateur (EN/FR), un tutoriel (nervure et peigne allégés, un aileron), l'aile d'exemple avec évidements, traductions | tests des liens et de la version | à faire |
+| 8.4b.5 | **Gouvernes, cœur** : un objet `ControlSurface` sur une aile (ou sur un tronçon) : type *aileron* ou *volet*, plage d'envergure, **ligne de charnière** (% de la corde), jeu, et la coupure de l'aile à cet endroit : les nervures de la plage sont coupées à la charnière, la partie arrière appartient à la gouverne, la partie avant à l'aile ; un jeu de charnière ; symétrique (volet) ou opposée (aileron) sur les deux demi-ailes | `headless` : les volumes coupés s'additionnent à celui de l'aile (moins le jeu), les deux demi-ailes, une annulation, le document se rouvre | faite le 28/12/2026 (étape 8.6.1) |
+| 8.4b.6 | **Gouvernes, interface** : un onglet *Gouvernes* dans le panneau Aile (liste, ajout d'aileron / de volet, plage d'envergure, charnière, jeu), l'assistant de création d'un aéronef les propose en option (par fractions d'envergure) ; l'allègement des nervures d'une gouverne réutilise la 8.4b.2 | scénario `gui_`, test de l'assistant | en partie faite le 28/12/2026 (étape 8.6.3) |
+| 8.4b.7 | **Documents** : CHANGELOG, guide utilisateur (EN/FR), un tutoriel (nervure et peigne allégés, un aileron), l'aile d'exemple avec évidements, traductions | tests des liens et de la version | faite le 28/12/2026 (`docs/LIGHTENING_TUTORIAL.md`, `examples/LightenedWing.FCStd`, guides) |
 
 **Défauts et couleurs, 27/12/2026 (demande du mainteneur) :** nervures de 3 mm par défaut (`DEFAULT_RIB_THICKNESS`, donnée par le panneau : une nervure d'emplanture épaisse dès sa création n'est pas reconnue par son panneau), allègement de forme `profil` à partir de 0 %, première nervure visible, `colors.py` : peau bleu clair à 50 %, nervures d'un bleu plus sombre, clef et fourreau de deux couleurs (`headless_default_look`).
 
@@ -385,7 +417,7 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 2. La **matière restante** est une **marge minimale en mm** (et un rapport de la fraction restante).
 3. Une gouverne est un **solide séparé**, découpé dans l'aile à la charnière (choix par défaut, la question n'a pas été comprise : modifiable).
 4. La bêta de ce jalon est **0.8.4.1** dans `package.xml` (le plan garde le nom 0.8.4b).
-5. 28/12/2026 : les évidements (8.4b.1 à 8.4b.4) sont publiés dans la **0.8.4** définitive ; les gouvernes (8.4b.5, 8.4b.6) et les documents (8.4b.7) restent à faire.
+5. 28/12/2026 : les évidements (8.4b.1 à 8.4b.4) sont publiés dans la **0.8.4** définitive ; les gouvernes (8.4b.5, 8.4b.6) et les documents (8.4b.7) **passent dans la 0.8.6**.
 
 ## V0.8.5 — Remplacer XFoil par flexfoil (Rust)
 
@@ -402,12 +434,42 @@ Les numéros 0.8.2 / 0.8.4 / 0.8.6 restent libres pour les correctifs entre jalo
 
 **Risques.** Distribuer un binaire Rust dans un workbench FreeCAD ; les résultats ne seront pas ceux de XFoil (décider l'écart acceptable *avant* de le retirer) ; si le spike est négatif, repli sur la phase 8.
 
+## V0.8.6 — Gouvernes et fabrication
+
+**Objectif (demande du mainteneur, 28/12/2026) :** découper les parties mobiles dans l'aile et l'empennage (ailerons, volets, profondeur, direction, les deux gouvernes d'un empennage en V), puis préparer l'avion pour la façon dont il sera construit, choisie dans un nouvel onglet **Fabrication** : **structure classique** (nervures, longerons, peignes, avec des **talons** sur les nervures), **impression 3D** ou **découpe au fil chaud**. Chaque méthode donne des fichiers prêts à l'emploi. Reprend les étapes 8.4b.5 à 8.4b.7.
+
+**Décisions (mainteneur, 28/12/2026) :**
+1. Un **talon** est une **cale de chantier** : un pied sous une nervure qui la pose sur la planche de montage, pour assembler la surface sans la vriller ; on le coupe ensuite.
+2. L'onglet Fabrication va jusqu'aux **fichiers prêts** (géométrie adaptée à la méthode, et son export). Les trajectoires machine (G-code) ne font pas partie de la 0.8.6.
+3. Ordre : **gouvernes**, puis construction classique, puis impression 3D et fil chaud.
+4. Une gouverne est une **pièce séparée** avec un **jeu simple réglable** à la ligne de charnière (pas de chanfrein, d'axe imprimé ni de saignée).
+
+| Étape | Contenu | Vérification | État |
+|-------|---------|--------------|--------|
+| 8.6.0 | **Grandeurs de l'aile dans le panneau** : calculées tronçon par tronçon et pour toute la surface à partir du cœur existant (`core/surface.py`, `wingQuantities.py`, étape 8.0.6) : envergure, surface, allongement, effilement, corde moyenne, corde moyenne aérodynamique et sa position ; pour chaque tronçon son envergure, sa surface, son effilement et sa part de la surface. Affichées dans le panneau Aile, mises à jour après chaque modification, rien n'est écrit dans le document ; une aile non mesurable dit pourquoi. Alimente l'étape 8.7.3 | références analytiques ; la somme des tronçons égale le tout ; une corde modifiée, les valeurs suivent (`headless_wing_quantities`, `headless_wing_dock`). **Faite le 28/12/2026** (onglet *Grandeurs*) | faite le 28/12/2026 |
+| 8.6.1 | **Gouvernes, cœur** (de la 8.4b.5) : un objet `ControlSurface` sur une surface portante : type, plage d'envergure, ligne de charnière (% de la corde à chaque extrémité), jeu. Les nervures de la plage sont coupées à la charnière (avant à l'aile, arrière à la gouverne), la peau aussi ; une nervure est ajoutée à chaque extrémité de la plage quand il n'y en a pas. Longerons, peignes et évidements continuent de marcher, les évidements gardent leur marge à la coupe | `headless` : les deux parties s'additionnent au tout moins le jeu, chaque solide valide, une annulation, le document se rouvre. **Faite le 28/12/2026** (`controlSurface.py`, `headless_control_surface`) ; les nervures ajoutées aux extrémités sont des objets de la gouverne, pas des nervures du tronçon ; une ligne de charnière non droite donne un avertissement. Complétée le 28/12/2026 : un longeron ou un peigne entièrement derrière la charnière est interrompu aux jeux (sa partie centrale part avec la gouverne), les nervures de la gouverne et les nervures ajoutées ont les passages ; un élément à cheval sur la charnière reste entier, avec un avertissement | faite le 28/12/2026 |
+| 8.6.2 | **Empennage** : profondeur sur le stabilisateur, direction sur la dérive, les deux gouvernes d'un V, sur les deux demi-surfaces quand il y en a deux | `headless` sur l'exemple d'empennage. **Faite le 28/12/2026**, avec l'option monobloc (un jonc de pivot, `addAllMoving`) ; vérifiée dans `headless_control_surface` | faite le 28/12/2026 |
+| 8.6.3 | **Interface** (de la 8.4b.6) : un onglet *Gouvernes* dans le panneau Aile (liste, ajout, plage d'envergure, charnière, jeu), dessinées dans l'aperçu ; l'assistant de création d'un aéronef les propose ; français. **En partie fait le 28/12/2026 :** boutons *Aileron* et *Volet* dans la barre d'outils de l'onglet Structure (pas d'onglet à part). **Fait le 28/12/2026 :** l'assistant (première page : parties mobiles) | scénario `gui_` | en partie faite le 28/12/2026 |
+| 8.6.4 | **Onglet Fabrication** : la méthode de chaque surface portante (classique, impression 3D, fil chaud) avec ses réglages, gardée dans le document ; choisir une méthode ne change rien tant que ses pièces ne sont pas demandées ; un dossier d'export et des noms de pièces communs | `headless`, scénario `gui_`. **Faite le 28/12/2026** (`headless_manufacturing` ; pas encore de scénario `gui_`) | faite le 28/12/2026 |
+| 8.6.5 | **Classique, talons** : une référence de planche plane par tronçon ; sous chaque nervure, des talons aux positions de corde choisies (nombre, largeur, hauteur du plus bas), leurs pieds tous dans le plan de la planche quels que soient l'effilement, l'épaisseur et le vrillage ; un repère de coupe pour les retirer | `headless` : les pieds d'un tronçon sont dans un même plan, les cordes sont à l'incidence et au vrillage du modèle, le profil est inchangé. **Faite le 28/12/2026** (`buildingTabs.py`, `headless_manufacturing` ; 2 talons à 20 et 60 %, 10 mm de large, 5 mm de haut) | faite le 28/12/2026 |
+| 8.6.6 | **Classique, fichiers** : DXF à l'échelle 1 des nervures (avec talons et évidements), peignes, longerons et pièces de gouvernes, chacun étiqueté ; compensation de la largeur de coupe | `headless` : cotes du DXF égales au modèle, contours fermés. **Faite le 28/12/2026** (`exportParts.py`, `headless_manufacturing` ; calques CUT, MARK, TEXT) | faite le 28/12/2026 |
+| 8.6.7 | **Impression 3D** : pièces découpées à la taille de l'imprimante, épaisseur de paroi (outils de coque et de cavité réutilisés), trous de joncs ou de longerons pour aligner les tronçons, export STL | `headless` : chaque pièce est un solide étanche qui tient dans le volume de l'imprimante | à faire |
+| 8.6.8 | **Fil chaud** : noyaux entre deux sections, saignées de longerons, compensation de la largeur de fil, gabarits d'emplanture et de saumon en DXF avec repères de synchronisation numérotés | `headless` : mêmes repères sur les deux gabarits, compensation appliquée | à faire |
+| 8.6.9 | **Documents** : CHANGELOG, guide utilisateur (EN/FR), un tutoriel par méthode, traductions | tests des liens et de la version | à faire |
+| 8.6.10 | **Découpe avec l'atelier CAM** (structure classique ; peut suivre la 8.6.6) : à partir des pièces plates d'une surface, un travail CAM prêt à post-traiter : plaque à l'épaisseur du matériau, pièces réparties sur des plaques d'une taille donnée, opération de contournage (contours et trous, décalés de l'outil), gravure des traits de coupe des talons et des étiquettes, profondeurs et passes réglées pour un laser ou une fraiseuse, coins en « os de chien » pour les encoches à la fraise ; l'utilisateur choisit le post-processeur et produit le G-code depuis CAM. **Faisabilité vérifiée le 28/12/2026** sur FreeCAD 26.3, sans interface : travail, opérations de contournage et de gravure et G-code `grbl` à partir de nervures d'essai ; le décalage de l'outil remplace la compensation de coupe du DXF ; les profondeurs doivent être fixées explicitement. Non couvert : le fil chaud (4 axes, XY + UV), que CAM ne fait pas ; l'impression 3D (c'est le rôle d'un trancheur) | `headless` : le travail est à jour, le parcours contourne chaque pièce au rayon de l'outil et traverse la plaque, le G-code sort ; scénario `gui_` | à faire |
+| 8.6.11 | **Dérive et direction à contours propres** (demande du mainteneur, 28/12/2026) : une dérive est composée d'une partie fixe et d'une partie mobile, et la partie mobile peut **aller au-delà** de la partie fixe (sous son emplanture ou au-dessus de son saumon, corne de compensation en avant de la charnière). Aujourd'hui la direction est découpée dans le contour de la dérive (de 8 à 95 % de son envergure) et ne peut pas le dépasser. À faire : un contour propre à la partie mobile, ses nervures, sa peau et son jeu, l'assistant de création d'un aéronef, les fichiers de fabrication et la façade ; **Exemple** ([image](images/rudder-below-fin.png), dérive du Typhoon relevée sur le plan) : sur le dessin, la direction descend **sous l'emplanture de la dérive**, derrière la charnière, jusqu'au bas du fuselage ; la surface générée s'arrête à l'emplanture, sa partie mobile est donc fausse. La charnière est une seule droite pour les deux parties. À faire avant la 8.6.7, pour que les fichiers de fabrication en tiennent compte | `headless` : une direction qui dépasse la dérive en bas et en haut, chaque solide valide, le jeu tenu partout, les fichiers DXF la contiennent, une annulation | faite le 28/12/2026 (contours saisis à la main : ni les pages de l'assistant ni le relevé sur plan ne les donnent encore) |
+
+**À trancher au début de l'étape :** un stabilisateur ou une dérive monobloc mobile (8.6.2) ; taille et positions par défaut des talons (8.6.5) ; calques et couleurs de traits attendus par la laser ou la fraiseuse (8.6.6) ; volume de l'imprimante et matière (8.6.7) ; largeur de fil et taille maximale des blocs (8.6.8).
+
 ## V0.8.7 — Fuselage et recalcul des grandeurs du modèle
+
+**Ordre de travail** (décidé le 29/12/2026, le fuselage avant la découpe avec le CAM) : 8.7.1 et 8.7.2 (forme du fuselage, liaisons de l'aile et de l'empennage), puis 8.7.6 (sa structure), puis 8.6.10 (CAM, pour l'aile, l'empennage et le fuselage ensemble), puis 8.7.3 à 8.7.5, puis 8.6.7 à 8.6.9. Ce qui reste de la 8.6.3 (son scénario `gui_`) peut se faire à tout moment. Le fuselage commence par une **structure classique** (couples et lisses) ; le fil chaud, la coque et l'impression 3D seront traités plus tard.
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
 | 8.7.1 | **Fuselage :** sections par stations (rond, ellipse, rectangle arrondi, section `.dat`), loft, tableau de stations ou sketch ; repère commun avec le plan et les surfaces de la 0.8.0 ; réutiliser ou migrer les propriétés de `Plane` décidées en 8.0.5 | volume et surface mouillée contre des formes analytiques | à faire |
 | 8.7.2 | **Intégration au plan :** position de l'aile (haute, médiane, basse), incidence (0.8.0), dièdre, empennage sur le fuselage ; raccords aile ↔ fuselage | exemple d'avion complet | à faire |
+| 8.7.6 | **Structure du fuselage** (demande du mainteneur, 29/12/2026 ; construction traditionnelle ; faite après la 8.7.2) : couples à des stations choisies, tirés de la forme de la 8.7.1, lisses et longerons avec leurs encoches, assises et renforts de l'aile et de l'empennage (clé d'aile, longerons, dérive, stabilisateur), ouvertures (trappe, support moteur), talons ou référence de quille ; pièces plates étiquetées, DXF à l'échelle 1 comme en 8.6.6, et la façade | `headless` : chaque couple et lisse valide, les encoches correspondent, les fichiers DXF les contiennent, une annulation ; scénario `gui_` | à faire |
 | 8.7.3 | **Grandeurs du modèle** (liste ci-dessous), construites sur les fonctions d'une surface de 8.0.6 | tests analytiques | à faire |
 | 8.7.4 | **Recalcul en cascade :** toute modification (corde, tronçon, échelle, fuselage) met à jour les grandeurs ; tableau dans le panneau Plan ; export CSV | un paramètre modifié → grandeurs changées, rien « touché » | à faire |
 | 8.7.5 | **Exemple, guide, captures** | liens vérifiés | à faire |

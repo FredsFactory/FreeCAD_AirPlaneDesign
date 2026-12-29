@@ -97,5 +97,110 @@ check("check_wing names the problem of a wing that lost a sketch", broken["ok"] 
 
 check("API_VERSION is an integer", isinstance(A.API_VERSION, int))
 FreeCAD.closeDocument("auto")
+
+# ---------------------------------------------------------------- aircraft, structure, manufacturing (0.8.4, 0.8.6)
+import tempfile
+
+
+def answered(answer):
+    return answer["ok"] and jsonable(answer) and not answer.get("invalid")
+
+
+def turned_down(doc, call):
+    """The request is refused in JSON and leaves no object and no undo step behind."""
+    before = (len(doc.Objects), doc.UndoCount)
+    answer = call()
+    return answer["ok"] is False and isinstance(answer["error"], str) and (len(doc.Objects), doc.UndoCount) == before
+
+
+made = A.build_aircraft({"new_document": True, "span": 1200, "moving": {"wing": ["aileron"], "stabiliser": "elevator", "fin": "allmoving"}}, document="plane")
+check("build_aircraft makes the plane, its surfaces and their moving parts", answered(made) and sorted(made["surfaces"]) == ["fin", "stabiliser", "wing"] and not made["warnings"], made)
+doc = FreeCAD.getDocument("plane")
+doc.UndoMode = 1
+check("an unknown field of the spec, or a plane that is not one, is refused", turned_down(doc, lambda: A.build_aircraft({"wingspan": 1}, document="plane"))
+      and turned_down(doc, lambda: A.build_aircraft({}, plane="nope", document="plane")))
+wing = made["surfaces"]["wing"]
+kinds = [e["type"] for e in A.list_structure(wing, document="plane")["elements"]]
+check("list_structure reads the aileron", kinds == ["ControlSurface"], kinds)
+
+count = doc.UndoCount
+spar = A.add_spar(wing, {"start_chord": 25, "end_chord": 25}, document="plane")
+check("add_spar: one element, its body, one undo step", answered(spar) and len(spar["bodies"]) == 1 and doc.UndoCount == count + 1, (spar, doc.UndoCount - count))
+others = [A.add_key(wing, document="plane"), A.add_comb(wing, {"orientation": "trailing_edge"}, document="plane"), A.add_lightening(wing, {"count": 2}, document="plane"),
+          A.add_control_surface(wing, "flap", document="plane")]
+check("add_key, add_comb, add_lightening, add_control_surface", all(answered(a) for a in others) and len(others[3]["bodies"]) == 3, others)
+listed = A.list_structure(wing, document="plane")
+check("list_structure gives every element with its settings, in JSON", listed["ok"] and jsonable(listed) and len(listed["elements"]) == 6
+      and listed["elements"][1]["properties"]["StartChord"] == 25.0, listed)
+changed = A.set_structure(wing, spar["element"], {"StartChord": 35.0}, document="plane")
+check("set_structure writes a setting", answered(changed) and changed["properties"]["StartChord"] == 35.0, changed)
+doc.undo()
+check("... and one undo takes it back", doc.getObject(spar["element"]).StartChord == 25.0)
+check("an unknown option, property, element or kind is refused, nothing made", turned_down(doc, lambda: A.add_spar(wing, {"colour": "red"}, document="plane"))
+      and turned_down(doc, lambda: A.set_structure(wing, spar["element"], {"Colour": 1}, document="plane"))
+      and turned_down(doc, lambda: A.remove_structure(wing, "nope", document="plane"))
+      and turned_down(doc, lambda: A.add_control_surface(wing, "spoiler", document="plane"))
+      and turned_down(doc, lambda: A.add_all_moving(wing, document="plane")))
+gone = A.remove_structure(wing, spar["element"], document="plane")
+check("remove_structure", answered(gone) and doc.getObject(spar["element"]) is None, gone)
+
+check("no tabs and no files before the traditional build is chosen", turned_down(doc, lambda: A.make_building_tabs(wing, document="plane"))
+      and A.export_parts(wing, document="plane")["ok"] is False)
+folder = tempfile.mkdtemp()
+count = doc.UndoCount
+chosen = A.set_manufacturing(wing, "traditional", {"TabHeight": 8.0}, folder, document="plane")
+check("set_manufacturing: method, setting and folder in one undo step", chosen["ok"] and jsonable(chosen) and chosen["method"] == "traditional" and chosen["settings"]["TabHeight"] == 8.0
+      and chosen["export_folder"] == folder and doc.UndoCount == count + 1, (chosen, doc.UndoCount - count))
+tabs = A.make_building_tabs(wing, document="plane")
+low = doc.getObject(tabs["object"]).Shape.optimalBoundingBox(False).ZMin
+A.set_manufacturing(wing, settings={"TabHeight": 15.0}, document="plane")
+check("make_building_tabs, and the tabs follow their settings", answered(tabs) and abs(low - doc.getObject(tabs["object"]).Shape.optimalBoundingBox(False).ZMin - 7.0) < 0.05,
+      (low, doc.getObject(tabs["object"]).Shape.optimalBoundingBox(False).ZMin))
+order = [e["name"] for e in A.list_structure(wing, document="plane")["elements"]]
+moved = A.move_structure(wing, order[2], -2, document="plane")
+check("move_structure moves an element by two places", answered(moved) and moved["elements"][:3] == [order[2], order[0], order[1]], (order, moved))
+count = doc.UndoCount
+copied = A.duplicate_structure(wing, order[2], document="plane")
+check("duplicate_structure, one undo step", answered(copied) and copied["element"] != order[2] and doc.UndoCount == count + 1, (copied, doc.UndoCount - count))
+check("a move out of the list is refused", turned_down(doc, lambda: A.move_structure(wing, order[0], -9, document="plane")))
+written = A.export_parts(wing, document="plane")
+check("export_parts writes the files in the folder", written["ok"] and jsonable(written) and written["folder"] == folder and written["files"] and all(os.path.exists(p) for p in written["files"]), written)
+cleared = A.remove_building_tabs(wing, document="plane")
+check("remove_building_tabs", cleared["ok"] and cleared["removed"] and not A.remove_building_tabs(wing, document="plane")["removed"], cleared)
+
+read = A.aircraft_spec(made["plane"], document="plane")
+check("aircraft_spec reads back what the plane was made with", read["ok"] and jsonable(read) and read["spec"]["span"] == 1200 and read["spec"]["moving"]["fin"] == "allmoving", read)
+again = A.build_aircraft({"span": 1500}, plane=made["plane"], document="plane")
+kept = A.aircraft_spec(made["plane"], document="plane")["spec"]
+check("build_aircraft of an existing plane keeps what is not given", answered(again) and kept["span"] == 1500 and kept["moving"]["fin"] == "allmoving"
+      and kept["moving"]["wing"] == ["aileron"] and kept["moving"]["stabiliser"] == "elevator", (again, kept))
+FreeCAD.closeDocument("plane")
+
+# ---------------------------------------------------------------- panels and ribs (0.8.1)
+FreeCAD.newDocument("panels")
+doc = FreeCAD.getDocument("panels")
+doc.UndoMode = 1
+wing = A.create_wing({"rows": ROWS, "profile": "NACA 2412"}, document="panels")["wing"]
+first, second = [p["name"] for p in A.list_panels(wing, document="panels")["panels"]]
+q = A.wing_quantities(wing, document="panels")
+check("wing_quantities gives each panel, and they add up", q["ok"] and jsonable(q) and len(q["panels"]) == 2 and abs(sum(p["area"] for p in q["panels"]) - q["quantities"]["area"]) < 1.0, q)
+count = doc.UndoCount
+edited = A.set_panel(wing, second, {"span": 500, "tip_chord": 120, "twist": -2}, document="panels")
+check("set_panel: span, tip chord and twist in one undo step", answered(edited) and abs(edited["geometry"]["span"] - 500) < 1e-6 and abs(edited["geometry"]["tip_chord"] - 120) < 1e-6
+      and doc.UndoCount == count + 1, (edited, doc.UndoCount - count))
+check("a refused value changes nothing, even after a good one", turned_down(doc, lambda: A.set_panel(wing, second, {"span": 700, "twist": 90}, document="panels"))
+      and abs(A.set_panel(wing, second, {"twist": -2}, document="panels")["geometry"]["span"] - 500) < 1e-6)
+split = A.insert_panel(first, document="panels")
+check("insert_panel", answered(split) and len(split["panels"]) == 3, split)
+copy = A.duplicate_panel(wing, second, document="panels")
+check("duplicate_panel", answered(copy) and len(copy["panels"]) == 4, copy)
+dropped = A.delete_panel(wing, copy["panel"], document="panels")
+check("delete_panel", answered(dropped) and len(dropped["panels"]) == 3, dropped)
+ribs = A.list_panels(wing, document="panels")["panels"][0]["ribs"]
+profiled = A.set_rib(ribs[1]["name"], {"naca": "0012"}, document="panels")
+check("set_rib changes the profile of one rib", answered(profiled) and profiled["changed"] == [ribs[1]["name"]] and doc.getObject(ribs[1]["name"]).NacaProfil == "0012", profiled)
+check("a chord that follows the panel, an unknown panel or field are refused", turned_down(doc, lambda: A.set_rib(ribs[1]["name"], {"chord": 90}, document="panels"))
+      and turned_down(doc, lambda: A.set_panel(wing, "nope", {"span": 1}, document="panels")) and turned_down(doc, lambda: A.set_panel(wing, first, {"colour": 1}, document="panels")))
+FreeCAD.closeDocument("panels")
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

@@ -12,16 +12,17 @@ Pour l'installation et un démarrage rapide, voir le [README](../README.md). Ce 
 4. [L'assistant de création d'un aéronef](#lassistant-de-création-dun-aéronef)
 5. [Créer une aile](#créer-une-aile)
 6. [Modifier une aile](#modifier-une-aile)
-7. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
-8. [Nervures et profils](#nervures-et-profils)
-9. [Structure de l'aile](#structure-de-laile)
-10. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
-11. [Ailes d'exemple](#ailes-dexemple)
-12. [Nacelles](#nacelles)
-13. [Vides de cavité](#vides-de-cavité)
-14. [Langues](#langues)
-15. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
-16. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
+7. [Grandeurs de l'aile](#grandeurs-de-laile)
+8. [Déplacer et modeler une aile avec les poignées 3D](#déplacer-et-modeler-une-aile-avec-les-poignées-3d)
+9. [Nervures et profils](#nervures-et-profils)
+10. [Structure de l'aile](#structure-de-laile)
+11. [Plans : les trois vues d'un modèle](#plans--les-trois-vues-dun-modèle)
+12. [Ailes d'exemple](#ailes-dexemple)
+13. [Nacelles](#nacelles)
+14. [Vides de cavité](#vides-de-cavité)
+15. [Langues](#langues)
+16. [Documents faits avec une version plus ancienne](#documents-faits-avec-une-version-plus-ancienne)
+17. [Recharger le code pendant le développement](#recharger-le-code-pendant-le-développement)
 
 ## Les commandes
 
@@ -68,7 +69,7 @@ Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sél
 
 *Air Plane Design > Assistant de création d'un aéronef...* fabrique un avion entier en trois pages (on peut revenir en arrière) :
 
-1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut).
+1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut). La même page propose les **parties mobiles** : ailerons et volets sur l'aile, et pour chaque surface de l'empennage *fixe*, sa gouverne (profondeur, direction) ou *monobloc* ; rien n'est demandé au départ. Une partie impossible à découper est signalée après la construction de l'aéronef.
 2. **Les trois vues** (facultatif ; sans elles les surfaces prennent les proportions de l'envergure : une aile d'allongement 7, un stabilisateur de 35 % de l'envergure, une dérive de 14 %) : *a* découper la planche trois vues, *b* mettre les plans à l'échelle (cliquez les deux bouts d'aile : l'envergure cible est la longueur ; puis le nez et la queue sur le plan de dessus et sur le profil), *c* cliquer sur le profil le nez et le bord d'attaque d'emplanture de l'aile, du stabilisateur (ou de l'empennage en V) et de la dérive, *d, e, f* relever la forme de chaque surface (bord d'attaque et de fuite de chaque station). Chaque étape peut être refaite ; les plans vont dans l'arbre de l'avion, créé quand le premier plan arrive.
 3. **La génération** : un résumé dit ce qui vient des plans et ce qui vient des proportions ; *Générer l'avion* fait l'aile à l'origine et les surfaces d'empennage, **chacune dans un repère propre** (un conteneur qui porte sa position et sa direction : celui de l'aile est à l'origine, celui de la dérive pointe vers le haut, celui du V est incliné), les repères d'empennage aux points cliqués, en une étape d'annulation. Annuler retire l'avion que l'assistant a fait pour les plans.
 
@@ -132,13 +133,22 @@ La forme en plan et une ligne de lecture (demi-envergure, surface, allongement, 
 
 Les commandes du menu font les mêmes choses sur une sélection : **Forme en plan...**, **Nervures par section...**, **Insérer un tronçon**. Si un croquis de l'aile a été supprimé ou ne correspond plus aux tronçons, **Reconstruire le chemin et les bords de l'aile** le rétablit à partir des nervures.
 
-**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en trois onglets :
+**Le panneau d'aile** (*Afficher/masquer le panneau d'aile*, ou un double clic sur une aile) modifie l'aile tronçon par tronçon, en quatre onglets : *Grandeurs* (voir [Grandeurs de l'aile](#grandeurs-de-laile)), *Tronçon*, *Nervures* et *Structure*.
 
 ![Panneau d'aile, onglet Tronçon](images/fr/wing-panel-panel.png)
 ![Panneau d'aile, onglet Nervures](images/fr/wing-panel-ribs.png)
 ![Panneau d'aile, onglet Structure](images/fr/wing-panel-structure.png)
 
 **Supprimer un tronçon.** Sélectionnez-le et supprimez-le. Un tronçon du milieu (ou le premier) est fusionné dans le suivant : le tronçon suivant couvre son envergure, l'aile garde sa longueur, la jonction disparaît. Supprimer le tronçon de bout raccourcit l'aile. Une aile à bords courbes (elliptique) refuse et dit pourquoi. La nervure racine de l'aile et les nervures racine et de bout d'un tronçon sont protégées : supprimez plutôt le tronçon, ou annulez. Dans l'arbre, une **boîte de confirmation** demande d'abord (un tronçon part avec ses nervures ; *Annuler* le rend) ; supprimer une nervure intermédiaire demande aussi, et les nervures racine et de bout d'un tronçon sont refusées avec un message.
+
+## Grandeurs de l'aile
+
+L'onglet **Grandeurs**, le premier du panneau Aile, mesure la surface de l'aile affichée :
+
+* **toute l'aile :** envergure, surface, allongement, effilement (corde au saumon / corde à l'emplanture), corde moyenne, corde moyenne aérodynamique, sa distance à l'emplanture en envergure, et le recul de son bord d'attaque par rapport à celui d'emplanture ;
+* **chaque tronçon :** son envergure (un côté), sa surface, sa part de la surface de l'aile et son effilement. Le tronçon sélectionné dans la liste est mis en évidence.
+
+Les valeurs suivent chaque modification, et rien n'est écrit dans le document. La surface est celle vue de dessus : le dièdre ne la change pas, et les surfaces comptent les deux côtés d'une aile symétrique. Les cordes sont mesurées le long de la ligne de corde des nervures : une aile vrillée a donc une surface un peu supérieure à sa projection (+0,04 % à 3°, +0,45 % à 10°). Une ancienne aile sans nervure à son emplanture ne peut pas être mesurée : l'onglet dit pourquoi.
 
 ## Déplacer et modeler une aile avec les poignées 3D
 
@@ -204,7 +214,22 @@ Des longerons, une clé d'aile et des peignes découpent les nervures et ont cha
 - **Longerons** : un *plat* (rectangle) ou un *tube* (tige, ou creux avec une paroi). Choisissez sa place sur la corde, sa hauteur dans le profil (centré sur la ligne moyenne, libre, ou à fleur de l'extrados ou de l'intrados) et son **orientation** : *perpendiculaire* à la nervure d'emplanture (par défaut), *bord d'attaque* (parallèle à lui) ou *corde* (un pourcentage de la corde locale).
 - **Clé d'aile** : une tige avec son fourreau depuis l'emplanture, droite ou inclinée comme le bord d'attaque ; elle fait un trou rond dans les nervures qu'elle traverse.
 - **Peignes** : une âme mince perpendiculaire aux nervures, fendue à chaque nervure alors que les nervures sont encochées, pour qu'elles s'emboîtent. Un peigne peut se placer autour d'un longeron ou à côté (devant ou derrière), peut suivre le profil de l'intrados à l'extrados, peut ouvrir ses fentes en haut ou en bas, et peut être coupé en plusieurs parties assemblées par des dents.
+- **Longerons, peignes et clefs avec une gouverne** : ils traversent ses nervures et les nervures ajoutées aux extrémités de la découpe. Un longeron ou un peigne entièrement derrière la charnière est interrompu aux deux jeux et sa partie centrale part avec la gouverne ; celui qui est à cheval sur la charnière reste entier, avec un avertissement dans la vue Rapport.
+- **Fabrication** (onglet du panneau Aile) : choisissez pour chaque surface comment elle est fabriquée (structure classique, impression 3D, fil chaud), ses réglages et le dossier d'export (par défaut `<document>_parts` à côté du document). Ils sont enregistrés avec le document. Pour la structure classique, **Créer les talons de chantier** place des talons sous chaque nervure (2 à 20 et 60 % de la corde, larges de 10 mm, le plus bas haut de 5 mm, tous réglables), dont les pieds sont dans le plan de la planche du tronçon : montez chaque tronçon sur sa planche puis coupez les talons le long du profil. Les nervures ne sont pas modifiées. **Exporter les fichiers (DXF)** écrit dans le dossier d'export, à l'échelle 1 en millimètres : les nervures (évidements, encoches et talons), les nervures des gouvernes, les peignes et longerons plats déroulés, et une liste de débit avec les joncs et tubes. Calques : `CUT` (rouge), `MARK` (bleu : où couper les talons), `TEXT` (étiquettes) ; les contours sont élargis de la moitié de la largeur de coupe. Pour une surface symétrique, découpez chaque pièce en deux exemplaires. Une encoche de peigne ou de longeron sous une nervure se prolonge à travers le talon qui s'y trouve.
+- **Peigne au bord de fuite** : choisissez l'orientation *bord de fuite* dans le cadre du peigne, puis la distance en avant du bord de fuite (10 mm au départ). Le peigne garde cette distance sur chaque nervure, quel que soit l'effilement.
+- **Empennage** : sur un stabilisateur la barre d'outils propose une **profondeur** (charnière à 65 % de la corde) et sur une dérive une **direction** (60 %), de 8 à 95 % de l'envergure ; l'un ou l'autre peut à la place être **monobloc** : un jonc de pivot droit à 25 % de la corde d'emplanture, qui entre dans les nervures. Un empennage en V est un stabilisateur : ses gouvernes sont sur les deux moitiés.
+- **Ailerons et volets** : les deux derniers boutons de la barre d'outils en découpent un dans l'aile (aileron : de 55 à 95 % de la demi-envergure, charnière à 75 % de la corde ; volet : de 5 à 45 %, charnière à 70 % ; jeu de 1 mm), puis son envergure, sa charnière et son jeu se modifient comme pour tout élément. Les nervures et la peau sont coupées, et la partie mobile est un corps à part. Les éléments s'ajoutent avec la **barre d'outils** au-dessus de la liste ; le nom de chaque image est dans son infobulle. Le cadre de l'élément sélectionné a **dupliquer**, **monter** et **descendre** à gauche, et la croix qui le supprime à droite (l'ordre de la liste compte pour les évidements).
+- **Une direction qui dépasse la dérive** : dans le cadre de la gouverne, *Contour sous l'emplanture* (ou *au-dessus du saumon*) reçoit des stations `distance avant arrière ; ...` en mm : la distance au-delà de ce bout, puis où la partie commence et finit, mesurées depuis la charnière prolongée en ligne droite (`avant` négatif : corne de compensation). Par exemple `40 0 78; 90 0 68; 122 0 30`. La gouverne va alors jusqu'à ce bout de la dérive, dont la nervure d'extrémité est coupée à la charnière. Il en va de même pour les autres gouvernes ; les grandeurs de l'aile ne comptent pas ce qui dépasse. Voir le [tutoriel des gouvernes](CONTROL_SURFACE_TUTORIAL.md), ou le bouton **?** de l'élément sélectionné (chaque type d'élément a son aide).
 - Sélectionnez un élément dans la liste pour modifier tous ses paramètres ; chaque changement est une étape d'annulation. Les nouvelles nervures (quand vous ajoutez des nervures à un tronçon, coupez un tronçon ou changez la forme en plan) sont découpées par les éléments qui les couvrent.
+
+### Alléger les nervures et les peignes
+
+- **Nervures** : le bouton *Allègement* ajoute un motif d'évidements entre deux positions de la corde, sur une plage d'envergure : cercle, fente, rectangle à coins arrondis ou non, ou *profil* (par défaut : l'évidement suit le contour de la nervure). Vous fixez le nombre d'évidements et la **matière restante autour d'un évidement** (mm), au contour, aux longerons, peignes et clef, et entre évidements. Un évidement qui la romprait est réduit ou omis, et le panneau annonce la matière qui reste dans les nervures. L'aile doit avoir des nervures épaisses (3 mm par défaut).
+- **Peignes** : dans le cadre d'un peigne, *Évidements de l'âme* place un ou plusieurs évidements dans chaque travée entre deux nervures, avec la même marge.
+
+![Une demi-aile à nervures allégées, peigne allégé et aileron](images/lightened-wing.png)
+
+Le [tutoriel allègements et ailerons](LIGHTENING_TUTORIAL.md) construit cette aile, qui est `examples/LightenedWing.FCStd`.
 
 ![Un longeron avec un peigne dessous et dessus, un peigne derrière et la clé d'aile](images/structure-wing.png)
 

@@ -37,6 +37,20 @@ def _addSparProperties(obj, spar=None, beside="none"):
     obj.BesideSpar = beside
 
 
+TRAILING = "trailing_edge"  # the orientation only a comb has: parallel to the trailing edge
+DEFAULT_TRAILING_OFFSET = 10.0  # mm
+
+
+def _addTrailingEdge(obj):
+    """Let the comb follow the trailing edge: the fourth orientation and its distance."""
+    if TRAILING not in obj.getEnumerationsOfProperty("Orientation"):
+        current = obj.Orientation
+        obj.Orientation = list(OR.ORIENTATIONS) + [TRAILING]
+        obj.Orientation = current
+    if "TrailingOffset" not in obj.PropertiesList:
+        obj.addProperty("App::PropertyLength", "TrailingOffset", "Orientation", "trailing_edge: distance ahead of the trailing edge, to the middle of the web (mm)").TrailingOffset = DEFAULT_TRAILING_OFFSET
+
+
 class WingComb:
     """Proxy of the ``WingComb`` definition."""
 
@@ -71,7 +85,10 @@ class WingComb:
         obj.addProperty("App::PropertyLength", "TeethDepth", "Split", "How far a tooth reaches along the span (mm); 0 = half of the web height").TeethDepth = 0.0
         obj.addProperty("App::PropertyLength", "Clearance", "Comb", "Extra room cut in the ribs around the web (mm)").Clearance = clearance
         _addSparProperties(obj)
-        OR.addOrientationProperties(obj, orientation, position, root_x)
+        OR.addOrientationProperties(obj, None if orientation == TRAILING else orientation, position, root_x)
+        _addTrailingEdge(obj)
+        if orientation == TRAILING:
+            obj.Orientation = TRAILING
         combLightening.addProperties(obj)
 
     def onDocumentRestored(self, obj):
@@ -81,6 +98,7 @@ class WingComb:
         if "BesideSpar" not in obj.PropertiesList:  # a comb saved before it could stand beside a spar
             _addSparProperties(obj)
         OR.addLegacyOrientation(obj)  # a comb saved before the orientation could be chosen: a % of the chord
+        _addTrailingEdge(obj)  # a comb saved before it could follow the trailing edge
 
     def execute(self, obj):
         pass
@@ -121,7 +139,10 @@ class WingComb:
         if spar is not None:
             x = spar.Proxy.localX(spar, rib) + self.offsetOf(obj)  # against its spar, wherever the spar stands
         else:
-            x = OR.localX(obj, rib, self.chordAt(obj, rib.Placement.Base.y)) + self.offsetOf(obj)
+            if getattr(obj, "Orientation", "chord") == TRAILING:
+                x = chord - float(obj.TrailingOffset) + self.offsetOf(obj)  # the same distance from the trailing edge on every rib
+            else:
+                x = OR.localX(obj, rib, self.chordAt(obj, rib.Placement.Base.y)) + self.offsetOf(obj)
         fraction = min(1.0, max(0.0, x / chord)) if chord else 0.0  # where the web really stands in the profile
         coords = rib.Coordinates
         if len(coords):
@@ -348,6 +369,8 @@ class WingCombBody:
         obj.addProperty("App::PropertyLinkList", "Ribs", "Comb", "The ribs the comb holds").Ribs = ribs
 
     def execute(self, obj):
+        from .controlSurface import splitMember  # here: controlSurface imports spar
+
         comb = obj.Comb
         ribs = distinctRibs([r for r in obj.Ribs if comb.Proxy.covers(comb, r.Placement.Base.y)])
         if len(ribs) < 2:
@@ -355,9 +378,9 @@ class WingCombBody:
             return
         solids = comb.Proxy.pieces(comb, ribs)
         if comb.Proxy.cuts(comb):
-            obj.Shape = Part.makeCompound([Part.makeCompound(part) for part in comb.Proxy.split(comb, solids)])
+            obj.Shape = splitMember(obj, comb, Part.makeCompound([Part.makeCompound(part) for part in comb.Proxy.split(comb, solids)]))
         else:
-            obj.Shape = Part.makeCompound(solids)
+            obj.Shape = splitMember(obj, comb, Part.makeCompound(solids))
 
     def __getstate__(self):
         return None

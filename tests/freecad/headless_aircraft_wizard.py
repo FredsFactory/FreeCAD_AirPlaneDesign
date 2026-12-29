@@ -177,4 +177,33 @@ except AS.SpecError:
     check("a span of 3 mm is refused", True)
 FreeCAD.closeDocument(doc.Name)
 
+# ---- the moving parts the wizard proposes (roadmap 8.6.3)
+from airplanedesign.modules.airPlaneStructure import structure as ST
+
+
+def moving(wing):
+    return sorted("pivot" if getattr(e, "Pivot", False) else e.Kind for e in ST.elements(wing) if getattr(e, "Pivot", False) or "Gap" in e.PropertiesList)
+
+
+doc = FreeCAD.newDocument("moving")
+spec = dict(AS.newSpec(), moving={"wing": ["aileron", "flap"], "stabiliser": "elevator", "fin": "allmoving", "vtail": "elevator"})
+result = AS.buildAircraft(doc, spec)
+got = {surface: moving(wing) for surface, wing in result["surfaces"].items()}
+check("ailerons and flaps on the wing, an elevator on the stabiliser, an all-moving fin", got == {"wing": ["aileron", "flap"], "stabiliser": ["elevator"], "fin": ["pivot"]} and not result["warnings"]
+      and not [o.Name for o in doc.Objects if "Invalid" in o.State], (got, result["warnings"]))
+check("the spec keeps the choice", AS.loadSpec(result["plane"])["moving"] == spec["moving"])
+again = AS.buildAircraft(doc, dict(spec, tail="v"), result["plane"])
+got = {surface: moving(wing) for surface, wing in again["surfaces"].items()}
+check("regenerated with a V tail: an elevator on it, no orphan of the first moving parts", got == {"wing": ["aileron", "flap"], "vtail": ["elevator"]}
+      and len([o for o in doc.Objects if "Control" in o.PropertiesList]) == 9, (got, len([o for o in doc.Objects if "Control" in o.PropertiesList])))
+doc.undo()
+check("one undo gives the first aircraft back", moving(result["surfaces"]["fin"]) == ["pivot"])
+swept = dict(spec, planforms={"stabiliser": [{"span": 300.0, "root_chord": 100.0, "tip_chord": 80.0, "sweep": 600.0, "dihedral": 0.0, "twist": 0.0, "ribs": 5}]},
+             moving={"wing": [], "stabiliser": "allmoving", "fin": "", "vtail": ""})
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.newDocument("swept")
+result = AS.buildAircraft(doc, swept)
+check("a moving part that cannot be made: the aircraft is built and a warning says why", len(result["surfaces"]) == 3 and len(result["warnings"]) == 1 and not moving(result["surfaces"]["stabiliser"]), result["warnings"])
+FreeCAD.closeDocument(doc.Name)
+
 print("AIRCRAFT WIZARD DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

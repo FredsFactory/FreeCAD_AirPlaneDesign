@@ -93,8 +93,12 @@ def _structureSpecs(wing):
         return out
     for element in elements:
         fields = CHORD_FIELDS.get(type(element.Proxy).__name__)
-        if fields is None or getattr(element, "Spar", None) is not None or str(getattr(element, "Orientation", "chord")) != "chord":
+        orientation = str(getattr(element, "Orientation", "chord"))
+        trailing = orientation == "trailing_edge"  # a comb along the trailing edge: its balls set the distance to it (mm), not a percentage
+        if fields is None or getattr(element, "Spar", None) is not None or not (orientation == "chord" or trailing):
             continue
+        if trailing:
+            fields = ("TrailingOffset", "TrailingOffset")
         covered = [r for r in ribs if element.Proxy.covers(element, r.Placement.Base.y)]
         if len(covered) < 2:
             continue
@@ -106,7 +110,7 @@ def _structureSpecs(wing):
             value = float(getattr(element, field))
             if value < 0:  # a comb with ChordPositionEnd = -1 follows its start
                 value = float(getattr(element, fields[0]))
-            out.append({"kind": "structure", "panel": 0, "element": element.Name, "end": end, "field": field, "value": value, "chord": float(rib.Chord), "point": _toGlobal(wing, centre)})
+            out.append({"kind": "structure", "panel": 0, "element": element.Name, "end": end, "field": field, "value": value, "chord": float(rib.Chord), "point": _toGlobal(wing, centre), "mm": trailing})
     return out
 
 
@@ -405,7 +409,10 @@ class Handles:
         drag["local"] = local
         if self._isStructure(drag["index"]):
             spec = self.specs[drag["index"]]
-            drag["value"] = min(100.0, max(0.0, spec["value"] + 100.0 * local.x / max(spec["chord"], 1e-6)))
+            if spec["mm"]:
+                drag["value"] = max(0.0, spec["value"] - local.x)  # towards the trailing edge: closer to it
+            else:
+                drag["value"] = min(100.0, max(0.0, spec["value"] + 100.0 * local.x / max(spec["chord"], 1e-6)))
         if self._isTwist(drag["index"]):
             drag["twist"] = -math.degrees(math.atan2(local.z, self.specs[drag["index"]]["chord"] * TWIST_REACH))  # a ball that goes up: the trailing edge goes up
         drag["delta"] = self._rotation().multVec(local)
@@ -608,6 +615,18 @@ def current():
     return _state["handles"]
 
 
+PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/WingPanel"
+
+
+def shown():
+    """Whether the user wants the balls in the 3D view (kept between sessions)."""
+    return FreeCAD.ParamGet(PARAM_PATH).GetBool("ShowHandles", True)
+
+
+def setShown(value):
+    FreeCAD.ParamGet(PARAM_PATH).SetBool("ShowHandles", bool(value))
+
+
 def clear():
     handles, _state["handles"] = _state["handles"], None
     if handles is not None:
@@ -619,7 +638,7 @@ def sync(wing):
     if not available():
         return
     try:
-        if wing is None or not M.isAlive(wing) or not M.isReadable(wing) or capability(wing) is None:
+        if wing is None or not shown() or not M.isAlive(wing) or not M.isReadable(wing) or capability(wing) is None:
             clear()
             return
         view = FreeCADGui.getDocument(wing.Document.Name).ActiveView
