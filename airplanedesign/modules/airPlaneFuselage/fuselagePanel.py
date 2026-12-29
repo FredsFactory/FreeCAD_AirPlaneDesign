@@ -45,6 +45,12 @@ class FuselagePanel(QtWidgets.QWidget):
             self.buttons[key] = button
             buttons.addWidget(button)
         layout.addLayout(buttons)
+        trace = QtWidgets.QPushButton(translate("Fuselage", "Read the outlines on the plans..."))
+        trace.setAutoDefault(False)
+        trace.clicked.connect(lambda _c=False: self.askTrace())
+        self.buttons["trace"] = trace
+        layout.addWidget(trace)
+        self.tracer = None
         self.ruled = QtWidgets.QCheckBox(translate("Fuselage", "Straight lines between the stations"))
         self.ruled.toggled.connect(lambda value: self.apply(ruled=value))
         layout.addWidget(self.ruled)
@@ -139,6 +145,31 @@ class FuselagePanel(QtWidgets.QWidget):
         stations = FO.stationsOf(self.obj)
         stations[row].update(shape="outline", outline=outline)
         self.apply(stations)
+
+    def askTrace(self):
+        count, ok = QtWidgets.QInputDialog.getInt(self, translate("Fuselage", "Read the outlines on the plans..."), translate("Fuselage", "Points on each line:"), 10, 3, 30)
+        if ok:
+            self.trace(count)
+
+    def trace(self, count):
+        """Hide the window while the points are clicked in the 3D view; it comes back after Validate or Cancel."""
+        import FreeCADGui
+
+        from . import fuselageTrace
+
+        window = self.window()
+
+        def back():
+            window.show()
+            self.load()
+
+        try:
+            view = FreeCADGui.getDocument(self.obj.Document.Name).ActiveView
+            self.tracer = fuselageTrace.FuselageTracer(view, self.obj, count, finished=back, main=FreeCADGui.getMainWindow())
+        except ValueError as exc:
+            self.message.setText(str(exc))
+            return
+        window.hide()
 
     def askOutline(self):
         row = self.table.currentRow()

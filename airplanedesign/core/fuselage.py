@@ -80,3 +80,64 @@ def parseOutline(text):
 def defaultStations(length, width, height):
     """A plain fuselage of those dimensions."""
     return [station(fx * length, fw * width, fh * height) for fx, fw, fh in DEFAULT_PROFILE]
+
+
+def _at(line, x):
+    """The value of the polyline ``line`` = [(x, value), ...] at ``x``; its end values outside its range."""
+    if x <= line[0][0]:
+        return line[0][1]
+    for (xa, a), (xb, b) in zip(line, line[1:]):
+        if x <= xb:
+            return a + (b - a) * (x - xa) / (xb - xa) if xb > xa else b
+    return line[-1][1]
+
+
+def _polyline(points, name):
+    line = [(float(x), float(v)) for x, v in points]
+    if len(line) < 2 or any(b[0] < a[0] for a, b in zip(line, line[1:])) or line[-1][0] <= line[0][0]:
+        raise ValueError(translate("Fuselage", "%s: click at least two points, from the nose to the tail") % name)
+    return line
+
+
+def stationsFromOutlines(top, bottom, side, count=10):
+    """``(stations, (x, z) of the nose)`` from the outlines of a fuselage, in mm: ``top`` and ``bottom`` = [(x, z), ...] of the profile, ``side`` =
+    [(x, half width), ...] of the top view, each from the nose to the tail. At most ``count`` stations, put where the shape bends most."""
+    top = _polyline(top, translate("Fuselage", "Top outline"))
+    bottom = _polyline(bottom, translate("Fuselage", "Bottom outline"))
+    side = _polyline([(x, abs(w)) for x, w in side], translate("Fuselage", "Side outline"))
+    if int(count) < 2:
+        raise ValueError(translate("Fuselage", "at least two stations"))
+    x0, x1 = min(top[0][0], bottom[0][0]), max(top[-1][0], bottom[-1][0])
+
+    def shape(x):
+        return (_at(top, x), _at(bottom, x), 2.0 * _at(side, x))
+
+    candidates = sorted({x for line in (top, bottom, side) for x, _v in line if x0 < x < x1})
+    chosen = [x0, x1]
+    while len(chosen) < int(count):
+        worst, best = 0.5, None  # mm: closer than that to a straight line, a point needs no station
+        for x in candidates:
+            if x in chosen:
+                continue
+            a = max(c for c in chosen if c < x)
+            b = min(c for c in chosen if c > x)
+            if min(x - a, b - x) < (x1 - x0) / 100.0:
+                continue
+            t = (x - a) / (b - a)
+            error = max(abs(v - (va + (vb - va) * t)) for v, va, vb in zip(shape(x), shape(a), shape(b)))
+            if error > worst:
+                worst, best = error, x
+        if best is None:
+            break
+        chosen = sorted(chosen + [best])
+    nose_z = sum(shape(x0)[:2]) / 2.0
+    out = []
+    for x in chosen:
+        high, low, width = shape(x)
+        height = abs(high - low)
+        if width < 1.0 and height < 1.0:
+            width = height = 0.0
+        else:
+            width, height = max(width, 1.0), max(height, 1.0)
+        out.append(station(round(x - x0, 2), round(width, 2), round(height, 2), round((high + low) / 2.0 - nose_z, 2)))
+    return out, (x0, nose_z)

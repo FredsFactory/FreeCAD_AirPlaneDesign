@@ -242,10 +242,11 @@ The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 - A new fuselage takes the reference dimensions of the plane when they are given (an aircraft made by the wizard has its length and the place of its nose), else it is in proportion to the span.
 - **One row per station**, from the nose to the tail: distance from the nose, width, height, height of the centre, shape (round, ellipse, rounded rectangle with its corner radius, or an outline read from a `.dat` file with one `y z` per line). A width and height of 0 at an end make a point.
 - *Add a station* puts one half way to the next; *Straight lines between the stations* replaces the smooth surface by a ruled one.
+- **Read the outlines on the plans...** (the profile and the top plan cut and scaled first): choose the number of points per line, then click the top line and the bottom line on the profile, and one side on the top plan, each from the nose to the tail; leave the canopy out. A point can be redone before *Validate*. The stations are put where the shape bends most.
 - The window shows the length, the volume and the wetted area. Each change is one undo step; a change that cannot make a sound solid is refused.
-- From a script: `create_fuselage`, `set_fuselage`, `describe_fuselage`.
+- From a script: `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`.
 
-Not there yet: the outlines read on the plans, a sketch as a section, the junctions with the wing and the tail, the structure (formers, stringers).
+Not there yet: a sketch as a section, the junctions with the wing and the tail, the structure (formers, stringers).
 
 ## Plans: the three views of a model
 

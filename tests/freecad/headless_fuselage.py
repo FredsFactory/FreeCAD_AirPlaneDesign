@@ -170,6 +170,25 @@ half = A.describe_fuselage(body.Name, "plane")
 check("scaling the model scales the fuselage", close(half["volume"], volume / 8) and close(half["length"], made["length"] / 2) and close(half["position"][0], made["position"][0] / 2), (half["volume"], volume))
 FreeCAD.closeDocument("plane")
 
+# ---------------------------------------------------------------- from the outlines of the plans
+doc = FreeCAD.newDocument("lines")
+doc.UndoMode = 1
+straight = A.fuselage_from_outlines([[10, 60], [510, 60]], [[10, -40], [510, -40]], [[10, 50], [510, 50]], document="lines")
+check("straight outlines make an elliptic tube of two stations, placed on the plan", straight["ok"] and len(straight["stations"]) == 2 and straight["position"] == [10, 0, 10]
+      and close(straight["volume"], math.pi * 50 * 50 * 500), straight)
+bent = A.fuselage_from_outlines([[0, 0], [100, 60], [300, 70], [600, 20]], [[0, 0], [100, -50], [300, -60], [600, -5]], [[0, 0], [100, 45], [300, 55], [600, 3]], stations=6,
+                                document="lines")
+check("stations where the outlines bend, a point at a sharp nose", bent["ok"] and [s["x"] for s in bent["stations"]] == [0, 100, 300, 600] and bent["stations"][0]["width"] == 0
+      and not bent["invalid"], bent)
+few = F.stationsFromOutlines([[0, 0], [100, 60], [300, 70], [600, 20]], [[0, 0], [600, -5]], [[0, 0], [300, 55], [600, 3]], 3)[0]
+check("no more stations than asked", len(few) == 3, few)
+check("outlines clicked the wrong way round are refused", not A.fuselage_from_outlines([[500, 1], [0, 1]], [[0, 0], [500, 0]], [[0, 1], [500, 1]], document="lines")["ok"])
+from airplanedesign.modules.airPlaneFuselage import fuselageTrace
+
+thirds = fuselageTrace.outlinesOf([FreeCAD.Vector(x, y, z) for x, y, z in ((0, 9, 5), (1, 9, 6), (0, 9, -5), (1, 9, -6), (0, 3, 9), (1, 4, 9))])
+check("the clicks are read a third per outline", thirds == ([(0, 5), (1, 6)], [(0, -5), (1, -6)], [(0, 3), (1, 4)]), thirds)
+FreeCAD.closeDocument("lines")
+
 doc = FreeCAD.newDocument("ref")
 from airplanedesign.modules.airPlanePlane.planeCommand import createPlane
 

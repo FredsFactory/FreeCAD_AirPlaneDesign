@@ -1299,9 +1299,34 @@
         <translation>le contour est plat</translation>
     </message>
     <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="98"/>
+        <source>%s: click at least two points, from the nose to the tail</source>
+        <translation>%s : cliquez au moins deux points, du nez à la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="105"/>
+        <source>Top outline</source>
+        <translation>Contour supérieur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="106"/>
+        <source>Bottom outline</source>
+        <translation>Contour inférieur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="107"/>
+        <source>Side outline</source>
+        <translation>Contour de côté</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="109"/>
+        <source>at least two stations</source>
+        <translation>au moins deux stations</translation>
+    </message>
+    <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="45"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="24"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="169"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="200"/>
         <source>Fuselage</source>
         <translation>Fuselage</translation>
     </message>
@@ -1397,35 +1422,76 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="48"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="150"/>
+        <source>Read the outlines on the plans...</source>
+        <translation>Relever les contours sur les plans...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="54"/>
         <source>Straight lines between the stations</source>
         <translation>Lignes droites entre les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="82"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="88"/>
         <source>Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²</source>
         <translation>Longueur %.0f mm, volume %.2f dm³, surface mouillée %.1f dm²</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="106"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="112"/>
         <source>'%s' is not a number</source>
         <translation>« %s » n'est pas un nombre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="127"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="146"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="133"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="177"/>
         <source>Select a station first.</source>
         <translation>Sélectionnez d'abord une station.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="150"/>
+        <source>Points on each line:</source>
+        <translation>Points sur chaque ligne :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="179"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="41"/>
         <source>Import an outline...</source>
         <translation>Importer un contour...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="174"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="205"/>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="19"/>
+        <source>the outlines are read on the profile and the top plan: add them first (Plans)</source>
+        <translation>les contours se relèvent sur le profil et la vue de dessus : ajoutez-les d'abord (Plans)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="40"/>
+        <source>Profile, top line: point %d of %d</source>
+        <translation>Profil, ligne supérieure : point %d sur %d</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="40"/>
+        <source>Profile, bottom line: point %d of %d</source>
+        <translation>Profil, ligne inférieure : point %d sur %d</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="41"/>
+        <source>Top plan, one side: point %d of %d</source>
+        <translation>Vue de dessus, un côté : point %d sur %d</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="44"/>
+        <source>Read the fuselage off the plans</source>
+        <translation>Relever le fuselage sur les plans</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="45"/>
+        <source>Follow each line from the nose to the tail, with more points where it bends. Leave the canopy out. The wheel zooms.</source>
+        <translation>Suivez chaque ligne du nez à la queue, avec plus de points là où elle tourne. Laissez la verrière de côté. La molette zoome.</translation>
     </message>
 </context>
 <context>

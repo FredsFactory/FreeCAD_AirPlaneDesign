@@ -242,10 +242,11 @@ Le [tutoriel de la structure de l'aile](STRUCTURE_TUTORIAL.md) décrit chaque pa
 - Un nouveau fuselage prend les dimensions de référence du plan quand elles sont données (un avion fait par l'assistant a sa longueur et la place de son nez), sinon il est proportionné à l'envergure.
 - **Une ligne par station**, du nez à la queue : distance depuis le nez, largeur, hauteur, hauteur du centre, forme (rond, ellipse, rectangle arrondi avec son rayon, ou contour lu dans un fichier `.dat` à un `y z` par ligne). Une largeur et une hauteur nulles à un bout font un point.
 - *Ajouter une station* en place une à mi-chemin de la suivante ; *Lignes droites entre les stations* remplace la surface lisse par une surface réglée.
+- **Relever les contours sur les plans...** (le profil et la vue de dessus découpés et mis à l'échelle auparavant) : choisissez le nombre de points par ligne, puis cliquez la ligne supérieure et la ligne inférieure sur le profil, et un côté sur la vue de dessus, chacune du nez à la queue ; laissez la verrière de côté. Un point peut être repris avant *Valider*. Les stations sont placées là où la forme change le plus.
 - La fenêtre affiche la longueur, le volume et la surface mouillée. Chaque changement est une étape d'annulation ; un changement qui ne peut pas faire un solide sain est refusé.
-- Par script : `create_fuselage`, `set_fuselage`, `describe_fuselage`.
+- Par script : `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`.
 
-Pas encore là : le relevé des contours sur les plans, un sketch comme section, les liaisons avec l'aile et l'empennage, la structure (couples, lisses).
+Pas encore là : un sketch comme section, les liaisons avec l'aile et l'empennage, la structure (couples, lisses).
 
 ## Plans : les trois vues d'un modèle
 

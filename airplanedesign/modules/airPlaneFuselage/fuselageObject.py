@@ -234,3 +234,15 @@ def setStations(obj, stations=None, ruled=None, position=None):
         obj.Ruled = ruled
         if at is not None:
             obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+
+
+def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):
+    """Give ``obj`` (else the fuselage of ``plane``, made when missing) the stations of the outlines of ``core.fuselage.stationsFromOutlines``,
+    as ONE undo step."""
+    stations, (x, z) = F.stationsFromOutlines(top, bottom, side, count)
+    if obj is None and plane is not None:
+        obj = next(iter(fuselagesOf(plane)), None)
+    if obj is None:
+        return createFuselage(doc, plane, stations=stations, position=(x, 0.0, z))
+    setStations(obj, stations, position=(x, 0.0, z))
+    return obj

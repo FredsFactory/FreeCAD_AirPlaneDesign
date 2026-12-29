@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines"]
 
 
 def _fail(message):
@@ -824,5 +824,19 @@ def describe_fuselage(fuselage, document=None):
         obj = _fuselage(doc, fuselage)
         return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "position": [float(v) for v in obj.Placement.Base],
                 "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None):
+    """The fuselage of ``plane`` (made when missing) from its outlines, mm in the model: ``top`` and ``bottom`` = [[x, z], ...] of the profile,
+    ``side`` = [[x, half width], ...] of the top view, each from the nose to the tail; at most ``stations`` stations, put where the shape bends
+    most. ONE undo step. Returns as ``describe_fuselage``."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations)
+        return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
