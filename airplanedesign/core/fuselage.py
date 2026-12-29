@@ -141,3 +141,42 @@ def stationsFromOutlines(top, bottom, side, count=10):
             width, height = max(width, 1.0), max(height, 1.0)
         out.append(station(round(x - x0, 2), round(width, 2), round(height, 2), round((high + low) / 2.0 - nose_z, 2)))
     return out, (x0, nose_z)
+
+
+def draggedStation(stations, index, kind, dx=0.0, dy=0.0, dz=0.0, least=1.0):
+    """The station ``index`` after its handle ``kind`` was dragged by (dx, dy, dz), as a new dict.
+
+    "top" / "bottom": that line moves along Z, the other one stays; "side": the width, on both sides; "move": the station along X (between its
+    neighbours, ``least`` away) and Z. A dragged size never goes under ``least``; a round section stays round."""
+    s = dict(stations[index])
+    if kind == "move":
+        low = stations[index - 1]["x"] + least if index > 0 else None
+        high = stations[index + 1]["x"] - least if index < len(stations) - 1 else None
+        x = s["x"] + dx
+        if low is not None:
+            x = max(x, low)
+        if high is not None:
+            x = min(x, high)
+        s["x"], s["z"] = x, s["z"] + dz
+    elif kind == "side":
+        s["width"] = max(least, s["width"] + 2.0 * dy)
+        if s["shape"] == "round":
+            s["height"] = s["width"]
+    else:
+        sign = 1.0 if kind == "top" else -1.0
+        height = max(least, s["height"] + sign * dz)
+        s["z"] += sign * (height - s["height"]) / 2.0
+        s["height"] = height
+        if s["shape"] == "round":
+            s["width"] = height
+    return s
+
+
+def insertedStation(stations, index):
+    """The stations with a new one half way between ``index`` and the next (the previous one after the last), of the mean size of the two."""
+    i = min(max(index, 0), len(stations) - 2)
+    a, b = stations[i], stations[i + 1]
+    new = dict(b if isPoint(a) else a)
+    for key in ("x", "width", "height", "z"):
+        new[key] = (a[key] + b[key]) / 2.0
+    return stations[: i + 1] + [new] + stations[i + 1 :]

@@ -10,6 +10,7 @@ from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.modules.airPlanePlans import planImages as PI
 
 from . import assembly
+from . import fuselageHandles
 from . import fuselageObject as FO
 
 # (column title, key of the station)
@@ -53,6 +54,14 @@ class FuselagePanel(QtWidgets.QWidget):
         self.buttons["trace"] = trace
         layout.addWidget(trace)
         self.tracer = None
+        self.handles = QtWidgets.QCheckBox(translate("Fuselage", "Handles in the 3D view (right click on one: add or remove a station)"))
+        self.handles.setChecked(fuselageHandles.shown())
+        self.handles.toggled.connect(self._onHandles)
+        layout.addWidget(self.handles)
+        self.outline = QtWidgets.QCheckBox(translate("Fuselage", "Show the outline in the 3D view"))
+        self.outline.setChecked(fuselageHandles.outlineShown())
+        self.outline.toggled.connect(self._onOutline)
+        layout.addWidget(self.outline)
         self.ruled = QtWidgets.QCheckBox(translate("Fuselage", "Straight lines between the stations"))
         self.ruled.toggled.connect(lambda value: self.apply(ruled=value))
         layout.addWidget(self.ruled)
@@ -114,6 +123,27 @@ class FuselagePanel(QtWidgets.QWidget):
         self.ruled.blockSignals(False)
         self.results.setText(translate("Fuselage", "Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²")
                              % (float(self.obj.FuselageLength), self.obj.FuselageVolume.Value / 1e6, self.obj.WettedArea.Value / 1e4))
+        if self.tracer is None:
+            fuselageHandles.sync(self.obj, changed=self.later)
+
+    def later(self):
+        """Reload once the running signal is over; nothing happens if the window is gone."""
+        QtCore.QTimer.singleShot(0, self._reload)
+
+    def _reload(self):
+        try:
+            if self.isVisible() and FreeCAD.listDocuments().get(self.obj.Document.Name) is not None:
+                self.load()
+        except (RuntimeError, ReferenceError):  # the widget or the fuselage is deleted
+            fuselageHandles.clear()
+
+    def _onOutline(self, value):
+        fuselageHandles.setOutlineShown(value)
+        fuselageHandles.sync(self.obj, changed=self.later)
+
+    def _onHandles(self, value):
+        fuselageHandles.setShown(value)
+        fuselageHandles.sync(self.obj, changed=self.later)
 
     def apply(self, stations=None, ruled=None):
         """Write to the fuselage; a refused change is explained and the table shows again what the object holds."""
@@ -143,15 +173,7 @@ class FuselagePanel(QtWidgets.QWidget):
 
     def addStation(self):
         """A new station half way to the next one (to the previous one after the last), with the mean size of its neighbours."""
-        stations = FO.stationsOf(self.obj)
-        i = self.table.currentRow()
-        i = min(max(i if i >= 0 else 0, 0), len(stations) - 2)
-        a, b = stations[i], stations[i + 1]
-        new = dict(b if F.isPoint(a) else a)
-        for key in ("x", "width", "height", "z"):
-            new[key] = (a[key] + b[key]) / 2.0
-        stations.insert(i + 1, new)
-        self.apply(stations)
+        self.apply(F.insertedStation(FO.stationsOf(self.obj), self.table.currentRow()))
 
     def removeStation(self):
         stations = FO.stationsOf(self.obj)
@@ -207,6 +229,7 @@ class FuselagePanel(QtWidgets.QWidget):
         window = self.window()
 
         def back():
+            self.tracer = None
             window.show()
             self.load()
 
@@ -216,6 +239,7 @@ class FuselagePanel(QtWidgets.QWidget):
         except ValueError as exc:
             self.message.setText(str(exc))
             return
+        fuselageHandles.clear()  # a click on the plans must not take a ball
         window.hide()
 
     def askOutline(self):
@@ -226,6 +250,21 @@ class FuselagePanel(QtWidgets.QWidget):
         path, _filter = QtWidgets.QFileDialog.getOpenFileName(self, translate("Fuselage", "Import an outline..."), "", "*.dat *.txt")
         if path:
             self.importOutline(row, path)
+
+
+class _Watch:
+    """Keeps the table and the balls up to date after undo, redo or a change made elsewhere."""
+
+    def __init__(self, panel):
+        self.panel = panel
+
+    def slotUndoDocument(self, _doc):
+        self.panel.later()
+
+    slotRedoDocument = slotUndoDocument
+
+    def slotRecomputedDocument(self, _doc):
+        self.panel.later()
 
 
 _window = {"dialog": None}
@@ -248,12 +287,22 @@ def show(obj, parent=None):
     dialog.setWindowModality(QtCore.Qt.NonModal)
     layout = QtWidgets.QVBoxLayout(dialog)
     layout.setContentsMargins(0, 0, 0, 0)
-    layout.addWidget(FuselagePanel(obj))
+    panel = FuselagePanel(obj)
+    layout.addWidget(panel)
+    watch = _Watch(panel)
+    FreeCAD.addDocumentObserver(watch)
+
+    def closed(_result=0):
+        FreeCAD.removeDocumentObserver(watch)
+        fuselageHandles.clear()
+
+    dialog.finished.connect(closed)
     close = QtWidgets.QPushButton(translate("Fuselage", "Close"))
     close.setAutoDefault(False)  # Enter in a cell must not close the window
     close.clicked.connect(dialog.close)
     layout.addWidget(close)
     dialog.resize(680, 480)
     dialog.show()
+    panel.load()  # now visible: the balls
     _window["dialog"] = dialog
     return dialog
