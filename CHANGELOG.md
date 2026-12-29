@@ -2,6 +2,7 @@
 
 ## 0.8.7 — unreleased, in progress / non publiée, en cours
 
+- **Formers and stringers as objects (8.7.4b).** Under the fuselage in the tree; formers lightened by segment or one by one; flat or round stringers, rigid or anchored on each former, placed by their angle. Couples et lisses sous le fuselage ; allègements ; lisses plates ou rondes, rigides ou déformables. The single structure object of earlier builds is replaced when the formers are created / l'ancien objet unique est remplacé à la création des couples.
 - **Fuselage panel (8.7.4b, first part).** In the panel of the wings, which shows the wing or the fuselage selected, with segments and the tabs Quantities, Segment, Formers, Structure, Manufacturing. Le panneau des ailes montre l'aile ou le fuselage sélectionné ; tronçons et onglets pour le fuselage.
 - **Table of the quantities (8.7.4).** A window that follows the model, mass and static margin kept on the plane, CSV export. Tableau des grandeurs qui suit le modèle, masse et marge statique conservées, export CSV.
 - **Quantities of the model (8.7.3).** Surfaces, tail volumes, estimated neutral point, centre of gravity, wing loading (`model_quantities`). Grandeurs du modèle : surfaces, volumes d'empennage, foyer estimé, centrage, charge alaire.

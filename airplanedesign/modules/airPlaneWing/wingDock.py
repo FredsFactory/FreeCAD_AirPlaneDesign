@@ -734,10 +734,13 @@ class WingDock(QtWidgets.QDockWidget):
         if objects:
             for obj in objects:
                 kind = type(getattr(obj, "Proxy", None)).__name__
-                body = obj if kind == "Fuselage" else getattr(obj, "Fuselage", None) if kind == "FuselageStructure" else None
+                part = kind in ("FuselageFormer", "FuselageStringer", "FuselageStructure")
+                body = obj if kind == "Fuselage" else getattr(obj, "Fuselage", None) if part else None
                 if body is not None:
                     if not self.showingFuselage() or self.fuselagePanel.obj is not body:
-                        self.showFuselage(body, "formers" if obj is not body else None)
+                        self.showFuselage(body)
+                    if part:
+                        self.fuselagePanel.showPart(obj)
                     return
             wing, _reason = SEL.wingFor(objects)
             if wing is not None:

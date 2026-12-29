@@ -23,6 +23,16 @@ FIELD_NAMES = (("width", QT_TRANSLATE_NOOP("Fuselage", "Width")), ("height", QT_
                ("z", QT_TRANSLATE_NOOP("Fuselage", "Centre Z")), ("shape", QT_TRANSLATE_NOOP("Fuselage", "Shape")),
                ("corner_radius", QT_TRANSLATE_NOOP("Fuselage", "Corner")))
 TABS = ("quantities", "segment", "formers", "structure", "manufacturing")
+LIGHTENING_NAMES = {"none": QT_TRANSLATE_NOOP("Fuselage", "None"), "opening": QT_TRANSLATE_NOOP("Fuselage", "Central opening"),
+                    "crossbars": QT_TRANSLATE_NOOP("Fuselage", "Opening with cross pieces"), "holes": QT_TRANSLATE_NOOP("Fuselage", "Round holes"),
+                    "rectangle": QT_TRANSLATE_NOOP("Fuselage", "Rectangular passage")}
+SECTION_NAMES = {"flat": QT_TRANSLATE_NOOP("Fuselage", "Flat"), "round": QT_TRANSLATE_NOOP("Fuselage", "Round")}
+# (key, label) of the numbers of a former lightening, and which kinds use each
+LIGHTENING_FIELDS = (("border", QT_TRANSLATE_NOOP("Fuselage", "Rim"), ("opening", "crossbars", "holes", "rectangle")),
+                     ("bar_width", QT_TRANSLATE_NOOP("Fuselage", "Cross pieces"), ("crossbars",)),
+                     ("hole_diameter", QT_TRANSLATE_NOOP("Fuselage", "Hole diameter"), ("holes",)),
+                     ("passage_width", QT_TRANSLATE_NOOP("Fuselage", "Passage width"), ("rectangle",)),
+                     ("passage_height", QT_TRANSLATE_NOOP("Fuselage", "Passage height"), ("rectangle",)))
 
 
 def _button(text, action, context="Fuselage"):
@@ -38,7 +48,8 @@ class FuselagePanel(QtWidgets.QWidget):
         self.obj = None
         self.tracer = None
         self._loading = False
-        self.formersPanel = None
+        self.currentFormer = None  # names of the former and stringer chosen in their lists
+        self.currentStringer = None
 
         outer = QtWidgets.QVBoxLayout(self)
         self.header = QtWidgets.QLabel("")
@@ -172,15 +183,107 @@ class FuselagePanel(QtWidgets.QWidget):
         layout.addWidget(self.ruled)
         layout.addStretch(1)
 
+    def _editors(self, form, rows, changed):
+        """The fields ``rows`` = [(key, label, kind)] in ``form``; returns them by key. ``changed(key, value)`` on each edit."""
+        out = {}
+        for key, text, kind in rows:
+            if isinstance(kind, dict):
+                widget = QtWidgets.QComboBox()
+                for value, name in kind.items():
+                    widget.addItem(translate("Fuselage", name), value)
+                widget.activated.connect(lambda _i, k=key, w=widget: changed(k, w.currentData()))
+            elif kind is bool:
+                widget = QtWidgets.QCheckBox()
+                widget.clicked.connect(lambda value, k=key: changed(k, bool(value)))
+            else:
+                widget = QtWidgets.QLineEdit()
+                widget.editingFinished.connect(lambda k=key, w=widget: self._typed(w, lambda value: changed(k, value)))
+            out[key] = widget
+            form.addRow(translate("Fuselage", text), widget)
+        return out
+
+    def _typed(self, widget, apply):
+        if self._loading or not self.alive():
+            return
+        text = widget.text().replace(",", ".")
+        if text == widget.property("shown"):
+            return
+        try:
+            value = float(text)
+        except ValueError:
+            self.message.setText(translate("Fuselage", "'%s' is not a number") % widget.text())
+            self.later()
+            return
+        widget.setProperty("shown", text)
+        apply(value)
+
+    def _fill(self, editors, values):
+        for key, widget in editors.items():
+            value = values.get(key)
+            if isinstance(widget, QtWidgets.QComboBox):
+                widget.setCurrentIndex(widget.findData(value))
+            elif isinstance(widget, QtWidgets.QCheckBox):
+                widget.setChecked(bool(value))
+            else:
+                text = "" if value is None else "%g" % round(value, 2)
+                widget.setText(text)
+                widget.setProperty("shown", text)
+
+    def _onlyUsed(self, form, editors, values):
+        """Show the numbers the chosen lightening uses."""
+        for key, _text, kinds in LIGHTENING_FIELDS:
+            used = values.get("lightening") in kinds
+            editors[key].setVisible(used)
+            form.labelForField(editors[key]).setVisible(used)
+
     def _formersTab(self):
         layout = self.pages["formers"]
         self.createButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Create the formers and stringers"), self.createStructure)
         layout.addWidget(self.createButton)
-        self.formersLayout = QtWidgets.QVBoxLayout()
-        layout.addLayout(self.formersLayout, 1)
+        lightening = [("lightening", QT_TRANSLATE_NOOP("Fuselage", "Lightening"), LIGHTENING_NAMES)] + [(k, t, float) for k, t, _u in LIGHTENING_FIELDS]
+        self.segmentBox = QtWidgets.QGroupBox()
+        self.segmentForm = QtWidgets.QFormLayout(self.segmentBox)
+        rows = [("count", QT_TRANSLATE_NOOP("Fuselage", "Formers between the ends"), float), ("thickness", QT_TRANSLATE_NOOP("Fuselage", "Thickness"), float)]
+        self.segmentEdits = self._editors(self.segmentForm, rows + lightening, self.setSegmentValue)
+        layout.addWidget(self.segmentBox)
+        self.formerBox = QtWidgets.QGroupBox(translate("Fuselage", "Formers"))
+        column = QtWidgets.QVBoxLayout(self.formerBox)
+        self.formerList = QtWidgets.QListWidget()
+        self.formerList.setMinimumHeight(120)
+        self.formerList.currentRowChanged.connect(self._onFormer)
+        column.addWidget(self.formerList)
+        self.formerForm = QtWidgets.QFormLayout()
+        rows = [("x", QT_TRANSLATE_NOOP("Fuselage", "From nose"), float), ("thickness", QT_TRANSLATE_NOOP("Fuselage", "Thickness"), float)]
+        self.formerEdits = self._editors(self.formerForm, rows + lightening + [("own", QT_TRANSLATE_NOOP("Fuselage", "Its own settings"), bool)], self.setFormerValue)
+        column.addLayout(self.formerForm)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Add a former"), self.addFormer))
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteFormer))
+        column.addLayout(row)
+        layout.addWidget(self.formerBox)
+        layout.addStretch(1)
 
     def _structureTab(self):
         layout = self.pages["structure"]
+        self.stringerBox = QtWidgets.QGroupBox(translate("Fuselage", "Stringers"))
+        column = QtWidgets.QVBoxLayout(self.stringerBox)
+        self.stringerList = QtWidgets.QListWidget()
+        self.stringerList.setMaximumHeight(100)
+        self.stringerList.currentRowChanged.connect(self._onStringer)
+        column.addWidget(self.stringerList)
+        self.stringerForm = QtWidgets.QFormLayout()
+        self.stringerEdits = self._editors(self.stringerForm, [
+            ("section", QT_TRANSLATE_NOOP("Fuselage", "Section"), SECTION_NAMES), ("width", QT_TRANSLATE_NOOP("Fuselage", "Width"), float),
+            ("thickness", QT_TRANSLATE_NOOP("Fuselage", "Thickness"), float), ("diameter", QT_TRANSLATE_NOOP("Fuselage", "Diameter"), float),
+            ("rigid", QT_TRANSLATE_NOOP("Fuselage", "Rigid (straight)"), bool), ("angle_start", QT_TRANSLATE_NOOP("Fuselage", "Angle at the start"), float),
+            ("angle_end", QT_TRANSLATE_NOOP("Fuselage", "Angle at the end"), float), ("symmetric", QT_TRANSLATE_NOOP("Fuselage", "On both sides"), bool)],
+            self.setStringerValue)
+        column.addLayout(self.stringerForm)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Add a stringer"), self.addStringer))
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteStringer))
+        column.addLayout(row)
+        layout.addWidget(self.stringerBox)
         box = self.assembly = QtWidgets.QGroupBox(translate("Fuselage", "Wing and tail on the fuselage"))
         form = QtWidgets.QFormLayout(box)
         self.position = QtWidgets.QComboBox()
@@ -202,6 +305,10 @@ class FuselagePanel(QtWidgets.QWidget):
         hint = QtWidgets.QLabel(translate("Fuselage", "Traditional build: the formers as DXF files at 1:1 and the list of the parts."))
         hint.setWordWrap(True)
         layout.addWidget(hint)
+        form = QtWidgets.QFormLayout()
+        self.cutWidth = QtWidgets.QLineEdit("0")
+        form.addRow(translate("Fuselage", "Width of the cut"), self.cutWidth)
+        layout.addLayout(form)
         self.exportButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Write the DXF files"), self.export)
         layout.addWidget(self.exportButton)
         layout.addStretch(1)
@@ -230,7 +337,6 @@ class FuselagePanel(QtWidgets.QWidget):
             self.header.setText(translate("Fuselage", "No fuselage selected"))
             self.list.clear()
             self.tabs.setEnabled(False)
-            self._dropFormers()
             HANDLES.clear()
             return
         self.tabs.setEnabled(True)
@@ -272,29 +378,95 @@ class FuselagePanel(QtWidgets.QWidget):
         self._loading = False
 
     def _loadFormers(self):
-        structure = FS.structureOf(self.obj)
-        self.createButton.setVisible(structure is None)
-        self.exportButton.setEnabled(structure is not None)
-        if structure is None:
-            self._dropFormers()
-        elif self.formersPanel is None or self.formersPanel.obj is not structure:
-            from .structurePanel import StructurePanel
+        formers, stringers = FS.formersOf(self.obj), FS.stringersOf(self.obj)
+        self.createButton.setVisible(not (formers or stringers))
+        for widget in (self.segmentBox, self.formerBox, self.stringerBox):
+            widget.setVisible(bool(formers or stringers))
+        self.exportButton.setEnabled(bool(formers))
+        self._loading = True
+        names = [o.Name for o in formers]
+        if self.currentFormer not in names:
+            self.currentFormer = names[0] if names else None
+        self.formerList.clear()
+        for o in formers:
+            self.formerList.addItem(translate("Fuselage", "%s: %.0f mm, %s") % (o.Label, o.X, translate("Fuselage", LIGHTENING_NAMES[str(o.Lightening)]).lower()))
+        self.formerList.setCurrentRow(names.index(self.currentFormer) if names else -1)
+        names = [o.Name for o in stringers]
+        if self.currentStringer not in names:
+            self.currentStringer = names[0] if names else None
+        self.stringerList.clear()
+        for o in stringers:
+            self.stringerList.addItem(translate("Fuselage", "%s: %s, %g and %g degrees") % (
+                o.Label, translate("Fuselage", SECTION_NAMES[str(o.Section)]).lower(), o.AngleStart, o.AngleEnd))
+        self.stringerList.setCurrentRow(names.index(self.currentStringer) if names else -1)
+        self._loading = False
+        self._loadSegmentFormers()
+        self._loadFormer()
+        self._loadStringer()
 
-            self._dropFormers()
-            self.formersPanel = StructurePanel(structure)
-            self.formersPanel.buttons["export"].hide()  # it is in the Manufacturing tab
-            for line in self.formersPanel.findChildren(QtWidgets.QLineEdit):
-                line.setMinimumWidth(40)
-            self.formersLayout.addWidget(self.formersPanel)
+    def _loadSegmentFormers(self):
+        if not self.alive():
+            return
+        i = self.currentSegment()
+        if not 0 <= i < len(FO.stationsOf(self.obj)) - 1:
+            return
+        formers = FS.segmentFormers(self.obj, i)
+        shared = [o for o in formers if not o.Own]
+        values = FS.formerValues(shared[0]) if shared else {key: None for key, *_rest in FS.FORMER_FIELDS}
+        values["count"] = len(FS.insideSegment(self.obj, i))
+        self._loading = True
+        self.segmentBox.setTitle(translate("Fuselage", "Segment %d") % (i + 1))
+        self._fill(self.segmentEdits, values)
+        self._onlyUsed(self.segmentForm, self.segmentEdits, values)
+        self._loading = False
+
+    def _chosen(self, name):
+        return self.obj.Document.getObject(name) if name and self.alive() else None
+
+    def _loadFormer(self):
+        obj = self._chosen(self.currentFormer)
+        values = FS.formerValues(obj) if obj is not None else {}
+        self._loading = True
+        self._fill(self.formerEdits, values)
+        self._onlyUsed(self.formerForm, self.formerEdits, values)
+        for widget in self.formerEdits.values():
+            widget.setEnabled(obj is not None)
+        self._loading = False
+
+    def _loadStringer(self):
+        obj = self._chosen(self.currentStringer)
+        values = FS.stringerValues(obj) if obj is not None else {}
+        self._loading = True
+        self._fill(self.stringerEdits, values)
+        for key, used in (("width", values.get("section") == "flat"), ("thickness", values.get("section") == "flat"), ("diameter", values.get("section") == "round")):
+            self.stringerEdits[key].setVisible(used)
+            self.stringerForm.labelForField(self.stringerEdits[key]).setVisible(used)
+        for widget in self.stringerEdits.values():
+            widget.setEnabled(obj is not None)
+        self._loading = False
+
+    def _onFormer(self, row):
+        if not self._loading and self.alive():
+            formers = FS.formersOf(self.obj)
+            self.currentFormer = formers[row].Name if 0 <= row < len(formers) else None
+            self._loadFormer()
+
+    def _onStringer(self, row):
+        if not self._loading and self.alive():
+            stringers = FS.stringersOf(self.obj)
+            self.currentStringer = stringers[row].Name if 0 <= row < len(stringers) else None
+            self._loadStringer()
+
+    def showPart(self, part):
+        """The tab of a former or a stringer, with it chosen."""
+        if FS.isStringer(part):
+            self.currentStringer = part.Name
+            self.tabs.setCurrentIndex(TABS.index("structure"))
         else:
-            self.formersPanel.load()
-
-    def _dropFormers(self):
-        if self.formersPanel is not None:
-            self.formersLayout.removeWidget(self.formersPanel)
-            self.formersPanel.setParent(None)
-            self.formersPanel.deleteLater()
-            self.formersPanel = None
+            if FS.isFormer(part):
+                self.currentFormer = part.Name
+            self.tabs.setCurrentIndex(TABS.index("formers"))
+        self.load()
 
     def _syncHandles(self):
         if self.tracer is not None or not self.isVisible() or not self.alive():
@@ -384,6 +556,7 @@ class FuselagePanel(QtWidgets.QWidget):
     def _onRow(self, _row):
         if not self._loading:
             self._loadSegment()
+            self._loadSegmentFormers()
             if HANDLES.current() is not None:
                 HANDLES.current().select(self.currentSegment())
 
@@ -437,18 +610,62 @@ class FuselagePanel(QtWidgets.QWidget):
     def createStructure(self):
         self._attempt(FS.createStructure, self.obj)
 
+    def setSegmentValue(self, key, value):
+        if not self._loading and self.alive():
+            value = int(value) if key == "count" else value
+            self._attempt(lambda: FS.setSegmentFormers(self.obj, self.currentSegment(), **{key: value}))
+
+    def setFormerValue(self, key, value):
+        obj = self._chosen(self.currentFormer)
+        if not self._loading and obj is not None:
+            self._attempt(lambda: FS.setFormer(obj, **{key: value}))
+
+    def addFormer(self):
+        """Half way between the chosen former and the next one (before the last one when it is chosen)."""
+        formers = FS.formersOf(self.obj)
+        if len(formers) < 2:
+            self.message.setText(translate("Fuselage", "create the formers first"))
+            return
+        i = min(max(self.formerList.currentRow(), 0), len(formers) - 2)
+        a, b = formers[i], formers[i + 1]
+
+        def add():
+            self.currentFormer = FS.addFormer(self.obj, round((a.X + a.Thickness + b.X) / 2.0, 1)).Name
+
+        self._attempt(add)
+
+    def deleteFormer(self):
+        obj = self._chosen(self.currentFormer)
+        if obj is not None:
+            self._attempt(FS.removeFormer, obj)
+
+    def setStringerValue(self, key, value):
+        obj = self._chosen(self.currentStringer)
+        if not self._loading and obj is not None:
+            self._attempt(lambda: FS.setStringer(obj, **{key: value}))
+
+    def addStringer(self):
+        def add():
+            self.currentStringer = FS.addStringer(self.obj, angle_start=0.0).Name
+
+        self._attempt(add)
+
+    def deleteStringer(self):
+        obj = self._chosen(self.currentStringer)
+        if obj is not None:
+            self._attempt(FS.removeStringer, obj)
+
     def assemble(self):
         self._attempt(assembly.assemble, PI.planeOf(self.obj), self.position.currentData(), self.tail.isChecked(), self.seats.isChecked())
 
     def export(self):
-        structure = FS.structureOf(self.obj)
         folder = None
-        if not (structure.ExportFolder or structure.Document.FileName):
+        if not self.obj.Document.FileName:
             folder = QtWidgets.QFileDialog.getExistingDirectory(self, translate("Fuselage", "Write the DXF files"))
             if not folder:
                 return
         try:
-            self.message.setText("\n".join(FS.exportStructure(structure, folder)))
+            self.message.setText("\n".join(FS.exportStructure(self.obj, folder, float(self.cutWidth.text().replace(",", ".") or 0))))
         except ValueError as exc:
             self.message.setText(str(exc))
 

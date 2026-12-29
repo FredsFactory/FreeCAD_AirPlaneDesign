@@ -16,8 +16,9 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
-           "duplicate_fuselage_segment", "delete_fuselage_segment"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
+           "duplicate_fuselage_segment", "delete_fuselage_segment",
+           "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
 def _fail(message):
@@ -857,64 +858,140 @@ def assemble_aircraft(plane, wing_position=None, tail=False, seats=True, documen
         return _fail(exc)
 
 
-def _fuselage_structure(doc, name):
+def _fuselage_part(doc, name, kind):
     obj = doc.getObject(name)
-    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != "FuselageStructure":
-        raise LookupError("%r is not a fuselage structure of %s" % (name, doc.Name))
+    if obj is None or type(getattr(obj, "Proxy", None)).__name__ != kind:
+        raise LookupError("%r is not a fuselage %s of %s" % (name, kind[len("Fuselage"):].lower(), doc.Name))
     return obj
 
 
+def _structure_change(document, change):
+    """Run ``change(FS, doc)`` (it returns the fuselage) and describe its structure."""
+    try:
+        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+        doc = _document(document)
+        return describe_fuselage_structure(change(FS, doc).Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
+        return _fail(exc)
+
+
 def create_fuselage_structure(fuselage, options=None, document=None):
-    """The formers and stringers of a fuselage, as ONE undo step. ``options``: ``motor`` (position of the motor former from the nose, mm),
-    ``motor_thickness`` (4), ``formers`` (positions, or ``[position, thickness]``, thickness 3; default: at the wing and where the shape
-    changes), ``stringers`` (number, 4), ``stringer_size`` (side of the square, 5), ``cut_width`` (DXF). Returns as
-    ``describe_fuselage_structure``."""
+    """The formers and stringers of a fuselage, objects of their own under it, as ONE undo step. ``options``: ``motor`` (position of the motor
+    former from the nose, mm), ``motor_thickness`` (4), ``formers`` (positions, or ``[position, thickness]``, thickness 3; default: at the wing
+    and where the shape changes), ``stringers`` (a list, each as the values of ``add_fuselage_stringer``; default: two flexible 5 x 5 at 45 and
+    -45 degrees, both sides), ``lightening`` ("opening"). Returns as ``describe_fuselage_structure``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.createStructure(body, **_options(options, ("motor", "motor_thickness", "formers", "stringers", "lightening")))
+        return body
+
+    return _structure_change(document, change)
+
+
+def describe_fuselage_structure(fuselage, document=None):
+    """The structure of a fuselage, read only: ``{"ok", "fuselage", "formers": [{"name", "label", "x", "thickness", "lightening", "border",
+    "bar_width", "hole_diameter", "passage_width", "passage_height", "motor", "own"}], "stringers": [{"name", "label", "section", "width",
+    "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "invalid": [names]}``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
 
         doc = _document(document)
-        obj = FS.createStructure(_fuselage(doc, fuselage), **dict(options or {}))
-        return describe_fuselage_structure(obj.Name, doc.Name)
+        body = _fuselage(doc, fuselage)
+        return {"ok": True, "fuselage": body.Name, "formers": [dict(FS.formerValues(o), name=o.Name, label=o.Label) for o in FS.formersOf(body)],
+                "stringers": [dict(FS.stringerValues(o), name=o.Name, label=o.Label, lengths=FS.lengthsOf(o)) for o in FS.stringersOf(body)],
+                "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
 
-def set_fuselage_structure(structure, values, document=None):
-    """Change a fuselage structure as ONE undo step (``values`` as the options of ``create_fuselage_structure``; ``formers`` is the whole
-    list). Refused with nothing changed. Returns as ``describe_fuselage_structure``."""
+def add_fuselage_former(fuselage, x, values=None, document=None):
+    """Add a former ``x`` mm from the nose, as ONE undo step. ``values``: ``thickness``, ``lightening`` ("none", "opening", "crossbars",
+    "holes", "rectangle"), ``border``, ``bar_width``, ``hole_diameter``, ``passage_width``, ``passage_height``, ``own``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.addFormer(body, x, **dict(values or {}))
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_former(former, values, document=None):
+    """Change a former as ONE undo step: ``x`` and the values of ``add_fuselage_former``. A change of lightening makes it its own (``own``),
+    left alone by the settings of its segment."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.setFormer(obj, **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_former(former, document=None):
+    """Delete a former, as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.removeFormer(obj)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_segment_formers(fuselage, segment, values, document=None):
+    """The formers of a segment (numbered from 0), as ONE undo step: ``count`` (so many spread between its ends), ``thickness`` and the
+    lightening values of ``add_fuselage_former``, given to those that are not lightened on their own."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setSegmentFormers(body, int(segment), **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def add_fuselage_stringer(fuselage, values=None, document=None):
+    """Add a stringer, as ONE undo step. ``values``: ``section`` ("flat" or "round"), ``width`` and ``thickness`` (flat, 5), ``diameter``
+    (round, 5), ``rigid`` (a straight rod; else it bends, anchored on every former), ``angle_start`` and ``angle_end`` (degrees around the
+    section: 0 side, 90 top), ``symmetric`` (also on the other side, True)."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.addStringer(body, **dict(values or {}))
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_stringer(stringer, values, document=None):
+    """Change a stringer (values of ``add_fuselage_stringer``), as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, stringer, "FuselageStringer")
+        body = obj.Fuselage
+        FS.setStringer(obj, **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_stringer(stringer, document=None):
+    """Delete a stringer, as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, stringer, "FuselageStringer")
+        body = obj.Fuselage
+        FS.removeStringer(obj)
+        return body
+
+    return _structure_change(document, change)
+
+
+def export_fuselage_parts(fuselage, folder=None, cut_width=0.0, document=None):
+    """Write the DXF of the formers (``cut_width``: of the tool, added around them) and the list of the parts (``folder``: default beside the
+    document). ``{"ok", "files": [paths]}``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
 
         doc = _document(document)
-        obj = _fuselage_structure(doc, structure)
-        FS.setStructure(obj, **dict(values))
-        return describe_fuselage_structure(obj.Name, doc.Name)
-    except Exception as exc:  # noqa: BLE001
-        return _fail(exc)
-
-
-def describe_fuselage_structure(structure, document=None):
-    """A fuselage structure, read only: ``{"ok", "structure", "fuselage", "settings", "formers": [part names], "stringers": [{"name",
-    "length"}], "invalid": [names]}``."""
-    try:
-        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
-
-        doc = _document(document)
-        obj = _fuselage_structure(doc, structure)
-        made, stringers = FS.parts(obj)
-        return {"ok": True, "structure": obj.Name, "fuselage": obj.Fuselage.Name, "settings": FS.settingsOf(obj), "formers": [n for n, _s, _t in made],
-                "stringers": [{"name": n, "length": round(length, 1)} for n, _s, length in stringers], "invalid": _invalid(doc)}
-    except Exception as exc:  # noqa: BLE001
-        return _fail(exc)
-
-
-def export_fuselage_parts(structure, folder=None, document=None):
-    """Write the DXF of the formers and the list of the parts (``folder``: default beside the document). ``{"ok", "files": [paths]}``."""
-    try:
-        from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
-
-        doc = _document(document)
-        return {"ok": True, "files": FS.exportStructure(_fuselage_structure(doc, structure), folder)}
+        return {"ok": True, "files": FS.exportStructure(_fuselage(doc, fuselage), folder, cut_width)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 

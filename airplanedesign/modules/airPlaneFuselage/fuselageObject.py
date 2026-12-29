@@ -143,18 +143,23 @@ def _cuts(solid, prism):
     return result.isValid() and bool(result.Solids)
 
 
+def _structure(obj):
+    """The formers and stringers of the fuselage ``obj``."""
+    return [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ in ("FuselageFormer", "FuselageStringer")]
+
+
 def checkBuilt(obj):
     """Recompute inside the running undo step; ``ValueError`` with the reason when the fuselage, or its structure, cannot be built. The step
     is then to be aborted."""
     obj.Document.recompute()
-    for part in [obj] + [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "FuselageStructure"]:
+    for part in [obj] + _structure(obj):
         if "Invalid" in part.State:
             raise ValueError(part.getStatusString())
 
 
 def restore(obj):
     """After a refused change: the shapes of before, and no error flag left by the attempt."""
-    for part in [obj] + [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "FuselageStructure"]:
+    for part in [obj] + _structure(obj):
         part.touch()
     obj.Document.recompute()
 
