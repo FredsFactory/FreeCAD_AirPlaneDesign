@@ -226,8 +226,11 @@ check("only the rudder explains the part beyond the fin", "40 0 78" not in guide
 aileron.Kind = "rudder"
 check("the guide of the rudder gives the example", "40 0 78; 90 0 68; 122 0 30" in structureHelp.elementGuide(aileron))
 panel3.refresh()
+inTree = []
+panel3.selectInTree = inTree.append  # no tree without the interface
 panel3.list.setCurrentRow(panel3.list.count() - 1)
 settle()
+check("the element picked in the list is selected in the tree", inTree and inTree[-1].Name == panel3.selected().Name, inTree)
 panel3.helpButton.click()
 settle()
 shown = panel3.guides[0].findChild(QtWidgets.QTextBrowser).toPlainText() if panel3.guides else ""

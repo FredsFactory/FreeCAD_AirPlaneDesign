@@ -615,6 +615,18 @@ def current():
     return _state["handles"]
 
 
+PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/WingPanel"
+
+
+def shown():
+    """Whether the user wants the balls in the 3D view (kept between sessions)."""
+    return FreeCAD.ParamGet(PARAM_PATH).GetBool("ShowHandles", True)
+
+
+def setShown(value):
+    FreeCAD.ParamGet(PARAM_PATH).SetBool("ShowHandles", bool(value))
+
+
 def clear():
     handles, _state["handles"] = _state["handles"], None
     if handles is not None:
@@ -626,7 +638,7 @@ def sync(wing):
     if not available():
         return
     try:
-        if wing is None or not M.isAlive(wing) or not M.isReadable(wing) or capability(wing) is None:
+        if wing is None or not shown() or not M.isAlive(wing) or not M.isReadable(wing) or capability(wing) is None:
             clear()
             return
         view = FreeCADGui.getDocument(wing.Document.Name).ActiveView

@@ -303,5 +303,15 @@ settle()
 check("Enter after the preview commits it: ONE entry, the span is 360", dock._step is None and doc.UndoCount - n0 == 1 and abs(span_of(doc, wing, 1) - 360) < 1e-3, (doc.UndoCount - n0, span_of(doc, wing, 1)))
 done(doc, dock)
 
+# ---------------------------------------------------------------- the box of the legend shows or hides the handles
+before = WD.HANDLES.shown()
+doc, wing, dock = setup("legend")
+dock.legend.setChecked(False)
+hidden = not WD.HANDLES.shown()
+dock.legend.setChecked(True)
+check("the box beside the title of the legend hides and shows the handles, and the choice is kept", hidden and WD.HANDLES.shown(), (hidden, WD.HANDLES.shown()))
+WD.HANDLES.setShown(before)  # the test writes the preference of the user: put it back
+done(doc, dock)
+
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)  # ``freecadcmd`` aborts in sys.exit once a Qt widget was deleted offscreen: the verdict is printed

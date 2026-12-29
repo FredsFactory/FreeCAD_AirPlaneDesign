@@ -2,6 +2,7 @@
 
 ## 0.8.6 — unreleased, in progress / non publiée, en cours
 
+- **Wing panel / Panneau Aile.** A legend of the coloured handles above the panel buttons, with a box that shows or hides them; the element picked in the Structure tab is selected in the tree too. Une légende des poignées de couleur au-dessus des boutons des tronçons, avec une case pour les afficher ou les masquer ; l'élément choisi dans l'onglet Structure est aussi sélectionné dans l'arbre.
 - **A rudder that goes beyond the fin / Une direction qui dépasse la dérive.** A control surface can have its own outline below the root or above the tip (a balance horn too): Structure tab, the facade (`below`, `above`) and the `extensions` of the aircraft spec. A **?** button on the selected element of the Structure tab gives the help of its type; a [tutorial](docs/CONTROL_SURFACE_TUTORIAL.md) explain it. Une gouverne peut avoir son propre contour sous l'emplanture ou au-dessus du saumon (corne de compensation comprise) : onglet Structure, façade (`below`, `above`) et `extensions` de la description d'un aéronef. Un bouton **?** sur l'élément sélectionné de l'onglet Structure donne l'aide de son type ; un tutoriel explique la gouverne.
 
 - **Documents of the lightening / Documents des allègements.** A [tutorial](docs/LIGHTENING_TUTORIAL.md), a section of the user guides and an example, `examples/LightenedWing.FCStd`. Un tutoriel, une section des guides et une aile d'exemple.

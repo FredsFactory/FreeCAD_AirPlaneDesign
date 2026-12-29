@@ -228,6 +228,7 @@ class StructurePanel(QtWidgets.QWidget):
         self.view.setRenderHint(QtGui.QPainter.Antialiasing)
         outer.addWidget(self.view, 3)
         self.list.itemSelectionChanged.connect(self._selectionChanged)
+        self.list.itemClicked.connect(lambda _item: self._showInTree())  # also when the element is already the current one
         self.refresh()
 
     def _toolButton(self, key, name, tip):
@@ -269,6 +270,19 @@ class StructurePanel(QtWidgets.QWidget):
         """The selected element changes: its fields, and its colour in the preview under the list."""
         self.showComb()
         self._draw()
+        self._showInTree()
+
+    def _showInTree(self):
+        """Select the element of the list in FreeCAD's tree (and so in the 3D view) too."""
+        element = self.selected()
+        if element is not None:
+            self.selectInTree(element)
+
+    def selectInTree(self, element):
+        if not FreeCAD.GuiUp:
+            return
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(element)
 
     def showComb(self):
         """Show the parameters of the selected element (spar, key, comb or cut-out)."""

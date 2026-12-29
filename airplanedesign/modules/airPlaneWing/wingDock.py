@@ -138,6 +138,7 @@ class WingDock(QtWidgets.QDockWidget):
         self.list.setMinimumWidth(LIST_MIN_WIDTH)
         self.list.currentRowChanged.connect(self._onRow)
         left.addWidget(self.list, 1)
+        left.addWidget(self._handleLegend())
         buttons = QtWidgets.QVBoxLayout()  # one under the other: the list column can stay narrow
         self.buttons = {}
         for key, text, tip in (
@@ -225,6 +226,41 @@ class WingDock(QtWidgets.QDockWidget):
         self.setWidget(body)
         self.setMinimumWidth(460)
         self.showNothing()
+
+    def _handleLegend(self):
+        """What each ball on the wing in the 3D view does, by its colour."""
+        legend = QtWidgets.QGroupBox(translate("WingDock", "Handles"))
+        legend.setObjectName("wingDockLegend")
+        legend.setCheckable(True)  # the box beside the title shows or hides the balls
+        legend.setChecked(HANDLES.shown())
+        legend.setToolTip(translate("WingDock", "Show the handles in the 3D view"))
+        legend.toggled.connect(self._showHandles)
+        self.legend = legend
+        layout = QtWidgets.QVBoxLayout(legend)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(0)
+        for key, color, text, tip in (
+            ("le", HANDLES.COLOR_LE, QT_TRANSLATE_NOOP("WingDock", "Leading edge"),
+             QT_TRANSLATE_NOOP("WingDock", "At the tip of each panel. Along the span: span of the panel; along the chord: sweep; up and down: dihedral")),
+            ("te", HANDLES.COLOR_TE, QT_TRANSLATE_NOOP("WingDock", "Trailing edge"),
+             QT_TRANSLATE_NOOP("WingDock", "At the tip of each panel. Along the span: span; along the chord: tip chord (root chord at the root); up and down: dihedral")),
+            ("twist", HANDLES.COLOR_TWIST, QT_TRANSLATE_NOOP("WingDock", "Twist"),
+             QT_TRANSLATE_NOOP("WingDock", "Behind the tip rib of each panel: move it up or down to twist the tip")),
+            ("origin", HANDLES.COLOR_ORIGIN, QT_TRANSLATE_NOOP("WingDock", "Move wing"),
+             QT_TRANSLATE_NOOP("WingDock", "At the leading edge of the root: moves the whole wing")),
+            ("structure", HANDLES.COLOR_STRUCTURE, QT_TRANSLATE_NOOP("WingDock", "Spar / comb"),
+             QT_TRANSLATE_NOOP("WingDock", "At the two ends of a spar, a comb or a key: their position along the chord")),
+        ):
+            label = QtWidgets.QLabel('<span style="color:#%02x%02x%02x">&#9679;</span> ' % tuple(int(round(255 * c)) for c in color) + translate("WingDock", text))
+            label.setObjectName("wingDockLegend_" + key)
+            label.setWordWrap(True)
+            label.setToolTip("%s\n%s" % (translate("WingDock", tip), translate("WingDock", "Shift: along the main direction only. Escape: cancel the move.")))
+            layout.addWidget(label)
+        return legend
+
+    def _showHandles(self, value):
+        HANDLES.setShown(value)
+        HANDLES.sync(self.wing)
 
     def _makeEdit(self, field):
         if field == "profile":
