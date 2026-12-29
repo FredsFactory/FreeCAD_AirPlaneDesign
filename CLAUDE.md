@@ -24,3 +24,10 @@ maintainer's agreement.
 `tests/test_automation_coverage.py` la fait respecter : une nouvelle commande ou opération sur le modèle fait échouer les tests tant
 qu'elle n'y est pas déclarée. `TODO` est la liste de ce qui manque encore : ne pas y ajouter une nouvelle fonctionnalité sans l'accord
 du mainteneur.
+
+## The prompt skeleton follows the roadmap / Le squelette de prompt suit la feuille de route
+
+`docs/AIRCRAFT_PROMPT.md` and `.fr.md` are updated with each feature: what to describe, its line in the skeleton, its function, and
+what is still not possible. `tests/test_aircraft_prompt.py` checks that every function of the API is named.
+`docs/AIRCRAFT_PROMPT.md` et `.fr.md` sont mis à jour à chaque fonctionnalité : l'élément à décrire, sa ligne dans le squelette, sa
+fonction, et ce qui n'est pas encore possible. `tests/test_aircraft_prompt.py` vérifie que chaque fonction de l'API y est citée.

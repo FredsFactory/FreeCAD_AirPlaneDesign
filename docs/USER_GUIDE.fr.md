@@ -67,6 +67,8 @@ Utilisez **Créer un avion**. L'avion est un groupe de l'arbre du modèle : sél
 
 ## L'assistant de création d'un aéronef
 
+Pour faire construire l'avion par Claude à partir d'une description, voir le [squelette de prompt](AIRCRAFT_PROMPT.fr.md).
+
 *Air Plane Design > Assistant de création d'un aéronef...* fabrique un avion entier en quatre pages (on peut revenir en arrière) :
 
 1. **L'avion** : nom, description, **envergure cible**, profil de l'aile, du stabilisateur et de la dérive (un code NACA ou un fichier `.dat` ; les profils planche sont annoncés pour plus tard), et l'empennage : **classique** (stabilisateur et dérive) ou **en V** (une surface tournée de l'angle du V, 40 degrés par défaut). La même page propose les **parties mobiles** : ailerons et volets sur l'aile, et pour chaque surface de l'empennage *fixe*, sa gouverne (profondeur, direction) ou *monobloc* ; rien n'est demandé au départ. Une partie impossible à découper est signalée après la construction de l'aéronef.

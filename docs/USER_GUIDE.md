@@ -67,6 +67,8 @@ Use **Create a Plane**. The plane is a group in the model tree: select it before
 
 ## The aircraft wizard
 
+To have Claude build the aircraft from a description, see the [prompt skeleton](AIRCRAFT_PROMPT.md).
+
 *Air Plane Design > Aircraft wizard...* makes a whole aircraft in four pages (you can go back):
 
 1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default). The same page offers the **moving parts**: ailerons and flaps on the wing, and for each tail surface *fixed*, its control surface (elevator, rudder) or *all-moving*; nothing is asked for at first. A part that cannot be made is reported after the aircraft is built.

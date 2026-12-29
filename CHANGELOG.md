@@ -2,6 +2,7 @@
 
 ## 0.8.7 — unreleased, in progress / non publiée, en cours
 
+- **Prompt skeleton** to have Claude build a whole aircraft ([docs](docs/AIRCRAFT_PROMPT.md)). Squelette de prompt pour faire construire un avion complet par Claude ([documentation](docs/AIRCRAFT_PROMPT.fr.md)).
 - **Fuselage in the aircraft wizard.** A new page: the wing on it, the seats, formers and stringers, the outlines read on the plans (`fuselage` in `build_aircraft`). Une page Fuselage dans l'assistant de création d'un aéronef : position de l'aile, logements, couples et lisses, contours relevés sur les plans.
 - **Fixed: seats that could not be cut at the tail.** A fuselage going from rounded rectangles to a small ellipse could cross itself, and the fin seat failed. Corrigé : le logement de la dérive ne pouvait pas être découpé quand le fuselage passait de rectangles arrondis à une petite ellipse.
 - **Formers and stringers as objects (8.7.4b).** Under the fuselage in the tree; formers lightened by segment or one by one; flat or round stringers, rigid or anchored on each former, placed by their angle. Couples et lisses sous le fuselage ; allègements ; lisses plates ou rondes, rigides ou déformables. The single structure object of earlier builds is replaced when the formers are created / l'ancien objet unique est remplacé à la création des couples.
