@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import FreeCAD
 import FreeCADGui
+import Part
 
 if not hasattr(FreeCADGui, "addLanguagePath"):
     FreeCADGui.addLanguagePath = lambda *a, **k: None
@@ -453,6 +454,19 @@ check("and nothing is changed: stations, shape, undo list", FO.stationsOf(body) 
 check("so is an assembly", not moved_wing["ok"] and doc.UndoCount == undos, moved_wing)
 refused_change = A.set_fuselage(body.Name, {"stations": [dict(s, width=s["width"] * 0.02, height=s["height"] * 0.02) for s in before]}, document=doc.Name)
 check("a fuselage too small for its structure is refused too", not refused_change["ok"] and FO.stationsOf(body) == before and doc.UndoCount == undos, refused_change)
+FreeCAD.closeDocument(doc.Name)
+
+# rounded rectangles ending in a small ellipse, much smaller: the loft used to cross itself there, and nothing could be cut at the tail
+doc = FreeCAD.newDocument("tail")
+unlike = [(0, 0, 0, 0, "ellipse", 0), (30, 52, 52, 1, "ellipse", 0), (70, 100, 98, -7, "ellipse", 0), (115, 152, 132, -22, "rectangle", 45), (180, 190, 148, -27, "rectangle", 50),
+          (255.1, 204, 163.81, -30.95, "rectangle", 57.3), (591.6, 204, 175, -18.21, "rectangle", 61.2), (648.9, 198.8, 175.69, -15.32, "rectangle", 61.5), (895.7, 131.43, 149.38, -14.11, "rectangle", 46),
+          (1089.2, 64.47, 148.61, -24.9, "rectangle", 22.6), (1166.8, 34.81, 131.34, -38.23, "rectangle", 12.2), (1224.8, 11.8, 12.9, 5.05, "ellipse", 0)]
+solid = FO.buildShape([CF.station(x, w, h, z, shape, radius) for x, w, h, z, shape, radius in unlike])[0]
+box = Part.makeBox(250, 22.54, 44, FreeCAD.Vector(1089.18, -11.27, -32.42))
+cut = solid.cut(box)
+check("sections of unlike shapes make a fuselage that can be cut at its tail", cut.isValid() and len(cut.Solids) == 1
+      and abs(solid.Volume - cut.Volume - solid.common(box).Volume) < 1e-3 * solid.Volume and solid.common(box).Volume > 1000,  # the volumes of a loft are approximate
+      (cut.isValid(), len(cut.Solids), solid.Volume - cut.Volume, solid.common(box).Volume))
 FreeCAD.closeDocument(doc.Name)
 
 doc = FreeCAD.newDocument("ref")

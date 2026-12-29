@@ -206,4 +206,31 @@ result = AS.buildAircraft(doc, swept)
 check("a moving part that cannot be made: the aircraft is built and a warning says why", len(result["surfaces"]) == 3 and len(result["warnings"]) == 1 and not moving(result["surfaces"]["stabiliser"]), result["warnings"])
 FreeCAD.closeDocument(doc.Name)
 
+# ---- the fuselage step (roadmap 8.7.4b): made with the aircraft, the surfaces on it, formers and stringers, one undo step
+from airplanedesign import automation as A
+from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+doc = FreeCAD.newDocument("withfuselage")
+doc.UndoMode = 1
+result = A.build_aircraft({"fuselage": {"make": True}}, document=doc.Name)
+body = doc.getObject(result.get("fuselage") or "") if result.get("ok") else None
+check("an aircraft with its fuselage: the seats cut, formers and stringers, no warning", body is not None and FO.seatedSurfaces(body) and FS.formersOf(body)
+      and FS.stringersOf(body) and not result["warnings"] and not result["invalid"], result)
+doc.undo()
+check("one undo takes the whole aircraft back", not doc.Objects, [o.Name for o in doc.Objects])
+FreeCAD.closeDocument(doc.Name)
+
+doc = FreeCAD.newDocument("outlines")
+outlines = {"top": [[0, 40], [200, 100], [600, 90], [1100, 30]], "bottom": [[0, 20], [200, -80], [600, -60], [1100, 0]], "side": [[0, 500], [200, 580], [600, 570], [1100, 510]]}
+result = A.build_aircraft({"fuselage": {"make": True, "outlines": outlines, "structure": False, "seats": False}}, document=doc.Name)
+body = doc.getObject(result.get("fuselage") or "") if result.get("ok") else None
+box = body.Shape.optimalBoundingBox(False) if body is not None else None  # the loose box holds the poles of the surface
+check("the outlines read on the plans give its shape: 1100 long, 160 wide or a little more, centred, from the nose", box is not None and abs(box.XLength - 1100) < 5 and 150 < box.YLength < 200
+      and abs(box.YMin + box.YMax) < 1 and not FS.formersOf(body) and not result["invalid"], (result, box))
+again = A.build_aircraft({"fuselage": {"outlines": {}, "structure": True}}, plane=result["plane"], document=doc.Name)
+check("regenerated: one fuselage, the plain one, with its structure", again.get("ok") and len(FO.fuselagesOf(doc.getObject(again["plane"]))) == 1 and again["fuselage"]
+      and FS.formersOf(doc.getObject(again["fuselage"])) and not again["invalid"], again)
+FreeCAD.closeDocument(doc.Name)
+
 print("AIRCRAFT WIZARD DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

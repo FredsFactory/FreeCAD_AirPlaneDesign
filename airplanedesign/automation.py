@@ -389,9 +389,11 @@ def build_aircraft(spec, plane=None, document=None):
     """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step.
     ``spec``: what differs from the defaults (from the spec the aircraft keeps, when ``plane`` is given): ``{"name", "span" (mm), "tail": "conventional" | "v", "vangle", "profiles": {surface: code},
     "planforms": {surface: rows}, "points", "moving": {"wing": ["aileron", "flap"], "stabiliser": "" | "elevator" | "allmoving",
-    "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}}``. A ``document`` that is not open is created when
+    "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}, "fuselage": {"make" (False), "position": "high" | "mid" | "low" (the
+    wing on it), "seats" (True), "structure" (formers and stringers, True), "outlines": {"top": [[x, z]], "bottom": [[x, z]], "side": [[x, y]]}
+    (mm, each from the tip of the nose to the tail; y from the axis; default: a plain fuselage)}}``. A ``document`` that is not open is created when
     ``spec`` has ``"new_document"`` true. Returns ``{"ok", "document", "plane", "surfaces": {surface: wing name}, "warnings" (the moving
-    parts that could not be cut), "invalid": [names]}``."""
+    parts that could not be cut, or what of the fuselage could not be made), "fuselage": name or None, "invalid": [names]}``."""
     try:
         import FreeCAD
 
@@ -418,7 +420,7 @@ def build_aircraft(spec, plane=None, document=None):
         built = AS.buildAircraft(doc, full, target)
         doc.recompute()
         return {"ok": True, "document": doc.Name, "plane": built["plane"].Name, "surfaces": {k: w.Name for k, w in built["surfaces"].items()},
-                "warnings": [str(w) for w in built["warnings"]], "invalid": _invalid(doc)}
+                "warnings": [str(w) for w in built["warnings"]], "fuselage": built["fuselage"].Name if built["fuselage"] else None, "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 

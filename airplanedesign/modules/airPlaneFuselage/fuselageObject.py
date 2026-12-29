@@ -105,9 +105,17 @@ def section(s):
     return wire
 
 
+def _alike(sections):
+    """When the sections are not made of as many edges (a rounded rectangle next to an ellipse), each one of several edges becomes one smooth
+    curve: the loft through unlike sections can cross itself where they change much, and nothing can then be cut in it."""
+    if len({len(s.Edges) for s in sections if s.ShapeType == "Wire"}) < 2:
+        return sections
+    return [_periodic(s.discretize(65)[:-1]) if s.ShapeType == "Wire" and len(s.Edges) > 1 else s for s in sections]
+
+
 def buildShape(stations, ruled=False):
     """``(solid, wetted area)`` of the checked ``stations``; ``ValueError`` when no sound solid comes out."""
-    sections = [section(s) for s in stations]
+    sections = _alike([section(s) for s in stations])
     try:
         solid = Part.makeLoft(sections, True, ruled, False, 3)
     except Part.OCCError as exc:
