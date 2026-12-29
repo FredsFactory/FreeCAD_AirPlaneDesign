@@ -189,6 +189,15 @@ class StructurePanel(QtWidgets.QWidget):
             self.editButtons[key] = button
             element_bar.addWidget(button)
         element_bar.addStretch(1)
+        # the help of the type of the selected element, set apart from the cross
+        self.guides = []  # the open help windows
+        self.helpButton = self._toolButton("help", translate("StructurePanel", "Help"), translate("StructurePanel", "Help on this type of element"))
+        self.helpButton.clicked.connect(lambda _c=False: self.showHelp())
+        element_bar.addWidget(self.helpButton)
+        separator = QtWidgets.QFrame()
+        separator.setFrameShape(QtWidgets.QFrame.VLine)
+        separator.setFrameShadow(QtWidgets.QFrame.Sunken)
+        element_bar.addWidget(separator)
         element_bar.addWidget(self.removeButton)
         box_layout.addLayout(element_bar)
         self.form = PropertyForm(onChange=self.refresh, context="StructureFields")
@@ -210,14 +219,7 @@ class StructurePanel(QtWidgets.QWidget):
         hint = QtWidgets.QLabel(translate("StructurePanel", "Select an element in the list to edit its parameters; each change is one undo step."))
         hint.setWordWrap(True)
         hint.setSizePolicy(ignore, QtWidgets.QSizePolicy.Preferred)
-        # the help button sits beside this line, not in the toolbar: it is always there and the panel stays as narrow
-        self.guides = []  # the open help windows
-        self.helpButton = self._toolButton("help", translate("StructurePanel", "Help"), translate("StructurePanel", "How to make a control surface, and one that goes beyond the fin"))
-        self.helpButton.clicked.connect(lambda _c=False: self.showHelp())
-        help_row = QtWidgets.QHBoxLayout()
-        help_row.addWidget(hint, 1)
-        help_row.addWidget(self.helpButton)
-        outer.addLayout(help_row)
+        outer.addWidget(hint)
         # ---- the cut-outs: the root rib above, the tip rib below
         self.scene = QtWidgets.QGraphicsScene(self)
         self.view = QtWidgets.QGraphicsView(self.scene)
@@ -242,8 +244,11 @@ class StructurePanel(QtWidgets.QWidget):
         return button
 
     def showHelp(self):
-        """The guide of the control surfaces, in a window that does not block the panel."""
-        return showGuide(self, translate("StructurePanel", "Help - Control surfaces"), structureHelp.controlSurfaceGuide(), self.guides)
+        """The guide of the type of the selected element, in a window that does not block the panel."""
+        element = self.selected()
+        if element is None:
+            return None
+        return showGuide(self, translate("StructurePanel", "Help - Structure"), structureHelp.elementGuide(element), self.guides)
 
     def _showForRole(self):
         """The buttons of the moving parts that the surface can have: aileron and flap (wing), elevator (stabiliser), rudder (fin),

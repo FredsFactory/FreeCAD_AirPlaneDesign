@@ -7,8 +7,8 @@ corne de compensation **au-dessus**.*
 
 ![The rudder of the plan goes below the fin / La direction du plan descend sous la dérive](images/rudder-below-fin.png)
 
-The same help is in FreeCAD: the **?** button at the bottom of the **Structure** tab.
-*La même aide est dans FreeCAD : le bouton **?** en bas de l'onglet **Structure**.*
+The same help is in FreeCAD: select the element, then press **?** in its box, left of the delete cross. Each type of element has its own help.
+*La même aide est dans FreeCAD : sélectionnez l'élément, puis appuyez sur **?** dans son cadre, à gauche de la croix de suppression. Chaque type d'élément a son aide.*
 
 ## 1. The rudder / La direction
 

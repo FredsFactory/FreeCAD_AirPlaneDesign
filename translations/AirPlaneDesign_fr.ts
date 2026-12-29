@@ -2830,57 +2830,237 @@
 <context>
     <name>StructureHelp</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="13"/>
-        <source>Control surfaces</source>
-        <translation>Les gouvernes</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="14"/>
-        <source>Press &lt;b&gt;Aileron&lt;/b&gt; / &lt;b&gt;Flap&lt;/b&gt; (wing), &lt;b&gt;Elevator&lt;/b&gt; (stabiliser) or &lt;b&gt;Rudder&lt;/b&gt; (fin) in the toolbar.</source>
-        <translation>Appuyez sur &lt;b&gt;Aileron&lt;/b&gt; / &lt;b&gt;Volet&lt;/b&gt; (aile), &lt;b&gt;Profondeur&lt;/b&gt; (stabilisateur) ou &lt;b&gt;Direction&lt;/b&gt; (dérive) dans la barre d'outils.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="15"/>
-        <source>Select it in the list, then set where it starts and ends along the span, the &lt;b&gt;chord position&lt;/b&gt; of its hinge (%) and its gap.</source>
-        <translation>Sélectionnez-la dans la liste, puis réglez son début et sa fin en envergure, la &lt;b&gt;position en corde&lt;/b&gt; de sa charnière (%) et son jeu.</translation>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="16"/>
+        <source>Spar</source>
+        <translation>Longeron</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="16"/>
+        <source>A strip or a tube along the span, through the ribs, which are cut for it.</source>
+        <translation>Une baguette ou un tube le long de l'envergure, à travers les nervures, qui sont découpées pour lui.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="17"/>
+        <source>&lt;b&gt;Starts at&lt;/b&gt; / &lt;b&gt;Ends at&lt;/b&gt;: its range along the span; &lt;b&gt;Chord position&lt;/b&gt; at the start and at the end (%).</source>
+        <translation>&lt;b&gt;Début&lt;/b&gt; / &lt;b&gt;Fin&lt;/b&gt; : son étendue en envergure ; &lt;b&gt;Position en corde&lt;/b&gt; au début et à la fin (%).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="18"/>
+        <source>&lt;b&gt;Orientation&lt;/b&gt;: at a percentage of the chord, straight, or following the leading edge.</source>
+        <translation>&lt;b&gt;Orientation&lt;/b&gt; : à un pourcentage de la corde, droit, ou suivant le bord d'attaque.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="19"/>
+        <source>&lt;b&gt;Width&lt;/b&gt; (or diameter of a tube), &lt;b&gt;Height&lt;/b&gt; of a strip, &lt;b&gt;Wall&lt;/b&gt; of a tube (0 = solid rod).</source>
+        <translation>&lt;b&gt;Largeur&lt;/b&gt; (ou diamètre d'un tube), &lt;b&gt;Hauteur&lt;/b&gt; d'une baguette, &lt;b&gt;Paroi&lt;/b&gt; d'un tube (0 = jonc plein).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="20"/>
+        <source>&lt;b&gt;Height in the profile&lt;/b&gt;: centred on the mean line, free, or flush with the top or the bottom.</source>
+        <translation>&lt;b&gt;Hauteur dans le profil&lt;/b&gt; : centré sur la ligne moyenne, libre, ou affleurant en haut ou en bas.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="21"/>
+        <source>&lt;b&gt;Clearance&lt;/b&gt;: the room left around it in the ribs.</source>
+        <translation>&lt;b&gt;Jeu&lt;/b&gt; : la place laissée autour de lui dans les nervures.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="22"/>
+        <source>With a spar selected, the toolbar can add a comb in front of it, behind it, or one under and one over a strip.</source>
+        <translation>Un longeron étant sélectionné, la barre d'outils peut ajouter un peigne devant, derrière, ou un dessus et un dessous pour une baguette.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="28"/>
+        <source>All-moving surface</source>
+        <translation>Empennage monobloc</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="28"/>
+        <source>The whole surface turns on a straight rod at a quarter of the root chord.</source>
+        <translation>Toute la surface tourne sur un jonc droit placé au quart de la corde d'emplanture.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="29"/>
+        <source>&lt;b&gt;Rod diameter&lt;/b&gt; and &lt;b&gt;Length&lt;/b&gt;: the ribs the rod crosses are drilled for it.</source>
+        <translation>&lt;b&gt;Diamètre du jonc&lt;/b&gt; et &lt;b&gt;Longueur&lt;/b&gt; : les nervures traversées par le jonc sont percées pour lui.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="30"/>
+        <source>The skin is not cut. Remove the pivot to get the ribs back.</source>
+        <translation>Le revêtement n'est pas découpé. Supprimez le pivot pour retrouver les nervures.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="31"/>
+        <source>An all-moving surface has no other control surface.</source>
+        <translation>Une surface monobloc n'a pas d'autre gouverne.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="33"/>
+        <source>Wing key</source>
+        <translation>Clé d'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="33"/>
+        <source>A rod that joins the wing to the fuselage or to the other wing, in a sleeve glued in the ribs.</source>
+        <translation>Un jonc qui relie l'aile au fuselage ou à l'autre aile, dans un fourreau collé dans les nervures.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="34"/>
+        <source>&lt;b&gt;Orientation&lt;/b&gt;: straight, inclined like the leading edge, or through a percentage of the chord.</source>
+        <translation>&lt;b&gt;Orientation&lt;/b&gt; : droite, inclinée comme le bord d'attaque, ou passant par un pourcentage de la corde.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="35"/>
+        <source>&lt;b&gt;Starts at&lt;/b&gt; and &lt;b&gt;Length&lt;/b&gt; along the span; &lt;b&gt;Rod diameter&lt;/b&gt;; diameter and length of the &lt;b&gt;sleeve&lt;/b&gt;.</source>
+        <translation>&lt;b&gt;Début&lt;/b&gt; et &lt;b&gt;Longueur&lt;/b&gt; en envergure ; &lt;b&gt;Diamètre du jonc&lt;/b&gt; ; diamètre et longueur du &lt;b&gt;fourreau&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="40"/>
+        <source>Comb</source>
+        <translation>Peigne</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="40"/>
+        <source>A web along the span that holds the ribs: the comb and the ribs are slotted into each other.</source>
+        <translation>Une âme le long de l'envergure qui tient les nervures : le peigne et les nervures s'encastrent l'un dans l'autre.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="41"/>
+        <source>&lt;b&gt;Orientation&lt;/b&gt;: at a percentage of the chord, straight, following the leading edge or the trailing edge. The fields that are not used are greyed.</source>
+        <translation>&lt;b&gt;Orientation&lt;/b&gt; : à un pourcentage de la corde, droit, suivant le bord d'attaque ou le bord de fuite. Les champs inutilisés sont grisés.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="42"/>
+        <source>&lt;b&gt;Bottom&lt;/b&gt; and &lt;b&gt;top edge&lt;/b&gt;: follow the profile or its mean line, with an offset.</source>
+        <translation>Bords &lt;b&gt;inférieur&lt;/b&gt; et &lt;b&gt;supérieur&lt;/b&gt; : ils suivent le profil ou sa ligne moyenne, avec un décalage.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="43"/>
+        <source>&lt;b&gt;Slots&lt;/b&gt;: depth, width and fit; &lt;b&gt;Side&lt;/b&gt; says from which edge they open.</source>
+        <translation>&lt;b&gt;Fentes&lt;/b&gt; : profondeur, largeur et ajustement ; &lt;b&gt;Côté&lt;/b&gt; dit de quel bord elles s'ouvrent.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="44"/>
+        <source>&lt;b&gt;Split&lt;/b&gt;: cut a long comb in parts, joined by teeth.</source>
+        <translation>&lt;b&gt;Découpage&lt;/b&gt; : un peigne long est coupé en parties, assemblées par des dents.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="45"/>
+        <source>&lt;b&gt;Holes&lt;/b&gt;: lighten the web, keeping at least the material asked.</source>
+        <translation>&lt;b&gt;Trous&lt;/b&gt; : allègent l'âme, en gardant au moins la matière demandée.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="50"/>
+        <source>Lightening</source>
+        <translation>Allègement</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="50"/>
+        <source>Holes in the ribs, to make them lighter. The panel says how much material is left.</source>
+        <translation>Des trous dans les nervures pour les alléger. Le panneau indique la matière restante.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="51"/>
+        <source>&lt;b&gt;Span&lt;/b&gt; and &lt;b&gt;chord&lt;/b&gt; ranges: where the holes are.</source>
+        <translation>Étendues en &lt;b&gt;envergure&lt;/b&gt; et en &lt;b&gt;corde&lt;/b&gt; : où sont les trous.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="52"/>
+        <source>&lt;b&gt;Count&lt;/b&gt;, &lt;b&gt;shape&lt;/b&gt;, &lt;b&gt;height&lt;/b&gt; and corner radius of the holes.</source>
+        <translation>&lt;b&gt;Nombre&lt;/b&gt;, &lt;b&gt;forme&lt;/b&gt;, &lt;b&gt;hauteur&lt;/b&gt; et rayon des coins des trous.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="53"/>
+        <source>&lt;b&gt;Material around&lt;/b&gt;: never less than this is left around a hole and around the spars.</source>
+        <translation>&lt;b&gt;Matière autour&lt;/b&gt; : il ne reste jamais moins que cela autour d'un trou et autour des longerons.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="58"/>
+        <source>Cut-out</source>
+        <translation>Découpe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="58"/>
+        <source>One hole through the ribs, for a cable or a tube.</source>
+        <translation>Un trou à travers les nervures, pour un câble ou un tube.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="59"/>
+        <source>&lt;b&gt;Chord position&lt;/b&gt; and &lt;b&gt;height&lt;/b&gt; above the chord line: where it is.</source>
+        <translation>&lt;b&gt;Position en corde&lt;/b&gt; et &lt;b&gt;hauteur&lt;/b&gt; au-dessus de la corde : où il se trouve.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="60"/>
+        <source>&lt;b&gt;Shape&lt;/b&gt;, &lt;b&gt;width&lt;/b&gt;, &lt;b&gt;height&lt;/b&gt; and corner radius.</source>
+        <translation>&lt;b&gt;Forme&lt;/b&gt;, &lt;b&gt;largeur&lt;/b&gt;, &lt;b&gt;hauteur&lt;/b&gt; et rayon des coins.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="65"/>
+        <source>Control surface</source>
+        <translation>Gouverne</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="65"/>
+        <source>The part behind the hinge line: its skin and ribs are cut out of the wing, and ribs close the two ends.</source>
+        <translation>La partie derrière la charnière : son revêtement et ses nervures sont découpés dans l'aile, et des nervures ferment les deux bouts.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="66"/>
+        <source>&lt;b&gt;Starts at&lt;/b&gt; / &lt;b&gt;Ends at&lt;/b&gt;: its range along the span.</source>
+        <translation>&lt;b&gt;Début&lt;/b&gt; / &lt;b&gt;Fin&lt;/b&gt; : son étendue en envergure.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="67"/>
+        <source>&lt;b&gt;Chord position&lt;/b&gt; at the start and at the end: the hinge line (% of the chord).</source>
+        <translation>&lt;b&gt;Position en corde&lt;/b&gt; au début et à la fin : la ligne de charnière (% de la corde).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="68"/>
+        <source>&lt;b&gt;Gap&lt;/b&gt;: the room at the hinge line and at each end.</source>
+        <translation>&lt;b&gt;Jeu&lt;/b&gt; : l'espace à la charnière et à chaque bout.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="71"/>
+        <source>A surface that reaches the root or the tip can go beyond it, with &lt;b&gt;Outline below the root&lt;/b&gt; or &lt;b&gt;above the tip&lt;/b&gt;.</source>
+        <translation>Une gouverne qui atteint l'emplanture ou le saumon peut les dépasser, avec &lt;b&gt;Contour sous l'emplanture&lt;/b&gt; ou &lt;b&gt;au-dessus du saumon&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="73"/>
         <source>A part that goes beyond the fin</source>
         <translation>Une partie qui dépasse la dérive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="17"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="74"/>
         <source>Most rudders go on under the fin, or carry a horn above it. Give that part its own outline:</source>
         <translation>La plupart des directions continuent sous la dérive, ou portent une corne au-dessus. Donnez à cette partie son propre contour :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="18"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="75"/>
         <source>Set the hinge first: the outline is measured from it.</source>
         <translation>Réglez d'abord la charnière : le contour est mesuré depuis elle.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="19"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="76"/>
         <source>In &lt;b&gt;Outline below the root&lt;/b&gt; (or &lt;b&gt;above the tip&lt;/b&gt;), type one station per group, the groups separated by &lt;b&gt;;&lt;/b&gt;</source>
         <translation>Dans &lt;b&gt;Contour sous l'emplanture&lt;/b&gt; (ou &lt;b&gt;au-dessus du saumon&lt;/b&gt;), saisissez une station par groupe, les groupes séparés par &lt;b&gt;;&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="20"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="77"/>
         <source>A station is &lt;b&gt;distance front rear&lt;/b&gt; in mm: the distance beyond that end of the surface, then where the part starts and ends, measured from the hinge line carried on straight. Press Enter.</source>
         <translation>Une station s'écrit &lt;b&gt;distance avant arrière&lt;/b&gt; en mm : la distance au-delà de ce bout de la gouverne, puis où la partie commence et finit, mesurées depuis la charnière prolongée en ligne droite. Validez par Entrée.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="21"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="79"/>
         <source>&lt;b&gt;front&lt;/b&gt; = 0 starts at the hinge; a negative front reaches ahead of it (balance horn).</source>
         <translation>&lt;b&gt;avant&lt;/b&gt; = 0 commence à la charnière ; un avant négatif passe devant elle (corne de compensation).</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="22"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="80"/>
         <source>The distances grow from the end of the surface; the rear is behind the front and behind the hinge.</source>
         <translation>Les distances croissent depuis le bout de la gouverne ; l'arrière est derrière l'avant et derrière la charnière.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="23"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureHelp.py" line="81"/>
         <source>Empty the field to remove the part. The wing quantities do not count it.</source>
         <translation>Videz le champ pour retirer la partie. Les grandeurs de l'aile ne la comptent pas.</translation>
     </message>
@@ -3113,99 +3293,99 @@
         <translation>Descendre l'élément sélectionné dans la liste</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="210"/>
-        <source>Select an element in the list to edit its parameters; each change is one undo step.</source>
-        <translation>Sélectionnez un élément dans la liste pour modifier ses paramètres ; chaque changement est une étape d'annulation.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="215"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="194"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="215"/>
-        <source>How to make a control surface, and one that goes beyond the fin</source>
-        <translation>Comment faire une gouverne, et une qui dépasse la dérive</translation>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="194"/>
+        <source>Help on this type of element</source>
+        <translation>Aide sur ce type d'élément</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="246"/>
-        <source>Help - Control surfaces</source>
-        <translation>Aide - Les gouvernes</translation>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="219"/>
+        <source>Select an element in the list to edit its parameters; each change is one undo step.</source>
+        <translation>Sélectionnez un élément dans la liste pour modifier ses paramètres ; chaque changement est une étape d'annulation.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="298"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="251"/>
+        <source>Help - Structure</source>
+        <translation>Aide - Structure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="303"/>
         <source>Material left in the web of the comb: %.0f %% (%d holes)</source>
         <translation>Matière restante dans l'âme du peigne : %.0f %% (%d évidements)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="300"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="305"/>
         <source>Material left in the ribs: %.0f %% (%d holes)</source>
         <translation>Matière restante dans les nervures : %.0f %% (%d évidements)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="312"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="317"/>
         <source>%d reduced and %d left out to keep the material around them</source>
         <translation>%d réduits et %d omis pour garder la matière autour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="326"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="331"/>
         <source>Add structure</source>
         <translation>Ajouter de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="347"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="352"/>
         <source>Select a spar in the list first: the comb stands beside it.</source>
         <translation>Sélectionnez d'abord un longeron dans la liste : le peigne se place à côté de lui.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="355"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="360"/>
         <source>Select a strip spar in the list first: the two combs (under and over) enclose it.</source>
         <translation>Sélectionnez d'abord un longeron plat dans la liste : les deux peignes (dessous et dessus) l'entourent.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="393"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="398"/>
         <source>Move structure</source>
         <translation>Déplacer un élément de structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="405"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="410"/>
         <source>Duplicate structure</source>
         <translation>Dupliquer un élément de structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="411"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="341"/>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="347"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="416"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="346"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="352"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="425"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="430"/>
         <source>Remove structure</source>
         <translation>Supprimer de la structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="544"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="549"/>
         <source>Root</source>
         <translation>Emplanture</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="544"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="549"/>
         <source>Tip</source>
         <translation>Saumon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="547"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="552"/>
         <source>Rib at %.0f mm</source>
         <translation>Nervure à %.0f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="579"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="584"/>
         <source>Structure - %s</source>
         <translation>Structure - %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="620"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="625"/>
         <source>Wing structure: select a wing</source>
         <translation>Structure d'aile : sélectionnez une aile</translation>
     </message>
@@ -4557,12 +4737,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignStructure</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="604"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="609"/>
         <source>Wing structure...</source>
         <translation>Structure de l'aile...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="605"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/structureEditor.py" line="610"/>
         <source>Add or remove spars, the wing key and combs of the selected wing; they cut the ribs</source>
         <translation>Ajouter ou supprimer les longerons, la clé d'aile et les peignes de l'aile sélectionnée ; ils découpent les nervures</translation>
     </message>

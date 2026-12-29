@@ -207,12 +207,33 @@ settle()
 check("back to no hole: the line goes", panel2.remaining.isHidden())
 FreeCAD.closeDocument(doc2.Name)
 
-# ---- the help button of the Structure tab (roadmap 8.6.11)
-panel3 = SE.StructurePanel(doc.getObject(wing.Name))
+# ---- the help of the selected element, one guide for each type (roadmap 8.6.11)
+from airplanedesign.modules.airPlaneStructure import cutout, structureHelp
+
+wing3 = doc.getObject(wing.Name)
+panel3 = SE.StructurePanel(wing3)
+guides = {}
+spar3 = ST.addSpar(wing3, "strip", start_chord=60.0, end_chord=60.0)
+others = (spar3, ST.addKey(wing3), ST.addCombBesideSpar(wing3, spar3, "front"), ST.addLightening(wing3),
+          cutout.makeCutout(doc, ST.spar.ribsOfWing(wing3)[:2]))
+for element in others:
+    guides[type(element.Proxy).__name__] = structureHelp.elementGuide(element)
+aileron = ST.addControlSurface(wing3, "aileron")
+doc.recompute()
+guides["ControlSurface"] = structureHelp.elementGuide(aileron)
+check("each type of element has its own guide", len(guides) == 6 and all(guides.values()) and len(set(guides.values())) == len(guides), sorted(guides))
+check("only the rudder explains the part beyond the fin", "40 0 78" not in guides["ControlSurface"])
+aileron.Kind = "rudder"
+check("the guide of the rudder gives the example", "40 0 78; 90 0 68; 122 0 30" in structureHelp.elementGuide(aileron))
+panel3.refresh()
+panel3.list.setCurrentRow(panel3.list.count() - 1)
+settle()
 panel3.helpButton.click()
 settle()
 shown = panel3.guides[0].findChild(QtWidgets.QTextBrowser).toPlainText() if panel3.guides else ""
-check("the help button opens the guide of the control surfaces", "40 0 78; 90 0 68; 122 0 30" in shown, shown[:100])
+check("the help button opens the guide of the selected element", "40 0 78" in shown, shown[:100])
+bar = panel3.removeButton.parentWidget().layout()
+check("the help button is left of the cross, with a separation", bar is not None and panel3.helpButton.x() < panel3.removeButton.x())
 
 FreeCAD.closeDocument(doc.Name)
 print("LIGHTENING PANEL DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)
