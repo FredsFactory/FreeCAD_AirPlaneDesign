@@ -16,7 +16,7 @@ if ROOT not in sys.path:
 from airplanedesign import automation as A
 from airplanedesign.modules.airPlaneFuselage import fuselageHandles as FH
 from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
-from airplanedesign.modules.airPlaneFuselage import fuselagePanel as FP
+from airplanedesign.modules.airPlaneFuselage import fuselagePanel as FD
 
 failures = []
 
@@ -62,9 +62,21 @@ def settle(view):
     print("WARNING: the camera never settled")
 
 
+def clearCamera(handles):
+    """Step the (orthographic) camera back: the planes it cuts at follow the scene at a rendering, which a hidden screen may not do, and
+    balls in front of the model would not be picked."""
+    camera = handles.viewer.getSoRenderManager().getCamera()
+    if camera.nearDistance.getValue() <= 0.0:
+        back = camera.orientation.getValue().multVec(FH.coin.SbVec3f(0, 0, -1)) * -1000.0
+        camera.position.setValue(camera.position.getValue() + back)
+        camera.nearDistance.setValue(1.0)
+        camera.farDistance.setValue(5000.0)
+
+
 def drag_handle(index, dx, dy, steps=6, escape=False):
     handles = FH.current()
     widget = handles.widget
+    clearCamera(handles)
     found = logical(handles, widget, index)
     if found is None:
         raise AssertionError("ball %d is not on the screen" % index)
@@ -94,13 +106,15 @@ try:
     FH.setOutlineShown(False)
     made = A.create_fuselage(document=doc.Name)
     body = doc.getObject(made["fuselage"])
-    dialog = FP.show(body)
+    dock = FD.show(body)
+    pump()
+    from airplanedesign.modules.airPlaneWing import wingDock as WD
     view = FreeCADGui.ActiveDocument.ActiveView
     view.viewFront()
     view.fitAll()
     settle(view)
     stations = FO.stationsOf(body)
-    check("the window shows balls on the stations", FH.current() is not None and len(FH.current().nodes) == len(FH.specs(body)))
+    check("the panel shows balls on the stations", FH.current() is not None and len(FH.current().nodes) == len(FH.specs(body)))
     mid = next(i for i in range(1, len(stations) - 1) if stations[i]["width"] > 0)
     undos = doc.UndoCount
     drag_handle(index_of("top", mid), 0, -30)
@@ -133,7 +147,7 @@ try:
     FH.current().removeStation(mid + 1)
     pump()
     check("and removed", len(FO.stationsOf(body)) == count)
-    panel = dialog.findChild(FP.FuselagePanel)
+    panel = dock
     ghost = lambda: FH.current().root.findChild(FH.current().ghost) >= 0
     check("no outline until asked for", not ghost())
     panel.outline.setChecked(True)
@@ -146,20 +160,33 @@ try:
     settle(view)
     drag_handle(index_of("top", mid), 0, -10)
     check("it stays after a drag", ghost())
-    panel.handles.setChecked(False)
+    panel.legend.setChecked(False)
     pump()
     check("the outline without the handles", ghost() and not FH.current().nodes)
     panel.outline.setChecked(False)
     pump()
     check("both boxes off: nothing in the view", FH.current() is None)
-    panel.handles.setChecked(True)
+    panel.legend.setChecked(True)
     pump()
-    dialog.close()
+    check("the segment chosen in the list is marked", FH.current().selected == dock.currentSegment() and FH.current().markLines.numVertices.getNum() == 2)
+    FreeCADGui.Selection.clearSelection()
+    made_wing = A.create_wing({"rows": [{"span": 400, "root_chord": 200, "tip_chord": 150, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 2}]}, document=doc.Name)
+    FreeCADGui.Selection.addSelection(doc.getObject(made_wing["wing"]))
     pump()
-    check("closing the window removes the balls", FH.current() is None)
+    pump()
+    check("selecting a wing: its page, the balls of the fuselage gone", WD.current().pages.currentWidget() is WD.current().wingPage and FH.current() is None)
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(body)
+    pump()
+    pump()
+    check("selecting the fuselage: its page and its balls again", WD.current().showingFuselage() and FH.current() is not None)
+    WD.current().hide()
+    pump()
+    check("hiding the panel removes the balls", FH.current() is None)
 finally:
     FH.setShown(wanted)
     FH.setOutlineShown(outline)
+    WD.shutdown()
     FH.clear()
     FreeCAD.closeDocument(doc.Name)
 

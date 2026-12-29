@@ -30,7 +30,7 @@ class ViewProviderFuselage:
 
 class ViewProviderStructure(ViewProviderFuselage):
     def doubleClicked(self, vobj):
-        from . import structurePanel
+        from . import fuselagePanel
 
-        structurePanel.show(vobj.Object)
+        fuselagePanel.show(vobj.Object.Fuselage, "formers")
         return True

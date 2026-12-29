@@ -16,7 +16,8 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities"]
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "set_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
+           "duplicate_fuselage_segment", "delete_fuselage_segment"]
 
 
 def _fail(message):
@@ -959,3 +960,68 @@ def export_model_quantities(plane, path, document=None):
         return {"ok": True, "files": [MQ.exportCsv(_plane(doc, plane), str(path))]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
+
+
+def list_fuselage_segments(fuselage, document=None):
+    """The segments of a fuselage, from the nose, read only: ``{"ok", "fuselage", "segments": [{"x", "length", "start_width", "start_height",
+    "start_z", "start_shape", "start_corner_radius", "end_..."}], "invalid"}``. A segment lies between two stations."""
+    try:
+        from airplanedesign.core import fuselage as F
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = _fuselage(doc, fuselage)
+        return {"ok": True, "fuselage": obj.Name, "segments": F.segmentsOf(FO.stationsOf(obj)), "invalid": _invalid(doc)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _edit_segments(fuselage, document, name, *arguments):
+    try:
+        from airplanedesign.core import fuselage as F
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = _fuselage(doc, fuselage)
+        FO.editSegments(obj, getattr(F, name), *arguments)
+        return list_fuselage_segments(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def set_fuselage_segment(fuselage, segment, values, document=None):
+    """Change the segment number ``segment`` (0 at the nose) as ONE undo step: ``values`` as the keys of ``list_fuselage_segments``; a new
+    ``length`` moves what is behind. Refused with nothing changed. Returns as ``list_fuselage_segments``."""
+    try:
+        from airplanedesign.core import fuselage as F
+
+        given = dict(values)
+
+        def change(stations):
+            for key, value in given.items():
+                stations = F.setSegment(stations, int(segment), key, value)
+            return stations
+
+        from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+
+        doc = _document(document)
+        obj = _fuselage(doc, fuselage)
+        FO.editSegments(obj, change)
+        return list_fuselage_segments(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def split_fuselage_segment(fuselage, segment, document=None):
+    """Cut a segment in two, as ONE undo step. Returns as ``list_fuselage_segments``."""
+    return _edit_segments(fuselage, document, "splitSegment", int(segment))
+
+
+def duplicate_fuselage_segment(fuselage, segment, document=None):
+    """A segment of the same length after this one (what is behind moves), as ONE undo step. Returns as ``list_fuselage_segments``."""
+    return _edit_segments(fuselage, document, "duplicateSegment", int(segment))
+
+
+def delete_fuselage_segment(fuselage, segment, document=None):
+    """Remove a segment (the next one takes its length; the last one is cut off), as ONE undo step. Returns as ``list_fuselage_segments``."""
+    return _edit_segments(fuselage, document, "removeSegment", int(segment))

@@ -59,6 +59,11 @@ CONTRACT = {
     "model_quantities": "(plane, mass=None, static_margin=None, document=None)",
     "set_model_data": "(plane, mass=None, static_margin=None, document=None)",
     "export_model_quantities": "(plane, path, document=None)",
+    "list_fuselage_segments": "(fuselage, document=None)",
+    "set_fuselage_segment": "(fuselage, segment, values, document=None)",
+    "split_fuselage_segment": "(fuselage, segment, document=None)",
+    "duplicate_fuselage_segment": "(fuselage, segment, document=None)",
+    "delete_fuselage_segment": "(fuselage, segment, document=None)",
 }
 
 

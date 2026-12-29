@@ -2,6 +2,7 @@
 
 ## 0.8.7 — unreleased, in progress / non publiée, en cours
 
+- **Fuselage panel (8.7.4b, first part).** In the panel of the wings, which shows the wing or the fuselage selected, with segments and the tabs Quantities, Segment, Formers, Structure, Manufacturing. Le panneau des ailes montre l'aile ou le fuselage sélectionné ; tronçons et onglets pour le fuselage.
 - **Table of the quantities (8.7.4).** A window that follows the model, mass and static margin kept on the plane, CSV export. Tableau des grandeurs qui suit le modèle, masse et marge statique conservées, export CSV.
 - **Quantities of the model (8.7.3).** Surfaces, tail volumes, estimated neutral point, centre of gravity, wing loading (`model_quantities`). Grandeurs du modèle : surfaces, volumes d'empennage, foyer estimé, centrage, charge alaire.
 - A change of the fuselage or an assembly whose seats or structure cannot be built is refused, with the reason, and nothing is changed. Une modification du fuselage ou un assemblage dont les logements ou la structure ne peuvent pas être construits est refusé, avec la raison, sans rien changer.

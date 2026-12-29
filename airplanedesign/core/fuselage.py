@@ -180,3 +180,82 @@ def insertedStation(stations, index):
     for key in ("x", "width", "height", "z"):
         new[key] = (a[key] + b[key]) / 2.0
     return stations[: i + 1] + [new] + stations[i + 1 :]
+
+
+# ---------------------------------------------------------------------- segments: what lies between two stations (roadmap 8.7.4b)
+END_FIELDS = ("width", "height", "z", "shape", "corner_radius")
+SEGMENT_FIELDS = ("length",) + tuple("%s_%s" % (end, field) for end in ("start", "end") for field in END_FIELDS)
+
+
+def segmentsOf(stations):
+    """The segments of a fuselage, from the nose: one between each station and the next, with its ``length``, ``x`` (where it starts) and the
+    section at each end (``start_width``, ..., ``end_corner_radius``). Two neighbours share a section."""
+    out = []
+    for a, b in zip(stations, stations[1:]):
+        segment = {"x": a["x"], "length": b["x"] - a["x"]}
+        for end, station_ in (("start", a), ("end", b)):
+            for field in END_FIELDS:
+                segment["%s_%s" % (end, field)] = station_[field]
+        out.append(segment)
+    return out
+
+
+def _segment(stations, index):
+    if not 0 <= index < len(stations) - 1:
+        raise ValueError(translate("Fuselage", "there is no segment %d") % (index + 1))
+
+
+def setSegment(stations, index, field, value):
+    """The stations with ``field`` of the segment ``index`` changed. A new ``length`` moves everything behind it."""
+    _segment(stations, index)
+    if field not in SEGMENT_FIELDS:
+        raise ValueError(translate("Fuselage", "a segment has no value %s") % field)
+    out = [dict(s) for s in stations]
+    if field == "length":
+        if not float(value) > 0:
+            raise ValueError(translate("Fuselage", "a segment needs a length"))
+        move = float(value) - (out[index + 1]["x"] - out[index]["x"])
+        for s in out[index + 1 :]:
+            s["x"] += move
+        return out
+    end, name = field.split("_", 1)
+    s = out[index if end == "start" else index + 1]
+    s[name] = value
+    if name == "height" and s["shape"] == "round":
+        s["width"] = value
+    return out
+
+
+def splitSegment(stations, index):
+    """The segment ``index`` cut in two equal parts; the shape stays about the same."""
+    _segment(stations, index)
+    return insertedStation(stations, index)
+
+
+def duplicateSegment(stations, index):
+    """A segment of the same length after ``index``; what is behind moves back. It ends with the section ``index`` starts with when the copy
+    would otherwise end in a point in the middle of the fuselage."""
+    _segment(stations, index)
+    out = [dict(s) for s in stations]
+    length = out[index + 1]["x"] - out[index]["x"]
+    new = dict(out[index + 1])
+    if isPoint(new):
+        new = dict(out[index])
+        new["x"] = out[index + 1]["x"]
+        for s in out[index + 1 :]:
+            s["x"] += length
+        return out[: index + 1] + [new] + out[index + 1 :]
+    new["x"] += length
+    for s in out[index + 2 :]:
+        s["x"] += length
+    return out[: index + 2] + [new] + out[index + 2 :]
+
+
+def removeSegment(stations, index):
+    """Without the segment ``index``: the next one takes its place in the length (the fuselage stays as long); the last one is cut off."""
+    _segment(stations, index)
+    if len(stations) <= 2:
+        raise ValueError(translate("Fuselage", "a fuselage keeps at least one segment"))
+    out = [dict(s) for s in stations]
+    del out[index + 1]
+    return out

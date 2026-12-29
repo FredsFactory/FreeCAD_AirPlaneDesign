@@ -313,3 +313,8 @@ def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):
         return createFuselage(doc, plane, stations=stations, position=(x, 0.0, z))
     setStations(obj, stations, position=(x, 0.0, z))
     return obj
+
+
+def editSegments(obj, change, *arguments):
+    """``change(stations, *arguments)`` (``setSegment``, ``splitSegment``, ...) applied to the fuselage, as ONE undo step."""
+    setStations(obj, change(stationsOf(obj), *arguments))

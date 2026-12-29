@@ -114,9 +114,9 @@ check("saved and opened again, the fuselage is the same", again["ok"] and again[
 check("the facade answers in JSON", bool(json.dumps(again)))
 
 # ---------------------------------------------------------------- the table
-from airplanedesign.modules.airPlaneFuselage.fuselagePanel import FuselagePanel
+from airplanedesign.modules.airPlaneFuselage import fuselagePanel
 
-panel = FuselagePanel(body)
+dock = fuselagePanel.FuselagePanel()
 
 
 def settle():
@@ -124,34 +124,74 @@ def settle():
         app.processEvents()
 
 
-rows = panel.table.rowCount()
-panel.table.setCurrentCell(1, 0)
-panel.addStation()
+dock.showFuselage(body)
 settle()
-check("the table adds a station half way", panel.table.rowCount() == rows + 1 and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6, FO.stationsOf(body))
-panel.table.item(2, 1).setText("150")
+count = len(FO.stationsOf(body)) - 1
+check("the panel lists the segments and has its five tabs", dock.list.count() == count and dock.tabs.count() == 5, (dock.list.count(), count))
+dock.list.setCurrentRow(1)
+start = FO.stationsOf(body)[1]["x"]
+length, total = FO.stationsOf(body)[2]["x"] - start, FO.stationsOf(body)[-1]["x"]
+undos = doc.UndoCount
+dock.length.setText("%g" % (length + 20))
+dock.length.editingFinished.emit()
 settle()
-check("a cell changes the fuselage", FO.stationsOf(body)[2]["width"] == 150 and body.Shape.isValid())
-panel.table.item(2, 0).setText("9999")
+check("a new length moves what is behind, one undo step", abs(FO.stationsOf(body)[-1]["x"] - total - 20) < 1e-6 and doc.UndoCount == undos + 1, FO.stationsOf(body)[-1]["x"])
+dock.edits["start_width"].setText("150")
+dock.edits["start_width"].editingFinished.emit()
 settle()
-check("a refused cell is explained and put back", panel.message.text() and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6 and panel.table.item(2, 0).text() == "105")
-panel.table.setCurrentCell(2, 0)
-panel.removeStation()
+check("a section value changes the fuselage", FO.stationsOf(body)[1]["width"] == 150 and body.Shape.isValid())
+dock.edits["end_width"].setText("-5")
+dock.edits["end_width"].editingFinished.emit()
 settle()
-check("the table removes a station", panel.table.rowCount() == rows)
+check("a refused value is explained and put back", dock.message.text() and FO.stationsOf(body)[2]["width"] >= 0 and dock.edits["end_width"].text() != "-5")
+dock.insertSegment()
+settle()
+check("Insert cuts the segment in two", dock.list.count() == count + 1)
+dock.deleteSegment()
+settle()
+check("Delete takes one out", dock.list.count() == count)
+total = FO.stationsOf(body)[-1]["x"]
+here = FO.stationsOf(body)[2]["x"] - FO.stationsOf(body)[1]["x"]
+dock.duplicateSegment()
+settle()
+check("Duplicate adds a segment of the same length", dock.list.count() == count + 1 and abs(FO.stationsOf(body)[-1]["x"] - total - here) < 1e-6 and body.Shape.isValid())
 dat = os.path.join(tempfile.mkdtemp(), "o.dat")
 with open(dat, "w") as handle:
     handle.write("o\n0 0\n1 0\n1 1\n0 1\n")
-panel.importOutline(1, dat)
+dock.importOutline("start", dat)
 settle()
-check("the table imports an outline", FO.stationsOf(body)[1]["shape"] == "outline" and body.Shape.isValid(), FO.stationsOf(body)[1])
-from airplanedesign.modules.airPlaneFuselage import fuselagePanel
+check("an outline for one end of a segment", FO.stationsOf(body)[dock.currentSegment()]["shape"] == "outline" and body.Shape.isValid(), dock.message.text())
+segments = A.list_fuselage_segments(body.Name, doc.Name)
+set_ = A.set_fuselage_segment(body.Name, 1, {"length": 60, "start_height": 90}, doc.Name)
+split = A.split_fuselage_segment(body.Name, 1, doc.Name)
+twice = A.duplicate_fuselage_segment(body.Name, 1, doc.Name)
+gone = A.delete_fuselage_segment(body.Name, 1, doc.Name)
+check("the facade edits the segments", all(a["ok"] for a in (segments, set_, split, twice, gone)) and set_["segments"][1]["length"] == 60
+      and len(split["segments"]) == len(set_["segments"]) + 1 and len(twice["segments"]) == len(split["segments"]) + 1 and len(gone["segments"]) == len(split["segments"])
+      and bool(json.dumps(gone)), (segments.get("error"), set_.get("error"), split.get("error"), twice.get("error"), gone.get("error")))
+refused_segment = A.set_fuselage_segment(body.Name, 99, {"length": 5}, doc.Name)
+check("an unknown segment or a length of zero is refused", not refused_segment["ok"] and not A.set_fuselage_segment(body.Name, 0, {"length": 0}, doc.Name)["ok"])
+dock.shutdown()
 
-first = fuselagePanel.show(body)
-second = fuselagePanel.show(body)
+# ---------------------------------------------------------------- one panel for the wing and the fuselage
+from airplanedesign.modules.airPlaneWing import wingDock as WD
+
+wing = doc.getObject(A.create_wing({"rows": [{"span": 400, "root_chord": 200, "tip_chord": 150, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 2}]}, document=doc.Name)["wing"])
+panel = WD.WingDock()
+panel.followSelection([wing])
 settle()
-check("the table opens in one window that does not block", second.isVisible() and not second.isModal() and second.findChild(FuselagePanel) is not None and not first.isVisible())
-second.close()
+check("a selected wing: the page of the wing", panel.pages.currentWidget() is panel.wingPage and panel.wing is wing)
+panel.followSelection([body])
+settle()
+check("a selected fuselage: the page of the fuselage, in the same panel", panel.showingFuselage() and panel.fuselagePanel.obj is body and panel.wing is None and panel.fuselagePanel.list.count() > 0)
+panel.followSelection([])
+panel.refresh()
+settle()
+check("it stays when nothing is selected", panel.showingFuselage())
+panel.followSelection([wing])
+settle()
+check("and the wing comes back when it is selected again", panel.pages.currentWidget() is panel.wingPage and panel.wing is wing)
+panel.fuselagePanel.shutdown()
 FreeCAD.closeDocument(doc.Name)
 
 # ---------------------------------------------------------------- on an aircraft

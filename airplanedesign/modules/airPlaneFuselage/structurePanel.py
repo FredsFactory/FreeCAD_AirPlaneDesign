@@ -2,7 +2,6 @@
 
 __title__ = "AirPlaneDesign - fuselage structure panel"
 
-import FreeCAD
 from PySide import QtCore, QtWidgets
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
@@ -123,34 +122,3 @@ class StructurePanel(QtWidgets.QWidget):
             self.message.setText("\n".join(paths))
         except ValueError as exc:
             self.message.setText(str(exc))
-
-
-_window = {"dialog": None}
-
-
-def show(obj, parent=None):
-    """The panel in a window of its own, not modal; one at a time."""
-    old = _window["dialog"]
-    if old is not None:
-        try:
-            old.close()
-        except RuntimeError:  # already deleted by Qt
-            pass
-    if parent is None and FreeCAD.GuiUp:
-        import FreeCADGui
-
-        parent = FreeCADGui.getMainWindow()
-    dialog = QtWidgets.QDialog(parent)
-    dialog.setWindowTitle(translate("Fuselage", "Fuselage structure") + " - " + obj.Label)
-    dialog.setWindowModality(QtCore.Qt.NonModal)
-    layout = QtWidgets.QVBoxLayout(dialog)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.addWidget(StructurePanel(obj))
-    close = QtWidgets.QPushButton(translate("Fuselage", "Close"))
-    close.setAutoDefault(False)
-    close.clicked.connect(dialog.close)
-    layout.addWidget(close)
-    dialog.resize(460, 560)
-    dialog.show()
-    _window["dialog"] = dialog
-    return dialog

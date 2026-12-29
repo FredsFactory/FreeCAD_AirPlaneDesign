@@ -47,7 +47,42 @@ class Handles(WH.Handles):
     def __init__(self, view, obj, changed=None, refused=None):
         self.changed = changed
         self.refused = refused
+        self.selected = None
         super().__init__(view, obj)
+        # the segment chosen in the panel: its two sections, drawn thick
+        self.mark = coin.SoSeparator()
+        style, colour = coin.SoDrawStyle(), coin.SoBaseColor()
+        style.lineWidth.setValue(4.0)
+        colour.rgb.setValue(*WH.COLOR_ACTIVE)
+        self.markCoords, self.markLines = coin.SoCoordinate3(), coin.SoLineSet()
+        for node in (style, colour, self.markCoords, self.markLines):
+            self.mark.addChild(node)
+        self.sg.addChild(self.mark)
+
+    def remove(self):
+        try:
+            self.sg.removeChild(self.mark)
+        except Exception:  # noqa: BLE001
+            pass
+        super().remove()
+
+    def select(self, segment):
+        """Show the two sections of ``segment`` (None: nothing)."""
+        self.selected = segment
+        stations = FO.stationsOf(self.wing)
+        points, counts = [], []
+        if segment is not None and 0 <= segment < len(stations) - 1:
+            place = _placement(self.wing)
+            for s in stations[segment : segment + 2]:
+                line = [place.multVec(FreeCAD.Vector(s["x"], math.cos(a) * s["width"] / 2.0, s["z"] + math.sin(a) * s["height"] / 2.0))
+                        for a in (2.0 * math.pi * k / 36 for k in range(37))]
+                points += [(p.x, p.y, p.z) for p in line]
+                counts.append(len(line))
+        self.markLines.numVertices.deleteValues(0)
+        self.markCoords.point.deleteValues(0)
+        if points:
+            self.markCoords.point.setValues(0, len(points), points)
+            self.markLines.numVertices.setValues(0, len(counts), counts)
 
     # ------------------------------------------------------------------ nodes
     def _colorOf(self, index):
@@ -87,7 +122,19 @@ class Handles(WH.Handles):
         else:
             self._hideGhost()
 
-    # ------------------------------------------------------------------ dragging
+    # ------------------------------------------------------------------ picking and dragging
+    def _pick(self, position):
+        """The ball under ``position``, or None. Seen from the side, the two balls of the sides of a section are one over the other: the one that
+        moves it wins (a width cannot be dragged from there anyway)."""
+        action = self._action(position)  # kept alive while the picked points are read
+        points = action.getPickedPointList()
+        found = []
+        for k in range(points.getLength()):
+            path = points[k].getPath()
+            if path is not None:
+                found += [i for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes) if path.findNode(sep) >= 0]
+        return min(found, key=lambda i: ("move", "top", "bottom", "side").index(self.kinds[i])) if found else None
+
     def _beginDrag(self, index, position):
         ray = self._ray(position)
         if ray is None:
