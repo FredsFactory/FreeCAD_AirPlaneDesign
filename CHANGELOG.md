@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.8.7 — unreleased, in progress / non publiée, en cours
+## 0.8.7b — 2026-12-30  beta, in progress / beta, en cours
 
+- **Taking a point again** on a plan no longer jumps back to the sequence: a button *Resume the sequence* does it. Reprendre un point sur un plan ne revient plus tout seul à la séquence : un bouton *Poursuivre la séquence* le fait.
 - **Prompt skeleton** to have Claude build a whole aircraft ([docs](docs/AIRCRAFT_PROMPT.md)). Squelette de prompt pour faire construire un avion complet par Claude ([documentation](docs/AIRCRAFT_PROMPT.fr.md)).
 - **Fuselage in the aircraft wizard.** A new page: the wing on it, the seats, formers and stringers, the outlines read on the plans (`fuselage` in `build_aircraft`). Une page Fuselage dans l'assistant de création d'un aéronef : position de l'aile, logements, couples et lisses, contours relevés sur les plans.
 - **Fixed: seats that could not be cut at the tail.** A fuselage going from rounded rectangles to a small ellipse could cross itself, and the fin seat failed. Corrigé : le logement de la dérive ne pouvait pas être découpé quand le fuselage passait de rectangles arrondis à une petite ellipse.
@@ -15,7 +16,7 @@
 - **Wing and tail on the fuselage (8.7.2).** Wing high, middle or low, the tail resting on the fuselage, the seats cut in it (`assemble_aircraft`, `examples/complete-aircraft.py`). Aile haute, médiane ou basse, empennage posé sur le fuselage, logements découpés (`assemble_aircraft`).
 - **Fuselage (8.7.1).** *Air Plane Design > Fuselage...*: a fuselage through stations (round, ellipse, rounded rectangle, `.dat` outline), its station table, volume and wetted area, the facade (`create_fuselage`, `set_fuselage`, `describe_fuselage`); scaled with the model; its outlines can be read on the profile and the top plan. Un fuselage passant par des stations (rond, ellipse, rectangle arrondi, contour `.dat`), son tableau de stations, volume et surface mouillée, la façade ; mis à l'échelle avec le modèle ; ses contours peuvent être relevés sur le profil et la vue de dessus.
 
-## 0.8.6 — unreleased, in progress / non publiée, en cours
+## 0.8.6 — 2026-12-29
 
 - **Wing panel / Panneau Aile.** A legend of the coloured handles above the panel buttons, with a box that shows or hides them; the element picked in the Structure tab is selected in the tree too. Une légende des poignées de couleur au-dessus des boutons des tronçons, avec une case pour les afficher ou les masquer ; l'élément choisi dans l'onglet Structure est aussi sélectionné dans l'arbre.
 - **A rudder that goes beyond the fin / Une direction qui dépasse la dérive.** A control surface can have its own outline below the root or above the tip (a balance horn too): Structure tab, the facade (`below`, `above`) and the `extensions` of the aircraft spec. A **?** button on the selected element of the Structure tab gives the help of its type; a [tutorial](docs/CONTROL_SURFACE_TUTORIAL.md) explain it. Une gouverne peut avoir son propre contour sous l'emplanture ou au-dessus du saumon (corne de compensation comprise) : onglet Structure, façade (`below`, `above`) et `extensions` de la description d'un aéronef. Un bouton **?** sur l'élément sélectionné de l'onglet Structure donne l'aide de son type ; un tutoriel explique la gouverne.

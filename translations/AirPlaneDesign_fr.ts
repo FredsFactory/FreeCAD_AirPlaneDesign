@@ -2558,41 +2558,56 @@
     <name>PickGuide</name>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="27"/>
+        <source>Point taken again. Choose another point in the list, or resume the sequence.</source>
+        <translation>Point repris. Choisissez un autre point dans la liste, ou poursuivez la séquence.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="29"/>
         <source>All the points are entered: validate, or click a point to redo it.</source>
         <translation>Tous les points sont saisis : validez, ou cliquez un point pour le refaire.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="28"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="30"/>
         <source>Point %d of %d: %s</source>
         <translation>Point %d sur %d : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="30"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="32"/>
         <source>(entered again)</source>
         <translation>(saisi à nouveau)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="60"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="62"/>
         <source>Click a ticked point to enter it again</source>
         <translation>Cliquez un point coché pour le saisir à nouveau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="68"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="70"/>
         <source>A wrong point? Click it in the list (ticked) and click it again on the plan. Validate when all the points are entered.</source>
         <translation>Un point faux ? Cliquez-le dans la liste (coché) puis cliquez-le de nouveau sur le plan. Validez quand tous les points sont saisis.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="80"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="82"/>
+        <source>Resume the sequence</source>
+        <translation>Poursuivre la séquence</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="84"/>
+        <source>Go on with the first point not entered yet</source>
+        <translation>Continuer avec le premier point pas encore saisi</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="90"/>
         <source>Validate</source>
         <translation>Valider</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="82"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="92"/>
         <source>Apply the points (available when all are entered)</source>
         <translation>Applique les points (disponible quand tous sont saisis)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="86"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="96"/>
         <source>Cancel (Escape)</source>
         <translation>Annuler (Échap)</translation>
     </message>
@@ -2880,12 +2895,17 @@
 <context>
     <name>PointCollector</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="67"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="69"/>
+        <source>Point taken again: choose another point in the list, or Resume the sequence.</source>
+        <translation>Point repris : choisissez un autre point dans la liste, ou Poursuivre la séquence.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="72"/>
         <source>All the points are entered: Validate, or click a point of the list to redo it.</source>
         <translation>Tous les points sont saisis : Validez, ou cliquez un point de la liste pour le refaire.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="82"/>
         <source>Point %d of %d: %s - Escape cancels</source>
         <translation>Point %d sur %d : %s - Échap annule</translation>
     </message>

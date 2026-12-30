@@ -4,7 +4,7 @@ A wizard hides itself while the 3D view is clicked, and a line in the status bar
 main window, takes no focus (the clicks go to the 3D view) and says: which point is being entered (*Point 2 of 6: ...*), the list of all the points with the done ones
 ticked, a few words on how to do it, and a Cancel button (Escape does the same in the 3D view).
 
-``setCurrent(index)`` moves to the point ``index`` (0-based; ``len(labels)`` means all done); ``close()`` removes it. It holds no state about the clicks: the picker tells it.
+``setCurrent(index)`` moves to the point ``index`` (0-based; ``len(labels)`` means all done, None that the sequence waits to be resumed); ``close()`` removes it. It holds no state about the clicks: the picker tells it.
 """
 
 __title__ = "AirPlaneDesign - guide while picking points"
@@ -23,6 +23,8 @@ def progress(labels, index, entered=None):
 
 def headline(labels, index, entered=None):
     """The sentence that names the point being entered. When the point is one that was already entered it says it is entered again."""
+    if index is None:
+        return translate("PickGuide", "Point taken again. Choose another point in the list, or resume the sequence.")
     if index >= len(labels):
         return translate("PickGuide", "All the points are entered: validate, or click a point to redo it.")
     text = translate("PickGuide", "Point %d of %d: %s") % (index + 1, len(labels), labels[index])
@@ -34,11 +36,11 @@ def headline(labels, index, entered=None):
 class PickGuide:
     """The floating panel. ``labels``: what each point is (one text per click); ``explanation``: a few words on how to do it; ``cancel``: called by the Cancel button."""
 
-    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None):
+    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None, resume=None):
         from PySide import QtCore, QtWidgets
 
         self.labels, self.index, self.cancel = list(labels), 0, cancel
-        self.select, self.validate, self.entered = select, validate, set()
+        self.select, self.validate, self.resume, self.entered = select, validate, resume, set()
         self.window = QtWidgets.QWidget(parent, QtCore.Qt.Tool | QtCore.Qt.WindowStaysOnTopHint)
         self.window.setAttribute(QtCore.Qt.WA_ShowWithoutActivating)  # the clicks keep going to the 3D view
         self.window.setWindowTitle(title)
@@ -75,6 +77,14 @@ class PickGuide:
         self.notice.hide()
         layout.addWidget(self.notice)
         buttons = QtWidgets.QHBoxLayout()
+        self.resumeButton = None
+        if resume is not None:
+            self.resumeButton = QtWidgets.QPushButton(translate("PickGuide", "Resume the sequence"))
+            self.resumeButton.setFocusPolicy(QtCore.Qt.NoFocus)
+            self.resumeButton.setToolTip(translate("PickGuide", "Go on with the first point not entered yet"))
+            self.resumeButton.clicked.connect(self._resume)
+            self.resumeButton.hide()
+            buttons.addWidget(self.resumeButton)
         self.validateButton = None
         if validate is not None:
             self.validateButton = QtWidgets.QPushButton(translate("PickGuide", "Validate"))
@@ -106,8 +116,10 @@ class PickGuide:
         """Move to the point ``index`` (the points before it are ticked; ``entered``: the ticked ones when it is not simply those before)."""
         from PySide import QtWidgets
 
-        self.index = max(0, min(index, len(self.labels)))
-        self.entered = set(range(self.index)) if entered is None else set(entered)
+        self.index = None if index is None else max(0, min(index, len(self.labels)))
+        self.entered = set(range(self.index or 0)) if entered is None else set(entered)
+        if self.resumeButton is not None:
+            self.resumeButton.setVisible(self.index is None)
         self.notice.hide()
         self.current.setText(headline(self.labels, self.index, self.entered))
         self.list.clear()
@@ -118,7 +130,7 @@ class PickGuide:
                 font.setBold(True)
                 item.setFont(font)
             self.list.addItem(item)
-        if self.index < self.list.count():
+        if self.index is not None and self.index < self.list.count():
             self.list.scrollToItem(self.list.item(self.index))
 
     def setReady(self, ready):
@@ -133,9 +145,14 @@ class PickGuide:
         self.window.adjustSize()
 
     def _select(self, row):
-        """A line of the list was clicked: a point already entered is entered again."""
-        if self.select is not None and row in self.entered:
+        """A line of the list was clicked: a point already entered is entered again (or the next one of the sequence is gone to)."""
+        next_one = next((i for i in range(len(self.labels)) if i not in self.entered), None)
+        if self.select is not None and (row in self.entered or row == next_one):
             self.select(row)
+
+    def _resume(self):
+        if self.resume is not None:
+            self.resume()
 
     def _validate(self):
         if self.validate is not None:

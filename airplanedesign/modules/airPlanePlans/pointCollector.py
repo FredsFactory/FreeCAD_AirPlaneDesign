@@ -5,7 +5,9 @@ are only COLLECTED: nothing is applied while they are clicked, so any point can 
 done (ticked) can be clicked in the list to enter it again; when all are entered the **Validate** button calls ``finish(points)`` (the points as world points, in order).
 If ``finish`` raises (a refused value: stations in the wrong order), the message is shown in the panel and the points stay: redo the wrong one and validate again.
 
-``cursor`` is the point being entered, ``reached`` how many were entered for the first time. A point is marked in the 3D view by a sphere (red, orange while it is redone).
+After a point entered again the sequence does **not** go on by itself: the panel waits, the user picks another point of the list or presses *Resume the sequence*.
+
+``cursor`` is the point being entered (None while the panel waits), ``reached`` how many were entered for the first time. A point is marked in the 3D view by a sphere (red, orange while it is redone).
 ``feed(points)`` answers the next clicks without the mouse (the tests). Escape (in the 3D view) or the Cancel button ends it: ``cancelled()``.
 """
 
@@ -38,7 +40,7 @@ class PointCollector:
         self.root.pickCulling.setValue(coin.SoSeparator.OFF)
         self.scene = view.getSceneGraph()
         self.scene.addChild(self.root)
-        self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate)
+        self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume)
         self._arm()
 
     # ------------------------------------------------------------------ what is entered
@@ -63,6 +65,9 @@ class PointCollector:
             self.picker = None
         self._colour()
         self._show()
+        if self.cursor is None:
+            self.prompt(translate("PointCollector", "Point taken again: choose another point in the list, or Resume the sequence."))
+            return
         if self.cursor >= len(self.steps):
             self.prompt(translate("PointCollector", "All the points are entered: Validate, or click a point of the list to redo it."))
             return
@@ -84,16 +89,28 @@ class PointCollector:
         index = self.cursor
         self.points[index] = points[0]
         self._mark(index, points[0])
-        if index == self.reached:
+        first_time = index == self.reached
+        if first_time:
             self.reached += 1
-        self.cursor = self.reached if not self.complete() else len(self.steps)  # back to the first point not entered, or nothing left to enter
+        if self.complete():
+            self.cursor = len(self.steps)  # nothing left to enter
+        else:
+            self.cursor = self.reached if first_time else None  # a point taken again: the user says what comes next
         self._arm()
 
     def edit(self, index):
-        """Enter the point ``index`` again (the list of the panel calls it). Only a point that was entered, or the one being entered, can be redone."""
+        """Enter the point ``index`` again (the list of the panel calls it). Only a point that was entered, or the next one of the sequence."""
         if self.closed or index < 0 or index >= len(self.steps) or index > self.reached or index == self.cursor:
             return False
         self.cursor = index
+        self._arm()
+        return True
+
+    def resume(self):
+        """Go on with the first point not entered (the button of the panel). Returns True when there was a sequence to resume."""
+        if self.closed or self.cursor is not None:
+            return False
+        self.cursor = self.reached
         self._arm()
         return True
 
@@ -101,7 +118,7 @@ class PointCollector:
         """Answer the next clicks with ``points`` (world points) without the mouse."""
         for point in points:
             if self.picker is None:
-                raise RuntimeError("no point is waiting: all are entered")
+                raise RuntimeError("no point is waiting: all are entered, or the sequence is to be resumed")
             self.picker.close()
             self._got([point])
 
