@@ -414,6 +414,30 @@ check("and removes it", page.stringerList.count() == 2, page.message.text())
 page.shutdown()
 
 A.set_fuselage(body.Name, {"position": [body.Placement.Base.x, 0, body.Placement.Base.z + 5]}, document=doc.Name)
+made = []
+former_shape = FS._formerShape
+
+
+def counted(*args):
+    made.append(1)
+    return former_shape(*args)
+
+
+counted.__name__ = former_shape.__name__
+FS._formerShape = counted
+for _ in range(2):  # the first fills the cache under this name
+    made.clear()
+    body.touch()
+    doc.recompute()
+check("a recompute that changes nothing of the formers does not cut them again", not made and not sound(), (len(made), sound()))
+one = FS.formersOf(body)[1]
+thickness, volume = float(one.Thickness), one.Shape.Volume
+one.Thickness = thickness + 1.0
+doc.recompute()
+check("a former that changes is cut again", made and one.Shape.Volume > volume, (len(made), volume, one.Shape.Volume))
+one.Thickness = thickness
+doc.recompute()
+FS._formerShape = former_shape
 check("the structure follows the fuselage", all(abs(o.Placement.Base.z - body.Placement.Base.z) < 1e-6 for o in FS.formersOf(body) + FS.stringersOf(body)) and not sound())
 path = os.path.join(folder, "structure.FCStd")
 doc.saveAs(path)

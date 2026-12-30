@@ -369,6 +369,13 @@ made = A.build_aircraft({"new_document": True, "moving": {"fin": "rudder"}, "ext
 doc = FreeCAD.getDocument("plane")
 rudders = [o for o in doc.Objects if type(getattr(o, "Proxy", None)).__name__ == "ControlSurface" and o.Kind == "rudder"]
 check("the aircraft spec gives the outline to the rudder", made["ok"] and not made["warnings"] and not made["invalid"] and len(rudders) == 1 and len(rudders[0].Below) == 1, made)
+from airplanedesign.modules.airPlaneStructure import controlSurface as CS
+
+panels = next(o for o in doc.Objects if type(getattr(o, "Proxy", None)).__name__ == "ControlSurfaceBody" and o.Control == rudders[0]).Panels
+heights = [r.Placement.Base.y for r in panels[0].Ribs]
+slab = CS._sectionSlab(panels, (min(heights) + max(heights)) / 2.0, 2.0)
+poles = [e.Curve.NbPoles for e in slab.Edges if type(e.Curve).__name__ == "BSplineCurve"]
+check("the section of an end rib is a light curve (thousands of poles made every cut take seconds)", slab.isValid() and poles and max(poles) <= 200, poles)
 FreeCAD.closeDocument("plane")
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)

@@ -368,6 +368,15 @@ def _stringerShape(body, values):
     return Part.makeCompound(pieces)
 
 
+def _built(make, body, values):
+    """The part ``make(body, values)``, taken from the last time when nothing it is computed from has changed: a change of a wing
+    recomputes the whole fuselage, most often without moving a seat."""
+    seats = tuple(s.exportBrepToString() for s in _seats(body))
+    key = (make.__name__, _shapeKey(body), repr(sorted(values.items())), repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]),
+           repr([(o.X, o.Thickness) for o in formersOf(body)]), seats)
+    return _cached(key, lambda: make(body, values))
+
+
 def lengthsOf(obj):
     """The length of each piece of the stringer ``obj``."""
     area = _area(stringerValues(obj))
@@ -420,7 +429,7 @@ class FuselageFormer(_Part):
         body = obj.Fuselage
         if body is None:
             raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
-        obj.Shape = _formerShape(body, formerValues(obj))
+        obj.Shape = _built(_formerShape, body, formerValues(obj))
         obj.Placement = body.Placement
 
 
@@ -437,7 +446,7 @@ class FuselageStringer(_Part):
         body = obj.Fuselage
         if body is None:
             raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
-        obj.Shape = _stringerShape(body, stringerValues(obj))
+        obj.Shape = _built(_stringerShape, body, stringerValues(obj))
         obj.Placement = body.Placement
 
 

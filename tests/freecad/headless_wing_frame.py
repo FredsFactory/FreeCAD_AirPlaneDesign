@@ -217,6 +217,9 @@ for name in sorted(os.listdir(os.path.join(ROOT, "examples"))):
         if why:
             refused.append((name, w.Name, why[:80]))
             continue
+        for o in WF.membersOf(w).values():
+            o.touch()  # the file holds the shapes of the release that saved it
+        d.recompute()
         ref, refribs = shapes(d), local_ribs(d)
         part = WF.wrapWing(w)
         d.recompute()
