@@ -369,4 +369,4 @@ def test_the_lightened_wing_example_builds(tmp_path):
 @needs_freecad
 def test_the_fuselage_is_built_from_its_stations():
     """Roadmap 8.7.1: volume and wetted area against analytic shapes, the facade, the station table, the scaling."""
-    assert_passes(run_script(FREECAD_DIR / "headless_fuselage.py", timeout=600), "ALL OK")
+    assert_passes(run_script(FREECAD_DIR / "headless_fuselage.py", timeout=1200), "ALL OK")

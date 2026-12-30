@@ -49,14 +49,21 @@ def run_script(script, timeout=300, cwd=None, **env):
         "QT_QPA_PLATFORM": os.environ.get("QT_QPA_PLATFORM", "offscreen"),
         **env,
     }
-    return subprocess.run(
-        [FREECADCMD, str(script)],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        cwd=cwd,
-        env=environment,
-    )
+    try:
+        return subprocess.run(
+            [FREECADCMD, str(script)],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=cwd,
+            env=environment,
+        )
+    except subprocess.TimeoutExpired as expired:
+        # what the script printed says where it was; it comes as bytes even with text=True
+        output = expired.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        pytest.fail("%s timed out after %s seconds, last output:\n%s" % (script, timeout, output[-2000:]), pytrace=False)
 
 
 def verdict(result, marker="ALL OK"):
