@@ -1627,73 +1627,73 @@
         <translation>seules la première et la dernière station peuvent être un point</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="71"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="137"/>
         <source>an outline needs at least three points, one 'y z' per line</source>
         <translation>un contour demande au moins trois points, un « y z » par ligne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="75"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="141"/>
         <source>the outline is flat</source>
         <translation>le contour est plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="100"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="166"/>
         <source>%s: click at least two points, from the nose to the tail</source>
         <translation>%s : cliquez au moins deux points, du nez à la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="108"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="174"/>
         <source>Top outline</source>
         <translation>Contour supérieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="109"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="175"/>
         <source>Bottom outline</source>
         <translation>Contour inférieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="110"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="176"/>
         <source>Side outline</source>
         <translation>Contour de côté</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="112"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="178"/>
         <source>at least two stations</source>
         <translation>au moins deux stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="157"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="223"/>
         <source>the axis of the aircraft: click its nose end first, then its tail end</source>
         <translation>l’axe de l’avion : cliquez d’abord son extrémité côté nez, puis côté queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="174"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="240"/>
         <source>the nose and the tail are too close to each other</source>
         <translation>le nez et la queue sont trop proches l’un de l’autre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="219"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="285"/>
         <source>no outline was found between the nose and the tail</source>
         <translation>aucun contour trouvé entre le nez et la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="309"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="375"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="683"/>
         <source>there is no segment %d</source>
         <translation>il n'y a pas de tronçon %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="316"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="382"/>
         <source>a segment has no value %s</source>
         <translation>un tronçon n'a pas de valeur %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="320"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="386"/>
         <source>a segment needs a length</source>
         <translation>un tronçon a besoin d'une longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="362"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="428"/>
         <source>a fuselage keeps at least one segment</source>
         <translation>un fuselage garde au moins un tronçon</translation>
     </message>
@@ -1736,57 +1736,62 @@
         <translation>Retirer la station %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="133"/>
         <source>the propeller spinner cannot be taken off the nose: change its length</source>
         <translation>le cône d’hélice ne peut pas être retiré du nez : changez sa longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="141"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="176"/>
         <source>the sections cannot be joined: %s</source>
         <translation>les sections ne peuvent pas être reliées : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="143"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="178"/>
         <source>the sections do not make a solid: change the stations</source>
         <translation>les sections ne font pas un solide : modifiez les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="151"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="186"/>
         <source>the propeller spinner is from 0 (none) to half the length of the fuselage</source>
         <translation>le cône d’hélice va de 0 (aucun) à la moitié de la longueur du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="163"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="198"/>
         <source>the fuselage has no section at the back of the propeller spinner</source>
         <translation>le fuselage n'a pas de section à l'arrière du cône d'hélice</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="210"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="245"/>
         <source>Propeller spinner</source>
         <translation>Cône d’hélice</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="286"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="421"/>
+        <source>the seats were not cut properly (%s): move a station, or tick the straight lines between the stations</source>
+        <translation>les logements n'ont pas été correctement découpés (%s) : déplacez une station, ou cochez les lignes droites entre les stations</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="427"/>
         <source>the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off</source>
         <translation>les logements ne peuvent pas être découpés dans le fuselage (%s) : déplacez les surfaces ou désactivez les logements</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="374"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="515"/>
         <source>%s already has a fuselage</source>
         <translation>%s a déjà un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="379"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="520"/>
         <source>the length, width and height must be positive</source>
         <translation>la longueur, la largeur et la hauteur doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="382"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="523"/>
         <source>give the stations, or the dimensions, not both</source>
         <translation>donnez les stations ou les dimensions, pas les deux</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="433"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="574"/>
         <source>the propeller spinner would cover the former(s) %s: move them first</source>
         <translation>le cône d’hélice recouvrirait le(s) couple(s) %s : déplacez-les d’abord</translation>
     </message>
@@ -4625,12 +4630,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Assembler l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="386"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="527"/>
         <source>Create a fuselage</source>
         <translation>Créer un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="411"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="552"/>
         <source>Change the fuselage</source>
         <translation>Modifier le fuselage</translation>
     </message>

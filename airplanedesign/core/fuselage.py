@@ -54,6 +54,72 @@ def checkStations(stations):
     return out
 
 
+def _tangent(h0, h1, m0, m1):
+    """The slope of a curve at its end, from the first two bays (widths ``h``, slopes ``m``), that keeps the shape of the data."""
+    d = ((2.0 * h0 + h1) * m0 - h0 * m1) / (h0 + h1)
+    if d * m0 <= 0.0:
+        return 0.0
+    return 3.0 * m0 if m0 * m1 <= 0.0 and abs(d) > abs(3.0 * m0) else d
+
+
+def tangents(xs, ys):
+    """The slopes at the points of a smooth curve through them that never goes past them (Fritsch-Carlson): flat where the values turn,
+    a weighted harmonic mean of the two slopes elsewhere."""
+    if len(xs) < 2:
+        return [0.0] * len(xs)
+    h = [b - a for a, b in zip(xs, xs[1:])]
+    m = [(ys[i + 1] - ys[i]) / h[i] for i in range(len(h))]
+    if len(xs) == 2:
+        return [m[0], m[0]]
+    inner = []
+    for i in range(1, len(xs) - 1):
+        if m[i - 1] * m[i] <= 0.0:
+            inner.append(0.0)
+        else:
+            a, b = 2.0 * h[i] + h[i - 1], h[i] + 2.0 * h[i - 1]
+            inner.append((a + b) / (a / m[i - 1] + b / m[i]))
+    return [_tangent(h[0], h[1], m[0], m[1])] + inner + [_tangent(h[-1], h[-2], m[-1], m[-2])]
+
+
+def hermite(x0, x1, y0, y1, d0, d1, x):
+    """The cubic from ``(x0, y0)`` to ``(x1, y1)`` with the slopes ``d0`` and ``d1``, at ``x``."""
+    h = x1 - x0
+    t = (x - x0) / h
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * y0 + (t ** 3 - 2 * t ** 2 + t) * h * d0 + (-2 * t ** 3 + 3 * t ** 2) * y1 + (t ** 3 - t ** 2) * h * d1)
+
+
+def betweenStations(stations, per=4):
+    """The sections of a smooth fuselage: the ``stations`` and, between two, ``per - 1`` more, their sizes on curves through the stations
+    that never go past them. Returns ``[(i, t, values), ...]``: the bay, the place in it from 0 to 1, and x, width, height, z and
+    corner_radius there; a station itself has ``t`` = 0 (the last one: the last bay, ``t`` = 1)."""
+    xs = [s["x"] for s in stations]
+    keys = ("width", "height", "z", "corner_radius")
+    curves = {k: ([s[k] for s in stations], tangents(xs, [s[k] for s in stations])) for k in keys}
+    out = []
+    for i in range(len(stations) - 1):
+        for step in range(per):
+            t = step / float(per)
+            x = xs[i] + (xs[i + 1] - xs[i]) * t
+            values = {k: hermite(xs[i], xs[i + 1], ys[i], ys[i + 1], d[i], d[i + 1], x) for k, (ys, d) in curves.items()}
+            values["x"] = x
+            out.append((i, t, values))
+    out.append((len(stations) - 2, 1.0, dict({k: stations[-1][k] for k in keys}, x=xs[-1])))
+    return out
+
+
+def wellInside(stations, x, y, z, part=0.88):
+    """True when ``(x, y, z)`` is surely inside the fuselage through ``stations``: inside the ellipse of ``part`` times the size of the section
+    at ``x`` (a rectangle holds it too), taken straight between the two stations around. A free outline may be thinner: half that."""
+    if not stations[0]["x"] < x < stations[-1]["x"]:
+        return False
+    width, height, centre = (_at([(s["x"], s[k]) for s in stations], x) for k in ("width", "height", "z"))
+    if width <= 0.0 or height <= 0.0:
+        return False
+    if any(s["shape"] == "outline" for s in stations):
+        part *= 0.5
+    return (2.0 * y / width) ** 2 + (2.0 * (z - centre) / height) ** 2 < part ** 2
+
+
 def parseOutline(text):
     """The outline of a ``.dat`` text (one ``y z`` per line, other lines ignored), centred and scaled to a box of 1 x 1, counterclockwise."""
     points = []

@@ -4,6 +4,17 @@ import os
 
 from airplanedesign.paths import ICONS_DIR
 
+COMPUTED_EDGE = (0.72, 0.72, 0.72)  # light grey: the sections computed between the stations
+
+
+def colourEdges(vobj):
+    """The edges of the computed sections lighter than those of the stations and of the cuts."""
+    from . import fuselageObject as FO
+
+    computed = FO.computedEdges(vobj.Object)
+    plain = vobj.LineColor
+    vobj.LineColorArray = [COMPUTED_EDGE if c else plain for c in computed] if any(computed) else [plain]
+
 
 class ViewProviderFuselage:
     def __init__(self, vobj):
@@ -14,6 +25,10 @@ class ViewProviderFuselage:
 
     def getIcon(self):
         return os.path.join(ICONS_DIR, "fuselage.svg")
+
+    def updateData(self, obj, prop):
+        if prop == "Shape" and not obj.Shape.isNull() and getattr(obj, "ViewObject", None) is not None:
+            colourEdges(obj.ViewObject)
 
     def claimChildren(self):
         from . import fuselageStructure as FS

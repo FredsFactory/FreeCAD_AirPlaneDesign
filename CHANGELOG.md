@@ -2,6 +2,7 @@
 
 ## 0.8.7b — 2026-12-30  beta, in progress / beta, en cours
 
+- **Fixed: a smooth fuselage whose seats were not cut**, without any message. It is now made of straight bands through sections computed on curves that pass through the stations without overshooting, and a seat that fails to cut is refused ([modelling](docs/FUSELAGE_MODELING.md)). Corrigé : un fuselage lisse dont les logements n'étaient pas découpés, sans message ; il est fait de bandes entre des sections calculées, et une découpe manquée est refusée ([modélisation](docs/FUSELAGE_MODELING.fr.md)).
 - **Lightening holes placed two to three times faster**, the same holes. Trous d'allègement placés deux à trois fois plus vite, à l'identique.
 - **Faster changes of the structure of a wing** (about 3 s to 0.4-1.4 s on a CAP10): moving surfaces, combs and fuselage seats are computed again only when what they are made from changes. Structure d'une aile plus rapide à modifier : gouvernes, peignes et logements du fuselage ne sont recalculés que quand leurs données changent.
 - **Fixed: the wing key stayed level** on a wing with dihedral; it now follows the wing path of its panel. Corrigé : la clé d'aile restait horizontale sur une aile avec dièdre ; elle suit maintenant le chemin de l'aile de son tronçon.
