@@ -274,7 +274,7 @@ def _cuts(solid, prism):
 
 def _structure(obj):
     """The formers, stringers and spinner of the fuselage ``obj``."""
-    return [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ in ("FuselageFormer", "FuselageStringer", "Spinner")]
+    return [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ in ("FuselageFormer", "FuselageStringer", "Spinner", "FuselageHatch", "Canopy")]
 
 
 def checkBuilt(obj):

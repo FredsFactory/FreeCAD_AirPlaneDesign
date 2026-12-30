@@ -413,11 +413,63 @@ check("the panel adds a stringer", page.stringerList.count() == 3, page.message.
 page.deleteStringer()
 settle()
 check("and removes it", page.stringerList.count() == 2, page.message.text())
+page.message.setText("")
+count = page.formerList.count()
+page.formerList.setCurrentRow(1)
+page.duplicateFormer()
+settle()
+check("the toolbar duplicates a former, which becomes the chosen one", page.formerList.count() == count + 1 and page.currentFormer and not page.message.text(), page.message.text())
+x = doc.getObject(page.currentFormer).X
+page.moveFormer("back")
+settle()
+check("and moves it back", doc.getObject(page.currentFormer).X > x, (x, page.message.text()))
+page.deleteFormer()
+settle()
+check("and deletes it", page.formerList.count() == count, page.message.text())
+page.formerList.setCurrentRow(0)
+check("the drilling is offered for the motor former only", not page.formerEdits["motor_holes"].isHidden() and page.formerEdits["holes_width"].isHidden())
+page.formerList.setCurrentRow(1)
+check("not for the others", page.formerEdits["motor_holes"].isHidden())
+page.buildingTabs(True)
+settle()
+check("the building tabs are put", all(o.Tab for o in FS.formersOf(body) if not o.Motor), page.message.text())
+page.buildingTabs(False)
+settle()
+formers = FS.formersOf(body)
+for key, value in (("start", formers[1].X - 1), ("end", formers[2].X + 10), ("depth", 25)):
+    page.hatchEdits[key].setText("%g" % value)
+page.makeHatch()
+settle()
+check("the hatch is made from the panel", FS.hatchOf(body) is not None and page.removeHatchButton.isEnabled(), page.message.text())
+page.deleteHatch()
+settle()
+check("and deleted", FS.hatchOf(body) is None, page.message.text())
+from airplanedesign.modules.airPlaneFuselage import canopy as CANOPY
+from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+stations = FO.stationsOf(body)
+length = stations[-1]["x"]
+tops = [(s["x"], s["z"] + s["height"] / 2.0) for s in stations]
+top = lambda at: next(a[1] + (b[1] - a[1]) * (at - a[0]) / (b[0] - a[0]) for a, b in zip(tops, tops[1:]) if at <= b[0])
+base = body.Placement.Base
+clicked = [FreeCAD.Vector(base.x + length * k, 0, base.z + top(length * k) + h) for k, h in ((0.2, 2), (0.26, 25), (0.32, 32), (0.38, 22), (0.45, 3))]
+points, width = FT.canopyOf(body, clicked + [FreeCAD.Vector(0, -30, 0), FreeCAD.Vector(0, 30, 0)])
+check("the clicks of the canopy give its line and its width", len(points) == 5 and close(width, 60, 1e-6) and close(points[0][0], length * 0.2, 1e-6), (points, width))
+FS.setCanopy(body, points, width)
+settle()
+check("the panel shows the canopy", CANOPY.canopyOf(body) is not None and page.canopyWidth.text() == "60" and page.removeCanopyButton.isEnabled(), page.canopyWidth.text())
+page.canopyWidth.setText("50")
+page._onCanopy()
+settle()
+check("its width is changed from the panel", close(CANOPY.canopyOf(body).Width, 50, 1e-6), page.message.text())
+page.deleteCanopy()
+settle()
+check("and it is deleted", CANOPY.canopyOf(body) is None, page.message.text())
 page.shutdown()
 
 A.set_fuselage(body.Name, {"position": [body.Placement.Base.x, 0, body.Placement.Base.z + 5]}, document=doc.Name)
 made = []
-former_shape = FS._formerShape
+former_shape = FS._formerShapes
 
 
 def counted(*args):
@@ -426,7 +478,7 @@ def counted(*args):
 
 
 counted.__name__ = former_shape.__name__
-FS._formerShape = counted
+FS._formerShapes = counted
 for _ in range(2):  # the first fills the cache under this name
     made.clear()
     body.touch()
@@ -439,7 +491,7 @@ doc.recompute()
 check("a former that changes is cut again", made and one.Shape.Volume > volume, (len(made), volume, one.Shape.Volume))
 one.Thickness = thickness
 doc.recompute()
-FS._formerShape = former_shape
+FS._formerShapes = former_shape
 check("the structure follows the fuselage", all(abs(o.Placement.Base.z - body.Placement.Base.z) < 1e-6 for o in FS.formersOf(body) + FS.stringersOf(body)) and not sound())
 path = os.path.join(folder, "structure.FCStd")
 doc.saveAs(path)
@@ -617,6 +669,43 @@ doc.recompute()
 check("with straight lines there is no computed edge", not any(FO.computedEdges(made)))
 FreeCAD.closeDocument(doc.Name)
 check("the guard names the room that was not cut", FO.seatFault(close, solid, [room], solid) == 0, FO.seatFault(close, solid, [room], solid))
+
+# the whole traditional build of the example (8.7.4b, 8.7.6, 8.7.14): formers, drilling, reinforcements, tabs, hatch, canopy
+example = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")
+made = example["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body = doc.getObject(made["fuselage"])
+answer = example["detail"](made)
+d, fuselage = doc.Name, body.Name
+formers = {f["label"]: f for f in answer["formers"]}
+motor = next(f for f in formers.values() if f["motor"])
+holes = [w for f in doc.getObject(motor["name"]).Shape.Faces if abs(f.normalAt(0, 0).x) > 0.9 for w in f.Wires]
+check("the example is built to the end, everything valid", answer["ok"] and not answer["invalid"] and answer["hatch"] and answer["canopy"], answer.get("invalid"))
+check("the motor former is drilled: four screws and the centre", len(holes) == 2 * 6, len(holes))
+check("doublers are glued where the wing and the tail are", any(len(doc.getObject(f["name"]).Shape.Solids) > 1 for f in formers.values() if f["reinforcement"] == "doubler"),
+      [(f["label"], f["reinforcement"]) for f in formers.values()])
+lowest = min(s["z"] - s["height"] / 2 for s in FO.stationsOf(body)) - FS.TAB_BELOW
+feet = [round(doc.getObject(f["name"]).Shape.BoundBox.ZMin - body.Placement.Base.z - lowest, 2) for f in formers.values() if f["tab"]]
+check("the building tabs end on one line", len(feet) >= 3 and all(abs(z) < 0.05 for z in feet), feet)
+hatch = doc.getObject(answer["hatch"]["name"])
+canopy = doc.getObject(answer["canopy"]["name"])
+check("the hatch holds what is taken off the formers", hatch.Shape.Solids and hatch.Shape.isValid(), len(hatch.Shape.Solids))
+check("the canopy stands on the fuselage", canopy.Shape.isValid() and canopy.Shape.BoundBox.ZMax > body.Shape.BoundBox.ZMin and canopy.Shape.Volume > 1000)
+undos = doc.UndoCount
+second = answer["formers"][3]["name"]
+for name, call in (("duplicated", lambda: A.duplicate_fuselage_former(second, d)), ("moved", lambda: A.move_fuselage_former(second, "back", d))):
+    result = call()
+    check("a former is %s" % name, result["ok"] and not result["invalid"], result.get("error"))
+check("one undo step each", doc.UndoCount == undos + 2, doc.UndoCount - undos)
+written = A.export_fuselage_parts(fuselage, tempfile.mkdtemp(), document=d)
+listing = open(written["files"][1], encoding="utf-8").read() if written["ok"] else ""
+check("the parts of the hatch are written too", "Hatch" in listing, written.get("error"))
+refusals = (A.set_fuselage_former(motor["name"], {"holes_width": 500}, d), A.set_fuselage_canopy(fuselage, [[1, 0], [2, 0]], 10, document=d),
+            A.set_fuselage_hatch(fuselage, 10, 5, document=d), A.move_fuselage_former(motor["name"], "forward", d) if answer["formers"][0]["motor"] else {"ok": False})
+check("impossible holes, canopy, hatch and moves are refused", not any(r["ok"] for r in refusals), refusals)
+check("the hatch and the canopy are deleted", A.delete_fuselage_hatch(fuselage, d)["ok"] and A.delete_fuselage_canopy(fuselage, d)["canopy"] is None)
+FreeCAD.closeDocument(doc.Name)
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)

@@ -36,7 +36,7 @@ class ViewProviderFuselage:
         body = self.ViewObject.Object
         from . import fuselageObject as FO
 
-        return FO.spinnerObjects(body) + FS.formersOf(body) + FS.stringersOf(body)
+        return FO.spinnerObjects(body) + _extras(body) + FS.formersOf(body) + FS.stringersOf(body)
 
     def onDelete(self, vobj, subelements):
         from . import fuselageStructure as FS
@@ -44,7 +44,7 @@ class ViewProviderFuselage:
         from . import fuselageObject as FO
 
         body = vobj.Object
-        for name in [o.Name for o in FO.spinnerObjects(body) + FS.formersOf(body) + FS.stringersOf(body)]:
+        for name in [o.Name for o in FO.spinnerObjects(body) + _extras(body) + FS.formersOf(body) + FS.stringersOf(body)]:
             body.Document.removeObject(name)  # they are nothing without it
         return True
 
@@ -59,6 +59,14 @@ class ViewProviderFuselage:
 
     def loads(self, state):
         return None
+
+
+def _extras(body):
+    """The canopy and the hatch of the fuselage."""
+    from . import canopy as C
+    from . import fuselageStructure as FS
+
+    return [o for o in (C.canopyOf(body), FS.hatchOf(body)) if o is not None]
 
 
 class ViewProviderPart:

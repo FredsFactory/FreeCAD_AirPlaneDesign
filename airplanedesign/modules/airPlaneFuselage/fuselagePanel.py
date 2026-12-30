@@ -5,14 +5,18 @@ the facade. While it is shown, the fuselage has its handles in the 3D view and t
 
 __title__ = "AirPlaneDesign - fuselage panel"
 
+import os
+
 import FreeCAD
-from PySide import QtCore, QtWidgets
+from PySide import QtCore, QtGui, QtWidgets
 
 from airplanedesign.core import fuselage as F
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.modules.airPlanePlans import planImages as PI
+from airplanedesign.paths import ICONS_DIR
 
 from . import assembly
+from . import canopy as CANOPY
 from . import fuselageHandles as HANDLES
 from . import fuselageObject as FO
 from . import fuselageStructure as FS
@@ -35,9 +39,36 @@ LIGHTENING_FIELDS = (("border", QT_TRANSLATE_NOOP("Fuselage", "Rim"), ("opening"
                      ("passage_height", QT_TRANSLATE_NOOP("Fuselage", "Passage height"), ("rectangle",)))
 
 
+REINFORCEMENT_NAMES = {"none": QT_TRANSLATE_NOOP("Fuselage", "None"), "doubler": QT_TRANSLATE_NOOP("Fuselage", "Doubler glued behind"),
+                       "thick": QT_TRANSLATE_NOOP("Fuselage", "Thicker former")}
+REINFORCEMENT_FIELDS = (("reinforcement_thickness", QT_TRANSLATE_NOOP("Fuselage", "Its thickness")), ("reinforcement_width", QT_TRANSLATE_NOOP("Fuselage", "Its width")))
+MOTOR_FIELDS = (("holes_width", QT_TRANSLATE_NOOP("Fuselage", "Screws apart, across")), ("holes_height", QT_TRANSLATE_NOOP("Fuselage", "Screws apart, up")),
+                ("screw_diameter", QT_TRANSLATE_NOOP("Fuselage", "Screw holes")), ("centre_hole", QT_TRANSLATE_NOOP("Fuselage", "Central hole")),
+                ("holes_offset", QT_TRANSLATE_NOOP("Fuselage", "Motor axis height")))
+
+
 def _button(text, action, context="Fuselage"):
     button = QtWidgets.QPushButton(translate(context, text))
     button.setAutoDefault(False)
+    button.clicked.connect(lambda _checked=False: action())
+    return button
+
+
+def _toolButton(name, icon, text, tip, action):
+    """A picture button as those of the structure of a wing."""
+    button = QtWidgets.QToolButton()
+    button.setObjectName(name)
+    button.setText(text)
+    button.setToolTip("%s\n%s" % (text, tip))
+    button.setIcon(QtGui.QIcon(os.path.join(ICONS_DIR, "structure", icon + ".svg")))
+    window = None
+    if FreeCAD.GuiUp:
+        import FreeCADGui
+
+        window = FreeCADGui.getMainWindow()
+    button.setIconSize(window.iconSize() if window is not None else QtCore.QSize(24, 24))
+    button.setToolButtonStyle(QtCore.Qt.ToolButtonIconOnly)
+    button.setAutoRaise(True)
     button.clicked.connect(lambda _checked=False: action())
     return button
 
@@ -101,6 +132,7 @@ class FuselagePanel(QtWidgets.QWidget):
         self._structureTab()
         self._manufacturingTab()
         self.tabs.setCurrentIndex(TABS.index("segment"))
+        self.tabs.currentChanged.connect(lambda _index: self._syncHandles())
         for edit in self.findChildren(QtWidgets.QLineEdit):
             edit.setMinimumWidth(40)  # the columns share the width of the dock instead of pushing it out of sight
         for combo in self.findChildren(QtWidgets.QComboBox):
@@ -124,7 +156,8 @@ class FuselagePanel(QtWidgets.QWidget):
         layout.setContentsMargins(4, 2, 4, 2)
         layout.setSpacing(0)
         for color, text in ((HANDLES.WH.COLOR_LE, QT_TRANSLATE_NOOP("Fuselage", "Height")), (HANDLES.WH.COLOR_TE, QT_TRANSLATE_NOOP("Fuselage", "Width")),
-                            (HANDLES.WH.COLOR_ORIGIN, QT_TRANSLATE_NOOP("Fuselage", "Move"))):
+                            (HANDLES.WH.COLOR_ORIGIN, QT_TRANSLATE_NOOP("Fuselage", "Move")),
+                            (HANDLES.COLOR_FORMER, QT_TRANSLATE_NOOP("Fuselage", "Former (tab Formers)"))):
             label = QtWidgets.QLabel('<span style="color:#%02x%02x%02x">&#9679;</span> ' % tuple(int(round(255 * c)) for c in color) + translate("Fuselage", text))
             label.setToolTip(translate("Fuselage", "Right click on a ball: add or remove a station. Shift: one axis only. Escape: cancel the move."))
             layout.addWidget(label)
@@ -259,6 +292,19 @@ class FuselagePanel(QtWidgets.QWidget):
         layout.addWidget(self.segmentBox)
         self.formerBox = QtWidgets.QGroupBox(translate("Fuselage", "Formers"))
         column = QtWidgets.QVBoxLayout(self.formerBox)
+        toolbar = QtWidgets.QHBoxLayout()
+        self.formerButtons = {}
+        for key, icon, name, tip, action in (
+                ("add", "add", QT_TRANSLATE_NOOP("Fuselage", "Add a former"), QT_TRANSLATE_NOOP("Fuselage", "Half way to the next one"), self.addFormer),
+                ("duplicate", "duplicate", QT_TRANSLATE_NOOP("Fuselage", "Duplicate"), QT_TRANSLATE_NOOP("Fuselage", "A former with the same settings"), self.duplicateFormer),
+                ("forward", "up", QT_TRANSLATE_NOOP("Fuselage", "Forward"), QT_TRANSLATE_NOOP("Fuselage", "Half way towards the nose"), lambda: self.moveFormer("forward")),
+                ("back", "down", QT_TRANSLATE_NOOP("Fuselage", "Back"), QT_TRANSLATE_NOOP("Fuselage", "Half way towards the tail"), lambda: self.moveFormer("back")),
+                ("delete", "remove", QT_TRANSLATE_NOOP("Fuselage", "Delete"), QT_TRANSLATE_NOOP("Fuselage", "Delete the former"), self.deleteFormer)):
+            if key == "delete":
+                toolbar.addStretch(1)
+            self.formerButtons[key] = _toolButton("former_" + key, icon, translate("Fuselage", name), translate("Fuselage", tip), action)
+            toolbar.addWidget(self.formerButtons[key])
+        column.addLayout(toolbar)
         self.formerList = QtWidgets.QListWidget()
         self.formerList.setMinimumHeight(120)
         self.formerList.currentRowChanged.connect(self._onFormer)
@@ -266,10 +312,18 @@ class FuselagePanel(QtWidgets.QWidget):
         self.formerForm = QtWidgets.QFormLayout()
         rows = [("x", QT_TRANSLATE_NOOP("Fuselage", "From nose"), float), ("thickness", QT_TRANSLATE_NOOP("Fuselage", "Thickness"), float)]
         self.formerEdits = self._editors(self.formerForm, rows + lightening + [("own", QT_TRANSLATE_NOOP("Fuselage", "Its own settings"), bool)], self.setFormerValue)
+        rows = [("reinforcement", QT_TRANSLATE_NOOP("Fuselage", "Reinforcement"), REINFORCEMENT_NAMES)] + [(k, t, float) for k, t in REINFORCEMENT_FIELDS]
+        rows += [("tab", QT_TRANSLATE_NOOP("Fuselage", "Building tab"), bool), ("tab_width", QT_TRANSLATE_NOOP("Fuselage", "Tab width"), float),
+                 ("motor_holes", QT_TRANSLATE_NOOP("Fuselage", "Drill for the motor"), bool)] + [(k, t, float) for k, t in MOTOR_FIELDS]
+        self.formerEdits.update(self._editors(self.formerForm, rows, self.setFormerValue))
         column.addLayout(self.formerForm)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Add a former"), self.addFormer))
-        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteFormer))
+        self.reinforceKind = QtWidgets.QComboBox()
+        for value, name in REINFORCEMENT_NAMES.items():
+            self.reinforceKind.addItem(translate("Fuselage", name), value)
+        self.reinforceKind.setCurrentIndex(1)
+        row.addWidget(self.reinforceKind)
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Reinforce at the wing and tail"), self.reinforce), 1)
         column.addLayout(row)
         layout.addWidget(self.formerBox)
         layout.addStretch(1)
@@ -295,6 +349,42 @@ class FuselagePanel(QtWidgets.QWidget):
         row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteStringer))
         column.addLayout(row)
         layout.addWidget(self.stringerBox)
+        self.hatchBox = QtWidgets.QGroupBox(translate("Fuselage", "Hatch (beta)"))
+        form = QtWidgets.QFormLayout(self.hatchBox)
+        self.hatchEdits = {}
+        for key, text in (("start", QT_TRANSLATE_NOOP("Fuselage", "From nose")), ("end", QT_TRANSLATE_NOOP("Fuselage", "To")),
+                          ("depth", QT_TRANSLATE_NOOP("Fuselage", "Depth"))):
+            self.hatchEdits[key] = QtWidgets.QLineEdit()
+            form.addRow(translate("Fuselage", text), self.hatchEdits[key])
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Make the hatch"), self.makeHatch))
+        self.removeHatchButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteHatch)
+        row.addWidget(self.removeHatchButton)
+        form.addRow(row)
+        self.hatchBox.setToolTip(translate("Fuselage", "Experimental: check the parts before cutting them"))
+        layout.addWidget(self.hatchBox)
+        self.tabBox = QtWidgets.QGroupBox(translate("Fuselage", "Building tabs"))
+        row = QtWidgets.QHBoxLayout(self.tabBox)
+        self.tabWidth = QtWidgets.QLineEdit("15")
+        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Width")))
+        row.addWidget(self.tabWidth, 1)
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Put them"), lambda: self.buildingTabs(True)))
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Remove them"), lambda: self.buildingTabs(False)))
+        layout.addWidget(self.tabBox)
+        self.canopyBox = QtWidgets.QGroupBox(translate("Fuselage", "Canopy (beta)"))
+        form = QtWidgets.QFormLayout(self.canopyBox)
+        self.canopyButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Read the canopy on the plans..."), self.askCanopy)
+        form.addRow(self.canopyButton)
+        self.canopyWidth = QtWidgets.QLineEdit()
+        self.canopyWidth.editingFinished.connect(self._onCanopy)
+        form.addRow(translate("Fuselage", "Width"), self.canopyWidth)
+        self.canopyFrames = QtWidgets.QCheckBox(translate("Fuselage", "Frames on the formers"))
+        self.canopyFrames.clicked.connect(lambda _value: self._onCanopy())
+        form.addRow(self.canopyFrames)
+        self.removeCanopyButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Delete"), self.deleteCanopy)
+        form.addRow(self.removeCanopyButton)
+        self.canopyBox.setToolTip(translate("Fuselage", "Experimental: check the parts before cutting them"))
+        layout.addWidget(self.canopyBox)
         box = self.assembly = QtWidgets.QGroupBox(translate("Fuselage", "Wing and tail on the fuselage"))
         form = QtWidgets.QFormLayout(box)
         self.position = QtWidgets.QComboBox()
@@ -392,6 +482,7 @@ class FuselagePanel(QtWidgets.QWidget):
     def _loadFormers(self):
         formers, stringers = FS.formersOf(self.obj), FS.stringersOf(self.obj)
         self.createButton.setVisible(not (formers or stringers))
+        self._loadExtras(bool(formers))
         for widget in (self.segmentBox, self.formerBox, self.stringerBox):
             widget.setVisible(bool(formers or stringers))
         self.exportButton.setEnabled(bool(formers))
@@ -415,6 +506,62 @@ class FuselagePanel(QtWidgets.QWidget):
         self._loadSegmentFormers()
         self._loadFormer()
         self._loadStringer()
+
+    def _loadExtras(self, structured):
+        self.hatchBox.setVisible(structured)
+        self.tabBox.setVisible(structured)
+        hatch, found = FS.hatchOf(self.obj), CANOPY.canopyOf(self.obj)
+        values = FS.hatchValues(hatch) if hatch is not None else {}
+        if hatch is None and structured:
+            formers = FS.formersOf(self.obj)
+            values = {"start": round(formers[1].X - 1.0), "end": round(formers[min(2, len(formers) - 1)].X + 10.0), "depth": 30.0} if len(formers) > 1 else {}
+        for key, widget in self.hatchEdits.items():
+            widget.setText("%g" % round(values[key], 2) if key in values else "")
+        self.removeHatchButton.setEnabled(hatch is not None)
+        data = CANOPY.values(found) if found is not None else None
+        text = "%g" % round(data["width"], 2) if data else ""
+        self.canopyWidth.setText(text)
+        self.canopyWidth.setProperty("shown", text)
+        self.canopyWidth.setEnabled(data is not None)
+        self.canopyFrames.setChecked(data["frames"] if data else True)
+        self.canopyFrames.setEnabled(data is not None)
+        self.removeCanopyButton.setEnabled(data is not None)
+
+    def _number(self, widget):
+        try:
+            return float(widget.text().replace(",", "."))
+        except ValueError:
+            raise ValueError(translate("Fuselage", "'%s' is not a number") % widget.text())
+
+    def makeHatch(self):
+        self._attempt(lambda: FS.setHatch(self.obj, *[self._number(self.hatchEdits[k]) for k in ("start", "end", "depth")]))
+
+    def deleteHatch(self):
+        self._attempt(FS.removeHatch, self.obj)
+
+    def buildingTabs(self, on):
+        self._attempt(lambda: FS.setBuildingTabs(self.obj, on, self._number(self.tabWidth)))
+
+    def reinforce(self):
+        self._attempt(lambda: FS.reinforceAtSurfaces(self.obj, self.reinforceKind.currentData()))
+
+    def _onCanopy(self):
+        if self._loading or not self.alive():
+            return
+        found = CANOPY.canopyOf(self.obj)
+        if found is None:
+            return
+        data = CANOPY.values(found)
+        if self.canopyWidth.text() != self.canopyWidth.property("shown") or self.canopyFrames.isChecked() != data["frames"]:
+            self._attempt(lambda: FS.setCanopy(self.obj, data["points"], self._number(self.canopyWidth), self.canopyFrames.isChecked()))
+
+    def askCanopy(self):
+        from . import fuselageTrace
+
+        self._read(lambda view, back, main: fuselageTrace.CanopyTracer(view, self.obj, finished=back, main=main))
+
+    def deleteCanopy(self):
+        self._attempt(FS.removeCanopy, self.obj)
 
     def _loadSegmentFormers(self):
         if not self.alive():
@@ -441,8 +588,16 @@ class FuselagePanel(QtWidgets.QWidget):
         self._loading = True
         self._fill(self.formerEdits, values)
         self._onlyUsed(self.formerForm, self.formerEdits, values)
+        shown = {key: values.get("reinforcement") not in (None, "none") for key, _text in REINFORCEMENT_FIELDS}
+        shown.update({"tab_width": bool(values.get("tab")), "motor_holes": bool(values.get("motor"))})
+        shown.update({key: bool(values.get("motor") and values.get("motor_holes")) for key, _text in MOTOR_FIELDS})
+        for key, used in shown.items():
+            self.formerEdits[key].setVisible(used)
+            self.formerForm.labelForField(self.formerEdits[key]).setVisible(used)
         for widget in self.formerEdits.values():
             widget.setEnabled(obj is not None)
+        for key, button in self.formerButtons.items():
+            button.setEnabled(obj is not None or key == "add")
         self._loading = False
 
     def _loadStringer(self):
@@ -462,12 +617,23 @@ class FuselagePanel(QtWidgets.QWidget):
             formers = FS.formersOf(self.obj)
             self.currentFormer = formers[row].Name if 0 <= row < len(formers) else None
             self._loadFormer()
+            self._select(self._chosen(self.currentFormer))
+            self._syncHandles()
 
     def _onStringer(self, row):
         if not self._loading and self.alive():
             stringers = FS.stringersOf(self.obj)
             self.currentStringer = stringers[row].Name if 0 <= row < len(stringers) else None
             self._loadStringer()
+
+    def _select(self, obj):
+        """The former chosen in the list is selected in the tree and the view."""
+        if obj is None or not FreeCAD.GuiUp:
+            return
+        import FreeCADGui
+
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(obj)
 
     def showPart(self, part):
         """The tab of a former or a stringer, with it chosen."""
@@ -485,6 +651,7 @@ class FuselagePanel(QtWidgets.QWidget):
             return
         HANDLES.sync(self.obj, changed=self.later, refused=self.message.setText)
         if HANDLES.current() is not None:
+            HANDLES.current().selectFormer(self.currentFormer if self.tabs.currentIndex() == TABS.index("formers") else None)
             HANDLES.current().select(self.currentSegment())
 
     def later(self):
@@ -700,6 +867,19 @@ class FuselagePanel(QtWidgets.QWidget):
             self.currentFormer = FS.addFormer(self.obj, round((a.X + a.Thickness + b.X) / 2.0, 1)).Name
 
         self._attempt(add)
+
+    def duplicateFormer(self):
+        obj = self._chosen(self.currentFormer)
+        if obj is not None:
+            def add():
+                self.currentFormer = FS.duplicateFormer(obj).Name
+
+            self._attempt(add)
+
+    def moveFormer(self, direction):
+        obj = self._chosen(self.currentFormer)
+        if obj is not None:
+            self._attempt(FS.moveFormer, obj, direction)
 
     def deleteFormer(self):
         obj = self._chosen(self.currentFormer)

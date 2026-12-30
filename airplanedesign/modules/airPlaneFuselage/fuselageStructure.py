@@ -30,6 +30,7 @@ MOTOR_THICKNESS, FORMER_THICKNESS, STRINGER_SIZE = 4.0, 3.0, 5.0
 LEAST_FORMERS = 3  # besides the motor former
 LIGHTENINGS = ("none", "opening", "crossbars", "holes", "rectangle")
 SECTIONS = ("flat", "round")
+REINFORCEMENTS = ("none", "doubler", "thick")
 # (key, property, type, default, tooltip)
 FORMER_FIELDS = (("x", "X", "App::PropertyFloat", 0.0, "Position from the nose (mm)"),
                  ("thickness", "Thickness", "App::PropertyFloat", FORMER_THICKNESS, "Thickness (mm)"),
@@ -40,7 +41,18 @@ FORMER_FIELDS = (("x", "X", "App::PropertyFloat", 0.0, "Position from the nose (
                  ("passage_width", "PassageWidth", "App::PropertyFloat", 30.0, "Width of the rectangular passage (mm)"),
                  ("passage_height", "PassageHeight", "App::PropertyFloat", 30.0, "Height of the rectangular passage (mm)"),
                  ("motor", "Motor", "App::PropertyBool", False, "The motor former: the first one, nothing is built ahead of it"),
-                 ("own", "Own", "App::PropertyBool", False, "Lightened on its own: the settings of its segment leave it alone"))
+                 ("own", "Own", "App::PropertyBool", False, "Lightened on its own: the settings of its segment leave it alone"),
+                 ("reinforcement", "Reinforcement", "App::PropertyEnumeration", "none", "none, doubler (a second part glued behind) or thick"),
+                 ("reinforcement_thickness", "ReinforcementThickness", "App::PropertyFloat", 3.0, "Thickness of the doubler, or of the thick former (mm)"),
+                 ("reinforcement_width", "ReinforcementWidth", "App::PropertyFloat", 8.0, "Width of the reinforcement around the edge and the seats (mm)"),
+                 ("motor_holes", "MotorHoles", "App::PropertyBool", False, "Drill the motor former: four screws in a rectangle and a hole at the centre"),
+                 ("holes_width", "HolesWidth", "App::PropertyFloat", 31.0, "Distance between the screws, spanwise (mm)"),
+                 ("holes_height", "HolesHeight", "App::PropertyFloat", 31.0, "Distance between the screws, up and down (mm)"),
+                 ("screw_diameter", "ScrewDiameter", "App::PropertyFloat", 3.2, "Diameter of the screw holes (mm)"),
+                 ("centre_hole", "CentreHole", "App::PropertyFloat", 10.0, "Diameter of the central hole (mm; 0: none)"),
+                 ("holes_offset", "HolesOffset", "App::PropertyFloat", 0.0, "Height of the motor axis above the middle of the former (mm)"),
+                 ("tab", "Tab", "App::PropertyBool", False, "A building tab down to the common reference line"),
+                 ("tab_width", "TabWidth", "App::PropertyFloat", 15.0, "Width of the building tab (mm)"))
 STRINGER_FIELDS = (("section", "Section", "App::PropertyEnumeration", "flat", "flat or round"),
                    ("width", "Width", "App::PropertyFloat", STRINGER_SIZE, "Width of a flat stringer, along the skin (mm)"),
                    ("thickness", "Thickness", "App::PropertyFloat", STRINGER_SIZE, "Thickness of a flat stringer, towards the inside (mm)"),
@@ -49,6 +61,11 @@ STRINGER_FIELDS = (("section", "Section", "App::PropertyEnumeration", "flat", "f
                    ("angle_start", "AngleStart", "App::PropertyFloat", 45.0, "Angle around the section at the first former (degrees; 0 side, 90 top)"),
                    ("angle_end", "AngleEnd", "App::PropertyFloat", 45.0, "Angle around the section at the last former (degrees)"),
                    ("symmetric", "Symmetric", "App::PropertyBool", True, "Also on the other side"))
+ENUMS = {"lightening": LIGHTENINGS, "reinforcement": REINFORCEMENTS, "section": SECTIONS}
+TAB_BELOW = 10.0  # the building tabs end on a line so far under the lowest point of the fuselage
+HATCH_FIELDS = (("start", "Start", "App::PropertyFloat", 0.0, "Front of the hatch, from the nose (mm)"),
+                ("end", "End", "App::PropertyFloat", 0.0, "Back of the hatch, from the nose (mm)"),
+                ("depth", "Depth", "App::PropertyFloat", 30.0, "Depth of the hatch under the top of the fuselage (mm)"))
 LIGHTENING_KEYS = ("lightening", "border", "bar_width", "hole_diameter", "passage_width", "passage_height")
 X = FreeCAD.Vector(1, 0, 0)
 
@@ -83,6 +100,18 @@ def _values(obj, fields):
         value = getattr(obj, name)
         out[key] = str(value) if kind == "App::PropertyEnumeration" else bool(value) if kind == "App::PropertyBool" else float(value)
     return out
+
+
+def isHatch(obj):
+    return _kind(obj) == "FuselageHatch"
+
+
+def hatchOf(body):
+    return next((o for o in body.Document.Objects if isHatch(o) and o.Fuselage is body), None)
+
+
+def hatchValues(obj):
+    return _values(obj, HATCH_FIELDS)
 
 
 def formerValues(obj):
@@ -316,17 +345,126 @@ def _opening(face, values, rim):
     return hole
 
 
-def _formerShape(body, values):
+def _scaled(face, rim):
+    """The outline of ``face`` brought ``rim`` inwards (None when too small), as a face."""
+    box = face.BoundBox
+    width, height = box.YLength - 2.0 * rim, box.ZLength - 2.0 * rim
+    if width < 2.0 or height < 2.0:
+        return None
+    points = face.OuterWire.discretize(91)[:-1]
+    inner = [FreeCAD.Vector(box.XMin, box.Center.y + (p.y - box.Center.y) * width / box.YLength, box.Center.z + (p.z - box.Center.z) * height / box.ZLength) for p in points]
+    return Part.Face(Part.makePolygon(inner + inner[:1]))
+
+
+def _motorHoles(outline, values, x, length):
+    """The drills of the motor former."""
+    box = outline.BoundBox
+    cy, cz = box.Center.y, box.Center.z + values["holes_offset"]
+    holes = [(cy + a * values["holes_width"] / 2.0, cz + b * values["holes_height"] / 2.0, values["screw_diameter"] / 2.0) for a in (-1, 1) for b in (-1, 1)]
+    if values["centre_hole"] > 0:
+        holes.append((cy, cz, values["centre_hole"] / 2.0))
+    out = []
+    for y, z, radius in holes:
+        if not all(outline.isInside(FreeCAD.Vector(box.XMin, y + radius * a, z + radius * b), 0.01, True) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            raise ValueError(translate("Fuselage", "a hole of the motor is outside its former: bring the screws closer or move the former"))
+        out.append(Part.makeCylinder(radius, length, FreeCAD.Vector(x - 1.0, y, z), X))
+    return out
+
+
+def _tab(body, outline, values, x, t):
+    """The building tab under a former: from its edge down to the line common to all."""
+    reference = min(s["z"] - s["height"] / 2.0 for s in FO.stationsOf(body)) - TAB_BELOW
+    box = outline.BoundBox
+    half = min(values["tab_width"], 0.8 * box.YLength) / 2.0
+    under = Part.makeBox(t, 2.0 * half, box.Center.z - reference, FreeCAD.Vector(x, box.Center.y - half, reference))
+    return under.cut(outline.extrude(FreeCAD.Vector(t, 0, 0)))
+
+
+def _doubler(outline, values, x, t, seats):
+    """The ring glued behind a former, around its edge; only around the seats when they cross it. A solid, or None."""
+    inner = _scaled(outline, values["reinforcement_width"])
+    ring = outline if inner is None else outline.cut(inner)
+    whole = outline.extrude(FreeCAD.Vector(t, 0, 0))
+    around, wide = [], values["reinforcement_width"]
+    for seat in seats:
+        crossed = seat.common(whole)
+        if crossed.Solids:
+            box = crossed.BoundBox
+            around.append(Part.makeBox(1.0, box.YLength + 2.0 * wide, box.ZLength + 2.0 * wide,
+                                       FreeCAD.Vector(outline.BoundBox.XMin - 0.5, box.YMin - wide, box.ZMin - wide)))
+    if around:
+        ring = ring.common(Part.makeCompound(around))
+    if not ring.Faces:
+        return None
+    solid = ring.extrude(FreeCAD.Vector(values["reinforcement_thickness"], 0, 0))
+    solid.translate(FreeCAD.Vector(t, 0, 0))
+    return solid
+
+
+def hatchBox(body):
+    """The room of the hatch, above its flat floor; None without a hatch."""
+    hatch = hatchOf(body)
+    if hatch is None:
+        return None
+    values = hatchValues(hatch)
+    stations = FO.stationsOf(body)
+    xs = [values["start"] + (values["end"] - values["start"]) * k / 20.0 for k in range(21)]
+
+    def top(x):
+        for a, b in zip(stations, stations[1:]):
+            if x <= b["x"]:
+                break
+        share = (x - a["x"]) / (b["x"] - a["x"])
+        return a["z"] + a["height"] / 2.0 + (b["z"] + b["height"] / 2.0 - a["z"] - a["height"] / 2.0) * share
+
+    floor = min(top(x) for x in xs) - values["depth"]
+    highest = max(s["z"] + s["height"] / 2.0 for s in stations)
+    width = max(s["width"] for s in stations)
+    return Part.makeBox(values["end"] - values["start"], width + 20.0, highest - floor + 20.0, FreeCAD.Vector(values["start"], -width / 2.0 - 10.0, floor))
+
+
+def _canopyFrame(body, x, t, border):
+    """The frame of the canopy standing on the former at ``x``: a solid, or None."""
+    from . import canopy as C
+
+    found = C.canopyOf(body)
+    if found is None or not found.Frames:
+        return None
+    data = C.values(found)
+    if not data["points"][0][0] < x + t / 2.0 < data["points"][-1][0]:
+        return None
+    bubble = _bubble(body, data)
+    wires = bubble.slice(X, x + t / 2.0)
+    if not wires:
+        return None
+    face = Part.Face(max(wires, key=lambda w: w.BoundBox.YLength * w.BoundBox.ZLength))
+    face.translate(FreeCAD.Vector(x - face.BoundBox.XMin, 0, 0))
+    inner = _scaled(face, border)
+    ring = face if inner is None else face.cut(inner)
+    return ring.extrude(FreeCAD.Vector(t, 0, 0)) if ring.Faces else None
+
+
+def _formerShapes(body, values):
+    """``(the parts of a former, what of it is in the hatch)``."""
     x, t = values["x"], values["thickness"]
+    kind = values["reinforcement"]
+    if kind == "thick":
+        t = max(t, values["reinforcement_thickness"])
     stringers = [stringerValues(o) for o in stringersOf(body)]
     face = min((Part.Face(_sectionWire(body, at)) for at in (x, x + t)), key=lambda f: f.Area).copy()
     face.translate(FreeCAD.Vector(x - face.BoundBox.XMin, 0, 0))
-    rim = max([values["border"]] + [_depth(s) + 3.0 for s in stringers])  # the rim stays under the notches
+    rim = max([values["border"] + (values["reinforcement_width"] if kind == "thick" else 0.0)] + [_depth(s) + 3.0 for s in stringers])  # the rim stays under the notches
+    outline = face.copy()
     hole = _opening(face, values, rim)
     if hole is not None and hole.Faces:
         face = face.cut(hole)
     former = face.extrude(FreeCAD.Vector(t, 0, 0))
+    if values["tab"]:
+        former = former.fuse(_tab(body, outline, values, x, t)).removeSplitter()
+    behind = values["reinforcement_thickness"] if kind == "doubler" else 0.0
     tools = []
+    if values["motor"] and values["motor_holes"]:
+        tools += _motorHoles(outline, values, x, t + behind + 2.0)
     for stringer in stringers:
         for side, path in enumerate(_paths(body, stringer)):
             if x + t <= path[0][0] + 1e-6 or x >= path[-1][0] - 1e-6:
@@ -343,13 +481,25 @@ def _formerShape(body, values):
             if stringer["section"] == "round" and outside:
                 wires.append(_wireAt(stringer, x - 1.0, centre, normal, grow=grow))  # the round bottom of the notch
                 wires[0] = _wireAt(dict(stringer, section="flat", width=stringer["diameter"], thickness=0.02), x - 1.0, centre, normal, outside, grow)
-            tools += [Part.Face(w).extrude(FreeCAD.Vector(t + 2.0, 0, 0)) for w in wires]
+            tools += [Part.Face(w).extrude(FreeCAD.Vector(t + behind + 2.0, 0, 0)) for w in wires]
     seats = _seats(body)
     cut = former.cut(tools + seats) if tools or seats else former
-    pieces = sorted((s for s in cut.Solids if s.Volume > 30.0 * t), key=lambda p: -p.BoundBox.ZMax)  # crumbs left by a seat are not parts
+    solids = list(cut.Solids)
+    if kind == "doubler":
+        doubler = _doubler(outline, values, x, t, seats)
+        if doubler is not None:
+            solids += (doubler.cut(tools + seats) if tools or seats else doubler).Solids
+    frame = _canopyFrame(body, x, t, values["border"])
+    hatch, upper = hatchBox(body), []
+    if hatch is not None and hatch.BoundBox.XMin - 1e-6 <= x and x + t <= hatch.BoundBox.XMax + 1e-6:
+        upper = [p for s in solids for p in s.common(hatch).Solids if p.Volume > 30.0 * t]
+        solids = [p for s in solids for p in s.cut(hatch).Solids]
+    if frame is not None:
+        solids += frame.Solids  # the canopy stays when the hatch is off
+    pieces = sorted((s for s in solids if s.Volume > 30.0 * t), key=lambda p: -p.BoundBox.ZMax)  # crumbs left by a seat are not parts
     if not pieces or not all(p.isValid() for p in pieces):
         raise ValueError(translate("Fuselage", "the former at %.1f mm cannot be made: move it") % x)
-    return pieces[0] if len(pieces) == 1 else Part.makeCompound(pieces)
+    return pieces[0] if len(pieces) == 1 else Part.makeCompound(pieces), Part.makeCompound(upper)
 
 
 def _middle(body, x):
@@ -357,23 +507,38 @@ def _middle(body, x):
     return (min(ys) + max(ys)) / 2.0, (min(zs) + max(zs)) / 2.0
 
 
-def _stringerShape(body, values):
+def _stringerShapes(body, values):
+    """``(the pieces of a stringer, those of it in the hatch)``."""
     seats = _seats(body)
-    pieces = []
+    hatch = hatchBox(body)
+    pieces, upper = [], []
     for loft in _lofts(body, values):
         cut = loft.cut(seats) if seats else loft
+        if hatch is not None:
+            upper += [s for s in cut.common(hatch).Solids if s.Volume > 5.0 * _area(values)]
+            cut = cut.cut(hatch)
         pieces += [s for s in cut.Solids if s.Volume > 5.0 * _area(values)]
-    if not pieces:
+    if not pieces and hatch is None:
         raise ValueError(translate("Fuselage", "a stringer needs two formers, in sections large enough for it"))
-    return Part.makeCompound(pieces)
+    return Part.makeCompound(pieces), Part.makeCompound(upper)
+
+
+def _bubble(body, data):
+    """The solid of the canopy, from the last time when neither it nor the fuselage changed."""
+    from . import canopy as C
+
+    return _cached(("canopy", _shapeKey(body), repr(data)), lambda: C.solidOf(FO.stationsOf(body), _solid(body), data["points"], data["width"]))
 
 
 def _built(make, body, values):
     """The part ``make(body, values)``, taken from the last time when nothing it is computed from has changed: a change of a wing
     recomputes the whole fuselage, most often without moving a seat."""
+    from . import canopy as C
+
     seats = tuple(FO.fingerprint(s) for s in _seats(body))
+    hatch, found = hatchOf(body), C.canopyOf(body)
     key = (make.__name__, _shapeKey(body), repr(sorted(values.items())), repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]),
-           repr([(o.X, o.Thickness) for o in formersOf(body)]), seats)
+           repr([(o.X, o.Thickness) for o in formersOf(body)]), seats, repr(hatch and hatchValues(hatch)), repr(found and C.values(found)))
     return _cached(key, lambda: make(body, values))
 
 
@@ -387,10 +552,14 @@ def lengthsOf(obj):
 def _addProperties(obj, body, fields):
     obj.addProperty("App::PropertyLinkGlobal", "Fuselage", GROUP, "The fuselage it belongs to").Fuselage = body
     for _key, name, kind, default, tip in fields:
-        obj.addProperty(kind, name, GROUP, tip)
-        if kind == "App::PropertyEnumeration":
-            setattr(obj, name, list(LIGHTENINGS if name == "Lightening" else SECTIONS))
-        setattr(obj, name, default)
+        _addProperty(obj, _key, name, kind, default, tip)
+
+
+def _addProperty(obj, key, name, kind, default, tip):
+    obj.addProperty(kind, name, GROUP, tip)
+    if kind == "App::PropertyEnumeration":
+        setattr(obj, name, list(ENUMS[key]))
+    setattr(obj, name, default)
 
 
 def _write(obj, fields, values):
@@ -421,6 +590,12 @@ class FuselageFormer(_Part):
         obj.Proxy = self
         _addProperties(obj, body, FORMER_FIELDS)
 
+    def onDocumentRestored(self, obj):
+        """A former saved by an older release gets the settings added since."""
+        for key, name, kind, default, tip in FORMER_FIELDS:
+            if name not in obj.PropertiesList:
+                _addProperty(obj, key, name, kind, default, tip)
+
     def onChanged(self, obj, prop):
         if prop in ("X", "Thickness") and hasattr(obj, "Own"):
             _touchOthers(obj, lambda body: stringersOf(body) + formersOf(body))
@@ -429,7 +604,7 @@ class FuselageFormer(_Part):
         body = obj.Fuselage
         if body is None:
             raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
-        obj.Shape = _built(_formerShape, body, formerValues(obj))
+        obj.Shape = _built(_formerShapes, body, formerValues(obj))[0]
         obj.Placement = body.Placement
 
 
@@ -446,7 +621,22 @@ class FuselageStringer(_Part):
         body = obj.Fuselage
         if body is None:
             raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
-        obj.Shape = _built(_stringerShape, body, stringerValues(obj))
+        obj.Shape = _built(_stringerShapes, body, stringerValues(obj))[0]
+        obj.Placement = body.Placement
+
+
+class FuselageHatch(_Part):
+    """The hatch: what is above its floor is taken off the formers and stringers, and makes this part."""
+
+    def __init__(self, obj, body):
+        obj.Proxy = self
+        _addProperties(obj, body, HATCH_FIELDS)
+
+    def execute(self, obj):
+        body = obj.Fuselage
+        parts = [_built(_formerShapes, body, formerValues(o))[1] for o in formersOf(body)]
+        parts += [_built(_stringerShapes, body, stringerValues(o))[1] for o in stringersOf(body)]
+        obj.Shape = Part.makeCompound([s for part in parts for s in part.Solids])
         obj.Placement = body.Placement
 
 
@@ -542,6 +732,15 @@ def _check(body):
         previous = f["x"] + f["thickness"]
         if min(f["border"], f["bar_width"], f["hole_diameter"], f["passage_width"], f["passage_height"]) <= 0:
             raise ValueError(translate("Fuselage", "the sizes of the lightening must be positive"))
+        if min(f["reinforcement_thickness"], f["reinforcement_width"], f["holes_width"], f["holes_height"], f["screw_diameter"], f["tab_width"]) <= 0 or f["centre_hole"] < 0:
+            raise ValueError(translate("Fuselage", "the sizes of the reinforcement, of the drilling and of the tab must be positive"))
+    hatch = hatchOf(body)
+    if hatch is not None:
+        h = hatchValues(hatch)
+        if not (start <= h["start"] < h["end"] <= end and h["depth"] > 0):
+            raise ValueError(translate("Fuselage", "the hatch needs a start before its end, inside the fuselage, and a depth"))
+        if not any(h["start"] - 1e-6 <= f["x"] and f["x"] + f["thickness"] <= h["end"] + 1e-6 for f in formers):
+            raise ValueError(translate("Fuselage", "the hatch needs a former between its start and its end"))
     for o in stringersOf(body):
         values = stringerValues(o)
         if min(values["width"], values["thickness"], values["diameter"]) <= 0:
@@ -572,7 +771,9 @@ def _change(body, title, action):
             result = action()
             _check(body)
             _label(body)
-            for obj in formersOf(body) + stringersOf(body):
+            from . import canopy as C
+
+            for obj in formersOf(body) + stringersOf(body) + [o for o in (hatchOf(body), C.canopyOf(body)) if o is not None]:
                 obj.touch()
             body.touch()  # the tree shows its children again
             FO.checkBuilt(body)
@@ -592,7 +793,7 @@ def _known(changes, fields):
             continue
         value = changes[key]
         if kind == "App::PropertyEnumeration":
-            choices = LIGHTENINGS if key == "lightening" else SECTIONS
+            choices = ENUMS[key]
             if value not in choices:
                 raise ValueError(translate("Fuselage", "%s is one of %s") % (key, ", ".join(choices)))
         else:
@@ -743,6 +944,116 @@ def removeStringer(obj):
     _change(body, translate("UndoStep", "Delete a stringer"), lambda: body.Document.removeObject(name))
 
 
+def duplicateFormer(obj):
+    """A former with the settings of ``obj``, half way to the next one (or to the one before, for the last)."""
+    body = obj.Fuselage
+    values = formerValues(obj)
+    values.pop("motor")
+    values["x"] = _between(obj, 1 if formersOf(body)[-1].Name != obj.Name else -1)
+    return _change(body, translate("UndoStep", "Duplicate a former"), lambda: _newFormer(body, **values))
+
+
+def _between(obj, way):
+    """Half way from the former ``obj`` to its neighbour: ``way`` 1 towards the tail, -1 towards the nose."""
+    formers = formersOf(obj.Fuselage)
+    i = [o.Name for o in formers].index(obj.Name)
+    if not 0 <= i + way < len(formers):
+        raise ValueError(translate("Fuselage", "there is no former on that side"))
+    other = formers[i + way]
+    gap = other.X - (obj.X + obj.Thickness) if way > 0 else obj.X - (other.X + other.Thickness)
+    if gap < 1.0:
+        raise ValueError(translate("Fuselage", "the formers already touch"))
+    return round(obj.X + way * gap / 2.0, 1)
+
+
+def moveFormer(obj, direction):
+    """``direction``: "forward" (towards the nose) or "back": half way to the neighbour."""
+    if direction not in ("forward", "back"):
+        raise ValueError(translate("Fuselage", "a former moves forward or back"))
+    setFormer(obj, x=_between(obj, -1 if direction == "forward" else 1))
+
+
+def reinforceAtSurfaces(body, kind="doubler", **values):
+    """Reinforce the formers where the wing and the tail are (from a former's thickness before their leading edge to their trailing edge);
+    ``kind`` "none" takes the reinforcement off all formers. Returns their names."""
+    from . import assembly
+
+    changes = _known(dict(values, reinforcement=kind), FORMER_FIELDS)
+    if set(changes) - {"reinforcement", "reinforcement_thickness", "reinforcement_width"}:
+        raise ValueError(translate("Fuselage", "a reinforcement has a thickness and a width"))
+    spans = [assembly.rootSection(w).BoundBox for w in FO.seatedSurfaces(body)]
+    spans = [(b.XMin - body.Placement.Base.x, b.XMax - body.Placement.Base.x) for b in spans]
+    chosen = formersOf(body) if kind == "none" else [o for o in formersOf(body) if any(a - o.Thickness <= o.X <= b for a, b in spans)]
+    if not chosen:
+        raise ValueError(translate("Fuselage", "no former is at the wing or the tail: cut the seats and add formers there"))
+    _change(body, translate("UndoStep", "Reinforce the formers"), lambda: [_write(o, FORMER_FIELDS, changes) for o in chosen])
+    return [o.Name for o in chosen]
+
+
+def setBuildingTabs(body, on=True, width=15.0):
+    """A building tab under every former (not those of the cowl), down to a common line; or none."""
+    if not formersOf(body):
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    motor = next((o.X for o in formersOf(body) if o.Motor), None)
+    changes = _known({"tab": on, "tab_width": width}, FORMER_FIELDS)
+    _change(body, translate("UndoStep", "Building tabs"), lambda: [_write(o, FORMER_FIELDS, changes) for o in formersOf(body) if motor is None or o.X >= motor])
+
+
+def setHatch(body, start, end, depth=30.0):
+    """Make or change the hatch of ``body``."""
+    if not formersOf(body):
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    changes = _known({"start": start, "end": end, "depth": depth}, HATCH_FIELDS)
+
+    def make():
+        obj = hatchOf(body) or _new(body, FuselageHatch, "Hatch", HATCH_FIELDS, _defaults(HATCH_FIELDS))
+        obj.Label = translate("Fuselage", "Hatch")
+        _write(obj, HATCH_FIELDS, changes)
+
+    _change(body, translate("UndoStep", "Change the hatch"), make)
+
+
+def removeHatch(body):
+    obj = hatchOf(body)
+    if obj is None:
+        raise ValueError(translate("Fuselage", "there is no hatch"))
+    name = obj.Name
+    _change(body, translate("UndoStep", "Delete the hatch"), lambda: body.Document.removeObject(name))
+
+
+def setCanopy(body, points, width, frames=True):
+    """Make or change the canopy: the line of its top on the profile ``[[x, z], ...]`` (mm, in the frame of the fuselage) and its width."""
+    from . import canopy as C
+
+    points, width = C.check(body, points, width)
+
+    def make():
+        obj = C.canopyOf(body)
+        if obj is None:
+            obj = body.Document.addObject("Part::FeaturePython", "Canopy")
+            C.Canopy(obj, body)
+            obj.Label = translate("Fuselage", "Canopy")
+            if obj.ViewObject is not None:
+                obj.ViewObject.Proxy = 0
+                obj.ViewObject.ShapeColor = (0.45, 0.70, 0.90)
+                obj.ViewObject.Transparency = 60
+        obj.Points = [FreeCAD.Vector(x, 0, z) for x, z in points]
+        obj.Width = width
+        obj.Frames = bool(frames)
+
+    _change(body, translate("UndoStep", "Change the canopy"), make)
+
+
+def removeCanopy(body):
+    from . import canopy as C
+
+    obj = C.canopyOf(body)
+    if obj is None:
+        raise ValueError(translate("Fuselage", "there is no canopy"))
+    name = obj.Name
+    _change(body, translate("UndoStep", "Delete the canopy"), lambda: body.Document.removeObject(name))
+
+
 # ---------------------------------------------------------------------- the files
 def exportStructure(body, folder=None, cut_width=0.0):
     """The DXF of the formers (1:1, labelled) and the list of the parts, in ``folder``; returns the paths."""
@@ -758,9 +1069,13 @@ def exportStructure(body, folder=None, cut_width=0.0):
     if float(cut_width) < 0:
         raise ValueError(translate("Fuselage", "the width of the cut cannot be negative"))
     made = []
-    for obj in formersOf(body):
-        solids = sorted(obj.Shape.Solids, key=lambda p: -p.BoundBox.ZMax)
-        made += [(obj.Label + ("abcdefgh"[k] if len(solids) > 1 else ""), solid, obj.Thickness, obj.X) for k, solid in enumerate(solids)]
+    hatch = hatchOf(body)
+    lower = [(obj.Label, obj.Shape.Solids, obj.X) for obj in formersOf(body)]
+    if hatch is not None:
+        lower += [("%s %s" % (hatch.Label, obj.Label), _built(_formerShapes, body, formerValues(obj))[1].Solids, obj.X) for obj in formersOf(body)]
+    for label, found, at in lower:
+        solids = sorted(found, key=lambda p: -p.BoundBox.ZMax)
+        made += [(label + ("abcdefgh"[k] if len(solids) > 1 else ""), solid, round(solid.BoundBox.XLength, 1), at) for k, solid in enumerate(solids)]
     drawn = []
     for name, shape, thickness, _x in made:
         faces = [EP._flatten(f, lambda p: (p.y, p.z)) for f in EP._sides(shape, X)]

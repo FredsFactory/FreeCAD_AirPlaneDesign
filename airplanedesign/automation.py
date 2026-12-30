@@ -18,7 +18,8 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
            "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
-           "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "duplicate_fuselage_former", "move_fuselage_former", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
+           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
 def _fail(message):
@@ -925,13 +926,19 @@ def create_fuselage_structure(fuselage, options=None, document=None):
 def describe_fuselage_structure(fuselage, document=None):
     """The structure of a fuselage, read only: ``{"ok", "fuselage", "formers": [{"name", "label", "x", "thickness", "lightening", "border",
     "bar_width", "hole_diameter", "passage_width", "passage_height", "motor", "own"}], "stringers": [{"name", "label", "section", "width",
-    "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "invalid": [names]}``."""
+    "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "hatch": {"name", "start", "end", "depth"} or None,
+    "canopy": {"name", "points", "width", "frames"} or None, "invalid": [names]}``; a former also has "reinforcement", "motor_holes", "tab" and
+    their sizes."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
 
         doc = _document(document)
         body = _fuselage(doc, fuselage)
+        from airplanedesign.modules.airPlaneFuselage import canopy as C
+
+        hatch, found = FS.hatchOf(body), C.canopyOf(body)
         return {"ok": True, "fuselage": body.Name, "formers": [dict(FS.formerValues(o), name=o.Name, label=o.Label) for o in FS.formersOf(body)],
+                "hatch": None if hatch is None else dict(FS.hatchValues(hatch), name=hatch.Name), "canopy": None if found is None else dict(C.values(found), name=found.Name),
                 "stringers": [dict(FS.stringerValues(o), name=o.Name, label=o.Label, lengths=FS.lengthsOf(o)) for o in FS.stringersOf(body)],
                 "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
@@ -978,6 +985,91 @@ def set_fuselage_segment_formers(fuselage, segment, values, document=None):
     def change(FS, doc):
         body = _fuselage(doc, fuselage)
         FS.setSegmentFormers(body, int(segment), **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def duplicate_fuselage_former(former, document=None):
+    """A former with the same settings, half way to the next one, as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.duplicateFormer(obj)
+        return body
+
+    return _structure_change(document, change)
+
+
+def move_fuselage_former(former, direction, document=None):
+    """Move a former half way to its neighbour: ``direction`` "forward" (towards the nose) or "back". ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.moveFormer(obj, direction)
+        return body
+
+    return _structure_change(document, change)
+
+
+def reinforce_fuselage_formers(fuselage, kind="doubler", values=None, document=None):
+    """Reinforce the formers at the wing and the tail, as ONE undo step: ``kind`` "doubler" (a second part glued behind), "thick" (a thicker
+    former, less lightened) or "none" (on all formers). ``values``: ``reinforcement_thickness`` (3), ``reinforcement_width`` (8). One former
+    alone: ``set_fuselage_former`` with ``reinforcement``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.reinforceAtSurfaces(body, kind, **dict(values or {}))
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_building_tabs(fuselage, on=True, width=15.0, document=None):
+    """A building tab under every former down to a common line (``on`` False: none), as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setBuildingTabs(body, on, width)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_hatch(fuselage, start, end, depth=30.0, document=None):
+    """Experimental (beta). Make or change the hatch: from ``start`` to ``end`` mm from the nose, ``depth`` under the top. ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setHatch(body, start, end, depth)
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_hatch(fuselage, document=None):
+    """Experimental (beta). Delete the hatch, as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.removeHatch(body)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_canopy(fuselage, points, width, frames=True, document=None):
+    """Experimental (beta). Make or change the canopy: ``points`` ``[[x, z], ...]`` the line of its top from the front to the back (mm, in the frame of the fuselage,
+    three or more), ``width`` its greatest width; ``frames``: a canopy frame on every former under it. ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setCanopy(body, points, width, frames)
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_canopy(fuselage, document=None):
+    """Experimental (beta). Delete the canopy, as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.removeCanopy(body)
         return body
 
     return _structure_change(document, change)

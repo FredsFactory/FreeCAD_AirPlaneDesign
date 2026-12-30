@@ -135,6 +135,33 @@ class SpinnerTracer:
                                     translate("Fuselage", "Read the propeller spinner off the profile"), translate("Fuselage", "Click the tip of the spinner, then its back. The wheel zooms."), main)
 
 
+CANOPY_POINTS = 5
+
+
+def canopySteps(profile, top):
+    """The top line of the canopy on the profile, then its widest place on the top view."""
+    steps = [(profile, translate("Fuselage", "Profile: the top of the canopy, point %d of %d, from the front") % (i + 1, CANOPY_POINTS)) for i in range(CANOPY_POINTS)]
+    return steps + [(top, translate("Fuselage", "Top plan: one side of the canopy, at its widest")), (top, translate("Fuselage", "Top plan: the other side, facing it"))]
+
+
+def canopyOf(obj, points):
+    """``(points [(x, z)], width)`` in the frame of the fuselage from the world points of ``canopySteps``."""
+    base = obj.Placement.Base
+    return [(p.x - base.x, p.z - base.z) for p in points[:CANOPY_POINTS]], abs(points[CANOPY_POINTS].y - points[CANOPY_POINTS + 1].y)
+
+
+class CanopyTracer:
+    """Read the canopy of ``obj`` on the plans."""
+
+    def __init__(self, gui_view, obj, finished=None, main=None):
+        from . import fuselageStructure as FS
+
+        _plane, profile, top = planOfFuselage(obj)
+        self.collector = _collector(gui_view, canopySteps(profile, top), lambda points: FS.setCanopy(obj, *canopyOf(obj, points)), finished or (lambda: None),
+                                    translate("Fuselage", "Read the canopy off the plans"),
+                                    translate("Fuselage", "Follow the top of the canopy on the profile from the front to the back, then click its two sides on the top view. The wheel zooms."), main)
+
+
 class EndsPicker:
     """The nose and the tail on both plans, then ``done(points)`` with the proposal of the outlines; ``finished()`` when given up."""
 

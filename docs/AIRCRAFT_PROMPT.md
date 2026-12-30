@@ -79,6 +79,10 @@ Structure of the fuselage
 - Motor former <mm> from the nose, thickness <mm>
 - Formers: <positions, or number per segment>, thickness <mm>, lightening <none | opening | crossbars | holes | rectangular passage>
 - Stringers: <flat w x t | round ø>, <rigid | flexible>, angle <°>
+- Motor former: drilled, four screws <width> x <height> mm, <diameter> mm, central hole <diameter> mm.
+- Reinforcements at the wing and tail: <doubler glued behind | thicker former | none>; building tabs: <yes, width mm | no>.
+- Hatch (beta, experimental): from <x> to <x> mm, <depth> mm deep, or none.
+- Canopy (beta, experimental): top line <points x, z on the profile>, width <mm>, frames on the formers, or none.
 
 Manufacturing
 - Method: traditional build; width of cut <mm>; building tabs: <yes | no>
@@ -98,7 +102,7 @@ Checks and deliverables
 | Panels and ribs | `list_panels`, `set_panel`, `insert_panel`, `duplicate_panel`, `delete_panel`, `set_rib`, `set_rib_thickness`, `set_panel_rib_thickness` |
 | Structure and moving parts | `list_structure`, `add_spar`, `add_key`, `add_comb`, `add_lightening`, `add_control_surface`, `add_all_moving`, `set_structure`, `duplicate_structure`, `move_structure`, `remove_structure` |
 | Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `propose_fuselage_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
-| Formers and stringers | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer` |
+| Formers and stringers | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy` |
 | Manufacturing | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Quantities | `model_quantities`, `set_model_data`, `export_model_quantities` |
 
@@ -112,7 +116,7 @@ Leave these out of the prompt, or give them as information only.
 | 3D printing, hot wire (files) | 8.6.7, 8.6.8 |
 | Machining paths and G-code (CAM workbench) | 8.6.10 |
 | Polars and aerodynamic analysis of the profiles | 0.8.5 |
-| Fuselage shell, motor, landing gear, canopy | not planned |
+| Fuselage shell, motor, landing gear | not planned |
 | Adding and scaling plan images from a script (in the wizard, with the mouse) | not planned |
 
 ## Keeping this document up to date

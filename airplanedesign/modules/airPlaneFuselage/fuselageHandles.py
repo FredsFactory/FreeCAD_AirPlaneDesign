@@ -21,7 +21,8 @@ from airplanedesign.modules.airPlaneWing import wingHandles as WH
 from . import fuselageObject as FO
 
 coin = WH.coin
-COLORS = {"top": WH.COLOR_LE, "bottom": WH.COLOR_LE, "side": WH.COLOR_TE, "move": WH.COLOR_ORIGIN}
+COLOR_FORMER = (0.2, 0.75, 0.25)
+COLORS = {"former": COLOR_FORMER, "top": WH.COLOR_LE, "bottom": WH.COLOR_LE, "side": WH.COLOR_TE, "move": WH.COLOR_ORIGIN}
 PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AirPlaneDesign/Fuselage"
 _state = {"handles": None}
 
@@ -48,6 +49,7 @@ class Handles(WH.Handles):
         self.changed = changed
         self.refused = refused
         self.selected = None
+        self.former = None  # the name of the former that has a handle
         super().__init__(view, obj)
         # the segment chosen in the panel: its two sections, drawn thick
         self.mark = coin.SoSeparator()
@@ -65,6 +67,19 @@ class Handles(WH.Handles):
         except Exception:  # noqa: BLE001
             pass
         super().remove()
+
+    def selectFormer(self, name):
+        """A ball on the former ``name`` (None: none), to slide it along the fuselage."""
+        if name != self.former and self.drag is None:
+            self.former = name
+            self.rebuild(self.wing)
+
+    def _formerSpec(self, obj):
+        former = obj.Document.getObject(self.former) if self.former else None
+        if former is None or former.Shape.isNull():
+            return []
+        box = former.Shape.BoundBox
+        return [{"kind": "former", "station": None, "name": former.Name, "point": FreeCAD.Vector(former.Shape.BoundBox.Center.x, box.Center.y, box.ZMax)}]
 
     def select(self, segment):
         """Show the two sections of ``segment`` (None: nothing)."""
@@ -91,7 +106,7 @@ class Handles(WH.Handles):
     def rebuild(self, obj):
         self.wing = obj  # the name the base class uses for the edited object
         try:
-            self.specs = specs(obj) if shown() else []
+            self.specs = specs(obj) + self._formerSpec(obj) if shown() else []
         except Exception:  # noqa: BLE001
             FreeCAD.Console.PrintError("Fuselage handles: %s\n" % traceback.format_exc())
             return
@@ -133,13 +148,24 @@ class Handles(WH.Handles):
             path = points[k].getPath()
             if path is not None:
                 found += [i for i, (sep, _pos, _ball, _mat) in enumerate(self.nodes) if path.findNode(sep) >= 0]
-        return min(found, key=lambda i: ("move", "top", "bottom", "side").index(self.kinds[i])) if found else None
+        return min(found, key=lambda i: ("former", "move", "top", "bottom", "side").index(self.kinds[i])) if found else None
 
     def _beginDrag(self, index, position):
         ray = self._ray(position)
         if ray is None:
             return False
         stations = FO.stationsOf(self.wing)
+        if self.specs[index]["kind"] == "former":
+            former = self.wing.Document.getObject(self.specs[index]["name"])
+            self.drag = {"index": index, "point0": self.specs[index]["point"], "normal": ray[1] * (1.0 / ray[1].Length), "former": former.Name,
+                         "x0": float(former.X), "x": float(former.X), "stations": stations}
+            self.drag["hit0"] = self._hit(position)
+            if self.drag["hit0"] is None:
+                self.drag = None
+                return False
+            self._color(index, WH.COLOR_ACTIVE)
+            self._showGhost()
+            return True
         self.drag = {"index": index, "point0": self.specs[index]["point"], "normal": ray[1] * (1.0 / ray[1].Length), "stations": stations,
                      "station": dict(stations[self.specs[index]["station"]])}
         hit = self._hit(position)
@@ -158,6 +184,12 @@ class Handles(WH.Handles):
             return
         moved = self._depthMove(position, hit) if depth else None
         local = _placement(self.wing).Rotation.inverted().multVec(moved if moved is not None else hit - drag["hit0"])
+        if "former" in drag:
+            drag["x"] = round(drag["x0"] + local.x, 1)
+            point = drag["point0"] + _placement(self.wing).Rotation.multVec(FreeCAD.Vector(drag["x"] - drag["x0"], 0, 0))
+            self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
+            self._showGhost()
+            return
         if lock:
             axis = max(range(3), key=lambda i: abs(local[i]))
             local = FreeCAD.Vector(*[local[i] if i == axis else 0.0 for i in range(3)])
@@ -176,6 +208,13 @@ class Handles(WH.Handles):
         """Top, bottom and both sides through all the stations, and as ellipses the sections: all of them when the outline is asked for, else
         that of the dragged station."""
         place = _placement(self.wing)
+        if self.drag is not None and "former" in self.drag:
+            x, stations = self.drag["x"], self.drag["stations"]
+            a, b = next(((a, b) for a, b in zip(stations, stations[1:]) if x <= b["x"]), stations[-2:])
+            t = min(max((x - a["x"]) / (b["x"] - a["x"]), 0.0), 1.0)
+            w, h, z = (a[k] + (b[k] - a[k]) * t for k in ("width", "height", "z"))
+            line = [place.multVec(FreeCAD.Vector(x, math.cos(s) * w / 2.0, z + math.sin(s) * h / 2.0)) for s in (2.0 * math.pi * k / 36 for k in range(37))]
+            return line, [len(line)]
         stations = FO.stationsOf(self.wing) if self.drag is None else self._edited()
         sections = [s for s in stations if not F.isPoint(s)] if outlineShown() else [self.drag["station"]]
         lines = [[place.multVec(FreeCAD.Vector(s["x"], fy * s["width"] / 2.0, s["z"] + fz * s["height"] / 2.0)) for s in stations]
@@ -194,6 +233,9 @@ class Handles(WH.Handles):
         drag = self.drag
         if drag is None:
             return
+        if "former" in drag:
+            self._endFormerDrag(drag, commit)
+            return
         stations = self._edited()
         changed = stations[self.specs[drag["index"]]["station"]] != drag["stations"][self.specs[drag["index"]]["station"]]
         self.drag = None
@@ -202,6 +244,27 @@ class Handles(WH.Handles):
             self.apply(stations)
         else:
             self.rebuild(self.wing)
+
+    def _endFormerDrag(self, drag, commit):
+        from . import fuselageStructure as FS
+
+        self.drag = None
+        self._color(drag["index"], COLOR_FORMER)
+        reason = None
+        former = self.wing.Document.getObject(drag["former"])
+        if commit and former is not None and drag["x"] != drag["x0"]:
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+            try:
+                FS.setFormer(former, x=drag["x"])
+            except ValueError as exc:
+                reason = str(exc)
+            finally:
+                QtWidgets.QApplication.restoreOverrideCursor()
+        self.rebuild(self.wing)
+        if self.changed is not None:
+            self.changed()
+        if self.refused is not None:
+            self.refused(reason or "")
 
     def apply(self, stations):
         """Write the stations (one undo step) and put the balls where the fuselage really is."""
@@ -245,7 +308,7 @@ class Handles(WH.Handles):
         if event.type() == QtCore.QEvent.Type.MouseButtonPress and event.button() == QtCore.Qt.RightButton and self.drag is None:
             try:
                 index = self._pick(self._coin(event))
-                if index is not None:
+                if index is not None and self.kinds[index] != "former":
                     QtCore.QTimer.singleShot(0, lambda: self.menu(index))  # out of the event filter
                     return True
             except Exception:  # noqa: BLE001 - never raise into Qt
