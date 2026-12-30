@@ -20,6 +20,8 @@ import math
 import FreeCAD
 import Part
 
+from . import nearness
+
 SHAPES = ("circle", "oblong", "rounded", "rectangle")
 PROFILE = "profile"  # a hole that follows the outer profile of the rib (a lightening pattern only: it needs the outline of the rib)
 HOLE_SHAPES = SHAPES + (PROFILE,)
@@ -112,9 +114,35 @@ class Region:
     def __init__(self, face, margin, keep=()):
         self.face, self.margin, self.keep = face, float(margin), list(keep)
         self.outlines = [_distanceOutline(wire) for part in face.Faces for wire in part.Wires]
+        # the same as segments, for the quick look (see nearness)
+        self.axes = nearness.frame(face)
+        self.loops = [nearness.segments(wire.Edges, self.axes) for part in face.Faces for wire in part.Wires]
+        self.near = [(nearness.segments(outline.Edges, self.axes), slack) for outline, slack in self.outlines]
+        self.kept = [nearness.segments(other.Edges, self.axes) for other in self.keep]
+
+    def quick(self, hole):
+        """True or False when the hole is clearly allowed or not, None when the exact test must tell."""
+        limit = self.margin - 1e-6
+        edges = nearness.segments(hole.Edges, self.axes)
+        clear = True
+        for segs, slack in self.near + [(segs, 0.0) for segs in self.kept]:
+            distance = nearness.gap(edges, segs)
+            if distance < limit + slack - nearness.BAND:
+                return False
+            clear = clear and distance >= limit + slack + nearness.BAND
+        if not clear:
+            return None
+        start = edges[0, :2]
+        if not nearness.inside(start, nearness.np.vstack(self.loops)) or any(nearness.inside(loop[0, :2], edges) for loop in self.loops):
+            return False  # outside the profile, or around one of its cuts
+        return not any(nearness.inside(start, segs) or nearness.inside(segs[0, :2], edges) for segs in self.kept)
 
     def accepts(self, hole):
         """True when ``hole`` is inside the face and keeps the margin to every wire and to every kept face."""
+        if self.margin > 0.0:
+            answer = self.quick(hole)
+            if answer is not None:
+                return answer
         if area(hole.cut(self.face)) > EPSILON * area(hole) + 1e-9:
             return False
         if self.margin <= 0.0:
@@ -138,6 +166,7 @@ def reserve(region, hole, margin=None):
     """``region`` once ``hole`` is placed: the next holes keep the margin to it too."""
     reserved = copy.copy(region)  # the outlines of the face are made once
     reserved.keep = region.keep + [hole]
+    reserved.kept = region.kept + [nearness.segments(hole.Edges, region.axes)]
     return reserved
 
 
