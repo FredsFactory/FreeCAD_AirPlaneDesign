@@ -252,6 +252,14 @@ try:
     check("reopened on the aircraft: the name, the span, the profiles, the tail and the description are back", reopened.nameEdit.text() == "Trainer" and reopened.spanSpin.value() == 1600.0 and reopened.profileEdits["stabiliser"].text() == "NACA 0010" and reopened.conventional.isChecked() and reopened.descriptionEdit.toPlainText() == "A test aircraft")
     check("... and the steps that were done say so (scale, points, the wing shape), the others do not", reopened.steps["scale"][1].text() in ("done", "fait") and reopened.steps["points"][1].text() in ("done", "fait") and reopened.steps["wing"][1].text() in ("done", "fait") and reopened.steps["fin"][1].text() in ("not done", "pas fait"))
     check("the wizard is on the existing aircraft and did not make it (Cancel must not remove it)", reopened._plane is plane and reopened._created is False)
+    steps = AWZ.anchorSteps(reopened)
+    saved = AWZ.savedPoints(reopened.spec, "points", "", steps)
+    reopened.runStep("points")
+    pump(3)
+    check("a step run again shows the points clicked before, all entered: they can be validated or redone one by one", saved is not None and reopened.collector.complete() and reopened.collector.picker is None
+          and reopened.collector.guide.validateButton.isEnabled() and all(a.distanceToPoint(b) < 0.5 for a, b in zip(reopened.collector.points, saved)), None if saved is None else (reopened.collector.points, saved))
+    before = dict(reopened.spec["points"])
+    check("validated as they are, they give the same main points", reopened.collector.validate() and all(abs(reopened.spec["points"][k][0] - before[k][0]) < 2000 for k in before), reopened.spec["points"])
     reopened.reject()
     pump(3)
     check("Cancel on a reopened aircraft leaves it, its plans and its surfaces", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == plane_wing_count and len(PI.plans(doc, plane)) == 3)
@@ -267,6 +275,21 @@ try:
     again.close()
     pump(3)
     check("... and closing it afterwards keeps the aircraft", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == 2)
+    other = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    other.quiet, other.versionChoice = True, None
+    other.show()
+    pump(3)
+    count = len(doc.Objects)
+    check("asked new or overwrite, the user cancels: nothing is made", other.build() is None and len(doc.Objects) == count)
+    other.versionChoice = "new"
+    result = other.build()
+    pump(3)
+    check("a new aircraft: another plane with copies of the plans, the first one kept and hidden", result is not None and result["plane"] is not plane and len(result["plane"].Wings) == 2 and len(plane.Wings) == 2
+          and set(PI.plans(doc, result["plane"])) == {"top", "side", "front"} and not plane.Visibility, None if result is None else (result["plane"].Label, plane.Visibility))
+    other.close()
+    doc.undo()
+    doc.undo()  # the alignment of the plans, then the new version
+    pump(3)
     try:
         AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), PLC2.createPlane(doc))
         check("an aircraft that the wizard did not make cannot be reopened", False, "no error")

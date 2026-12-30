@@ -52,6 +52,7 @@ COMMANDS = {
 # "module:function" that opens an undo step, or public function of the structure -> the same
 OPERATIONS = {
     "aircraftSpec:buildAircraft": ("build_aircraft",),
+    "aircraftSpec:newVersion": ("build_aircraft",),
     "aircraftWizard:makeWizard": GUI,
     "airPlaneCavityGui:CommandCavityVoid.Activated": TODO,
     "airPlaneCavityGui:CommandCavityVoid._cavityFromSelection": TODO,

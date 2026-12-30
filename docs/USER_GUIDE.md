@@ -82,7 +82,7 @@ To have Claude build the aircraft from a description, see the [prompt skeleton](
 
 **Help**: every page has a **Help** button that says what to do there (the guide of the three views follows your tail: no fin step for a V tail), and under the buttons of page 2 a line tells **which step comes next**. The dialog that cuts the sheet has its own Help button.
 
-*Edit the aircraft...* (aircraft selected) reopens the wizard on an aircraft it made, with what it was given: change the span, the profiles, the tail or a shape and **Regenerate the aircraft**. The wing and the tail are replaced, with what you added to them (the wizard asks first); the plans stay and stay aligned; one undo step takes it back. The wizard is a normal window, not a modal box: you can look at the model while it is open.
+*Edit the aircraft...* (aircraft selected) reopens the wizard on an aircraft it made, with what it was given: change the span, the profiles, the tail or a shape and **Regenerate the aircraft**. A step of the plans run again shows **the points you had clicked**: redo the wrong ones and validate. At the end you choose: a **new aircraft** (the first one is kept, hidden, and the new one gets copies of the plans) or **overwrite** (the wing and the tail are replaced, with what you added to them; the plans stay and stay aligned). The wizard is a normal window, not a modal box: you can look at the model while it is open.
 
 ## Creating a wing
 

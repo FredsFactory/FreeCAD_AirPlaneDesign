@@ -105,6 +105,20 @@ def fuselageApply(wizard, count, points):
     wizard.spec["fuselage"]["outlines"] = {"top": [(p.x, p.z) for p in top], "bottom": [(p.x, p.z) for p in bottom], "side": [(p.x, p.y) for p in side]}
 
 
+def pixelsOf(steps, points):
+    """The points as ``[view, column, row]`` of the image of their plan."""
+    return [[plan.PlanView] + list(PS.pixelOf(plan, point)) for (plan, _label), point in zip(steps, points)]
+
+
+def savedPoints(spec, key, what, steps):
+    """The points clicked before for the step ``key``, as world points on the plans as they are now; None when there are none, or they answer another
+    question (``what``: the surface and the number of points) or other views."""
+    saved = (spec.get("picks") or {}).get(key)
+    if not saved or saved.get("what") != what or [p[0] for p in saved["points"]] != [plan.PlanView for plan, _label in steps]:
+        return None
+    return [PS.worldOf(plan, (p[1], p[2])) for (plan, _label), p in zip(steps, saved["points"])]
+
+
 def planformSteps(wizard, surface, panels):
     """The points of a shape step: leading and trailing edge of each station on the top plan (the profile for a fin), then, for a wing, a point per station on the nose-on plan."""
     from airplanedesign.modules.airPlanePlans import planTrace as PT
@@ -153,6 +167,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.doc = doc
             self._done = set()  # the steps of page 2 that are done
             self.messages = []  # what the wizard told the user (a test can read it; the box is shown unless ``quiet``)
+            self.versionChoice = "overwrite"  # what ``askVersion`` answers when ``quiet``
             self.quiet = False
             self.spec = AS.newSpec()
             self._plane = None
@@ -184,6 +199,22 @@ def makeWizard(doc, parent=None, plane=None):
                 return True
             return QtWidgets.QMessageBox.question(self, self.windowTitle(), text) == QtWidgets.QMessageBox.Yes
 
+        def askVersion(self, plane):
+            """Finish on an aircraft that is already built: ``"new"`` (another aircraft, this one kept), ``"overwrite"`` or None (nothing is done)."""
+            text = translate("AircraftWizard", "%s is already built. Make a new aircraft and keep this one, or overwrite it? Overwriting replaces the wing, the stabiliser and the fin, with everything you added to them (structure, cavities): the plans stay.") % plane.Label
+            if self.spec["fuselage"]["make"]:
+                text += " " + translate("AircraftWizard", "The fuselage is made again too.")
+            self.messages.append(text)
+            if self.quiet:
+                return self.versionChoice
+            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Question, self.windowTitle(), text, parent=self)
+            new = box.addButton(translate("AircraftWizard", "New aircraft"), QtWidgets.QMessageBox.AcceptRole)
+            over = box.addButton(translate("AircraftWizard", "Overwrite"), QtWidgets.QMessageBox.DestructiveRole)
+            box.addButton(QtWidgets.QMessageBox.Cancel)
+            box.setDefaultButton(new)
+            box.exec()
+            return "new" if box.clickedButton() is new else "overwrite" if box.clickedButton() is over else None
+
         def load(self, plane):
             """Reopen on ``plane``: the fields, the points and shapes already read, the steps that are done."""
             spec = AS.loadSpec(plane)
@@ -206,6 +237,9 @@ def makeWizard(doc, parent=None, plane=None):
             self.cutSeats.setChecked(bool(fuselage["seats"]))
             self.makeStructure.setChecked(bool(fuselage["structure"]))
             self._mark("fuselage", bool(fuselage.get("outlines")))
+            outlines = (spec.get("picks") or {}).get("fuselage")
+            if outlines:
+                self.outlinePoints.setValue(len(outlines["points"]) // 3)
             (self.vtail if spec["tail"] == "v" else self.conventional).setChecked(True)
             moving = spec.get("moving", {})
             self.ailerons.setChecked("aileron" in (moving.get("wing") or []))
@@ -417,11 +451,12 @@ def makeWizard(doc, parent=None, plane=None):
                     self.inform(translate("AircraftWizard", "The plan this step needs is not there: cut the three-view sheet first (step a)."))
                     return False
                 if surface:
-                    panels, ok = QtWidgets.QInputDialog.getInt(self, self.windowTitle(), translate("AircraftWizard", "Number of panels to read:"), 2 if surface == "wing" else 1, 1, 20)
+                    before = str((self.spec.get("picks") or {}).get(key, {}).get("what", "")).partition(":")[2]
+                    panels, ok = QtWidgets.QInputDialog.getInt(self, self.windowTitle(), translate("AircraftWizard", "Number of panels to read:"), int(before or (2 if surface == "wing" else 1)), 1, 20)
                     if not ok:
                         return False
                     steps = planformSteps(self, surface, panels)
-                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key)
+                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key, "%s:%d" % (surface, panels))
                 if key == "scale":
                     steps = calibrationSteps(self)
                     return self._run(steps, lambda points: calibrationApply(self, steps, points), key)
@@ -454,7 +489,7 @@ def makeWizard(doc, parent=None, plane=None):
                 self.show()
             return True
 
-        def _run(self, steps, finish, key):
+        def _run(self, steps, finish, key, what=""):
             """Collect the points ``steps`` of the step ``key`` (the wizard hides itself); ``finish(points)`` applies them when the user validates."""
             from airplanedesign.modules.airPlanePlans.pointCollector import PointCollector
 
@@ -472,10 +507,15 @@ def makeWizard(doc, parent=None, plane=None):
                 self._mark(key)
                 back()
 
+            def apply(points):
+                pixels = pixelsOf(steps, points)  # before ``finish``: it may scale the plans
+                finish(points)
+                self.spec.setdefault("picks", {})[key] = {"what": what, "points": pixels}
+
             self.hide()
             title = self.steps[key][0].text().rstrip(".")
-            self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, finish, prompt, back, finished, title=title,
-                                            explanation=WH.stepExplanation(key), main=main)
+            self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, apply, prompt, back, finished, title=title,
+                                            explanation=WH.stepExplanation(key), main=main, initial=savedPoints(self.spec, key, what, steps))
             return True
 
         # ------------------------------------------------------------------ page 3
@@ -574,18 +614,20 @@ def makeWizard(doc, parent=None, plane=None):
             """Make the aircraft (Finish): the planforms and points of the spec, one undo step. The aircraft that held the plans is the aircraft."""
             self._readPage1()
             self._readFuselagePage()
+            choice = "overwrite"
             if self._plane is not None and not self._created and self._plane.Wings:
-                if not self.confirm(translate("AircraftWizard", "Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?") % self._plane.Label + (
-                        " " + translate("AircraftWizard", "The fuselage is made again too.") if self.spec["fuselage"]["make"] else "")):
+                choice = self.askVersion(self._plane)
+                if choice is None:
                     return None
             try:
-                self.result = AS.buildAircraft(self.doc, self.spec, self._plane)
+                make = AS.newVersion if choice == "new" else AS.buildAircraft
+                self.result = make(self.doc, self.spec, self._plane)
             except AS.SpecError as exc:
                 FreeCAD.Console.PrintError("%s\n" % exc)
                 self.warn(str(exc))
                 return None
             self.doc.recompute()
-            self.alignPlans(self._plane)
+            self.alignPlans(self.result["plane"])
             if self.result["warnings"]:  # the aircraft is there: say which moving part could not be cut
                 self.warn("\n".join(self.result["warnings"]))
             self._plane = None  # the aircraft is made: closing the wizard afterwards must not take it away

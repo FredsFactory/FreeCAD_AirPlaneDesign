@@ -26,7 +26,9 @@ MARKER_FRACTION = 0.006  # radius of a marker: this fraction of the height of th
 
 
 class PointCollector:
-    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None):
+    """``initial``: the points entered before (world points, one per step): they are shown as entered, the user redoes what is wrong and validates."""
+
+    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None, initial=None):
         from .pickGuide import PickGuide
 
         self.view, self.steps, self.finish = view, list(steps), finish
@@ -41,6 +43,11 @@ class PointCollector:
         self.scene = view.getSceneGraph()
         self.scene.addChild(self.root)
         self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume)
+        if initial is not None and len(initial) == len(self.steps) and self.steps:
+            self._look(self.steps[0][0])
+            self.points, self.reached, self.cursor = list(initial), len(self.steps), len(self.steps)
+            for index, point in enumerate(self.points):
+                self._mark(index, point)
         self._arm()
 
     # ------------------------------------------------------------------ what is entered
@@ -55,9 +62,21 @@ class PointCollector:
         self.guide.setCurrent(self.cursor, self.entered())
         self.guide.setReady(self.complete())
 
+    def _look(self, plan):
+        """Look at ``plan`` straight on, but do not reset the view for the next point of the same plan."""
+        from .planCommand import VIEW_COMMANDS
+
+        if plan is self.last_plan:
+            return
+        try:
+            getattr(self.view, VIEW_COMMANDS[plan.PlanView])()
+            self.view.fitAll()
+        except Exception:  # noqa: BLE001 - a view without these commands (tests)
+            pass
+        self.last_plan = plan
+
     def _arm(self):
         """Wait for the click of the point ``cursor`` (nothing when all are entered: the user validates or redoes one)."""
-        from .planCommand import VIEW_COMMANDS
         from .planPicker import PlanPicker
 
         if self.picker is not None:
@@ -72,13 +91,7 @@ class PointCollector:
             self.prompt(translate("PointCollector", "All the points are entered: Validate, or click a point of the list to redo it."))
             return
         plan, label = self.steps[self.cursor]
-        if plan is not self.last_plan:  # look at the plan straight on, but do not reset the view for the next point of the same plan
-            try:
-                getattr(self.view, VIEW_COMMANDS[plan.PlanView])()
-                self.view.fitAll()
-            except Exception:  # noqa: BLE001 - a view without these commands (tests)
-                pass
-            self.last_plan = plan
+        self._look(plan)
         self.prompt(translate("PointCollector", "Point %d of %d: %s - Escape cancels") % (self.cursor + 1, len(self.steps), label))
         self.picker = PlanPicker(self.view, plan, 1, self._got, self.cancel)
 

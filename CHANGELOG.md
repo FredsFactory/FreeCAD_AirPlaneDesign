@@ -2,6 +2,7 @@
 
 ## 0.8.7b — 2026-12-30  beta, in progress / beta, en cours
 
+- **Taking an aircraft up again in the wizard.** The points clicked on the plans are kept and shown again; at the end, a new aircraft or overwrite (`new_version` of `build_aircraft`). The points of aircraft made before are not known. Les points cliqués sur les plans sont gardés et réaffichés ; à la fin, nouvel avion ou écrasement (`new_version` de `build_aircraft`). Les points des avions faits avant ne sont pas connus.
 - **Taking a point again** on a plan no longer jumps back to the sequence: a button *Resume the sequence* does it. Reprendre un point sur un plan ne revient plus tout seul à la séquence : un bouton *Poursuivre la séquence* le fait.
 - **Prompt skeleton** to have Claude build a whole aircraft ([docs](docs/AIRCRAFT_PROMPT.md)). Squelette de prompt pour faire construire un avion complet par Claude ([documentation](docs/AIRCRAFT_PROMPT.fr.md)).
 - **Fuselage in the aircraft wizard.** A new page: the wing on it, the seats, formers and stringers, the outlines read on the plans (`fuselage` in `build_aircraft`). Une page Fuselage dans l'assistant de création d'un aéronef : position de l'aile, logements, couples et lisses, contours relevés sur les plans.

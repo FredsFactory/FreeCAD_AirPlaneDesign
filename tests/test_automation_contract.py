@@ -25,7 +25,7 @@ CONTRACT = {
     "describe_plane": "(plane, document=None)",  # added in 0.8.0
     "set_panel_rib_thickness": "(panel, mm, document=None)",  # added in 0.8.0
     "set_frame_placement": "(wing, position=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=0.0, document=None)",  # added in 0.8.0
-    "build_aircraft": "(spec, plane=None, document=None)",  # added in 0.8.6, as all the ones below
+    "build_aircraft": "(spec, plane=None, document=None, new_version=False)",  # added in 0.8.6, as all the ones below
     "list_structure": "(wing, document=None)",
     "add_spar": "(wing, options=None, document=None)",
     "add_key": "(wing, options=None, document=None)",

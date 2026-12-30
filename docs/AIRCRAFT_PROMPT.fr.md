@@ -40,6 +40,7 @@ Règles de travail
 - Si une donnée importante manque ou si deux données se contredisent, pose-moi la question. Signale toute valeur que tu as supposée.
 - Procède par étapes (surfaces, parties mobiles, structure, fuselage, fabrication) et montre-moi une capture après chacune.
 - N'écrase aucun fichier existant sans me le demander.
+- Pour modifier un avion déjà construit, garde-le et fais une nouvelle version (build_aircraft avec new_version), sauf si je demande de l'écraser.
 
 Projet
 - Nom : <nom> ; description : <...>

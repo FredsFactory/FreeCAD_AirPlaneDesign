@@ -40,6 +40,7 @@ Working rules
 - If an important value is missing or two of them disagree, ask me. Say every value you assumed.
 - Work by steps (surfaces, moving parts, structure, fuselage, manufacturing) and show me a screenshot after each.
 - Do not overwrite an existing file without asking me.
+- To change an aircraft already built, keep it and make a new version (build_aircraft with new_version), unless I ask to overwrite it.
 
 Project
 - Name: <name>; description: <...>

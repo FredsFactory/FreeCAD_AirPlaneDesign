@@ -385,8 +385,9 @@ def _add(wing, document, label, adder, options, allowed):
         return _fail(exc)
 
 
-def build_aircraft(spec, plane=None, document=None):
-    """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step.
+def build_aircraft(spec, plane=None, document=None, new_version=False):
+    """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step. With
+    ``new_version``, ``plane`` is kept (hidden) and another aircraft is made from its spec, with copies of its plans.
     ``spec``: what differs from the defaults (from the spec the aircraft keeps, when ``plane`` is given): ``{"name", "span" (mm), "tail": "conventional" | "v", "vangle", "profiles": {surface: code},
     "planforms": {surface: rows}, "points", "moving": {"wing": ["aileron", "flap"], "stabiliser": "" | "elevator" | "allmoving",
     "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}, "fuselage": {"make" (False), "position": "high" | "mid" | "low" (the
@@ -417,7 +418,9 @@ def build_aircraft(spec, plane=None, document=None):
                 full[key].update(value)
             else:
                 full[key] = value
-        built = AS.buildAircraft(doc, full, target)
+        if new_version and target is None:
+            return _fail("new_version needs the plane to start from")
+        built = AS.newVersion(doc, full, target) if new_version else AS.buildAircraft(doc, full, target)
         doc.recompute()
         return {"ok": True, "document": doc.Name, "plane": built["plane"].Name, "surfaces": {k: w.Name for k, w in built["surfaces"].items()},
                 "warnings": [str(w) for w in built["warnings"]], "fuselage": built["fuselage"].Name if built["fuselage"] else None, "invalid": _invalid(doc)}

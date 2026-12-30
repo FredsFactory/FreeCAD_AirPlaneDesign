@@ -82,7 +82,7 @@ Pour faire construire l'avion par Claude à partir d'une description, voir le [s
 
 **Aide** : chaque page a un bouton **Aide** qui dit quoi faire (le guide des trois vues suit votre empennage : pas d'étape de dérive pour un V), et sous les boutons de la page 2 une ligne dit **quelle étape vient ensuite**. Le dialogue de découpe de la planche a son propre bouton Aide.
 
-*Modifier l'avion...* (avion sélectionné) rouvre l'assistant sur un avion qu'il a fait, avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou une forme puis **Régénérer l'avion**. L'aile et l'empennage sont remplacés, avec ce que vous y aviez ajouté (l'assistant demande d'abord) ; les plans restent et restent calés ; une étape d'annulation suffit à revenir. L'assistant est une fenêtre normale, pas une boîte modale : vous pouvez regarder le modèle pendant qu'il est ouvert.
+*Modifier l'avion...* (avion sélectionné) rouvre l'assistant sur un avion qu'il a fait, avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou une forme puis **Régénérer l'avion**. Une étape des plans relancée montre **les points que vous aviez cliqués** : reprenez les faux puis validez. À la fin vous choisissez : un **nouvel avion** (le premier est gardé, masqué, et le nouveau reçoit des copies des plans) ou **écraser** (l'aile et l'empennage sont remplacés, avec ce que vous y aviez ajouté ; les plans restent et restent calés). L'assistant est une fenêtre normale, pas une boîte modale : vous pouvez regarder le modèle pendant qu'il est ouvert.
 
 ## Créer une aile
 

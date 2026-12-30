@@ -36,6 +36,8 @@ def newSpec():
     return {"name": "Aircraft", "description": "", "span": 1600.0, "tail": "conventional", "vangle": DEFAULT_V_ANGLE,
             "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {},
             "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}, "extensions": {},
+            # the points clicked on the plans, per step, in pixels of their image (they follow a plan that is moved or scaled): the wizard shows them again
+            "picks": {},
             # the fuselage (roadmap 8.7.4b): made or not; the wing on it; the seats cut; formers and stringers; the outlines read on the plans
             "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}}}
 
@@ -242,6 +244,34 @@ def buildFuselage(doc, spec, plane, warnings):
             for name in [o.Name for o in FS.formersOf(body) + FS.stringersOf(body)]:
                 doc.removeObject(name)
     return body
+
+
+def newVersion(doc, spec, source):
+    """A second aircraft made from ``spec``, beside ``source``, which is kept as it is and hidden: it gets copies of the plans of ``source``. ONE undo
+    step; returns as ``buildAircraft``."""
+    from airplanedesign.modules.airPlanePlane import planeCommand as PLC
+    from airplanedesign.modules.airPlanePlans import planImages as PI
+    from airplanedesign.undo import undoStep
+
+    problems = checkSpec(spec)
+    if problems:
+        raise SpecError("; ".join(problems))
+    taken = {o.Label for o in doc.Objects}
+    base = spec["name"].strip()
+    name, number = base, 2
+    while name in taken:
+        name, number = "%s %d" % (base, number), number + 1
+    with undoStep(doc, translate("AircraftSpec", "New version of the aircraft")):
+        plane = PLC.createPlane(doc)
+        group = PI.plansGroup(doc, create=False, plane=source)
+        for image in (list(group.Group) if group is not None else []):
+            copy = doc.copyObject(image, False)
+            PI.plansGroup(doc, plane=plane).addObject(copy)
+            copy.Label = image.Label
+        result = buildAircraft(doc, dict(spec, name=name), plane)
+        for obj in [source] + list(source.Group):
+            obj.Visibility = False
+    return result
 
 
 def buildAircraft(doc, spec, plane=None):
