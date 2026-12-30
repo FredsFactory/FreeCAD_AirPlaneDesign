@@ -262,6 +262,24 @@ try:
     check("validated as they are, they give the same main points", reopened.collector.validate() and all(abs(reopened.spec["points"][k][0] - before[k][0]) < 2000 for k in before), reopened.spec["points"])
     reopened.reject()
     pump(3)
+    # the outlines of the fuselage, with the axis of the aircraft on the top view
+    again_points = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    again_points.quiet = True
+    again_points.show()
+    pump(3)
+    again_points.outlinePoints.setValue(3)
+    again_points.runStep("fuselage")
+    pump(3)
+    top_line, bottom_line = [px("front", x, 260) for x in (500, 800, 1100)], [px("front", x, 340) for x in (500, 800, 1100)]
+    axis = [px("top", 700, 500), px("top", 1100, 500)]
+    side = [px("top", x, 470) for x in (700, 900, 1100)]
+    again_points.collector.feed(top_line + bottom_line + axis + side)
+    lines, mirrored = again_points.collector.shown
+    check("the axis is drawn and the other side of the fuselage is shown as the mirror of the one clicked", len(lines) == 1 and len(mirrored) == 3
+          and all(abs((a.y + b.y) / 2.0 - axis[0].y) < 0.5 and abs(a.x - b.x) < 0.5 for a, b in zip(side, mirrored)), (lines, mirrored, side))
+    check("validated: the outlines and the axis are in the spec", again_points.collector.validate() and len(again_points.spec["fuselage"]["outlines"]["axis"]) == 2 and len(again_points.spec["fuselage"]["outlines"]["side"]) == 3, again_points.spec["fuselage"])
+    again_points.reject()
+    pump(3)
     check("Cancel on a reopened aircraft leaves it, its plans and its surfaces", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == plane_wing_count and len(PI.plans(doc, plane)) == 3)
     again = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
     again.quiet = True

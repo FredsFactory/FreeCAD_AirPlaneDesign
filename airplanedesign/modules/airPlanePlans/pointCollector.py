@@ -26,9 +26,10 @@ MARKER_FRACTION = 0.006  # radius of a marker: this fraction of the height of th
 
 
 class PointCollector:
-    """``initial``: the points entered before (world points, one per step): they are shown as entered, the user redoes what is wrong and validates."""
+    """``draw(points) -> (lines, points)``: what to show from the points entered so far (lines as pairs, and points that are only shown, in blue).
+    ``initial``: the points entered before (world points, one per step): they are shown as entered, the user redoes what is wrong and validates."""
 
-    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None, initial=None):
+    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None, initial=None, draw=None):
         from .pickGuide import PickGuide
 
         self.view, self.steps, self.finish = view, list(steps), finish
@@ -38,16 +39,19 @@ class PointCollector:
         self.cursor, self.reached = 0, 0
         self.picker, self.last_plan, self.closed = None, None, False
         self.marks = {}
+        self.draw, self.extra, self.shown = draw, coin.SoSeparator(), ([], [])
         self.root = coin.SoAnnotation()
         self.root.pickCulling.setValue(coin.SoSeparator.OFF)
         self.scene = view.getSceneGraph()
         self.scene.addChild(self.root)
+        self.root.addChild(self.extra)
         self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume)
         if initial is not None and len(initial) == len(self.steps) and self.steps:
             self._look(self.steps[0][0])
             self.points, self.reached, self.cursor = list(initial), len(self.steps), len(self.steps)
             for index, point in enumerate(self.points):
                 self._mark(index, point)
+            self._decorate()
         self._arm()
 
     # ------------------------------------------------------------------ what is entered
@@ -102,6 +106,7 @@ class PointCollector:
         index = self.cursor
         self.points[index] = points[0]
         self._mark(index, points[0])
+        self._decorate()
         first_time = index == self.reached
         if first_time:
             self.reached += 1
@@ -182,6 +187,31 @@ class PointCollector:
             sep.addChild(node)
         self.root.addChild(sep)
         self.marks[index] = (sep, colour)
+
+    def _decorate(self):
+        """Draw again what ``draw`` makes of the points."""
+        if self.draw is None:
+            return
+        self.shown = self.draw(list(self.points))
+        lines, others = self.shown
+        self.extra.removeAllChildren()
+        camera = self.view.getViewer().getSoRenderManager().getCamera()
+        radius = MARKER_FRACTION * (camera.height.getValue() if camera is not None and hasattr(camera, "height") else 1000.0)
+        for a, b in lines:
+            sep, colour, coords, line = coin.SoSeparator(), coin.SoBaseColor(), coin.SoCoordinate3(), coin.SoLineSet()
+            colour.rgb.setValue(0.2, 0.5, 1.0)
+            coords.point.setValues(0, 2, [(a.x, a.y, a.z), (b.x, b.y, b.z)])
+            for node in (colour, coords, line):
+                sep.addChild(node)
+            self.extra.addChild(sep)
+        for point in others:
+            sep, colour, move, sphere = coin.SoSeparator(), coin.SoBaseColor(), coin.SoTranslation(), coin.SoSphere()
+            colour.rgb.setValue(0.2, 0.5, 1.0)
+            move.translation.setValue(point.x, point.y, point.z)
+            sphere.radius.setValue(radius)
+            for node in (colour, move, sphere):
+                sep.addChild(node)
+            self.extra.addChild(sep)
 
     def _colour(self):
         """Orange for the marker of the point being redone, red for the others."""

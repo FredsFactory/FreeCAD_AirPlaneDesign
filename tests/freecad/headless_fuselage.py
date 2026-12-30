@@ -227,6 +227,13 @@ check("stations where the outlines bend, a point at a sharp nose", bent["ok"] an
       and not bent["invalid"], bent)
 few = F.stationsFromOutlines([[0, 0], [100, 60], [300, 70], [600, 20]], [[0, 0], [600, -5]], [[0, 0], [300, 55], [600, 3]], 3)[0]
 check("no more stations than asked", len(few) == 3, few)
+# the axis of the aircraft on the top view (roadmap 8.7.10): the widths are measured from it, wherever the plan is and however it leans
+lean = math.radians(3.0)
+turned = lambda x, y: [x * math.cos(lean) - y * math.sin(lean), 200 + x * math.sin(lean) + y * math.cos(lean)]
+on_axis = A.fuselage_from_outlines([[0, 40], [500, 40]], [[0, -40], [500, -40]], [turned(0, 50), turned(250, 50), turned(501, 50)], axis=[turned(0, 0), turned(500, 0)], document="lines")
+widths = [s["width"] for s in on_axis.get("stations", [])]
+check("with the axis, the width is twice the distance from it, on a plan moved and turned", on_axis["ok"] and widths and all(abs(w - 100) < 0.1 for w in widths), (on_axis.get("error"), widths))
+check("an axis clicked from the tail to the nose is refused", not A.fuselage_from_outlines([[0, 40], [500, 40]], [[0, -40], [500, -40]], [[0, 50], [500, 50]], axis=[[500, 0], [0, 0]], document="lines")["ok"])
 check("outlines clicked the wrong way round are refused", not A.fuselage_from_outlines([[500, 1], [0, 1]], [[0, 0], [500, 0]], [[0, 1], [500, 1]], document="lines")["ok"])
 from airplanedesign.modules.airPlaneFuselage import fuselageTrace
 

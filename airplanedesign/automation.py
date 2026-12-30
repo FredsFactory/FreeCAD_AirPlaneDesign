@@ -391,7 +391,7 @@ def build_aircraft(spec, plane=None, document=None, new_version=False):
     ``spec``: what differs from the defaults (from the spec the aircraft keeps, when ``plane`` is given): ``{"name", "span" (mm), "tail": "conventional" | "v", "vangle", "profiles": {surface: code},
     "planforms": {surface: rows}, "points", "moving": {"wing": ["aileron", "flap"], "stabiliser": "" | "elevator" | "allmoving",
     "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}, "fuselage": {"make" (False), "position": "high" | "mid" | "low" (the
-    wing on it), "seats" (True), "structure" (formers and stringers, True), "outlines": {"top": [[x, z]], "bottom": [[x, z]], "side": [[x, y]]}
+    wing on it), "seats" (True), "structure" (formers and stringers, True), "outlines": {"top": [[x, z]], "bottom": [[x, z]], "side": [[x, y]], "axis": [[x, y], [x, y]] (optional)}
     (mm, each from the tip of the nose to the tail; y from the axis; default: a plain fuselage)}}``. A ``document`` that is not open is created when
     ``spec`` has ``"new_document"`` true. Returns ``{"ok", "document", "plane", "surfaces": {surface: wing name}, "warnings" (the moving
     parts that could not be cut, or what of the fuselage could not be made), "fuselage": name or None, "invalid": [names]}``."""
@@ -835,14 +835,19 @@ def describe_fuselage(fuselage, document=None):
         return _fail(exc)
 
 
-def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None):
+def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None, axis=None):
     """The fuselage of ``plane`` (made when missing) from its outlines, mm in the model: ``top`` and ``bottom`` = [[x, z], ...] of the profile,
     ``side`` = [[x, half width], ...] of the top view, each from the nose to the tail; at most ``stations`` stations, put where the shape bends
-    most. ONE undo step. Returns as ``describe_fuselage``."""
+    most. With ``axis`` = [[x, y], [x, y]], the ends of the axis of the aircraft on the top view (nose first), ``side`` is [[x, y], ...] as read
+    there and the widths are measured from that axis. ONE undo step. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
+        if axis is not None:
+            from airplanedesign.core import fuselage as F
+
+            side = F.aboutAxis(side, axis)
         obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations)
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001

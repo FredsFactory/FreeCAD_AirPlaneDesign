@@ -199,14 +199,31 @@ def clearAircraft(doc, plane):
     return count
 
 
+def checkAxis(side, axis):
+    """``SpecError`` when the axis of the top view cannot be used."""
+    from airplanedesign.core import fuselage as F
+
+    try:
+        F.aboutAxis(side, axis)
+    except ValueError as exc:
+        raise SpecError(str(exc))
+
+
 def outlinesOnModel(spec, outlines):
     """The outlines of the fuselage read on the plans, in the frame of the model: both views start at the tip of the nose, which is put where the
-    point "nose" is (read on the profile, else in proportion to the span); the top view gives half widths from its first point, on the axis."""
+    point "nose" is (read on the profile, else in proportion to the span); the top view gives half widths from its ``axis``, when given, else from
+    its first point."""
     points = pointsOf(spec)
     nose = (points["nose"][0] - points["wing"][0], points["nose"][1] - points["wing"][1])
     top, bottom, side = (outlines[k] for k in ("top", "bottom", "side"))
     dx, dz = nose[0] - top[0][0], nose[1] - (top[0][1] + bottom[0][1]) / 2.0
-    sx, axis = nose[0] - side[0][0], side[0][1]
+    if outlines.get("axis"):
+        from airplanedesign.core import fuselage as F
+
+        side, axis = F.aboutAxis(side, outlines["axis"]), 0.0
+    else:
+        axis = side[0][1]
+    sx = nose[0] - side[0][0]
     return ([(x + dx, z + dz) for x, z in top], [(x + dx, z + dz) for x, z in bottom], [(x + sx, abs(y - axis)) for x, y in side])
 
 

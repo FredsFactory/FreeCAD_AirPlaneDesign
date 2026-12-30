@@ -227,7 +227,7 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | 8.7.5 | **Example, guide, screenshots** | links checked | to do |
 | 8.7.8 | **Wizard, taking a point again** (maintainer's request, 2026-12-30): after a point picked again the sequence does not jump back to the next point to enter; the user goes on by hand, a button *Resume the sequence* does it on request | `headless`, `gui` | done 2026-12-30 |
 | 8.7.9 | **Wizard, taking a construction up again**: reopen it with everything that was entered, the clicked points included (today *Edit the aircraft...* gives back the values, not the points); at the end the user chooses **a new aircraft** or **overwrite** the existing one | regeneration tests | done 2026-12-30 |
-| 8.7.10 | **Axis of the aircraft** on the top view (and nose-on view): one side of the fuselage is read, the other is its mirror, the width is measured from the axis | tests of the outlines | to do |
+| 8.7.10 | **Axis of the aircraft** on the top view (and nose-on view): one side of the fuselage is read, the other is its mirror, the width is measured from the axis | tests of the outlines | done 2026-12-30 (top view only: the outlines are not read on the nose-on view) |
 | 8.7.11 | **Adjusting the wing after the points**: `WingPath`, leading edge and trailing edge shown over the plan with their handles, before or after generating | `gui` | to do |
 | 8.7.12 | **Automatic detection of the outlines** of a three-view: an experiment first (go / no-go). Expected: a proposal to correct by hand, not a result to trust, since wings, canopy and dimension lines cross the outlines | experiment on real drawings | to do |
 
@@ -504,7 +504,7 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | 8.7.5 | **Exemple, guide, captures** | liens vérifiés | à faire |
 | 8.7.8 | **Assistant, reprise d'un point** (demande du mainteneur, 30/12/2026) : après un point repris, la saisie ne revient plus toute seule au prochain point à saisir ; l'utilisateur continue à la main, un bouton *Poursuivre la séquence* le fait à la demande | `headless`, `gui` | faite le 30/12/2026 |
 | 8.7.9 | **Assistant, reprendre une construction** : le relancer avec tout ce qui a été saisi, points cliqués compris (aujourd'hui *Modifier l'avion...* rend les valeurs, pas les points) ; à la fin l'utilisateur choisit **un nouvel avion** ou **écraser** l'existant | tests de régénération | faite le 30/12/2026 |
-| 8.7.10 | **Axe de l'avion** sur la vue de dessus (et la vue de face) : un seul côté du fuselage est relevé, l'autre en est le miroir, la largeur est mesurée depuis l'axe | tests des contours | à faire |
+| 8.7.10 | **Axe de l'avion** sur la vue de dessus (et la vue de face) : un seul côté du fuselage est relevé, l'autre en est le miroir, la largeur est mesurée depuis l'axe | tests des contours | faite le 30/12/2026 (vue de dessus seulement : les contours ne sont pas relevés sur la vue de face) |
 | 8.7.11 | **Ajuster l'aile après les points** : `WingPath`, bord d'attaque et bord de fuite montrés sur le plan avec leurs poignées, avant ou après la génération | `gui` | à faire |
 | 8.7.12 | **Détection automatique des contours** d'un plan trois vues : un essai d'abord (go / no-go). Attendu : une proposition à corriger à la main, pas un résultat à croire, car les ailes, la verrière et les cotes croisent les contours | essai sur de vrais plans | à faire |
 

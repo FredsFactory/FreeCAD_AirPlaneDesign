@@ -4,6 +4,8 @@ A **station** is ``{"x", "width", "height", "z", "shape", "corner_radius", "outl
 its section, the height of its centre, the kind of section and, for a free section, its outline as ``[[y, z], ...]`` in a unit box. A width and a height
 of 0 make a point: the tip of the nose or of the tail."""
 
+import math
+
 from airplanedesign.i18n import translate
 
 SHAPES = ("round", "ellipse", "rectangle", "outline")
@@ -141,6 +143,17 @@ def stationsFromOutlines(top, bottom, side, count=10):
             width, height = max(width, 1.0), max(height, 1.0)
         out.append(station(round(x - x0, 2), round(width, 2), round(height, 2), round((high + low) / 2.0 - nose_z, 2)))
     return out, (x0, nose_z)
+
+
+def aboutAxis(points, axis):
+    """``[(x, y), ...]`` of a top view as seen from the axis of the aircraft ``((x, y) of the nose end, (x, y) of the tail end)``: x along the axis
+    (from the x of its nose end), y the distance from it, positive on the left of nose -> tail. A plan that is not square is made up for."""
+    (x1, y1), (x2, y2) = axis
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length < 1e-6 or x2 <= x1:
+        raise ValueError(translate("Fuselage", "the axis of the aircraft: click its nose end first, then its tail end"))
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    return [(x1 + (x - x1) * ux + (y - y1) * uy, (y - y1) * ux - (x - x1) * uy) for x, y in points]
 
 
 def draggedStation(stations, index, kind, dx=0.0, dy=0.0, dz=0.0, least=1.0):

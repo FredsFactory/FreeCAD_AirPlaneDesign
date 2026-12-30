@@ -92,17 +92,20 @@ def anchorApply(wizard, steps, points):
 
 
 def fuselageSteps(wizard, count):
-    """The points of the outlines of the fuselage: its top and bottom line on the profile, one side on the top plan, each from the tip of the nose."""
+    """The points of the outlines of the fuselage: its top and bottom line on the profile, the axis of the aircraft and one side on the top plan."""
+    from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
     plans = wizard.plans()
-    names = ((plans["front"], translate("AircraftWizard", "Profile, top line of the fuselage: point %d of %d")),
-             (plans["front"], translate("AircraftWizard", "Profile, bottom line of the fuselage: point %d of %d")),
-             (plans["top"], translate("AircraftWizard", "Top plan, one side of the fuselage: point %d of %d")))
-    return [(plan, name % (i + 1, count)) for plan, name in names for i in range(count)]
+    return FT.outlineSteps(plans["front"], plans["top"], count)
 
 
 def fuselageApply(wizard, count, points):
-    top, bottom, side = (points[i * count:(i + 1) * count] for i in range(3))
-    wizard.spec["fuselage"]["outlines"] = {"top": [(p.x, p.z) for p in top], "bottom": [(p.x, p.z) for p in bottom], "side": [(p.x, p.y) for p in side]}
+    top = [(p.x, p.z) for p in points[:count]]
+    bottom = [(p.x, p.z) for p in points[count:2 * count]]
+    axis = [(p.x, p.y) for p in points[2 * count:2 * count + 2]]
+    side = [(p.x, p.y) for p in points[2 * count + 2:]]
+    AS.checkAxis(side, axis)  # refused now, while the points can be redone
+    wizard.spec["fuselage"]["outlines"] = {"top": top, "bottom": bottom, "side": side, "axis": axis}
 
 
 def pixelsOf(steps, points):
@@ -239,7 +242,7 @@ def makeWizard(doc, parent=None, plane=None):
             self._mark("fuselage", bool(fuselage.get("outlines")))
             outlines = (spec.get("picks") or {}).get("fuselage")
             if outlines:
-                self.outlinePoints.setValue(len(outlines["points"]) // 3)
+                self.outlinePoints.setValue(max(3, (len(outlines["points"]) - 2) // 3))
             (self.vtail if spec["tail"] == "v" else self.conventional).setChecked(True)
             moving = spec.get("moving", {})
             self.ailerons.setChecked("aileron" in (moving.get("wing") or []))
@@ -463,7 +466,9 @@ def makeWizard(doc, parent=None, plane=None):
                 if key == "fuselage":
                     count = self.outlinePoints.value()
                     steps = fuselageSteps(self, count)
-                    return self._run(steps, lambda points: fuselageApply(self, count, points), key)
+                    from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+                    return self._run(steps, lambda points: fuselageApply(self, count, points), key, "outlines", FT.symmetry(count))
                 steps = anchorSteps(self)
                 return self._run(steps, lambda points: anchorApply(self, steps, points), key)
             except PI.PlanError as exc:
@@ -489,7 +494,7 @@ def makeWizard(doc, parent=None, plane=None):
                 self.show()
             return True
 
-        def _run(self, steps, finish, key, what=""):
+        def _run(self, steps, finish, key, what="", draw=None):
             """Collect the points ``steps`` of the step ``key`` (the wizard hides itself); ``finish(points)`` applies them when the user validates."""
             from airplanedesign.modules.airPlanePlans.pointCollector import PointCollector
 
@@ -515,7 +520,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.hide()
             title = self.steps[key][0].text().rstrip(".")
             self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, apply, prompt, back, finished, title=title,
-                                            explanation=WH.stepExplanation(key), main=main, initial=savedPoints(self.spec, key, what, steps))
+                                            explanation=WH.stepExplanation(key), main=main, initial=savedPoints(self.spec, key, what, steps), draw=draw)
             return True
 
         # ------------------------------------------------------------------ page 3
