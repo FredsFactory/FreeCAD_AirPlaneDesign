@@ -19,7 +19,8 @@
 | **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 | to do |
 | **0.8.6** | Control surfaces (wing and tail), manufacturing tab: traditional build with building tabs, 3D printing, hot-wire cutting | High | 0.8.4 | in progress: 8.6.0 to 8.6.6 and 8.6.11 done (8.6.3 partly); 8.6.7 to 8.6.10 to do |
 | **0.8.7** | Fuselage (shape and structure) and recomputation of all model quantities | High | 0.8.3 | in progress: 8.7.1 and 8.7.2 done |
-| *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 | proposed, not started |
+| **0.9** | Wing as its own container (no more `App::Part`); conformity to the FreeCAD addon rules | High | 0.8.7 | to do |
+| *1.0 (proposed)* | German + remaining messages | Low | 0.9 | proposed, not started |
 
 Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the milestone of the control surfaces and manufacturing (decided 2026-12-28).
 
@@ -50,7 +51,7 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 
 **Progress (one branch per step, `v0.7/<step>-<name>`; `package.xml` is at 0.7.0 since 2026-12-21):** 7.0 done on `v0.7/7.0-ci-freecad` (tests judged on exit code + marker, `REQUIRE_FREECAD=1` guard, `verify_all.py` path-independent, CI job `freecad`; the CI job itself is unproven until it has run on GitHub). **First CI run (FreeCAD 26.3.0 from conda-forge) found two things:** the checkout must be installed as a FreeCAD addon (FreeCAD 26.3 blocks, while restoring a document, the import of modules that are not from FreeCAD or from an installed addon: `module not permitted: airPlaneRib`; `-M` and a symbolic link do not help, a copy in the user `Mod` folder does — fixed on `fix/ci-module-path`, to be confirmed by a new run) and CurvedShapes is missing (stopgap: cloned into `Mod` by the job; real fix = step 7.3, which should now come right after 7.0). **7.3 done on `v0.7/7.3-remove-curvedshapes`** (CurvedShapes removed: `makeSurfaceSolid`, `makeFace`, `getNormal` copied into `panelGeometry.py`, identical loft area and volume checked against the addon; the CI clone of the addon is gone). **8.0.9 done on `v0.8.0/comb-slot-panel-thickness`** (comb slot a third of the web; rib thickness per panel). **8.0.8 done on `v0.8.0/structure-defaults`** (the wing key in chord orientation, 5 mm; spar 5 x 5 mm in chord orientation by default). **8.0.7 done on `v0.8.0/8.0.7-degenerate-panels`** (the maintainer's two tests, now green). **8.0.5 done on `v0.8.0/8.0.5-plane-data`** (the type and the properties of `Plane` stay; the fuselage dimensions are reference values for 0.8.7). **8.0.4 done on `v0.8.0/8.0.4-tail-examples`**. **8.0.2 done on `v0.8.0/8.0.2-symmetry`**. **8.0.1c done on `v0.8.0/8.0.1c-commands-in-frame`**. **8.0.1b done on `v0.8.0/8.0.1b-local-frame`**. **8.0.1a done on `v0.8.0/8.0.1a-role`**. **8.0.3 done on `v0.8.0/8.0.3-root-incidence`**. **8.0.6 done on `v0.8.0/8.0.6-surface-quantities`**. **8.0.0 done on `v0.8.0/8.0.0-spike`** (GO: one `App::Part` per surface, five conditions in `docs/SPIKE_8.0.0_LOCAL_FRAME.md`). **7.11 done on `v0.7/7.11-hygiene`** (7.7 and 7.9 postponed to the end of the plan). **7.10 done on `v0.7/7.10-gui-scenario`** (the first GUI scenario, `airplanedesign/automation.py` and the `airplanedesign-rib-thickness` skill; `execute_python_file` is not safe through the bridge, use `execute_python`). **7.8 done on `v0.7/7.8-slot-offset`** (decision: an explicit `ApplySlotOffset` option of the 3D model, off by default; no cutting drawings exist to feed). **7.6 done on `v0.7/7.6-save-dat`** (*Save as .dat...* in the rib editor, into a folder of the user's own). **7.5 done on `v0.7/7.5-profile-blend`** (the ribs between the root and the tip rib blend their profiles; neutral when the airfoils are equal). **7.4 done on `v0.7/7.4-robust-links`** (a middle or first panel can be removed: the next panel absorbs its span; broken links are reported, not raised; structural ribs are protected in the interface). **7.2 done on `v0.7/7.2-restore-roundtrip`** (see the journal of the improvement plan). **7.1 done on `v0.7/7.1-cavity-nacelle`:** "the cavity seems broken" was a stale test gate (its 29 gates pass), but the **nacelle was really broken** (an invalid, empty solid for Lyon / Hoerner / Duhamel with FreeCAD 26.3, a dialog that showed Lyon and applied nothing, `quit()` on cancel): fixed and tested; the nacelle part of 7.2 (`onDocumentRestored`) is done with it. Others not started.
 
-**Moved out:** profile thumbnails → 0.8.1 (UI); German and localisation phase 3 → 0.9.
+**Moved out:** profile thumbnails → 0.8.1 (UI); German and localisation phase 3 → 1.0.
 
 **Exit criteria:** `verify_all.py` and pytest green **in CI, with FreeCAD installed (a missing FreeCAD fails the job)**, the first GUI scenario green, every example opens, the cavity works, no CurvedShapes or Plot needed for wings, the status table of IMPROVEMENT_PLAN updated.
 
@@ -229,7 +230,25 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 
 **Risks.** Cascade recomputation slows heavy documents → on demand or cached; wing ↔ fuselage booleans are fragile.
 
-## V0.9 (proposed) — Full localisation
+## V0.9 — Wing containers and addon conformity
+
+**Added 2026-12-30 (maintainer's request).** Both parts touch what is saved in documents: each analysis below is **done again** when its step starts. This is still before V1.0, so no conversion of older documents is guaranteed: the migration of 9.0.3 and the aliases of 9.1.6 are decided at that time.
+
+| Step | Content | Status |
+|---|---|---|
+| 9.0.1 | **Analysis again** of the wing as its own container ([first analysis](WING_CONTAINER_ANALYSIS.md)): what was not tried, real old documents, the view after conversion; **go / no-go** | to do |
+| 9.0.2 | If go: the `Wing` carries its position and holds its content; child links; attaching of new objects; no `App::Part` for new surfaces | to do |
+| 9.0.3 | If go: migration of existing documents; handles, panel, fuselage, wizard, scaling, cavity, tests and guides | to do |
+| 9.1.1 | **Audit again** ([conformity](ADDON_CONFORMITY.md)) | to do |
+| 9.1.2 | XFOIL: licence and compiled binary (settled by 8.5.6 if it is done first; else a licence decision of the maintainer) | to do |
+| 9.1.3 | `package.xml` (e-mail, licence, icon, namespace, author, Python, readme) and `SECURITY.md` | to do |
+| 9.1.4 | No more `sys.path` change; `getGlobalPlacement()` | to do |
+| 9.1.5 | Cleaning: Ruff configured, silent `except`, colours, `resource.qrc`, `__del__`, `.gitattributes` | to do |
+| 9.1.6 | Layout `freecad/AirPlaneDesign/`: the last step, on its own, with aliases for the class paths saved in documents | to do |
+
+## V1.0 (proposed) — Full localisation
+
+**From this version, the conversion of documents follows the evolution of the workbench** (see the cross-cutting rules).
 
 German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planform, older panels); menu check after a restart; FR / DE screenshots. At the end so texts are translated once.
 
@@ -237,7 +256,7 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 
 - Every step is verified in FreeCAD (`tests/freecad/verify_all.py`, `headless_*.py`) and by pytest, then committed; destructive tests only run in `freecadcmd`.
 - **Three test levels** (the AI helps write and diagnose tests but never decides a verdict or where to click): (1) pytest without FreeCAD — calculations, data validation, imports — on every PR; (2) `freecadcmd` + offscreen Qt — forms, buttons, signals, validation, recompute — on every PR, in a CI job that installs FreeCAD and fails if it is absent; (3) real FreeCAD GUI, driven by the MCP bridge or `FreeCAD script.py` on a dedicated instance — workbench activation, menus, tree double-click, selection ↔ dock sync, 3D interaction — a small suite, before releases. Test the real path without depending on pixels: commands by identifier, widgets by `objectName`, `QTest` for real clicks, waits on a signal or state with a timeout, check both the UI and the document (e.g. after *Apply*: chord changed, wing recomputed, one *Undo* restores the state). Screenshots for failures and visual review only.
-- Existing documents keep opening: `onDocumentRestored`, facades and alias kept; migrations are explicit commands.
+- **Saved documents (maintainer's decision, 2026-12-30):** from **V1.0**, the conversion of documents is ensured along with the evolution of the workbench. **Before V1.0 nothing is guaranteed**: a document made with an earlier version may no longer open or recompute correctly. Until then migrations (`onDocumentRestored`, aliases, commands) are made when they are worth their cost, and a change that breaks documents is said in the CHANGELOG.
 - **Tests and plan follow every change:** every step row carries its status and date (*to do*, *in progress*, *done YYYY-MM-DD · branch*), updated in the same PR as the step; after each modification (step, fix or refactor) the tests are built or corrected *in the same PR* — a new test for new behaviour, a fixed or removed test when behaviour changes on purpose, never a test left red or skipped to get through — and the plans are updated before the PR is closed: the status table and execution log of [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), this roadmap (step state, decisions taken, risks met), the milestone plan in `docs/` and the CHANGELOG. A step is not done until its tests pass and the plans say so.
 - **The FreeCAD MCP server is part of the development and test process**, on a **dedicated FreeCAD instance** (never the maintainer's working session — closing or purging modules there already cost a document once): (1) *while developing* — run a change in the real GUI (`execute_python_file`, `gui_run_command`, `gui_state`), read the report view (`get_console_log`), check the document (`validate_document`), take screenshots (`get_screenshot`) for visual review; (2) *as level 3 of the test pyramid* — launch the frozen scenarios of 7.10 and collect their structured result. Rules: scripts return an explicit marker and a JSON result (the exit code of a tool call proves nothing); destructive tests (deleting ribs or sketches, anything that may crash FreeCAD) stay in `freecadcmd`; modal dialogs are driven with the pattern already used (`gui_run_command` with a timer, recorded in the plan's log); what is found by hand through MCP and is worth keeping becomes a scenario or a test in the same PR. Check the installed server first (`get_mcp_server_environment`): the one used in development exposes `draft_*` and `spreadsheet_*` tools that the public README does not list, so it may be another version or a fork. Mouse mode and video recording of the GUI driver are Linux-only; on macOS only the default Qt mode is available. FreeCAD asks for permission before running AI-written code, so unattended CI uses `FreeCAD script.py`, not the MCP bridge.
 - **Version and date in `package.xml` at every new version:** the `<version>` and the `<date>` tags are updated together, in the PR that starts the version (the number follows the roadmap: 0.7.0, 0.8.1, 0.8.3…; the date is the day of the work, set again to the release day when the version is tagged), and the newest heading of the CHANGELOG carries the same number (`tests/test_package_version.py` checks that the two agree and that the date is valid). The Addon Manager shows these two tags: a version that is not bumped is not offered as an update.
@@ -246,7 +265,7 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 
 ## Decisions to confirm
 
-1. Order and dependencies, including the new 0.8.0, German in 0.9 and phase 8 absorbed by 0.8.5.
+1. Order and dependencies, including the new 0.8.0, German in 1.0 and phase 8 absorbed by 0.8.5.
 2. 0.7 content, in particular middle-panel deletion allowed (7.4), `SlotOffset` (7.8), UIUC import optional (7.7).
 3. 8.0.1: container (`App::Part`) or propagated placement.
 4. Task panel or free dock (8.1.0); ambition of the 3D handles.
@@ -272,7 +291,8 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 | à faire |
 | **0.8.6** | Gouvernes (aile et empennage), onglet Fabrication : construction classique avec talons, impression 3D, découpe au fil chaud | Élevé | 0.8.4 | en cours : 8.6.0 à 8.6.6 et 8.6.11 faites (8.6.3 en partie) ; 8.6.7 à 8.6.10 à faire |
 | **0.8.7** | Fuselage (forme et structure) et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 | en cours : 8.7.1 et 8.7.2 faites |
-| *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 | proposé, non commencé |
+| **0.9** | Aile conteneur d'elle-même (plus d'`App::Part`) ; conformité aux règles des addons FreeCAD | Élevé | 0.8.7 | à faire |
+| *1.0 (proposé)* | Allemand + messages restants | Faible | 0.9 | proposé, non commencé |
 
 Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 0.8.6 est le jalon des gouvernes et de la fabrication (décidé le 28/12/2026).
 
@@ -303,7 +323,7 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 
 **Avancement (une branche par étape, `v0.7/<étape>-<nom>` ; `package.xml` est à 0.7.0 depuis le 21/12/2026) :** 7.0 faite sur `v0.7/7.0-ci-freecad` (tests jugés sur code de retour + marqueur, garde `REQUIRE_FREECAD=1`, `verify_all.py` indépendant du chemin, job CI `freecad` ; le job CI lui-même n'est pas prouvé tant qu'il n'a pas tourné sur GitHub). **Le premier run CI (FreeCAD 26.3.0 de conda-forge) a révélé deux choses :** le dépôt doit être installé comme addon FreeCAD (FreeCAD 26.3 bloque, à la restauration d'un document, l'import des modules qui ne viennent ni de FreeCAD ni d'un addon installé : `module not permitted: airPlaneRib` ; `-M` et un lien symbolique n'y font rien, une copie dans le dossier `Mod` utilisateur si — corrigé sur `fix/ci-module-path`, à confirmer par un nouveau run) et CurvedShapes manque (palliatif : cloné dans `Mod` par le job ; vrai correctif = étape 7.3, qui devrait maintenant venir juste après 7.0). **7.3 faite sur `v0.7/7.3-remove-curvedshapes`** (CurvedShapes retiré : `makeSurfaceSolid`, `makeFace`, `getNormal` copiées dans `panelGeometry.py`, aire et volume de la loft identiques à ceux de l'addon ; le clone de l'addon en CI disparaît). **8.0.9 faite sur `v0.8.0/comb-slot-panel-thickness`** (fente de peigne : un tiers du voile ; épaisseur des nervures par tronçon). **8.0.8 faite sur `v0.8.0/structure-defaults`** (clef d'aile en orientation corde, 5 mm ; longeron 5 x 5 mm en corde par défaut). **8.0.7 faite sur `v0.8.0/8.0.7-degenerate-panels`** (les deux tests du mainteneur, maintenant verts). **8.0.5 faite sur `v0.8.0/8.0.5-plane-data`** (le type et les propriétés de `Plane` restent ; les dimensions du fuselage sont des valeurs de référence pour la 0.8.7). **8.0.4 faite sur `v0.8.0/8.0.4-tail-examples`**. **8.0.2 faite sur `v0.8.0/8.0.2-symmetry`**. **8.0.1c faite sur `v0.8.0/8.0.1c-commands-in-frame`**. **8.0.1b faite sur `v0.8.0/8.0.1b-local-frame`**. **8.0.1a faite sur `v0.8.0/8.0.1a-role`**. **8.0.3 faite sur `v0.8.0/8.0.3-root-incidence`**. **8.0.6 faite sur `v0.8.0/8.0.6-surface-quantities`**. **8.0.0 faite sur `v0.8.0/8.0.0-spike`** (GO : un `App::Part` par surface, cinq conditions dans `docs/SPIKE_8.0.0_LOCAL_FRAME.md`). **7.11 faite sur `v0.7/7.11-hygiene`** (7.7 et 7.9 reportées en fin de plan). **7.10 faite sur `v0.7/7.10-gui-scenario`** (le premier scénario d'interface, `airplanedesign/automation.py` et le skill `airplanedesign-rib-thickness` ; `execute_python_file` n'est pas sûr par le pont, utiliser `execute_python`). **7.8 faite sur `v0.7/7.8-slot-offset`** (décision : une option explicite `ApplySlotOffset` du modèle 3D, désactivée par défaut ; il n'existe pas de plans de découpe à alimenter). **7.6 faite sur `v0.7/7.6-save-dat`** (*Enregistrer en .dat...* dans l'éditeur de nervure, dans un dossier propre à l'utilisateur). **7.5 faite sur `v0.7/7.5-profile-blend`** (les nervures entre la racine et le bout mélangent leurs profils ; neutre quand les profils sont égaux). **7.4 faite sur `v0.7/7.4-robust-links`** (un tronçon du milieu ou le premier peut être supprimé : le suivant absorbe son envergure ; les liens cassés sont signalés, pas levés ; les nervures de structure sont protégées dans l'interface). **7.2 faite sur `v0.7/7.2-restore-roundtrip`** (voir le journal du plan d'amélioration). **7.1 faite sur `v0.7/7.1-cavity-nacelle` :** « la cavité semble cassée » était un contrôle de test périmé (ses 29 contrôles passent), mais **la nacelle était réellement cassée** (solide vide et invalide pour Lyon / Hoerner / Duhamel avec FreeCAD 26.3, tronçon qui affichait Lyon et n'appliquait rien, `quit()` à l'annulation) : corrigée et testée ; la partie nacelle de 7.2 (`onDocumentRestored`) est faite avec. Les autres ne sont pas commencées.
 
-**Déplacé :** miniatures de profils → 0.8.1 (UI) ; allemand et phase 3 de la localisation → 0.9.
+**Déplacé :** miniatures de profils → 0.8.1 (UI) ; allemand et phase 3 de la localisation → 1.0.
 
 **Critères de sortie :** `verify_all.py` et pytest verts **en CI, FreeCAD installé (l'absence de FreeCAD fait échouer le job)**, le premier scénario GUI vert, tous les exemples s'ouvrent, la cavité fonctionne, ni CurvedShapes ni Plot nécessaires pour les ailes, tableau d'état de l'IMPROVEMENT_PLAN à jour.
 
@@ -482,7 +502,25 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 
 **Risques.** Le recalcul en cascade ralentit les documents lourds → à la demande ou en cache ; les booléens aile ↔ fuselage sont fragiles.
 
-## V0.9 (proposé) — Localisation complète
+## V0.9 — Conteneurs des ailes et conformité d'addon
+
+**Ajouté le 30/12/2026 (demande du mainteneur).** Les deux volets touchent à ce qui est enregistré dans les documents : chaque analyse est **refaite** au début de son étape. On est encore avant la V1.0, donc aucune conversion des anciens documents n'est garantie : la migration de la 9.0.3 et les alias de la 9.1.6 se décident à ce moment.
+
+| Étape | Contenu | État |
+|---|---|---|
+| 9.0.1 | **Nouvelle analyse** de l'aile conteneur d'elle-même ([première analyse](WING_CONTAINER_ANALYSIS.md)) : ce qui n'a pas été essayé, vrais anciens documents, vue après conversion ; **go / no-go** | à faire |
+| 9.0.2 | Si go : l'aile porte sa position et contient ses objets ; liens enfants ; rattachement des nouveaux objets ; plus d'`App::Part` pour les nouvelles surfaces | à faire |
+| 9.0.3 | Si go : migration des documents ; poignées, panneau, fuselage, assistant, mise à l'échelle, cavité, tests et guides | à faire |
+| 9.1.1 | **Nouvel audit** ([conformité](ADDON_CONFORMITY.md)) | à faire |
+| 9.1.2 | XFOIL : licence et binaire (réglé par la 8.5.6 si elle est faite avant ; sinon décision de licence du mainteneur) | à faire |
+| 9.1.3 | `package.xml` (e-mail, licence, icône, espace de noms, auteur, Python, readme) et `SECURITY.md` | à faire |
+| 9.1.4 | Plus de modification de `sys.path` ; `getGlobalPlacement()` | à faire |
+| 9.1.5 | Nettoyage : Ruff configuré, `except` muets, couleurs, `resource.qrc`, `__del__`, `.gitattributes` | à faire |
+| 9.1.6 | Structure `freecad/AirPlaneDesign/` : en dernier, seule, avec des alias pour les chemins de classes enregistrés dans les documents | à faire |
+
+## V1.0 (proposé) — Localisation complète
+
+**À partir de cette version, la conversion des documents suit l'évolution de l'atelier** (voir les règles transverses).
 
 Allemand ; phase 3 de la localisation (messages de `core/profile`, `wizardBuild`, forme en plan, anciens panneaux) ; vérification des menus après redémarrage ; captures FR / DE. À la fin, pour ne traduire qu'une fois.
 
@@ -490,7 +528,7 @@ Allemand ; phase 3 de la localisation (messages de `core/profile`, `wizardBuild`
 
 - Chaque étape est vérifiée dans FreeCAD (`tests/freecad/verify_all.py`, `headless_*.py`) et par pytest, puis commitée ; les tests destructifs ne tournent que dans `freecadcmd`.
 - **Trois niveaux de test** (l'IA aide à écrire et diagnostiquer les tests, elle ne décide jamais du verdict ni de l'endroit où cliquer) : (1) pytest sans FreeCAD — calculs, validation des données, imports — à chaque PR ; (2) `freecadcmd` + Qt hors écran — formulaires, boutons, signaux, validation, recompute — à chaque PR, dans un job CI qui installe FreeCAD et échoue s'il est absent ; (3) vrai FreeCAD GUI, piloté par le pont MCP ou `FreeCAD script.py` sur une instance dédiée — activation de l'atelier, menus, double-clic dans l'arbre, synchronisation sélection ↔ dock, interaction 3D — une petite suite, avant les releases. Tester le vrai parcours sans dépendre des pixels : commandes par identifiant, widgets par `objectName`, `QTest` pour les vrais clics, attentes sur un signal ou un état avec délai maximal, vérifier l'interface et le document (ex. après *Appliquer* : corde changée, aile recalculée, un seul *Annuler* restaure l'état). Captures pour les échecs et la revue visuelle seulement.
-- Les documents existants continuent de s'ouvrir : `onDocumentRestored`, façades et alias conservés ; les migrations sont des commandes explicites.
+- **Documents enregistrés (décision du mainteneur, 30/12/2026) :** à partir de la **V1.0**, la conversion des fichiers est assurée en parallèle de l'évolution de l'atelier. **Avant la V1.0, rien n'est garanti** : un document fait avec une version antérieure peut ne plus s'ouvrir ou se recalculer correctement. D'ici là, les migrations (`onDocumentRestored`, alias, commandes) sont faites quand elles en valent le coût, et un changement qui casse des documents est signalé dans le CHANGELOG.
 - **Les tests et le plan suivent chaque modification :** chaque ligne d'étape porte son état et sa date (*à faire*, *en cours*, *faite AAAA-MM-JJ · branche*), mis à jour dans la même PR que l'étape ; après chaque modification (étape, correctif ou refactorisation), les tests sont construits ou corrigés *dans la même PR* — un nouveau test pour un nouveau comportement, un test corrigé ou retiré quand le comportement change volontairement, jamais un test laissé rouge ou ignoré pour passer — et les plans sont mis à jour avant de fermer la PR : le tableau d'état et le journal d'exécution de [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), cette roadmap (état des étapes, décisions prises, risques rencontrés), le plan du jalon dans `docs/` et le CHANGELOG. Une étape n'est terminée que lorsque ses tests passent et que les plans le disent.
 - **Le serveur MCP de FreeCAD fait partie du processus de développement et de test**, sur une **instance FreeCAD dédiée** (jamais la session de travail du mainteneur — fermer un document ou purger les modules dans celle-ci a déjà coûté un document) : (1) *pendant le développement* — exécuter un changement dans la vraie interface (`execute_python_file`, `gui_run_command`, `gui_state`), lire la vue rapport (`get_console_log`), vérifier le document (`validate_document`), prendre des captures (`get_screenshot`) pour la revue visuelle ; (2) *comme niveau 3 de la pyramide de tests* — lancer les scénarios figés de 7.10 et recueillir leur résultat structuré. Règles : les scripts renvoient un marqueur explicite et un résultat JSON (le code de sortie d'un appel d'outil ne prouve rien) ; les tests destructifs (suppression de nervures ou de sketches, tout ce qui peut planter FreeCAD) restent dans `freecadcmd` ; les dialogues modaux se pilotent avec le motif déjà utilisé (`gui_run_command` avec un minuteur, consigné dans le journal du plan) ; ce qui est trouvé à la main via MCP et mérite d'être gardé devient un scénario ou un test dans la même PR. Vérifier d'abord le serveur installé (`get_mcp_server_environment`) : celui utilisé en développement expose des outils `draft_*` et `spreadsheet_*` que le README public ne liste pas, c'est donc peut-être une autre version ou un fork. Le mode souris et l'enregistrement vidéo du pilote d'interface sont réservés à Linux ; sur macOS, seul le mode Qt par défaut existe. FreeCAD demande une permission avant d'exécuter du code écrit par l'IA : la CI sans surveillance utilise `FreeCAD script.py`, pas le pont MCP.
 - **Version et date de `package.xml` à chaque nouvelle version :** les balises `<version>` et `<date>` sont modifiées ensemble, dans la PR qui ouvre la version (le numéro suit la roadmap : 0.7.0, 0.8.1, 0.8.3…; la date est celle du travail, remise au jour de la sortie quand la version est taguée), et le titre le plus récent du CHANGELOG porte le même numéro (`tests/test_package_version.py` vérifie que les deux concordent et que la date est valide). Le gestionnaire d'extensions affiche ces deux balises : une version non incrémentée n'est pas proposée comme mise à jour.
@@ -499,7 +537,7 @@ Allemand ; phase 3 de la localisation (messages de `core/profile`, `wizardBuild`
 
 ## Décisions à confirmer
 
-1. L'ordre et les dépendances, dont le nouveau jalon 0.8.0, l'allemand en 0.9 et la phase 8 absorbée par la 0.8.5.
+1. L'ordre et les dépendances, dont le nouveau jalon 0.8.0, l'allemand en 1.0 et la phase 8 absorbée par la 0.8.5.
 2. Contenu de la 0.7, notamment la suppression d'un panneau du milieu autorisée (7.4), `SlotOffset` (7.8), l'import UIUC optionnel (7.7).
 3. 8.0.1 : conteneur (`App::Part`) ou placement propagé.
 4. Panneau de tâches ou dock libre (8.1.0) ; ambition des poignées 3D.
