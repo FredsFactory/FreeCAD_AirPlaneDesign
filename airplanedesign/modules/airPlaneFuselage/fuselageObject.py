@@ -1,0 +1,248 @@
+"""The fuselage of an aircraft (roadmap 8.7.1): a loft through the sections of its stations, along X (aft), the frame of the wings (Y span, Z up). Its
+placement is the nose. The stations are kept in parallel lists on the object; ``stationsOf`` / ``setStations`` read and write them as
+``core.fuselage`` stations."""
+
+__title__ = "AirPlaneDesign - fuselage"
+
+import math
+
+import FreeCAD
+import Part
+
+from airplanedesign.core import fuselage as F
+from airplanedesign.i18n import translate
+from airplanedesign.undo import undoStep
+
+GROUP = "Fuselage"
+LISTS = (("StationX", "App::PropertyFloatList", "x"), ("StationWidth", "App::PropertyFloatList", "width"), ("StationHeight", "App::PropertyFloatList", "height"),
+         ("StationZ", "App::PropertyFloatList", "z"), ("StationShape", "App::PropertyStringList", "shape"), ("StationCorner", "App::PropertyFloatList", "corner_radius"),
+         ("StationOutline", "App::PropertyStringList", "outline"))
+RESULTS = (("FuselageLength", "App::PropertyLength"), ("FuselageVolume", "App::PropertyVolume"), ("WettedArea", "App::PropertyArea"))
+TOOLTIPS = {"StationX": "Position of each station from the nose (mm)", "StationWidth": "Width of each section (mm)", "StationHeight": "Height of each section (mm)",
+            "StationZ": "Height of the centre of each section (mm)", "StationShape": "round, ellipse, rectangle or outline", "StationCorner": "Corner radius of a rectangle (mm)",
+            "StationOutline": "Points of a free section", "FuselageLength": "From the first to the last station", "FuselageVolume": "Volume inside the fuselage",
+            "WettedArea": "Area of the skin, without the flat ends", "Ruled": "Straight lines between the stations instead of a smooth surface"}
+
+
+def _encode(outline):
+    return ";".join("%r %r" % (y, z) for y, z in outline)
+
+
+def _decode(text):
+    return [[float(v) for v in p.split()] for p in text.split(";") if p.strip()]
+
+
+def stationsOf(obj):
+    """The stations of ``obj``, as ``core.fuselage`` stations."""
+    columns = [list(getattr(obj, name)) for name, _kind, _key in LISTS]
+    out = []
+    for x, width, height, z, shape, corner, outline in zip(*columns):
+        out.append(F.station(x, width, height, z, shape, corner, _decode(outline)))
+    return out
+
+
+def _write(obj, stations):
+    for name, _kind, key in LISTS:
+        setattr(obj, name, [_encode(s[key]) if key == "outline" else s[key] for s in stations])
+
+
+# ---------------------------------------------------------------------- the shape
+def _periodic(points):
+    """A closed smooth wire through ``points``, its parameters evenly spread: with the default ones (the chord lengths), or with a rational spline,
+    OpenCascade integrates the volume of the loft up to 1 % wrong."""
+    curve = Part.BSplineCurve()
+    curve.interpolate(Points=points, PeriodicFlag=True, Parameters=[i / len(points) for i in range(len(points) + 1)])
+    return Part.Wire([curve.toShape()])
+
+
+def _ellipse(width, height):
+    """An ellipse through 64 points: same start (the right side) and same parameters whatever its proportions, so a loft does not twist."""
+    return _periodic([FreeCAD.Vector(0, width / 2.0 * math.cos(2.0 * math.pi * i / 64), height / 2.0 * math.sin(2.0 * math.pi * i / 64)) for i in range(64)])
+
+
+def _rectangle(width, height, radius):
+    w, h = width / 2.0, height / 2.0
+    r = min(radius, 0.99 * min(w, h))
+
+    def v(y, z):
+        return FreeCAD.Vector(0, y, z)
+
+    if r <= 1e-6:
+        return Part.makePolygon([v(w, 0), v(w, h), v(-w, h), v(-w, -h), v(w, -h), v(w, 0)])
+    k = r * (1.0 - math.sqrt(2.0) / 2.0)
+    edges, here = [], v(w, 0)
+    for end, middle, turn in ((v(w, h - r), v(w - k, h - k), v(w - r, h)), (v(-w + r, h), v(-w + k, h - k), v(-w, h - r)),
+                              (v(-w, -h + r), v(-w + k, -h + k), v(-w + r, -h)), (v(w - r, -h), v(w - k, -h + k), v(w, -h + r))):
+        if here.distanceToPoint(end) > 1e-6:
+            edges.append(Part.makeLine(here, end))
+        edges.append(Part.Arc(end, middle, turn).toShape())
+        here = turn
+    edges.append(Part.makeLine(here, v(w, 0)))
+    return Part.Wire(edges)
+
+
+def _outline(width, height, outline):
+    points = [FreeCAD.Vector(0, y * width, z * height) for y, z in outline]
+    start = min(range(len(points)), key=lambda i: abs(math.atan2(points[i].z, points[i].y)))  # begin on the right side, as the other sections
+    points = points[start:] + points[:start]
+    if len(points) < 8:
+        return Part.makePolygon(points + points[:1])
+    return _periodic(points)
+
+
+def section(s):
+    """The section of a station: a wire in its plane, or a vertex for a point."""
+    at = FreeCAD.Vector(s["x"], 0, s["z"])
+    if F.isPoint(s):
+        return Part.Vertex(at)
+    if s["shape"] == "rectangle":
+        wire = _rectangle(s["width"], s["height"], s["corner_radius"])
+    elif s["shape"] == "outline":
+        wire = _outline(s["width"], s["height"], s["outline"])
+    else:
+        wire = _ellipse(s["width"], s["height"])
+    wire.translate(at)
+    return wire
+
+
+def buildShape(stations, ruled=False):
+    """``(solid, wetted area)`` of the checked ``stations``; ``ValueError`` when no sound solid comes out."""
+    sections = [section(s) for s in stations]
+    try:
+        solid = Part.makeLoft(sections, True, ruled, False, 3)
+    except Part.OCCError as exc:
+        raise ValueError(translate("Fuselage", "the sections cannot be joined: %s") % exc)
+    if not solid.isValid() or not solid.Solids:
+        raise ValueError(translate("Fuselage", "the sections do not make a solid: change the stations"))
+    if solid.Volume < 0:
+        solid.reverse()
+    ends = sum(Part.Face(w).Area for s, w in ((stations[0], sections[0]), (stations[-1], sections[-1])) if not F.isPoint(s))
+    return solid, solid.Area - ends
+
+
+class Fuselage:
+    def __init__(self, obj, stations, ruled=False):
+        obj.Proxy = self
+        for name, kind, _key in LISTS:
+            obj.addProperty(kind, name, GROUP, TOOLTIPS[name])
+        for name, kind in RESULTS:
+            obj.addProperty(kind, name, GROUP, TOOLTIPS[name])
+            obj.setEditorMode(name, 1)  # read only
+        obj.addProperty("App::PropertyBool", "Ruled", GROUP, TOOLTIPS["Ruled"]).Ruled = ruled
+        _write(obj, stations)
+
+    def execute(self, obj):
+        stations = F.checkStations(stationsOf(obj))
+        placement = obj.Placement
+        solid, wetted = buildShape(stations, obj.Ruled)
+        obj.Shape = solid
+        obj.Placement = placement
+        obj.FuselageLength = stations[-1]["x"] - stations[0]["x"]
+        obj.FuselageVolume = solid.Volume
+        obj.WettedArea = wetted
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+def isFuselage(obj):
+    return type(getattr(obj, "Proxy", None)).__name__ == "Fuselage"
+
+
+def fuselagesOf(plane):
+    return [o for o in plane.Group if isFuselage(o)]
+
+
+# ---------------------------------------------------------------------- what the aircraft gives to start from
+def _mainWing(plane):
+    wings = [w for w in (plane.Wings or []) if str(getattr(w, "Role", "wing")) == "wing"]
+    return wings[0] if wings else None
+
+
+def startingPoint(plane):
+    """``(length, width, height, nose)`` of a new fuselage: the reference dimensions of the plane (decision 8.0.5) when given, else in proportion
+    to the span. The nose is where the aircraft wizard had it clicked, else a quarter of the length ahead of the root of the wing."""
+    span, root = 1000.0, FreeCAD.Vector(0, 0, 0)
+    wing = _mainWing(plane) if plane is not None else None
+    if wing is not None:
+        from airplanedesign.modules.airPlaneStructure.spar import distinctRibs, ribsOfWing
+
+        ribs = distinctRibs(ribsOfWing(wing))
+        if ribs:
+            span = 2.0 * max(abs(r.Placement.Base.y) for r in ribs)
+            root = ribs[0].getGlobalPlacement().Base
+    length, width, height = 0.7 * span, 0.08 * span, 0.1 * span
+    if plane is not None:
+        length, width, height = (float(getattr(plane, name)) or default for name, default in
+                                 (("fuselageLength", length), ("fuselageWidth", width), ("fuselageHeight", height)))
+    nose = FreeCAD.Vector(root.x - 0.25 * length, 0, root.z)
+    spec = None
+    if plane is not None and wing is not None:
+        from airplanedesign.modules.airPlaneAircraft import aircraftSpec as AS
+
+        try:
+            spec = AS.loadSpec(plane)
+        except AS.SpecError:
+            spec = None
+    if spec is not None:
+        points = AS.pointsOf(spec)
+        nose = FreeCAD.Vector(root.x + points["nose"][0] - points["wing"][0], 0, root.z + points["nose"][1] - points["wing"][1])
+    return length, width, height, nose
+
+
+def createFuselage(doc, plane=None, stations=None, ruled=False, length=None, width=None, height=None, position=None):
+    """Make the fuselage of ``plane`` (or of no plane), as ONE undo step. Without ``stations``, a plain one of ``length`` x ``width`` x ``height``
+    (default: ``startingPoint``). Everything is checked before anything is made (``ValueError``)."""
+    if plane is not None and fuselagesOf(plane):
+        raise ValueError(translate("Fuselage", "%s already has a fuselage") % plane.Label)
+    default_length, default_width, default_height, nose = startingPoint(plane)
+    if stations is None:
+        sizes = [float(given if given is not None else default) for given, default in ((length, default_length), (width, default_width), (height, default_height))]
+        if min(sizes) <= 0:
+            raise ValueError(translate("Fuselage", "the length, width and height must be positive"))
+        stations = F.defaultStations(*sizes)
+    elif (length, width, height) != (None, None, None):
+        raise ValueError(translate("Fuselage", "give the stations, or the dimensions, not both"))
+    stations = F.checkStations(stations)
+    buildShape(stations, ruled)  # refused here, nothing is made
+    at = nose if position is None else FreeCAD.Vector(*[float(v) for v in position])
+    with undoStep(doc, translate("UndoStep", "Create a fuselage")):
+        obj = doc.addObject("Part::FeaturePython", "Fuselage")
+        Fuselage(obj, stations, bool(ruled))
+        obj.Placement = FreeCAD.Placement(at, FreeCAD.Rotation())
+        if obj.ViewObject is not None:
+            from .fuselageViewProvider import ViewProviderFuselage
+
+            ViewProviderFuselage(obj.ViewObject)
+        if plane is not None:
+            plane.addObject(obj)
+    return obj
+
+
+def setStations(obj, stations=None, ruled=None, position=None):
+    """Change the stations, the kind of surface or the place of the nose, as ONE undo step; refused (``ValueError``) with nothing changed."""
+    stations = stationsOf(obj) if stations is None else stations
+    stations = F.checkStations(stations)
+    ruled = bool(obj.Ruled if ruled is None else ruled)
+    buildShape(stations, ruled)
+    at = None if position is None else FreeCAD.Vector(*[float(v) for v in position])
+    with undoStep(obj.Document, translate("UndoStep", "Change the fuselage")):
+        _write(obj, stations)
+        obj.Ruled = ruled
+        if at is not None:
+            obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+
+
+def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):
+    """Give ``obj`` (else the fuselage of ``plane``, made when missing) the stations of the outlines of ``core.fuselage.stationsFromOutlines``,
+    as ONE undo step."""
+    stations, (x, z) = F.stationsFromOutlines(top, bottom, side, count)
+    if obj is None and plane is not None:
+        obj = next(iter(fuselagesOf(plane)), None)
+    if obj is None:
+        return createFuselage(doc, plane, stations=stations, position=(x, 0.0, z))
+    setStations(obj, stations, position=(x, 0.0, z))
+    return obj

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.7 — unreleased, in progress / non publiée, en cours
+
+- **Fuselage (8.7.1).** *Air Plane Design > Fuselage...*: a fuselage through stations (round, ellipse, rounded rectangle, `.dat` outline), its station table, volume and wetted area, the facade (`create_fuselage`, `set_fuselage`, `describe_fuselage`); scaled with the model; its outlines can be read on the profile and the top plan. Un fuselage passant par des stations (rond, ellipse, rectangle arrondi, contour `.dat`), son tableau de stations, volume et surface mouillée, la façade ; mis à l'échelle avec le modèle ; ses contours peuvent être relevés sur le profil et la vue de dessus.
+
 ## 0.8.6 — unreleased, in progress / non publiée, en cours
 
 - **Wing panel / Panneau Aile.** A legend of the coloured handles above the panel buttons, with a box that shows or hides them; the element picked in the Structure tab is selected in the tree too. Une légende des poignées de couleur au-dessus des boutons des tronçons, avec une case pour les afficher ou les masquer ; l'élément choisi dans l'onglet Structure est aussi sélectionné dans l'arbre.

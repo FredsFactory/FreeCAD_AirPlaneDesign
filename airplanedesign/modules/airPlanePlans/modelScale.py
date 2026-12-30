@@ -131,6 +131,10 @@ def _plan(target, factor, materials):
             changes.append((frame, "Placement", (frame.Placement.Base * factor, frame.Placement.Rotation)))
     if PI.isPlane(target):
         changes += _scaled(target, FUSELAGE, factor)
+        for body in [o for o in target.Group if _kind(o) == "Fuselage"]:
+            for name in ("StationX", "StationWidth", "StationHeight", "StationZ", "StationCorner"):
+                changes.append((body, name, [float(v) * factor for v in getattr(body, name)]))
+            changes.append((body, "Placement", (body.Placement.Base * factor, body.Placement.Rotation)))
     return panel_values, changes
 
 

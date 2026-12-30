@@ -18,7 +18,7 @@
 | **0.8.4b** | Lighter structures (lightening holes in ribs and combs, remaining material), flaps and ailerons | Medium–High | 0.8.1, 0.8.4 | done 2026-12-28 (8.4b.5 and 8.4b.6 taken over by 0.8.6) |
 | **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 | to do |
 | **0.8.6** | Control surfaces (wing and tail), manufacturing tab: traditional build with building tabs, 3D printing, hot-wire cutting | High | 0.8.4 | in progress: 8.6.0 to 8.6.6 and 8.6.11 done (8.6.3 partly); 8.6.7 to 8.6.10 to do |
-| **0.8.7** | Fuselage (shape and structure) and recomputation of all model quantities | High | 0.8.3 | to do |
+| **0.8.7** | Fuselage (shape and structure) and recomputation of all model quantities | High | 0.8.3 | in progress: 8.7.1 done |
 | *0.9 (proposed)* | German + remaining messages | Low | 0.8.7 | proposed, not started |
 
 Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the milestone of the control surfaces and manufacturing (decided 2026-12-28).
@@ -216,7 +216,7 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
-| 8.7.1 | **Fuselage:** sections by stations (round, ellipse, rounded rectangle, `.dat` section), loft, station table or sketch; common frame with the plane and the surfaces of 0.8.0; reuse or migrate the `Plane` properties decided in 8.0.5 | volume and wetted area against analytic shapes | to do |
+| 8.7.1 | **Fuselage:** sections by stations (round, ellipse, rounded rectangle, `.dat` section), loft, station table or sketch; common frame with the plane and the surfaces of 0.8.0; reuse or migrate the `Plane` properties decided in 8.0.5 | volume and wetted area against analytic shapes | done 2026-12-29 (station table, outlines read on the plans; not done: a sketch as a section) |
 | 8.7.2 | **Plane integration:** wing position (high, mid, low), incidence (0.8.0), dihedral, tail on the fuselage; wing ↔ fuselage junctions | complete aircraft example | to do |
 | 8.7.6 | **Fuselage structure** (maintainer's request, 2026-12-29; traditional build; done after 8.7.2): formers at chosen stations, taken from the shape of 8.7.1, longerons and stringers with their notches, seats and reinforcements for the wing and the tail (wing key, spars, fin, stabiliser), openings (hatch, motor mount), building tabs or a keel reference; flat parts with labels, 1:1 DXF as in 8.6.6, and the facade | `headless`: every former and longeron valid, the notches match, the DXF files include them, one undo; `gui_` scenario | to do |
 | 8.7.3 | **Model quantities** (list below), built on the single-surface functions of 8.0.6 | analytic tests | to do |
@@ -269,7 +269,7 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.4b** | Structures allégées (évidements des nervures et des peignes, matière restante), volets et ailerons | Moyen–Élevé | 0.8.1, 0.8.4 | faite le 28/12/2026 (8.4b.5 et 8.4b.6 reprises par la 0.8.6) |
 | **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 | à faire |
 | **0.8.6** | Gouvernes (aile et empennage), onglet Fabrication : construction classique avec talons, impression 3D, découpe au fil chaud | Élevé | 0.8.4 | en cours : 8.6.0 à 8.6.6 et 8.6.11 faites (8.6.3 en partie) ; 8.6.7 à 8.6.10 à faire |
-| **0.8.7** | Fuselage (forme et structure) et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 | à faire |
+| **0.8.7** | Fuselage (forme et structure) et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 | en cours : 8.7.1 faite |
 | *0.9 (proposé)* | Allemand + messages restants | Faible | 0.8.7 | proposé, non commencé |
 
 Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 0.8.6 est le jalon des gouvernes et de la fabrication (décidé le 28/12/2026).
@@ -467,7 +467,7 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
-| 8.7.1 | **Fuselage :** sections par stations (rond, ellipse, rectangle arrondi, section `.dat`), loft, tableau de stations ou sketch ; repère commun avec le plan et les surfaces de la 0.8.0 ; réutiliser ou migrer les propriétés de `Plane` décidées en 8.0.5 | volume et surface mouillée contre des formes analytiques | à faire |
+| 8.7.1 | **Fuselage :** sections par stations (rond, ellipse, rectangle arrondi, section `.dat`), loft, tableau de stations ou sketch ; repère commun avec le plan et les surfaces de la 0.8.0 ; réutiliser ou migrer les propriétés de `Plane` décidées en 8.0.5 | volume et surface mouillée contre des formes analytiques | faite le 29/12/2026 (tableau de stations, contours relevés sur les plans ; non fait : un sketch comme section) |
 | 8.7.2 | **Intégration au plan :** position de l'aile (haute, médiane, basse), incidence (0.8.0), dièdre, empennage sur le fuselage ; raccords aile ↔ fuselage | exemple d'avion complet | à faire |
 | 8.7.6 | **Structure du fuselage** (demande du mainteneur, 29/12/2026 ; construction traditionnelle ; faite après la 8.7.2) : couples à des stations choisies, tirés de la forme de la 8.7.1, lisses et longerons avec leurs encoches, assises et renforts de l'aile et de l'empennage (clé d'aile, longerons, dérive, stabilisateur), ouvertures (trappe, support moteur), talons ou référence de quille ; pièces plates étiquetées, DXF à l'échelle 1 comme en 8.6.6, et la façade | `headless` : chaque couple et lisse valide, les encoches correspondent, les fichiers DXF les contiennent, une annulation ; scénario `gui_` | à faire |
 | 8.7.3 | **Grandeurs du modèle** (liste ci-dessous), construites sur les fonctions d'une surface de 8.0.6 | tests analytiques | à faire |
