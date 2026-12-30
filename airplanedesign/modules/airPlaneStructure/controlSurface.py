@@ -29,6 +29,7 @@ from airplanedesign.i18n import translate
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 from airplanedesign.modules.airPlaneRib.ribProfile import requireRoot
 
+from .reuse import reuse, state
 from .spar import distinctRibs, ribsOfWing
 from .view import attachView
 
@@ -430,6 +431,47 @@ def _uncutSkin(panel):
     return makeSurfaceSolid([WingPanel._skinSection(r) for r in panel.Ribs], bool(getattr(panel, "Solid", False)))
 
 
+def _fewer(points, tolerance=0.005, chord=4.0):
+    """The points of a polyline worth keeping: none left out is more than ``tolerance`` mm off it, and none are more than ``chord`` mm apart."""
+    kept = [False] * len(points)
+    kept[0] = kept[-1] = True
+    spans = [(0, len(points) - 1)]
+    while spans:
+        first, last = spans.pop()
+        if last - first < 2:
+            continue
+        origin, along = points[first], points[last] - points[first]
+        worst, at = tolerance, None
+        for i in range(first + 1, last):
+            off = points[i] - origin
+            distance = off.cross(along).Length / along.Length if along.Length > 1e-9 else off.Length
+            if distance > worst:
+                worst, at = distance, i
+        if at is None and along.Length > chord:
+            at = (first + last) // 2
+        if at is not None:
+            kept[at] = True
+            spans += [(first, at), (at, last)]
+    return [p for p, keep in zip(points, kept) if keep]
+
+
+def _smoothed(edge):
+    """``edge``, or a smooth curve with a few poles in its place. A slice of the skin is a polyline of thousands of segments:
+    every boolean against it takes seconds."""
+    curve = edge.Curve
+    if type(curve).__name__ != "BSplineCurve" or curve.NbPoles <= 200:
+        return edge
+    smooth = Part.BSplineCurve()
+    smooth.approximate(Points=_fewer(edge.discretize(Deflection=0.01)), Tolerance=0.01, DegMin=3, DegMax=5)
+    return smooth.toShape()
+
+
+def _sectionWire(panel, y):
+    """The edges of the uncut skin of ``panel`` at span ``y``, smoothed."""
+    key = ("section", y, bool(getattr(panel, "Solid", False)), tuple(state(r, without=("Cutouts",)) for r in panel.Ribs))
+    return reuse(key, lambda: [_smoothed(e) for w in _uncutSkin(panel).slice(FreeCAD.Vector(0, 1, 0), y) for e in w.Edges])
+
+
 def _sectionSlab(panels, y, thickness):
     """The full profile of the wing at span ``y``, ``thickness`` mm thick towards +Y (a face when 0); None outside the wing."""
     for panel in panels:
@@ -437,7 +479,7 @@ def _sectionSlab(panels, y, thickness):
         if len(stations) < 2 or not stations[0][0] - TOLERANCE <= y <= stations[-1][0] + TOLERANCE:
             continue
         inside = min(max(y, stations[0][0] + 1e-4), stations[-1][0] - 1e-4)
-        edges = [e for w in _uncutSkin(panel).slice(FreeCAD.Vector(0, 1, 0), inside) for e in w.Edges]
+        edges = _sectionWire(panel, inside)
         if not edges:
             continue
         face = Part.Face(Part.Wire(Part.__sortEdges__(edges)))
@@ -543,11 +585,14 @@ class ControlSurfaceBody:
         panels = [p for p in obj.Panels if getattr(p, "Ribs", None)]
         if not panels:
             obj.Shape = Part.Shape()
-        elif obj.Part == "skin":
-            obj.Shape = movingSkin(obj.Control, panels)
-        else:
-            build = movingRibs if obj.Part == "ribs" else closingRibs
-            obj.Shape = build(obj.Control, panels, list(getattr(obj, "Members", None) or []))
+            return
+        wing = getattr(obj.Control, "OwningWing", None)
+        ribs = ribsOfWing(wing) if wing is not None else [r for p in panels for r in p.Ribs]
+        members = [] if obj.Part == "skin" else list(getattr(obj, "Members", None) or [])
+        build = {"skin": movingSkin, "ribs": movingRibs}.get(obj.Part, closingRibs)
+        read = members + [m.Spar for m in members if getattr(m, "Spar", None) is not None]
+        key = ("surface", build.__name__, state(obj.Control), tuple(state(o) for o in list(panels) + list(ribs) + read))
+        obj.Shape = reuse(key, lambda: build(obj.Control, panels) if obj.Part == "skin" else build(obj.Control, panels, members))
 
     def __getstate__(self):
         return None

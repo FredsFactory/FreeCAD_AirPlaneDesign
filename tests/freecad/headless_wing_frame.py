@@ -217,6 +217,9 @@ for name in sorted(os.listdir(os.path.join(ROOT, "examples"))):
         if why:
             refused.append((name, w.Name, why[:80]))
             continue
+        for o in WF.membersOf(w).values():
+            o.touch()  # the file holds the shapes of the release that saved it
+        d.recompute()
         ref, refribs = shapes(d), local_ribs(d)
         part = WF.wrapWing(w)
         d.recompute()
@@ -230,6 +233,28 @@ for name in sorted(os.listdir(os.path.join(ROOT, "examples"))):
         framed += 1
     FreeCAD.closeDocument(d.Name)
 check("wings of the examples framed: %d; refused with a reason: %s" % (framed, refused), framed >= 4 and all(r[2] for r in refused))
+
+# ------------------------------------------------------------------------------------------ seats of a fuselage
+class Fuselage:  # stands for the fuselage, which links all the wings for their seats
+    def __init__(self, obj):
+        obj.Proxy = self
+        obj.addProperty("App::PropertyLinkListGlobal", "Seats", "Fuselage")
+
+
+doc = FreeCAD.newDocument("seats")
+first = WB.buildWing(doc, ROWS, profile="NACA 2412")
+second = WB.buildWing(doc, ROWS, profile="NACA 0012")
+doc.recompute()
+parts = [WF.wrapWing(first), WF.wrapWing(second)]
+fuselage = doc.addObject("App::FeaturePython", "Fuselage")
+Fuselage(fuselage)
+fuselage.Seats = [first, second]
+ST.addStructureProperty(first)
+ST.addSpar(first, "strip", width=6.0, height=4.0, orientation="chord")
+doc.recompute()
+spar = next(o for o in doc.Objects if kind(o) == "WingSpar")
+check("with a fuselage on two wings, a spar added to one of them goes in its frame", WF.frameOf(spar) is parts[0], WF.frameOf(spar))
+check("the fuselage is a member of neither wing", all(fuselage.Name not in WF.membersOf(w) and WF.frameOf(fuselage) is None for w in (first, second)))
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

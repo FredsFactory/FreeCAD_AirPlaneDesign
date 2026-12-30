@@ -84,12 +84,12 @@ def linkCavityOutputs(wing):
 
 def membersOf(wing):
     """``{name: object}`` of everything that belongs to ``wing``: the closure over the links (out and in) from the wing,
-    not going through a ``Plane`` (it links all its wings), a frame or an origin. Another wing found in the closure means
+    not going through a ``Plane`` or a ``Fuselage`` (they link all the wings), a frame or an origin. Another wing found in the closure means
     the two share objects: it is part of the result, ``canWrap`` refuses it."""
     seen, todo = {}, [wing]
     while todo:
         o = todo.pop()
-        if o.Name in seen or o.TypeId.startswith("App::Origin") or o.TypeId in ("App::Line", "App::Plane", "App::Part") or _kind(o) == "Plane":
+        if o.Name in seen or o.TypeId.startswith("App::Origin") or o.TypeId in ("App::Line", "App::Plane", "App::Part") or _kind(o) in ("Plane", "Fuselage"):
             continue
         seen[o.Name] = o
         todo += list(o.OutList) + list(o.InList)

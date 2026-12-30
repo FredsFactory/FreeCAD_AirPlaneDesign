@@ -4,6 +4,17 @@ import os
 
 from airplanedesign.paths import ICONS_DIR
 
+COMPUTED_EDGE = (0.72, 0.72, 0.72)  # light grey: the sections computed between the stations
+
+
+def colourEdges(vobj):
+    """The edges of the computed sections lighter than those of the stations and of the cuts."""
+    from . import fuselageObject as FO
+
+    computed = FO.computedEdges(vobj.Object)
+    plain = vobj.LineColor
+    vobj.LineColorArray = [COMPUTED_EDGE if c else plain for c in computed] if any(computed) else [plain]
+
 
 class ViewProviderFuselage:
     def __init__(self, vobj):
@@ -15,17 +26,25 @@ class ViewProviderFuselage:
     def getIcon(self):
         return os.path.join(ICONS_DIR, "fuselage.svg")
 
+    def updateData(self, obj, prop):
+        if prop == "Shape" and not obj.Shape.isNull() and getattr(obj, "ViewObject", None) is not None:
+            colourEdges(obj.ViewObject)
+
     def claimChildren(self):
         from . import fuselageStructure as FS
 
         body = self.ViewObject.Object
-        return FS.formersOf(body) + FS.stringersOf(body)
+        from . import fuselageObject as FO
+
+        return FO.spinnerObjects(body) + _extras(body) + FS.formersOf(body) + FS.stringersOf(body)
 
     def onDelete(self, vobj, subelements):
         from . import fuselageStructure as FS
 
+        from . import fuselageObject as FO
+
         body = vobj.Object
-        for name in [o.Name for o in FS.formersOf(body) + FS.stringersOf(body)]:
+        for name in [o.Name for o in FO.spinnerObjects(body) + _extras(body) + FS.formersOf(body) + FS.stringersOf(body)]:
             body.Document.removeObject(name)  # they are nothing without it
         return True
 
@@ -40,6 +59,14 @@ class ViewProviderFuselage:
 
     def loads(self, state):
         return None
+
+
+def _extras(body):
+    """The canopy and the hatch of the fuselage."""
+    from . import canopy as C
+    from . import fuselageStructure as FS
+
+    return [o for o in (C.canopyOf(body), FS.hatchOf(body)) if o is not None]
 
 
 class ViewProviderPart:

@@ -52,6 +52,7 @@ COMMANDS = {
 # "module:function" that opens an undo step, or public function of the structure -> the same
 OPERATIONS = {
     "aircraftSpec:buildAircraft": ("build_aircraft",),
+    "aircraftSpec:newVersion": ("build_aircraft",),
     "aircraftWizard:makeWizard": GUI,
     "airPlaneCavityGui:CommandCavityVoid.Activated": TODO,
     "airPlaneCavityGui:CommandCavityVoid._cavityFromSelection": TODO,
@@ -59,7 +60,7 @@ OPERATIONS = {
     "buildingTabs:makeTabs": ("make_building_tabs",),
     "buildingTabs:removeTabs": ("remove_building_tabs",),
     "assembly:assemble": ("assemble_aircraft",),
-    "fuselageStructure:_change": ("create_fuselage_structure", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"),
+    "fuselageStructure:_change": ("duplicate_fuselage_former", "move_fuselage_former", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch", "set_fuselage_canopy", "delete_fuselage_canopy", "create_fuselage_structure", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"),
     "fuselageObject:createFuselage": ("create_fuselage",),
     "fuselageObject:setStations": ("set_fuselage",),
     "modelQuantities:setModelData": ("set_model_data",),

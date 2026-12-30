@@ -16,9 +16,10 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
-           "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "duplicate_fuselage_former", "move_fuselage_former", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
+           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
 def _fail(message):
@@ -385,12 +386,13 @@ def _add(wing, document, label, adder, options, allowed):
         return _fail(exc)
 
 
-def build_aircraft(spec, plane=None, document=None):
-    """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step.
+def build_aircraft(spec, plane=None, document=None, new_version=False):
+    """Make an aircraft, or make again the one of ``plane`` (the name of a ``Plane`` the wizard made; its plans stay), as ONE undo step. With
+    ``new_version``, ``plane`` is kept (hidden) and another aircraft is made from its spec, with copies of its plans.
     ``spec``: what differs from the defaults (from the spec the aircraft keeps, when ``plane`` is given): ``{"name", "span" (mm), "tail": "conventional" | "v", "vangle", "profiles": {surface: code},
     "planforms": {surface: rows}, "points", "moving": {"wing": ["aileron", "flap"], "stabiliser": "" | "elevator" | "allmoving",
     "fin": "" | "rudder" | "allmoving", "vtail": "" | "elevator" | "allmoving"}, "fuselage": {"make" (False), "position": "high" | "mid" | "low" (the
-    wing on it), "seats" (True), "structure" (formers and stringers, True), "outlines": {"top": [[x, z]], "bottom": [[x, z]], "side": [[x, y]]}
+    wing on it), "seats" (True), "structure" (formers and stringers, True), "outlines": {"top": [[x, z]], "bottom": [[x, z]], "side": [[x, y]], "axis": [[x, y], [x, y]] (optional)}
     (mm, each from the tip of the nose to the tail; y from the axis; default: a plain fuselage)}}``. A ``document`` that is not open is created when
     ``spec`` has ``"new_document"`` true. Returns ``{"ok", "document", "plane", "surfaces": {surface: wing name}, "warnings" (the moving
     parts that could not be cut, or what of the fuselage could not be made), "fuselage": name or None, "invalid": [names]}``."""
@@ -417,7 +419,9 @@ def build_aircraft(spec, plane=None, document=None):
                 full[key].update(value)
             else:
                 full[key] = value
-        built = AS.buildAircraft(doc, full, target)
+        if new_version and target is None:
+            return _fail("new_version needs the plane to start from")
+        built = AS.newVersion(doc, full, target) if new_version else AS.buildAircraft(doc, full, target)
         doc.recompute()
         return {"ok": True, "document": doc.Name, "plane": built["plane"].Name, "surfaces": {k: w.Name for k, w in built["surfaces"].items()},
                 "warnings": [str(w) for w in built["warnings"]], "fuselage": built["fuselage"].Name if built["fuselage"] else None, "invalid": _invalid(doc)}
@@ -792,12 +796,13 @@ def create_fuselage(plane=None, options=None, document=None):
     ``{"x", "width", "height", "z", "shape", "corner_radius", "outline"}``: ``x`` and ``width`` needed, mm, ``x`` from the nose aft; shape "round",
     "ellipse", "rectangle" or "outline" with ``outline`` = [[y, z], ...] in a box of -0.5 to 0.5; 0 x 0 at an end = a point) or else ``length``,
     ``width``, ``height`` of a plain one (default: the reference dimensions of the plane, else from the span), ``ruled`` (straight between the
-    stations), ``position`` (the nose, [x, y, z]). Returns as ``describe_fuselage``."""
+    stations), ``position`` (the nose, [x, y, z]), ``spinner`` (mm taken off the nose for the propeller spinner, an object of its own; 0:
+    none). Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
-        options = _options(options, ("stations", "ruled", "length", "width", "height", "position"))
+        options = _options(options, ("stations", "ruled", "length", "width", "height", "position", "spinner"))
         obj = FO.createFuselage(doc, _plane(doc, plane) if plane else None, **options)
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
@@ -805,43 +810,70 @@ def create_fuselage(plane=None, options=None, document=None):
 
 
 def set_fuselage(fuselage, values, document=None):
-    """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``.
-    Refused with nothing changed. Returns as ``describe_fuselage``."""
+    """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``,
+    ``spinner``. Refused with nothing changed. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        FO.setStations(obj, **_options(values, ("stations", "ruled", "position")))
+        FO.setStations(obj, **_options(values, ("stations", "ruled", "position", "spinner")))
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
 
 def describe_fuselage(fuselage, document=None):
-    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "seats" (the surfaces whose seats are cut), "position", "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
+    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "seats" (the surfaces whose seats are cut), "position", "spinner" (mm), "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
     the flat ends), "invalid": [names]}``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "position": [float(v) for v in obj.Placement.Base],
+        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "spinner": FO.spinnerOf(obj), "position": [float(v) for v in obj.Placement.Base],
                 "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
 
-def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None):
+def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None, axis=None, spinner=None):
     """The fuselage of ``plane`` (made when missing) from its outlines, mm in the model: ``top`` and ``bottom`` = [[x, z], ...] of the profile,
     ``side`` = [[x, half width], ...] of the top view, each from the nose to the tail; at most ``stations`` stations, put where the shape bends
-    most. ONE undo step. Returns as ``describe_fuselage``."""
+    most. With ``axis`` = [[x, y], [x, y]], the ends of the axis of the aircraft on the top view (nose first), ``side`` is [[x, y], ...] as read
+    there and the widths are measured from that axis. ``spinner``: the length of the propeller spinner, mm (None: as it is). ONE undo step. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
-        obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations)
+        if axis is not None:
+            from airplanedesign.core import fuselage as F
+
+            side = F.aboutAxis(side, axis)
+        obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations, spinner=spinner)
         return describe_fuselage(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def propose_fuselage_outlines(plane, ends, count=10, document=None, spinner=0.0):
+    """Find the outlines of the fuselage on the plans of ``plane`` (read only): ``ends`` = four points [x, y, z] of the model, the nose and the tail
+    on the profile then on the top view. Returns ``{"ok", "top", "bottom", "side", "axis"}``, ready for ``fuselage_from_outlines``: a proposal,
+    to be checked (a canopy or a fairing can be taken for the fuselage). ``spinner``: the length of the propeller spinner, mm."""
+    try:
+        import FreeCAD
+
+        from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+        from airplanedesign.modules.airPlanePlans import planImages as PI
+
+        doc = _document(document)
+        found = PI.plans(doc, _plane(doc, plane))
+        if "front" not in found or "top" not in found:
+            raise ValueError("the aircraft needs a profile and a top plan")
+        points = FT.proposedPoints(found["front"], found["top"], [FreeCAD.Vector(*[float(v) for v in p]) for p in ends], int(count), float(spinner))
+        n = int(count)
+        return {"ok": True, "top": [[p.x, p.z] for p in points[:n]], "bottom": [[p.x, p.z] for p in points[n:2 * n]],
+                "axis": [[p.x, p.y] for p in points[2 * n:2 * n + 2]], "side": [[p.x, p.y] for p in points[2 * n + 2:]]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -894,13 +926,19 @@ def create_fuselage_structure(fuselage, options=None, document=None):
 def describe_fuselage_structure(fuselage, document=None):
     """The structure of a fuselage, read only: ``{"ok", "fuselage", "formers": [{"name", "label", "x", "thickness", "lightening", "border",
     "bar_width", "hole_diameter", "passage_width", "passage_height", "motor", "own"}], "stringers": [{"name", "label", "section", "width",
-    "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "invalid": [names]}``."""
+    "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "hatch": {"name", "start", "end", "depth"} or None,
+    "canopy": {"name", "points", "width", "frames"} or None, "invalid": [names]}``; a former also has "reinforcement", "motor_holes", "tab" and
+    their sizes."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
 
         doc = _document(document)
         body = _fuselage(doc, fuselage)
+        from airplanedesign.modules.airPlaneFuselage import canopy as C
+
+        hatch, found = FS.hatchOf(body), C.canopyOf(body)
         return {"ok": True, "fuselage": body.Name, "formers": [dict(FS.formerValues(o), name=o.Name, label=o.Label) for o in FS.formersOf(body)],
+                "hatch": None if hatch is None else dict(FS.hatchValues(hatch), name=hatch.Name), "canopy": None if found is None else dict(C.values(found), name=found.Name),
                 "stringers": [dict(FS.stringerValues(o), name=o.Name, label=o.Label, lengths=FS.lengthsOf(o)) for o in FS.stringersOf(body)],
                 "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
@@ -947,6 +985,91 @@ def set_fuselage_segment_formers(fuselage, segment, values, document=None):
     def change(FS, doc):
         body = _fuselage(doc, fuselage)
         FS.setSegmentFormers(body, int(segment), **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def duplicate_fuselage_former(former, document=None):
+    """A former with the same settings, half way to the next one, as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.duplicateFormer(obj)
+        return body
+
+    return _structure_change(document, change)
+
+
+def move_fuselage_former(former, direction, document=None):
+    """Move a former half way to its neighbour: ``direction`` "forward" (towards the nose) or "back". ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.moveFormer(obj, direction)
+        return body
+
+    return _structure_change(document, change)
+
+
+def reinforce_fuselage_formers(fuselage, kind="doubler", values=None, document=None):
+    """Reinforce the formers at the wing and the tail, as ONE undo step: ``kind`` "doubler" (a second part glued behind), "thick" (a thicker
+    former, less lightened) or "none" (on all formers). ``values``: ``reinforcement_thickness`` (3), ``reinforcement_width`` (8). One former
+    alone: ``set_fuselage_former`` with ``reinforcement``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.reinforceAtSurfaces(body, kind, **dict(values or {}))
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_building_tabs(fuselage, on=True, width=15.0, document=None):
+    """A building tab under every former down to a common line (``on`` False: none), as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setBuildingTabs(body, on, width)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_hatch(fuselage, start, end, depth=30.0, document=None):
+    """Experimental (beta). Make or change the hatch: from ``start`` to ``end`` mm from the nose, ``depth`` under the top. ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setHatch(body, start, end, depth)
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_hatch(fuselage, document=None):
+    """Experimental (beta). Delete the hatch, as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.removeHatch(body)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_canopy(fuselage, points, width, frames=True, document=None):
+    """Experimental (beta). Make or change the canopy: ``points`` ``[[x, z], ...]`` the line of its top from the front to the back (mm, in the frame of the fuselage,
+    three or more), ``width`` its greatest width; ``frames``: a canopy frame on every former under it. ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setCanopy(body, points, width, frames)
+        return body
+
+    return _structure_change(document, change)
+
+
+def delete_fuselage_canopy(fuselage, document=None):
+    """Experimental (beta). Delete the canopy, as ONE undo step."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.removeCanopy(body)
         return body
 
     return _structure_change(document, change)

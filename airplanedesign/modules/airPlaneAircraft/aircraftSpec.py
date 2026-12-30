@@ -36,8 +36,10 @@ def newSpec():
     return {"name": "Aircraft", "description": "", "span": 1600.0, "tail": "conventional", "vangle": DEFAULT_V_ANGLE,
             "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {},
             "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}, "extensions": {},
+            # the points clicked on the plans, per step, in pixels of their image (they follow a plan that is moved or scaled): the wizard shows them again
+            "picks": {},
             # the fuselage (roadmap 8.7.4b): made or not; the wing on it; the seats cut; formers and stringers; the outlines read on the plans
-            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}}}
+            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}, "spinner": 0.0}}
 
 
 def surfacesOf(spec):
@@ -197,14 +199,31 @@ def clearAircraft(doc, plane):
     return count
 
 
+def checkAxis(side, axis):
+    """``SpecError`` when the axis of the top view cannot be used."""
+    from airplanedesign.core import fuselage as F
+
+    try:
+        F.aboutAxis(side, axis)
+    except ValueError as exc:
+        raise SpecError(str(exc))
+
+
 def outlinesOnModel(spec, outlines):
     """The outlines of the fuselage read on the plans, in the frame of the model: both views start at the tip of the nose, which is put where the
-    point "nose" is (read on the profile, else in proportion to the span); the top view gives half widths from its first point, on the axis."""
+    point "nose" is (read on the profile, else in proportion to the span); the top view gives half widths from its ``axis``, when given, else from
+    its first point."""
     points = pointsOf(spec)
     nose = (points["nose"][0] - points["wing"][0], points["nose"][1] - points["wing"][1])
     top, bottom, side = (outlines[k] for k in ("top", "bottom", "side"))
     dx, dz = nose[0] - top[0][0], nose[1] - (top[0][1] + bottom[0][1]) / 2.0
-    sx, axis = nose[0] - side[0][0], side[0][1]
+    if outlines.get("axis"):
+        from airplanedesign.core import fuselage as F
+
+        side, axis = F.aboutAxis(side, outlines["axis"]), 0.0
+    else:
+        axis = side[0][1]
+    sx = nose[0] - side[0][0]
     return ([(x + dx, z + dz) for x, z in top], [(x + dx, z + dz) for x, z in bottom], [(x + sx, abs(y - axis)) for x, y in side])
 
 
@@ -217,17 +236,26 @@ def buildFuselage(doc, spec, plane, warnings):
 
     wanted = spec["fuselage"]
     for old in FO.fuselagesOf(plane):  # regenerating: the fuselage is made again too
-        for name in [o.Name for o in FS.formersOf(old) + FS.stringersOf(old)] + [old.Name]:
+        for name in [o.Name for o in FS.formersOf(old) + FS.stringersOf(old) + FO.spinnerObjects(old)] + [old.Name]:
             doc.removeObject(name)
     doc.recompute()  # the ribs give the sizes and the seats
     try:
         if wanted.get("outlines"):
-            body = FO.fuselageFromOutlines(doc, plane, *outlinesOnModel(spec, wanted["outlines"]))
+            lines = outlinesOnModel(spec, wanted["outlines"])
+            try:  # a station at the back of the spinner
+                body = FO.fuselageFromOutlines(doc, plane, *lines, spinner=float(wanted.get("spinner") or 0.0))
+            except ValueError:
+                body = FO.fuselageFromOutlines(doc, plane, *lines)  # the spinner is refused below, with its reason
         else:
             body = FO.createFuselage(doc, plane)
     except ValueError as exc:
         warnings.append("%s: %s" % (translate("Fuselage", "Fuselage"), exc))
         return None
+    if wanted.get("spinner"):
+        try:
+            FO.setStations(body, spinner=float(wanted["spinner"]))
+        except ValueError as exc:
+            warnings.append(str(exc))
     try:
         assembly.assemble(plane, wanted.get("position"), True, bool(wanted.get("seats", True)))
     except ValueError as exc:
@@ -242,6 +270,34 @@ def buildFuselage(doc, spec, plane, warnings):
             for name in [o.Name for o in FS.formersOf(body) + FS.stringersOf(body)]:
                 doc.removeObject(name)
     return body
+
+
+def newVersion(doc, spec, source):
+    """A second aircraft made from ``spec``, beside ``source``, which is kept as it is and hidden: it gets copies of the plans of ``source``. ONE undo
+    step; returns as ``buildAircraft``."""
+    from airplanedesign.modules.airPlanePlane import planeCommand as PLC
+    from airplanedesign.modules.airPlanePlans import planImages as PI
+    from airplanedesign.undo import undoStep
+
+    problems = checkSpec(spec)
+    if problems:
+        raise SpecError("; ".join(problems))
+    taken = {o.Label for o in doc.Objects}
+    base = spec["name"].strip()
+    name, number = base, 2
+    while name in taken:
+        name, number = "%s %d" % (base, number), number + 1
+    with undoStep(doc, translate("AircraftSpec", "New version of the aircraft")):
+        plane = PLC.createPlane(doc)
+        group = PI.plansGroup(doc, create=False, plane=source)
+        for image in (list(group.Group) if group is not None else []):
+            copy = doc.copyObject(image, False)
+            PI.plansGroup(doc, plane=plane).addObject(copy)
+            copy.Label = image.Label
+        result = buildAircraft(doc, dict(spec, name=name), plane)
+        for obj in [source] + list(source.Group):
+            obj.Visibility = False
+    return result
 
 
 def buildAircraft(doc, spec, plane=None):

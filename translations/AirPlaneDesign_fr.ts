@@ -231,7 +231,7 @@
         <translation>il n'y a pas d'avion dans le document</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="143"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="185"/>
         <location filename="../airplanedesign/modules/airPlanePlane/planeTaskPanel.py" line="40"/>
         <source>Quantities of the model...</source>
         <translation>Grandeurs du modèle...</translation>
@@ -260,52 +260,57 @@
         <translation>Empennage en V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="68"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="70"/>
         <source>unknown surface %s</source>
         <translation>surface inconnue %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="111"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="113"/>
         <source>the aircraft needs a name</source>
         <translation>l'avion a besoin d'un nom</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="115"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="117"/>
         <source>the span must be between %g and %g mm</source>
         <translation>l'envergure doit être comprise entre %g et %g mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="117"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="119"/>
         <source>the span must be a number of mm</source>
         <translation>l'envergure doit être un nombre de mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="119"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="121"/>
         <source>the tail must be conventional or V</source>
         <translation>l'empennage doit être classique ou en V</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="122"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="124"/>
         <source>the angle of the V must be between %g and %g degrees</source>
         <translation>l'angle du V doit être compris entre %g et %g degrés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="125"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="127"/>
         <source>the wing is high, mid or low on the fuselage</source>
         <translation>l’aile est haute, médiane ou basse sur le fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="128"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="130"/>
         <source>the %s needs a profile (a NACA code or a .dat file)</source>
         <translation>%s a besoin d'un profil (un code NACA ou un fichier .dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="149"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="151"/>
         <source>the spec of %s cannot be read</source>
         <translation>la spec de %s ne peut pas être lue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="264"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="290"/>
+        <source>New version of the aircraft</source>
+        <translation>Nouvelle version de l’avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="320"/>
         <source>Aircraft wizard</source>
         <translation>Assistant de création d'un aéronef</translation>
     </message>
@@ -383,430 +388,455 @@
         <translation>Profil : cliquez %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="97"/>
-        <source>Profile, top line of the fuselage: point %d of %d</source>
-        <translation>Profil, ligne du dessus du fuselage : point %d sur %d</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="98"/>
-        <source>Profile, bottom line of the fuselage: point %d of %d</source>
-        <translation>Profil, ligne du dessous du fuselage : point %d sur %d</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="99"/>
-        <source>Top plan, one side of the fuselage: point %d of %d</source>
-        <translation>Vue de dessus, un côté du fuselage : point %d sur %d</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="115"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="132"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="115"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="132"/>
         <source>Top plan</source>
         <translation>Plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="118"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="135"/>
         <source>Nose-on plan: the wing at station %d of %d</source>
         <translation>Plan de face : l'aile à la station %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="151"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="193"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="184"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="243"/>
         <source>Aircraft wizard</source>
         <translation>Assistant de création d'un aéronef</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="170"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="204"/>
         <source>Generate the aircraft</source>
         <translation>Générer l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="191"/>
-        <source>%s was not made by the aircraft wizard: there is nothing to reopen</source>
-        <translation>%s n'a pas été fait par l'assistant de création d'un aéronef : il n'y a rien à rouvrir</translation>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="223"/>
+        <source>%s is already built. Make a new aircraft and keep this one, or overwrite it? Overwriting replaces the wing, the stabiliser and the fin, with everything you added to them (structure, cavities): the plans stay.</source>
+        <translation>%s est déjà construit. Faire un nouvel avion et garder celui-ci, ou l’écraser ? L’écraser remplace l’aile, le stabilisateur et la dérive, avec tout ce que vous y aviez ajouté (structure, cavités) : les plans restent.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="194"/>
-        <source>Regenerate the aircraft</source>
-        <translation>Régénérer l'avion</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="231"/>
-        <source>1. The aircraft</source>
-        <translation>1. L'avion</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="241"/>
-        <source>The span of the wing, tip to tip: the plans are scaled on it</source>
-        <translation>L'envergure de l'aile, bout à bout : les plans sont mis à l'échelle dessus</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="242"/>
-        <source>Name</source>
-        <translation>Nom</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="243"/>
-        <source>Description</source>
-        <translation>Description</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="244"/>
-        <source>Target span</source>
-        <translation>Envergure cible</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="248"/>
-        <source>A NACA code (NACA 2412) or the path of a .dat file</source>
-        <translation>Un code NACA (NACA 2412) ou le chemin d'un fichier .dat</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="251"/>
-        <source>Profile of the wing</source>
-        <translation>Profil de l'aile</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="253"/>
-        <source>Profile of the fin</source>
-        <translation>Profil de la dérive</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="256"/>
-        <source>Airfoil profiles</source>
-        <translation>Profils d'aile</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="257"/>
-        <source>Plank (flat plate) profiles - coming later</source>
-        <translation>Profils planche (plaque plane) - plus tard</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="259"/>
-        <source>Kind of profile</source>
-        <translation>Type de profil</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="260"/>
-        <source>Conventional: stabiliser and fin</source>
-        <translation>Classique : stabilisateur et dérive</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="261"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="302"/>
-        <source>V tail</source>
-        <translation>Empennage en V</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="267"/>
-        <source>The angle of each half of the V above the horizontal</source>
-        <translation>L'angle de chaque moitié du V au-dessus de l'horizontale</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="270"/>
-        <source>angle of the V</source>
-        <translation>angle du V</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="272"/>
-        <source>Tail</source>
-        <translation>Empennage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="274"/>
-        <source>Ailerons</source>
-        <translation>Ailerons</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="275"/>
-        <source>Flaps</source>
-        <translation>Volets</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="280"/>
-        <source>Moving parts of the wing</source>
-        <translation>Parties mobiles de l'aile</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="282"/>
-        <source>Elevator</source>
-        <translation>Profondeur</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="282"/>
-        <source>Rudder</source>
-        <translation>Direction</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="284"/>
-        <source>Fixed</source>
-        <translation>Fixe</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="286"/>
-        <source>All-moving</source>
-        <translation>Monobloc</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="289"/>
-        <source>Fin</source>
-        <translation>Dérive</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="298"/>
-        <source>Profile of the V tail</source>
-        <translation>Profil de l'empennage en V</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="298"/>
-        <source>Profile of the stabiliser</source>
-        <translation>Profil du stabilisateur</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="302"/>
-        <source>Stabiliser</source>
-        <translation>Stabilisateur</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="324"/>
-        <source>2. The three views (optional)</source>
-        <translation>2. Les trois vues (facultatif)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="326"/>
-        <source>With the three views the aircraft takes their shape; without them it takes the proportions of the span (you can refine every surface afterwards). Do the steps in order; each can be done again.</source>
-        <translation>Avec les trois vues l'avion prend leur forme ; sans elles il prend les proportions de l'envergure (vous pourrez affiner chaque surface ensuite). Faites les étapes dans l'ordre ; chacune peut être refaite.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="335"/>
-        <source>a. Cut the three-view sheet...</source>
-        <translation>a. Découper la planche trois vues...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="335"/>
-        <source>Choose the image of the drawing and draw a rectangle around each view</source>
-        <translation>Choisissez l'image du dessin et tracez un rectangle autour de chaque vue</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="336"/>
-        <source>b. Scale the plans...</source>
-        <translation>b. Mettre les plans à l'échelle...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="336"/>
-        <source>Click the two wing tips (the target span), then the nose and the tail of the fuselage</source>
-        <translation>Cliquez les deux bouts d'aile (l'envergure cible), puis le nez et la queue du fuselage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="337"/>
-        <source>c. Main points on the profile...</source>
-        <translation>c. Points principaux sur le profil...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="337"/>
-        <source>Click the nose and the leading edge of the root of each surface</source>
-        <translation>Cliquez le nez et le bord d'attaque d'emplanture de chaque surface</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="338"/>
-        <source>d. Shape of the wing...</source>
-        <translation>d. Forme de l'aile...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="338"/>
-        <source>Click the leading and the trailing edge of each station</source>
-        <translation>Cliquez le bord d'attaque et le bord de fuite de chaque station</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="339"/>
-        <source>e. Shape of the stabiliser or V tail...</source>
-        <translation>e. Forme du stabilisateur ou de l'empennage en V...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="339"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="340"/>
-        <source>Optional</source>
-        <translation>Facultatif</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="340"/>
-        <source>f. Shape of the fin...</source>
-        <translation>f. Forme de la dérive...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="363"/>
-        <source>Aircraft</source>
-        <translation>Avion</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="370"/>
-        <source>done</source>
-        <translation>fait</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="393"/>
-        <source>Help - Aircraft wizard</source>
-        <translation>Aide - Assistant de création d'un aéronef</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="406"/>
-        <source>A V tail has no fin.</source>
-        <translation>Un empennage en V n'a pas de dérive.</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="417"/>
-        <source>The plan this step needs is not there: cut the three-view sheet first (step a).</source>
-        <translation>Le plan dont cette étape a besoin n'est pas là : découpez d'abord la planche trois vues (étape a).</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="420"/>
-        <source>Number of panels to read:</source>
-        <translation>Nombre de tronçons à relever :</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="442"/>
-        <source>Image of the three-view sheet</source>
-        <translation>Image de la planche trois vues</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="442"/>
-        <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
-        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="484"/>
-        <source>3. The fuselage</source>
-        <translation>3. Le fuselage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="486"/>
-        <source>Make the fuselage</source>
-        <translation>Créer le fuselage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="490"/>
-        <source>High</source>
-        <translation>Haute</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="490"/>
-        <source>Middle</source>
-        <translation>Médiane</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="490"/>
-        <source>Low</source>
-        <translation>Basse</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="493"/>
-        <source>Wing on the fuselage</source>
-        <translation>Aile sur le fuselage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="494"/>
-        <source>Cut the seats of the wing and the tail</source>
-        <translation>Découper les logements de l’aile et de l’empennage</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="497"/>
-        <source>Formers and stringers (traditional build)</source>
-        <translation>Couples et lisses (construction classique)</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="503"/>
-        <source>Points on each line</source>
-        <translation>Points par ligne</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="504"/>
-        <source>Read the outlines of the fuselage...</source>
-        <translation>Relever les contours du fuselage...</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="505"/>
-        <source>Optional: without them the fuselage is a plain one, to shape afterwards</source>
-        <translation>Facultatif : sans eux le fuselage est simple, à mettre en forme ensuite</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="506"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="345"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="370"/>
-        <source>not done</source>
-        <translation>pas fait</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="527"/>
-        <source>4. The generation</source>
-        <translation>4. La génération</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="536"/>
-        <source>span %g mm</source>
-        <translation>envergure %g mm</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="540"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="547"/>
-        <source>read on the plans</source>
-        <translation>relevé sur les plans</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="540"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="547"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="544"/>
-        <source>proportions of the span</source>
-        <translation>proportions de l'envergure</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="541"/>
-        <source>, root at x=%.0f z=%.0f mm</source>
-        <translation>, emplanture à x=%.0f z=%.0f mm</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="543"/>
-        <source>panel %d: span %.0f, chord %.0f to %.0f</source>
-        <translation>tronçon %d : envergure %.0f, corde %.0f à %.0f</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="544"/>
-        <source>Points: %s</source>
-        <translation>Points : %s</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="544"/>
-        <source>read on the profile</source>
-        <translation>relevés sur le profil</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="549"/>
-        <source>, with formers and stringers</source>
-        <translation>, avec couples et lisses</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="578"/>
-        <source>Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?</source>
-        <translation>Régénérer remplace l'aile, le stabilisateur et la dérive de %s, avec tout ce que vous y avez ajouté (structure, cavités) : les plans restent. Continuer ?</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="579"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="225"/>
         <source>The fuselage is made again too.</source>
         <translation>Le fuselage est lui aussi refait.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="602"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="230"/>
+        <source>New aircraft</source>
+        <translation>Nouvel avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="231"/>
+        <source>Overwrite</source>
+        <translation>Écraser</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="241"/>
+        <source>%s was not made by the aircraft wizard: there is nothing to reopen</source>
+        <translation>%s n'a pas été fait par l'assistant de création d'un aéronef : il n'y a rien à rouvrir</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="244"/>
+        <source>Regenerate the aircraft</source>
+        <translation>Régénérer l'avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="285"/>
+        <source>1. The aircraft</source>
+        <translation>1. L'avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="295"/>
+        <source>The span of the wing, tip to tip: the plans are scaled on it</source>
+        <translation>L'envergure de l'aile, bout à bout : les plans sont mis à l'échelle dessus</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="296"/>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="297"/>
+        <source>Description</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="298"/>
+        <source>Target span</source>
+        <translation>Envergure cible</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="302"/>
+        <source>A NACA code (NACA 2412) or the path of a .dat file</source>
+        <translation>Un code NACA (NACA 2412) ou le chemin d'un fichier .dat</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="305"/>
+        <source>Profile of the wing</source>
+        <translation>Profil de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="307"/>
+        <source>Profile of the fin</source>
+        <translation>Profil de la dérive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="310"/>
+        <source>Airfoil profiles</source>
+        <translation>Profils d'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="311"/>
+        <source>Plank (flat plate) profiles - coming later</source>
+        <translation>Profils planche (plaque plane) - plus tard</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="313"/>
+        <source>Kind of profile</source>
+        <translation>Type de profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="314"/>
+        <source>Conventional: stabiliser and fin</source>
+        <translation>Classique : stabilisateur et dérive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="315"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="356"/>
+        <source>V tail</source>
+        <translation>Empennage en V</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="321"/>
+        <source>The angle of each half of the V above the horizontal</source>
+        <translation>L'angle de chaque moitié du V au-dessus de l'horizontale</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="324"/>
+        <source>angle of the V</source>
+        <translation>angle du V</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="326"/>
+        <source>Tail</source>
+        <translation>Empennage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="328"/>
+        <source>Ailerons</source>
+        <translation>Ailerons</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="329"/>
+        <source>Flaps</source>
+        <translation>Volets</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="334"/>
+        <source>Moving parts of the wing</source>
+        <translation>Parties mobiles de l'aile</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="336"/>
+        <source>Elevator</source>
+        <translation>Profondeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="336"/>
+        <source>Rudder</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="338"/>
+        <source>Fixed</source>
+        <translation>Fixe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="340"/>
+        <source>All-moving</source>
+        <translation>Monobloc</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="343"/>
+        <source>Fin</source>
+        <translation>Dérive</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="352"/>
+        <source>Profile of the V tail</source>
+        <translation>Profil de l'empennage en V</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="352"/>
+        <source>Profile of the stabiliser</source>
+        <translation>Profil du stabilisateur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="356"/>
+        <source>Stabiliser</source>
+        <translation>Stabilisateur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="378"/>
+        <source>2. The three views (optional)</source>
+        <translation>2. Les trois vues (facultatif)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="380"/>
+        <source>With the three views the aircraft takes their shape; without them it takes the proportions of the span (you can refine every surface afterwards). Do the steps in order; each can be done again.</source>
+        <translation>Avec les trois vues l'avion prend leur forme ; sans elles il prend les proportions de l'envergure (vous pourrez affiner chaque surface ensuite). Faites les étapes dans l'ordre ; chacune peut être refaite.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="389"/>
+        <source>a. Cut the three-view sheet...</source>
+        <translation>a. Découper la planche trois vues...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="389"/>
+        <source>Choose the image of the drawing and draw a rectangle around each view</source>
+        <translation>Choisissez l'image du dessin et tracez un rectangle autour de chaque vue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="390"/>
+        <source>b. Scale the plans...</source>
+        <translation>b. Mettre les plans à l'échelle...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="390"/>
+        <source>Click the two wing tips (the target span), then the nose and the tail of the fuselage</source>
+        <translation>Cliquez les deux bouts d'aile (l'envergure cible), puis le nez et la queue du fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="391"/>
+        <source>c. Main points on the profile...</source>
+        <translation>c. Points principaux sur le profil...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="391"/>
+        <source>Click the nose and the leading edge of the root of each surface</source>
+        <translation>Cliquez le nez et le bord d'attaque d'emplanture de chaque surface</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="392"/>
+        <source>d. Shape of the wing...</source>
+        <translation>d. Forme de l'aile...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="392"/>
+        <source>Click the leading and the trailing edge of each station</source>
+        <translation>Cliquez le bord d'attaque et le bord de fuite de chaque station</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="393"/>
+        <source>e. Shape of the stabiliser or V tail...</source>
+        <translation>e. Forme du stabilisateur ou de l'empennage en V...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="393"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="394"/>
+        <source>Optional</source>
+        <translation>Facultatif</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="394"/>
+        <source>f. Shape of the fin...</source>
+        <translation>f. Forme de la dérive...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="417"/>
+        <source>Aircraft</source>
+        <translation>Avion</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="424"/>
+        <source>done</source>
+        <translation>fait</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="447"/>
+        <source>Help - Aircraft wizard</source>
+        <translation>Aide - Assistant de création d'un aéronef</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="460"/>
+        <source>A V tail has no fin.</source>
+        <translation>Un empennage en V n'a pas de dérive.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="471"/>
+        <source>The plan this step needs is not there: cut the three-view sheet first (step a).</source>
+        <translation>Le plan dont cette étape a besoin n'est pas là : découpez d'abord la planche trois vues (étape a).</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="475"/>
+        <source>Number of panels to read:</source>
+        <translation>Nombre de tronçons à relever :</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="508"/>
+        <source>Image of the three-view sheet</source>
+        <translation>Image de la planche trois vues</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="508"/>
+        <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="525"/>
+        <source>No propeller spinner is given. Read it on the profile first, so that it is not part of the fuselage? (No: a glider, or no spinner)</source>
+        <translation>Aucun cône d'hélice n'est indiqué. Le lire d'abord sur le profil, pour qu'il ne fasse pas partie du fuselage ? (Non : un planeur, ou pas de cône)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="588"/>
+        <source>3. The fuselage</source>
+        <translation>3. Le fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="590"/>
+        <source>Make the fuselage</source>
+        <translation>Créer le fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="594"/>
+        <source>High</source>
+        <translation>Haute</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="594"/>
+        <source>Middle</source>
+        <translation>Médiane</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="594"/>
+        <source>Low</source>
+        <translation>Basse</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="597"/>
+        <source>Wing on the fuselage</source>
+        <translation>Aile sur le fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="598"/>
+        <source>Cut the seats of the wing and the tail</source>
+        <translation>Découper les logements de l’aile et de l’empennage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="601"/>
+        <source>Formers and stringers (traditional build)</source>
+        <translation>Couples et lisses (construction classique)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="607"/>
+        <source>none</source>
+        <translation>aucun</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="608"/>
+        <source>Propeller spinner</source>
+        <translation>Cône d’hélice</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="621"/>
+        <source>Read the propeller spinner on the profile...</source>
+        <translation>Lire le cône d’hélice sur le profil...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="625"/>
+        <source>Points on each line</source>
+        <translation>Points par ligne</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="626"/>
+        <source>Preposition the points on the plans...</source>
+        <translation>Prépositionner les points sur les plans...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="627"/>
+        <source>Click the nose and the end of the fuselage (before the rudder) on each plan: the points are placed on the drawing, for you to correct</source>
+        <translation>Cliquez le nez et la fin du fuselage (avant la gouverne de direction) sur chaque plan : les points sont posés sur le dessin, à vous de les corriger</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="628"/>
+        <source>Read the outlines of the fuselage...</source>
+        <translation>Relever les contours du fuselage...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="629"/>
+        <source>Optional: without them the fuselage is a plain one, to shape afterwards</source>
+        <translation>Facultatif : sans eux le fuselage est simple, à mettre en forme ensuite</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="630"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="424"/>
+        <source>not done</source>
+        <translation>pas fait</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="651"/>
+        <source>4. The generation</source>
+        <translation>4. La génération</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="660"/>
+        <source>span %g mm</source>
+        <translation>envergure %g mm</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="664"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="671"/>
+        <source>read on the plans</source>
+        <translation>relevé sur les plans</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="664"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="671"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="668"/>
+        <source>proportions of the span</source>
+        <translation>proportions de l'envergure</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="665"/>
+        <source>, root at x=%.0f z=%.0f mm</source>
+        <translation>, emplanture à x=%.0f z=%.0f mm</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="667"/>
+        <source>panel %d: span %.0f, chord %.0f to %.0f</source>
+        <translation>tronçon %d : envergure %.0f, corde %.0f à %.0f</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="668"/>
+        <source>Points: %s</source>
+        <translation>Points : %s</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="668"/>
+        <source>read on the profile</source>
+        <translation>relevés sur le profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="673"/>
+        <source>, with formers and stringers</source>
+        <translation>, avec couples et lisses</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="728"/>
         <source>Align the plans on the aircraft</source>
         <translation>Caler les plans sur l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="702"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="828"/>
         <source>Edit the aircraft</source>
         <translation>Modifier l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="705"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="831"/>
         <source>Select an aircraft (or something of it: a wing, a panel...) in the tree first.</source>
         <translation>Sélectionnez d'abord un avion (ou un élément de cet avion : une aile, un tronçon...) dans l'arbre.</translation>
     </message>
@@ -1130,66 +1160,66 @@
 <context>
     <name>ControlSurface</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="66"/>
         <source>%s: the outline beyond the wing is ignored: the surface must reach that end of the wing and each station be (distance, front, rear)
 </source>
         <translation>%s : le contour hors de l'aile est ignoré : la gouverne doit atteindre ce bout de l'aile et chaque station s'écrire (distance, avant, arrière)
 </translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="149"/>
         <source>each station of an outline is three numbers: distance, front, rear</source>
         <translation>chaque station d'un contour comporte trois nombres : distance, avant, arrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="151"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="152"/>
         <source>the distances of an outline must grow from the end of the wing, the rear behind the front and behind the hinge</source>
         <translation>les distances d'un contour doivent croître depuis le bout de l'aile, l'arrière derrière l'avant et derrière la charnière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="226"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="227"/>
         <source>%s: a station of its outline is narrower than the gap</source>
         <translation>%s : une station de son contour est plus étroite que le jeu</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="358"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="359"/>
         <source>%s crosses the hinge of %s: it is left whole, move it ahead of the hinge or behind it
 </source>
         <translation>%s est à cheval sur la charnière de %s : il reste entier, placez-le devant la charnière ou derrière
 </translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="641"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="686"/>
         <source>there is no free part of the span for a copy: shorten a control surface first</source>
         <translation>il n'y a plus de place libre dans l'envergure pour une copie : raccourcissez d'abord une gouverne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="653"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="698"/>
         <source>%s moves as a whole: remove its pivot before cutting a control surface out of it</source>
         <translation>%s est monobloc : supprimez son pivot avant d'y découper une gouverne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="663"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="708"/>
         <source>to go beyond the wing, the surface must reach that end of it (%.0f or %.0f mm)</source>
         <translation>pour dépasser l'aile, la gouverne doit atteindre ce bout de l'aile (%.0f ou %.0f mm)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="667"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="712"/>
         <source>the control surface must lie within the span of the wing (%.0f to %.0f mm), its start before its end</source>
         <translation>la gouverne doit être dans l'envergure de l'aile (de %.0f à %.0f mm), son début avant sa fin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="669"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="714"/>
         <source>the hinge line must be between 0 and 100 % of the chord</source>
         <translation>la ligne de charnière doit être entre 0 et 100 % de la corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="671"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="716"/>
         <source>the gap cannot be negative and the control surface must be longer than its ribs and gaps</source>
         <translation>le jeu ne peut pas être négatif et la gouverne doit être plus longue que ses nervures et ses jeux</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="674"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="719"/>
         <source>%s already uses part of this span</source>
         <translation>%s occupe déjà une partie de cette envergure</translation>
     </message>
@@ -1547,121 +1577,136 @@
 <context>
     <name>Fuselage</name>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="26"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="28"/>
         <source>the stations are a list</source>
         <translation>les stations forment une liste</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="31"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="33"/>
         <source>station %d: unknown value(s) %s</source>
         <translation>station %d : valeur(s) inconnue(s) %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="33"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="35"/>
         <source>station %d: x and width are needed</source>
         <translation>station %d : x et la largeur sont nécessaires</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="36"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="38"/>
         <source>station %d: the shape is one of %s</source>
         <translation>station %d : la forme est l'une de %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="40"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="42"/>
         <source>station %d: a size cannot be negative</source>
         <translation>station %d : une dimension ne peut pas être négative</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="42"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="44"/>
         <source>station %d: give a width and a height, or 0 for both (a point)</source>
         <translation>station %d : donnez une largeur et une hauteur, ou 0 pour les deux (un point)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="44"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="46"/>
         <source>station %d: import an outline (.dat) first</source>
         <translation>station %d : importez d'abord un contour (.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="46"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="48"/>
         <source>station %d: the positions must grow from the nose to the tail</source>
         <translation>station %d : les positions doivent croître du nez à la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="49"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="51"/>
         <source>a fuselage needs at least two stations, one of them with a section</source>
         <translation>un fuselage demande au moins deux stations, dont une avec une section</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="51"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="53"/>
         <source>only the first and the last station can be a point</source>
         <translation>seules la première et la dernière station peuvent être un point</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="69"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="137"/>
         <source>an outline needs at least three points, one 'y z' per line</source>
         <translation>un contour demande au moins trois points, un « y z » par ligne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="73"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="141"/>
         <source>the outline is flat</source>
         <translation>le contour est plat</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="98"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="166"/>
         <source>%s: click at least two points, from the nose to the tail</source>
         <translation>%s : cliquez au moins deux points, du nez à la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="105"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="174"/>
         <source>Top outline</source>
         <translation>Contour supérieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="106"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="175"/>
         <source>Bottom outline</source>
         <translation>Contour inférieur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="107"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="176"/>
         <source>Side outline</source>
         <translation>Contour de côté</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="109"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="178"/>
         <source>at least two stations</source>
         <translation>au moins deux stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="205"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="659"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="223"/>
+        <source>the axis of the aircraft: click its nose end first, then its tail end</source>
+        <translation>l’axe de l’avion : cliquez d’abord son extrémité côté nez, puis côté queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="240"/>
+        <source>the nose and the tail are too close to each other</source>
+        <translation>le nez et la queue sont trop proches l’un de l’autre</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="285"/>
+        <source>no outline was found between the nose and the tail</source>
+        <translation>aucun contour trouvé entre le nez et la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/core/fuselage.py" line="375"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="884"/>
         <source>there is no segment %d</source>
         <translation>il n'y a pas de tronçon %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="212"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="382"/>
         <source>a segment has no value %s</source>
         <translation>un tronçon n'a pas de valeur %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="216"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="386"/>
         <source>a segment needs a length</source>
         <translation>un tronçon a besoin d'une longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/core/fuselage.py" line="258"/>
+        <location filename="../airplanedesign/core/fuselage.py" line="428"/>
         <source>a fuselage keeps at least one segment</source>
         <translation>un fuselage garde au moins un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="229"/>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="548"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="252"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="672"/>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageCommand.py" line="45"/>
         <source>Fuselage</source>
         <translation>Fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="241"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="81"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftSpec.py" line="269"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="112"/>
         <source>Structure</source>
         <translation>Structure</translation>
     </message>
@@ -1681,555 +1726,965 @@
         <translation>%s n'a pas de fuselage : créez-le d'abord</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageHandles.py" line="235"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="39"/>
+        <source>the canopy is given by points [x, z] and a width</source>
+        <translation>la verrière est donnée par des points [x, z] et une largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="41"/>
+        <source>the top of the canopy needs three points or more, from the front to the back</source>
+        <translation>le dessus de la verrière demande au moins trois points, de l'avant vers l'arrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="43"/>
+        <source>the canopy must lie between the nose and the tail</source>
+        <translation>la verrière doit être entre le nez et la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="45"/>
+        <source>the canopy needs a width</source>
+        <translation>la verrière demande une largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="70"/>
+        <source>the top of the canopy is not above the fuselage</source>
+        <translation>le dessus de la verrière n'est pas au-dessus du fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/canopy.py" line="87"/>
+        <source>the canopy cannot be made on this fuselage: change its points or its width</source>
+        <translation>la verrière ne peut pas être faite sur ce fuselage : changez ses points ou sa largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageHandles.py" line="298"/>
         <source>Add a station after station %d</source>
         <translation>Ajouter une station après la station %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageHandles.py" line="236"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageHandles.py" line="299"/>
         <source>Remove station %d</source>
         <translation>Retirer la station %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="122"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="133"/>
+        <source>the propeller spinner cannot be taken off the nose: change its length</source>
+        <translation>le cône d’hélice ne peut pas être retiré du nez : changez sa longueur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="176"/>
         <source>the sections cannot be joined: %s</source>
         <translation>les sections ne peuvent pas être reliées : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="124"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="178"/>
         <source>the sections do not make a solid: change the stations</source>
         <translation>les sections ne font pas un solide : modifiez les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="189"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="186"/>
+        <source>the propeller spinner is from 0 (none) to half the length of the fuselage</source>
+        <translation>le cône d’hélice va de 0 (aucun) à la moitié de la longueur du fuselage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="198"/>
+        <source>the fuselage has no section at the back of the propeller spinner</source>
+        <translation>le fuselage n'a pas de section à l'arrière du cône d'hélice</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="245"/>
+        <source>Propeller spinner</source>
+        <translation>Cône d’hélice</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="421"/>
+        <source>the seats were not cut properly (%s): move a station, or tick the straight lines between the stations</source>
+        <translation>les logements n'ont pas été correctement découpés (%s) : déplacez une station, ou cochez les lignes droites entre les stations</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="427"/>
         <source>the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off</source>
         <translation>les logements ne peuvent pas être découpés dans le fuselage (%s) : déplacez les surfaces ou désactivez les logements</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="275"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="515"/>
         <source>%s already has a fuselage</source>
         <translation>%s a déjà un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="280"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="520"/>
         <source>the length, width and height must be positive</source>
         <translation>la longueur, la largeur et la hauteur doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="283"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="523"/>
         <source>give the stations, or the dimensions, not both</source>
         <translation>donnez les stations ou les dimensions, pas les deux</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="20"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="29"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="574"/>
+        <source>the propeller spinner would cover the former(s) %s: move them first</source>
+        <translation>le cône d’hélice recouvrirait le(s) couple(s) %s : déplacez-les d’abord</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="24"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="33"/>
         <source>Round</source>
         <translation>Rond</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="20"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="24"/>
         <source>Ellipse</source>
         <translation>Ellipse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="21"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="25"/>
         <source>Rounded rectangle</source>
         <translation>Rectangle arrondi</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="21"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="25"/>
         <source>Outline (.dat)</source>
         <translation>Contour (.dat)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="22"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="126"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="276"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="380"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="158"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="22"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="126"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="158"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="23"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="27"/>
         <source>Centre Z</source>
         <translation>Centre Z</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="23"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="27"/>
         <source>Shape</source>
         <translation>Forme</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="24"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="28"/>
         <source>Corner</source>
         <translation>Coin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="30"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="42"/>
         <source>None</source>
         <translation>Aucun</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="26"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="30"/>
         <source>Central opening</source>
         <translation>Évidement central</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="27"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="31"/>
         <source>Opening with cross pieces</source>
         <translation>Évidement à traverses</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="27"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="31"/>
         <source>Round holes</source>
         <translation>Trous ronds</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="28"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="32"/>
         <source>Rectangular passage</source>
         <translation>Passage rectangulaire</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="29"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="33"/>
         <source>Flat</source>
         <translation>Plate</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="31"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="35"/>
         <source>Rim</source>
         <translation>Bordure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="32"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="36"/>
         <source>Cross pieces</source>
         <translation>Traverses</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="33"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="37"/>
         <source>Hole diameter</source>
         <translation>Diamètre des trous</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="34"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="38"/>
         <source>Passage width</source>
         <translation>Largeur du passage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="35"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="39"/>
         <source>Passage height</source>
         <translation>Hauteur du passage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="70"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="42"/>
+        <source>Doubler glued behind</source>
+        <translation>Doublure collée derrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="43"/>
+        <source>Thicker former</source>
+        <translation>Couple plus épais</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="44"/>
+        <source>Its thickness</source>
+        <translation>Son épaisseur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="44"/>
+        <source>Its width</source>
+        <translation>Sa largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="45"/>
+        <source>Screws apart, across</source>
+        <translation>Entraxe des vis, en travers</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="45"/>
+        <source>Screws apart, up</source>
+        <translation>Entraxe des vis, en hauteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="46"/>
+        <source>Screw holes</source>
+        <translation>Trous des vis</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="46"/>
+        <source>Central hole</source>
+        <translation>Trou central</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="47"/>
+        <source>Motor axis height</source>
+        <translation>Hauteur de l'axe moteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="101"/>
         <source>Insert</source>
         <translation>Insérer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="71"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="102"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="299"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="72"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="261"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="284"/>
-        <source>Delete</source>
-        <translation>Supprimer</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="80"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="111"/>
         <source>Quantities</source>
         <translation>Grandeurs</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="80"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="111"/>
         <source>Segment</source>
         <translation>Tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="82"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="113"/>
         <source>Manufacturing</source>
         <translation>Fabrication</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="118"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="150"/>
         <source>Handles</source>
         <translation>Poignées</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="127"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="159"/>
         <source>Move</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="129"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="160"/>
+        <source>Former (tab Formers)</source>
+        <translation>Couple (onglet Couples)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="162"/>
         <source>Right click on a ball: add or remove a station. Shift: one axis only. Escape: cancel the move.</source>
         <translation>Clic droit sur une boule : ajouter ou retirer une station. Maj : un seul axe. Échap : annuler le déplacement.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="131"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="164"/>
         <source>Outline</source>
         <translation>Contour</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="132"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="165"/>
         <source>Show the outline in the 3D view</source>
         <translation>Afficher le contour dans la vue 3D</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="150"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="177"/>
+        <source>Propeller spinner (mm)</source>
+        <translation>Cône d’hélice (mm)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="179"/>
+        <source>Length taken off the nose for the spinner, not part of the fuselage (0: none, a glider)</source>
+        <translation>Longueur retirée du nez pour le cône, qui ne fait pas partie du fuselage (0 : aucun, un planeur)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="183"/>
+        <source>Read the spinner on the plan...</source>
+        <translation>Lire le cône sur le plan...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="192"/>
         <source>Length</source>
         <translation>Longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="174"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="154"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="216"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="196"/>
         <source>Start</source>
         <translation>Départ</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="175"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="154"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="217"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="196"/>
         <source>End</source>
         <translation>Fin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="179"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="589"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="221"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="780"/>
         <source>Read the outlines on the plans...</source>
         <translation>Relever les contours sur les plans...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="181"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="223"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="785"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="802"/>
+        <source>Preposition the points on the plans...</source>
+        <translation>Prépositionner les points sur les plans...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="225"/>
         <source>Straight lines between the stations</source>
         <translation>Lignes droites entre les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="214"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="545"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="258"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="534"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="724"/>
         <source>'%s' is not a number</source>
         <translation>« %s » n'est pas un nombre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="241"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="285"/>
         <source>Create the formers and stringers</source>
         <translation>Créer les couples et les lisses</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="243"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="287"/>
         <source>Lightening</source>
         <translation>Allègement</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="246"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="290"/>
         <source>Formers between the ends</source>
         <translation>Couples entre les extrémités</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="246"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="256"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="277"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="290"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="313"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="342"/>
         <source>Thickness</source>
         <translation>Épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="249"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="81"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="293"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="112"/>
         <source>Formers</source>
         <translation>Couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="256"/>
-        <source>From nose</source>
-        <translation>Depuis le nez</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="257"/>
-        <source>Its own settings</source>
-        <translation>Ses propres réglages</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="260"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="298"/>
         <source>Add a former</source>
         <translation>Ajouter un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="268"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="298"/>
+        <source>Half way to the next one</source>
+        <translation>À mi-chemin du suivant</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="299"/>
+        <source>A former with the same settings</source>
+        <translation>Un couple avec les mêmes réglages</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="300"/>
+        <source>Forward</source>
+        <translation>Avancer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="300"/>
+        <source>Half way towards the nose</source>
+        <translation>À mi-chemin vers le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="301"/>
+        <source>Back</source>
+        <translation>Reculer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="301"/>
+        <source>Half way towards the tail</source>
+        <translation>À mi-chemin vers la queue</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="302"/>
+        <source>Delete the former</source>
+        <translation>Supprimer le couple</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="313"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="355"/>
+        <source>From nose</source>
+        <translation>Depuis le nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="314"/>
+        <source>Its own settings</source>
+        <translation>Ses propres réglages</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="315"/>
+        <source>Reinforcement</source>
+        <translation>Renfort</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="316"/>
+        <source>Building tab</source>
+        <translation>Talon de montage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="316"/>
+        <source>Tab width</source>
+        <translation>Largeur du talon</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="317"/>
+        <source>Drill for the motor</source>
+        <translation>Percer pour le moteur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="326"/>
+        <source>Reinforce at the wing and tail</source>
+        <translation>Renforcer à l'aile et à l'empennage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="333"/>
         <source>Stringers</source>
         <translation>Lisses</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="276"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="341"/>
         <source>Section</source>
         <translation>Section</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="277"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="342"/>
         <source>Diameter</source>
         <translation>Diamètre</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="278"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="343"/>
         <source>Rigid (straight)</source>
         <translation>Rigide (droite)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="278"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="343"/>
         <source>Angle at the start</source>
         <translation>Angle au début</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="279"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="344"/>
         <source>Angle at the end</source>
         <translation>Angle à la fin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="279"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="344"/>
         <source>On both sides</source>
         <translation>Des deux côtés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="283"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="348"/>
         <source>Add a stringer</source>
         <translation>Ajouter une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="287"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="352"/>
+        <source>Hatch (beta)</source>
+        <translation>Trappe (bêta)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="355"/>
+        <source>To</source>
+        <translation>Jusqu'à</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="356"/>
+        <source>Depth</source>
+        <translation>Profondeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="360"/>
+        <source>Make the hatch</source>
+        <translation>Faire la trappe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="361"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="384"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="103"/>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="364"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="386"/>
+        <source>Experimental: check the parts before cutting them</source>
+        <translation>Expérimental : vérifiez les pièces avant de les découper</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="366"/>
+        <source>Building tabs</source>
+        <translation>Talons de montage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="371"/>
+        <source>Put them</source>
+        <translation>Les poser</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="372"/>
+        <source>Remove them</source>
+        <translation>Les retirer</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="374"/>
+        <source>Canopy (beta)</source>
+        <translation>Verrière (bêta)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="376"/>
+        <source>Read the canopy on the plans...</source>
+        <translation>Relever la verrière sur les plans...</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="381"/>
+        <source>Frames on the formers</source>
+        <translation>Cadres sur les couples</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="388"/>
         <source>Wing and tail on the fuselage</source>
         <translation>Aile et empennage sur le fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="290"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="391"/>
         <source>As it is</source>
         <translation>Telle quelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="290"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="391"/>
         <source>High</source>
         <translation>Haute</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="291"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="392"/>
         <source>Middle</source>
         <translation>Médiane</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="291"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="392"/>
         <source>Low</source>
         <translation>Basse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="293"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="394"/>
         <source>Wing:</source>
         <translation>Aile :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="294"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="395"/>
         <source>Rest the tail on it</source>
         <translation>Poser l'empennage dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="295"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="396"/>
         <source>Cut the seats</source>
         <translation>Découper les logements</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="299"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="400"/>
         <source>Assemble</source>
         <translation>Assembler</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="305"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="406"/>
         <source>Traditional build: the formers as DXF files at 1:1 and the list of the parts.</source>
         <translation>Construction traditionnelle : les couples en DXF à l'échelle 1 et la liste des pièces.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="310"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="411"/>
         <source>Width of the cut</source>
         <translation>Largeur de coupe</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="312"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="664"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="413"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="911"/>
         <source>Write the DXF files</source>
         <translation>Écrire les fichiers DXF</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="337"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="438"/>
         <source>No fuselage selected</source>
         <translation>Aucun fuselage sélectionné</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="347"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="448"/>
         <source>%s: %d segments</source>
         <translation>%s : %d tronçons</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="350"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="451"/>
         <source>%d: %.0f mm</source>
         <translation>%d : %.0f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="353"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="455"/>
         <source>Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²</source>
         <translation>Longueur %.0f mm, volume %.2f dm³, surface mouillée %.1f dm²</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="392"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="495"/>
         <source>%s: %.0f mm, %s</source>
         <translation>%s : %.0f mm, %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="502"/>
         <source>%s: %s, %g and %g degrees</source>
         <translation>%s : %s, %g et %g degrés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="418"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="577"/>
         <source>Segment %d</source>
         <translation>Tronçon %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="584"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="177"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="775"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="219"/>
         <source>Import an outline...</source>
         <translation>Importer un contour...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="589"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="780"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="785"/>
         <source>Points on each line:</source>
         <translation>Points sur chaque ligne :</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="627"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="708"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="733"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="802"/>
+        <source>This fuselage has no propeller spinner. Read it on the plan first, so that it is not part of the fuselage? (No: a glider, or no spinner)</source>
+        <translation>Ce fuselage n'a pas de cône d'hélice. Le lire d'abord sur le plan, pour qu'il ne fasse pas partie du fuselage ? (Non : un planeur, ou pas de cône)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="861"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="933"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="996"/>
         <source>create the formers first</source>
         <translation>créez d'abord les couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="135"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="164"/>
         <source>there is no section at %.1f mm</source>
         <translation>il n'y a pas de section à %.1f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="350"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="369"/>
+        <source>a hole of the motor is outside its former: bring the screws closer or move the former</source>
+        <translation>un trou du moteur sort de son couple : rapprochez les vis ou déplacez le couple</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="501"/>
         <source>the former at %.1f mm cannot be made: move it</source>
         <translation>le couple à %.1f mm ne peut pas être construit : déplacez-le</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="366"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="522"/>
         <source>a stringer needs two formers, in sections large enough for it</source>
         <translation>une lisse a besoin de deux couples, dans des sections assez grandes pour elle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="421"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="438"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="606"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="623"/>
         <source>the fuselage of this structure is gone</source>
         <translation>le fuselage de cette structure n'existe plus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="522"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="727"/>
         <source>a former needs a thickness</source>
         <translation>un couple a besoin d'une épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="524"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="729"/>
         <source>the motor former must be inside the fuselage, behind the nose</source>
         <translation>le couple moteur doit être dans le fuselage, derrière le nez</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="526"/>
-        <source>the former at %.1f mm overlaps another one or is not between the motor former and the tail</source>
-        <translation>le couple à %.1f mm en chevauche un autre ou n'est pas entre le couple moteur et la queue</translation>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="731"/>
+        <source>the former at %.1f mm overlaps another one or is not between the nose and the tail</source>
+        <translation>le couple à %.1f mm en chevauche un autre ou n’est pas entre le nez et la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="529"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="734"/>
         <source>the sizes of the lightening must be positive</source>
         <translation>les dimensions de l'allègement doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="533"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="736"/>
+        <source>the sizes of the reinforcement, of the drilling and of the tab must be positive</source>
+        <translation>les dimensions du renfort, du perçage et du talon doivent être positives</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="741"/>
+        <source>the hatch needs a start before its end, inside the fuselage, and a depth</source>
+        <translation>la trappe demande un début avant sa fin, dans le fuselage, et une profondeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="743"/>
+        <source>the hatch needs a former between its start and its end</source>
+        <translation>la trappe demande un couple entre son début et sa fin</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="747"/>
         <source>a stringer needs a positive size</source>
         <translation>une lisse a besoin d'une taille positive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="577"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="755"/>
+        <source>Cowl</source>
+        <translation>Capot</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="798"/>
         <source>%s is one of %s</source>
         <translation>%s doit valoir %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="608"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="829"/>
         <source>%s already has a structure</source>
         <translation>%s a déjà une structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="616"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="837"/>
         <source>the structure needs a former behind the motor former</source>
         <translation>la structure a besoin d'un couple derrière le couple moteur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="681"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="906"/>
         <source>a segment sets the thickness and the lightening of its formers, not %s</source>
         <translation>un tronçon règle l'épaisseur et l'allègement de ses couples, pas %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="684"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="909"/>
         <source>0 to 30 formers in a segment</source>
         <translation>0 à 30 couples dans un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="735"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="961"/>
+        <source>there is no former on that side</source>
+        <translation>il n'y a pas de couple de ce côté</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="965"/>
+        <source>the formers already touch</source>
+        <translation>les couples se touchent déjà</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="972"/>
+        <source>a former moves forward or back</source>
+        <translation>un couple avance ou recule</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="983"/>
+        <source>a reinforcement has a thickness and a width</source>
+        <translation>un renfort a une épaisseur et une largeur</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="988"/>
+        <source>no former is at the wing or the tail: cut the seats and add formers there</source>
+        <translation>aucun couple n'est à l'aile ou à l'empennage : découpez les logements et ajoutez-y des couples</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1010"/>
+        <source>Hatch</source>
+        <translation>Trappe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1019"/>
+        <source>there is no hatch</source>
+        <translation>il n'y a pas de trappe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1035"/>
+        <source>Canopy</source>
+        <translation>Verrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1052"/>
+        <source>there is no canopy</source>
+        <translation>il n'y a pas de verrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1070"/>
         <source>the width of the cut cannot be negative</source>
         <translation>la largeur de coupe ne peut pas être négative</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="19"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="25"/>
         <source>the outlines are read on the profile and the top plan: add them first (Plans)</source>
         <translation>les contours se relèvent sur le profil et la vue de dessus : ajoutez-les d'abord (Plans)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="40"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="44"/>
         <source>Profile, top line: point %d of %d</source>
         <translation>Profil, ligne supérieure : point %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="40"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="44"/>
         <source>Profile, bottom line: point %d of %d</source>
         <translation>Profil, ligne inférieure : point %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="41"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="46"/>
         <source>Top plan, one side: point %d of %d</source>
         <translation>Vue de dessus, un côté : point %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="44"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="51"/>
+        <source>Profile: the tip of the propeller spinner</source>
+        <translation>Profil : la pointe du cône d’hélice</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="51"/>
+        <source>Profile: the back of the propeller spinner</source>
+        <translation>Profil : l’arrière du cône d’hélice</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="61"/>
+        <source>Profile: the tip of the nose</source>
+        <translation>Profil : la pointe du nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="61"/>
+        <source>Profile: the end of the fuselage (before the rudder)</source>
+        <translation>Profil : la fin du fuselage (avant la gouverne de direction)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="62"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="45"/>
+        <source>Top plan: the axis of the aircraft, at the tip of the nose</source>
+        <translation>Vue de dessus : l’axe de l’avion, à la pointe du nez</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="62"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="45"/>
+        <source>Top plan: the axis of the aircraft, at the end of the fuselage (before the rudder)</source>
+        <translation>Vue de dessus : l'axe de l'avion, à la fin du fuselage (avant la gouverne de direction)</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="71"/>
+        <source>the image of the plan %s cannot be read</source>
+        <translation>l’image du plan %s est illisible</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="135"/>
+        <source>Read the propeller spinner off the profile</source>
+        <translation>Lire le cône d’hélice sur le profil</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="135"/>
+        <source>Click the tip of the spinner, then its back. The wheel zooms.</source>
+        <translation>Cliquez la pointe du cône, puis son arrière. La molette zoome.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="143"/>
+        <source>Profile: the top of the canopy, point %d of %d, from the front</source>
+        <translation>Profil : le dessus de la verrière, point %d sur %d, depuis l'avant</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="144"/>
+        <source>Top plan: one side of the canopy, at its widest</source>
+        <translation>Vue de dessus : un côté de la verrière, au plus large</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="144"/>
+        <source>Top plan: the other side, facing it</source>
+        <translation>Vue de dessus : l'autre côté, en face</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="161"/>
+        <source>Read the canopy off the plans</source>
+        <translation>Relever la verrière sur les plans</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="162"/>
+        <source>Follow the top of the canopy on the profile from the front to the back, then click its two sides on the top view. The wheel zooms.</source>
+        <translation>Suivez le dessus de la verrière sur le profil, de l'avant vers l'arrière, puis cliquez ses deux côtés sur la vue de dessus. La molette agrandit.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="177"/>
+        <source>Preposition the points on the plans</source>
+        <translation>Prépositionner les points sur les plans</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="178"/>
+        <source>Click the nose and the end of the fuselage (where the rudder starts) on each plan: the points of the outlines are placed on the drawing, for you to correct.</source>
+        <translation>Cliquez le nez et la fin du fuselage (là où commence la gouverne) sur chaque plan : les points des contours sont posés sur le dessin, à vous de les corriger.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="191"/>
         <source>Read the fuselage off the plans</source>
         <translation>Relever le fuselage sur les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="45"/>
-        <source>Follow each line from the nose to the tail, with more points where it bends. Leave the canopy out. The wheel zooms.</source>
-        <translation>Suivez chaque ligne du nez à la queue, avec plus de points là où elle tourne. Laissez la verrière de côté. La molette zoome.</translation>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageTrace.py" line="192"/>
+        <source>Follow each line from the nose to the tail, with more points where it bends. On the top plan the axis first, then one side: the other is its mirror. Leave the canopy out. The wheel zooms.</source>
+        <translation>Suivez chaque ligne du nez à la queue, avec plus de points là où elle se courbe. Sur la vue de dessus l’axe d’abord, puis un côté : l’autre en est le miroir. Laissez la verrière de côté. La molette zoome.</translation>
     </message>
 </context>
 <context>
     <name>Manufacturing</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="144"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="760"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1099"/>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
         <source>the files could not be written: %s</source>
         <translation>les fichiers n'ont pas pu être écrits : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="731"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1066"/>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
         <source>save the document first, or choose an export folder</source>
         <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
@@ -2558,41 +3013,66 @@
     <name>PickGuide</name>
     <message>
         <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="27"/>
+        <source>Point taken again. Choose another point in the list, or resume the sequence.</source>
+        <translation>Point repris. Choisissez un autre point dans la liste, ou poursuivez la séquence.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="29"/>
         <source>All the points are entered: validate, or click a point to redo it.</source>
         <translation>Tous les points sont saisis : validez, ou cliquez un point pour le refaire.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="28"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="30"/>
         <source>Point %d of %d: %s</source>
         <translation>Point %d sur %d : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="30"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="32"/>
         <source>(entered again)</source>
         <translation>(saisi à nouveau)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="60"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="62"/>
         <source>Click a ticked point to enter it again</source>
         <translation>Cliquez un point coché pour le saisir à nouveau</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="68"/>
-        <source>A wrong point? Click it in the list (ticked) and click it again on the plan. Validate when all the points are entered.</source>
-        <translation>Un point faux ? Cliquez-le dans la liste (coché) puis cliquez-le de nouveau sur le plan. Validez quand tous les points sont saisis.</translation>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="70"/>
+        <source>A wrong point? Click it in the list (ticked) and click it again on the plan, or, once all are entered, drag it on the plan. Validate when all the points are entered.</source>
+        <translation>Un point faux ? Cliquez-le dans la liste (coché) puis de nouveau sur le plan, ou, une fois tous saisis, tirez-le sur le plan. Validez quand tous les points sont saisis.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="80"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="82"/>
+        <source>Resume the sequence</source>
+        <translation>Poursuivre la séquence</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="84"/>
+        <source>Go on with the first point not entered yet</source>
+        <translation>Continuer avec le premier point pas encore saisi</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="90"/>
+        <source>Other plan</source>
+        <translation>Autre plan</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="92"/>
+        <source>Look at the next plan of this step, to move its points</source>
+        <translation>Regarder le plan suivant de cette étape, pour déplacer ses points</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="97"/>
         <source>Validate</source>
         <translation>Valider</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="82"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="99"/>
         <source>Apply the points (available when all are entered)</source>
         <translation>Applique les points (disponible quand tous sont saisis)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="86"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pickGuide.py" line="103"/>
         <source>Cancel (Escape)</source>
         <translation>Annuler (Échap)</translation>
     </message>
@@ -2794,62 +3274,62 @@
         <translation>bord de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="41"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="61"/>
         <source>a wing needs the leading and the trailing edge of at least two stations (an even number of points, at least 4): %d given</source>
         <translation>une aile demande le bord d'attaque et le bord de fuite d'au moins deux stations (un nombre pair de points, au moins 4) : %d donnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="47"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="67"/>
         <source>station %d: the trailing edge is not behind the leading edge (X: %.1f then %.1f)</source>
         <translation>station %d : le bord de fuite n'est pas derrière le bord d'attaque (X : %.1f puis %.1f)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="49"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="69"/>
         <source>station %d is not further out than station %d (%.1f then %.1f): click the stations from the root to the tip</source>
         <translation>la station %d n'est pas plus loin que la station %d (%.1f puis %.1f) : cliquez les stations de l'emplanture au saumon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="51"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="71"/>
         <source>the side plan needs one point per station (%d), %d given</source>
         <translation>le plan de côté demande un point par station (%d), %d donnés</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="73"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="111"/>
         <source>a fin is read on the front plan (the profile of the aircraft): there is none</source>
         <translation>une dérive se relève sur le plan de face (le profil de l'avion) : il n'y en a pas</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="76"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="114"/>
         <source>there is no top plan</source>
         <translation>il n'y a pas de plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="138"/>
         <source>Top plan</source>
         <translation>Plan de dessus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="138"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="100"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="138"/>
         <source>Nose-on plan</source>
         <translation>Plan de face</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="103"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="141"/>
         <source>Nose-on plan: the wing at station %d of %d</source>
         <translation>Plan de face : l'aile à la station %d sur %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="104"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="142"/>
         <source>Read the shape off the plans</source>
         <translation>Relever la forme sur les plans</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="105"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/planTrace.py" line="143"/>
         <source>For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) on the plan. The wheel zooms.</source>
         <translation>Pour chaque station, de l'emplanture au saumon, cliquez le bord avant (bord d'attaque) puis le bord arrière (bord de fuite) sur le plan. La molette zoome.</translation>
     </message>
@@ -2880,12 +3360,17 @@
 <context>
     <name>PointCollector</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="67"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="109"/>
+        <source>Point taken again: choose another point in the list, or Resume the sequence.</source>
+        <translation>Point repris : choisissez un autre point dans la liste, ou Poursuivre la séquence.</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="112"/>
         <source>All the points are entered: Validate, or click a point of the list to redo it.</source>
         <translation>Tous les points sont saisis : Validez, ou cliquez un point de la liste pour le refaire.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="77"/>
+        <location filename="../airplanedesign/modules/airPlanePlans/pointCollector.py" line="116"/>
         <source>Point %d of %d: %s - Escape cancels</source>
         <translation>Point %d sur %d : %s - Échap annule</translation>
     </message>
@@ -4434,54 +4919,89 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Assembler l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="287"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="527"/>
         <source>Create a fuselage</source>
         <translation>Créer un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="308"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="552"/>
         <source>Change the fuselage</source>
         <translation>Modifier le fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="633"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="858"/>
         <source>Create the fuselage structure</source>
         <translation>Créer la structure du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="639"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="864"/>
         <source>Add a former</source>
         <translation>Ajouter un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="648"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="873"/>
         <source>Change a former</source>
         <translation>Modifier un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="653"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="878"/>
         <source>Delete a former</source>
         <translation>Supprimer un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="700"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="925"/>
         <source>Change the formers of a segment</source>
         <translation>Modifier les couples d'un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="709"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="934"/>
         <source>Add a stringer</source>
         <translation>Ajouter une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="714"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="939"/>
         <source>Change a stringer</source>
         <translation>Modifier une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="719"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="944"/>
         <source>Delete a stringer</source>
         <translation>Supprimer une lisse</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="953"/>
+        <source>Duplicate a former</source>
+        <translation>Dupliquer un couple</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="989"/>
+        <source>Reinforce the formers</source>
+        <translation>Renforcer les couples</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="999"/>
+        <source>Building tabs</source>
+        <translation>Talons de montage</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1013"/>
+        <source>Change the hatch</source>
+        <translation>Modifier la trappe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1021"/>
+        <source>Delete the hatch</source>
+        <translation>Supprimer la trappe</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1044"/>
+        <source>Change the canopy</source>
+        <translation>Modifier la verrière</translation>
+    </message>
+    <message>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1054"/>
+        <source>Delete the canopy</source>
+        <translation>Supprimer la verrière</translation>
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneNacelle/nacelleCommand.py" line="51"/>
@@ -5647,12 +6167,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignAircraftEdit</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="690"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="816"/>
         <source>Edit the aircraft...</source>
         <translation>Modifier l'avion...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="691"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="817"/>
         <source>Reopen the aircraft wizard on the selected aircraft (made by the wizard) with what it was given: change the span, the profiles, the tail or the shape read on the plans, and regenerate the wing and the tail (the plans stay)</source>
         <translation>Rouvre l'assistant de création d'un aéronef sur l'avion sélectionné (fait par l'assistant) avec ce qu'il avait reçu : changez l'envergure, les profils, l'empennage ou la forme relevée sur les plans, et régénérez l'aile et l'empennage (les plans restent)</translation>
     </message>
@@ -5660,12 +6180,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>airPlaneDesignAircraftWizard</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="673"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="799"/>
         <source>Aircraft wizard...</source>
         <translation>Assistant de création d'un aéronef...</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="674"/>
+        <location filename="../airplanedesign/modules/airPlaneAircraft/aircraftWizard.py" line="800"/>
         <source>Describe the aircraft (name, span, profiles, tail), give its three views if you have them, and generate the wing, the stabiliser and the fin (or a V tail)</source>
         <translation>Décrivez l'avion (nom, envergure, profils, empennage), donnez ses trois vues si vous les avez, et générez l'aile, le stabilisateur et la dérive (ou un empennage en V)</translation>
     </message>

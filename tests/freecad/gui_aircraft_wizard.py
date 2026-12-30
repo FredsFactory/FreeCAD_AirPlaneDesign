@@ -152,10 +152,17 @@ try:
     guide._select(2)
     check("clicking the third point in the list (ticked) makes it the one being entered again: cursor on it, its marker turns orange, the others stay ticked", collector.cursor == 2 and guide.index == 2 and {0, 1, 2} <= guide.entered and guide.list.item(2).text().startswith("\u25b6"), (collector.cursor, guide.entered))
     collector.feed([tips_side[0]])
-    check("the new click replaces the third point, and the wizard goes back to the fourth (where it was)", collector.points[2] is tips_side[0] and collector.cursor == 3 and collector.reached == 3 and guide.index == 3, (collector.cursor, collector.reached))
+    check("the new click replaces the third point and the sequence does not go on by itself: nothing waits for a click, Resume is shown", collector.points[2] is tips_side[0]
+          and collector.cursor is None and collector.picker is None and collector.reached == 3 and guide.index is None and guide.resumeButton.isVisible() and not guide.validateButton.isEnabled(), (collector.cursor, collector.reached))
     guide._select(0)
     collector.feed([tips_top[0]])
-    check("the first point redone too: still at the fourth, nothing lost", collector.cursor == 3 and collector.points[0] is tips_top[0] and collector.points[1] is tips_top[1] and collector.points[2] is tips_side[0])
+    check("a second point taken again from the list: still waiting, nothing lost", collector.cursor is None and collector.points[0] is tips_top[0] and collector.points[1] is tips_top[1] and collector.points[2] is tips_side[0])
+    guide.resumeButton.click()
+    check("Resume the sequence goes to the first point not entered, the button goes away", collector.cursor == 3 and collector.picker is not None and guide.index == 3 and not guide.resumeButton.isVisible(), collector.cursor)
+    guide._select(1)
+    collector.feed([tips_top[1]])
+    guide._select(3)
+    check("the next point of the sequence can also be chosen in the list", collector.cursor == 3 and collector.picker is not None, collector.cursor)
     collector.feed([tips_side[1]] + nose_tail_top + nose_tail_front)
     check("all eight points are entered: Validate is on, the panel says so, nothing is applied yet", collector.complete() and guide.validateButton.isEnabled() and collector.cursor == 8 and not plans["top"].Calibrated, (collector.cursor, collector.complete()))
     guide._select(3)
@@ -245,7 +252,51 @@ try:
     check("reopened on the aircraft: the name, the span, the profiles, the tail and the description are back", reopened.nameEdit.text() == "Trainer" and reopened.spanSpin.value() == 1600.0 and reopened.profileEdits["stabiliser"].text() == "NACA 0010" and reopened.conventional.isChecked() and reopened.descriptionEdit.toPlainText() == "A test aircraft")
     check("... and the steps that were done say so (scale, points, the wing shape), the others do not", reopened.steps["scale"][1].text() in ("done", "fait") and reopened.steps["points"][1].text() in ("done", "fait") and reopened.steps["wing"][1].text() in ("done", "fait") and reopened.steps["fin"][1].text() in ("not done", "pas fait"))
     check("the wizard is on the existing aircraft and did not make it (Cancel must not remove it)", reopened._plane is plane and reopened._created is False)
+    steps = AWZ.anchorSteps(reopened)
+    saved = AWZ.savedPoints(reopened.spec, "points", "", steps)
+    reopened.runStep("points")
+    pump(3)
+    check("a step run again shows the points clicked before, all entered: they can be validated or redone one by one", saved is not None and reopened.collector.complete() and reopened.collector.picker is None
+          and reopened.collector.guide.validateButton.isEnabled() and all(a.distanceToPoint(b) < 0.5 for a, b in zip(reopened.collector.points, saved)), None if saved is None else (reopened.collector.points, saved))
+    before = dict(reopened.spec["points"])
+    check("validated as they are, they give the same main points", reopened.collector.validate() and all(abs(reopened.spec["points"][k][0] - before[k][0]) < 2000 for k in before), reopened.spec["points"])
     reopened.reject()
+    pump(3)
+    # the outlines of the fuselage, with the axis of the aircraft on the top view
+    again_points = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    again_points.quiet = True
+    again_points.show()
+    pump(3)
+    again_points.outlinePoints.setValue(3)
+    again_points.spinnerSpin.setValue(0.0)
+    again_points.askSpinnerFirst = lambda: True
+    again_points.runStep("fuselage")
+    pump(3)
+    check("with no spinner given, the fuselage step reads it first, as its own two points", len(again_points.collector.steps) == 2, len(again_points.collector.steps))
+    again_points.collector.feed([px("front", 500, 300), px("front", 540, 300)])
+    again_points.collector.validate()
+    pump(3)
+    top_line, bottom_line = [px("front", x, 260) for x in (500, 800, 1100)], [px("front", x, 340) for x in (500, 800, 1100)]
+    axis = [px("top", 700, 500), px("top", 1100, 500)]
+    side = [px("top", x, 470) for x in (700, 900, 1100)]
+    again_points.collector.feed(top_line + bottom_line + axis + side)
+    lines, mirrored = again_points.collector.shown
+    check("the axis is drawn and the other side of the fuselage is shown as the mirror of the one clicked", len(lines) == 1 and len(mirrored) == 3
+          and all(abs((a.y + b.y) / 2.0 - axis[0].y) < 0.5 and abs(a.x - b.x) < 0.5 for a, b in zip(side, mirrored)), (lines, mirrored, side))
+    check("validated: the outlines and the axis are in the spec", again_points.collector.validate() and len(again_points.spec["fuselage"]["outlines"]["axis"]) == 2 and len(again_points.spec["fuselage"]["outlines"]["side"]) == 3, again_points.spec["fuselage"])
+    again_points.runStep("spinner")
+    pump(3)
+    spinner_points = [px("front", 500, 300), px("front", 560, 300)]
+    for i, point in enumerate(spinner_points):  # the points of the first reading are there: each is taken again
+        again_points.collector.guide._select(i)
+        again_points.collector.feed([point])
+    again_points.collector.validate()
+    pump(3)
+    read = spinner_points[1].x - spinner_points[0].x
+    check("the two points of the spinner, read on their own, fill its length, which can still be changed", read > 1 and abs(again_points.spinnerSpin.value() - read) < 0.1, (again_points.spinnerSpin.value(), read))
+    again_points.spinnerSpin.setValue(12.5)
+    check("and the value typed after is the one kept", again_points.spinnerSpin.value() == 12.5)
+    again_points.reject()
     pump(3)
     check("Cancel on a reopened aircraft leaves it, its plans and its surfaces", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == plane_wing_count and len(PI.plans(doc, plane)) == 3)
     again = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
@@ -260,6 +311,21 @@ try:
     again.close()
     pump(3)
     check("... and closing it afterwards keeps the aircraft", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == 2)
+    other = AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), plane)
+    other.quiet, other.versionChoice = True, None
+    other.show()
+    pump(3)
+    count = len(doc.Objects)
+    check("asked new or overwrite, the user cancels: nothing is made", other.build() is None and len(doc.Objects) == count)
+    other.versionChoice = "new"
+    result = other.build()
+    pump(3)
+    check("a new aircraft: another plane with copies of the plans, the first one kept and hidden", result is not None and result["plane"] is not plane and len(result["plane"].Wings) == 2 and len(plane.Wings) == 2
+          and set(PI.plans(doc, result["plane"])) == {"top", "side", "front"} and not plane.Visibility, None if result is None else (result["plane"].Label, plane.Visibility))
+    other.close()
+    doc.undo()
+    doc.undo()  # the alignment of the plans, then the new version
+    pump(3)
     try:
         AWZ.makeWizard(doc, FreeCADGui.getMainWindow(), PLC2.createPlane(doc))
         check("an aircraft that the wizard did not make cannot be reopened", False, "no error")

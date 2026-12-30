@@ -233,4 +233,33 @@ check("regenerated: one fuselage, the plain one, with its structure", again.get(
       and FS.formersOf(doc.getObject(again["fuselage"])) and not again["invalid"], again)
 FreeCAD.closeDocument(doc.Name)
 
+# ---- a new version beside the existing aircraft (roadmap 8.7.9)
+from airplanedesign.modules.airPlanePlans import planImages as PI
+
+doc = FreeCAD.newDocument("versions")
+doc.UndoMode = 1
+first = A.build_aircraft({"name": "Trainer"}, document=doc.Name)
+import tempfile
+
+from PySide import QtGui
+
+image = QtGui.QImage(200, 100, QtGui.QImage.Format_RGB32)
+image.fill(0xffffff)
+path = os.path.join(tempfile.mkdtemp(), "top.png")
+image.save(path)
+PI.addPlanImage(doc, "top", path, plane=doc.getObject(first["plane"]))
+picks = {"scale": {"what": "", "points": [["top", 10.0, 20.0], ["top", 190.0, 20.0]]}}
+old = doc.getObject(first["plane"])
+count = len(doc.Objects)
+second = A.build_aircraft({"span": 2000.0, "picks": picks}, plane=first["plane"], document=doc.Name, new_version=True)
+new = doc.getObject(second.get("plane") or "")
+check("a new version: a second aircraft, the first one kept and hidden", second.get("ok") and new is not None and new.Name != old.Name and new.Label == "Trainer 2"
+      and len(old.Wings) == 3 and len(new.Wings) == 3 and not old.Visibility and not second["invalid"], second)
+check("it has copies of the plans and keeps the points clicked on them", set(PI.plans(doc, new)) == set(PI.plans(doc, old)) == {"top"} and PI.plans(doc, new)["top"].Name != PI.plans(doc, old)["top"].Name
+      and A.aircraft_spec(second["plane"], document=doc.Name)["spec"]["picks"] == picks, (PI.plans(doc, new), PI.plans(doc, old)))
+doc.undo()
+check("one undo takes the new version away and shows the first again", len(doc.Objects) == count and old.Visibility, (len(doc.Objects), count))
+check("a new version needs an aircraft to start from", not A.build_aircraft({}, document=doc.Name, new_version=True)["ok"])
+FreeCAD.closeDocument(doc.Name)
+
 print("AIRCRAFT WIZARD DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)

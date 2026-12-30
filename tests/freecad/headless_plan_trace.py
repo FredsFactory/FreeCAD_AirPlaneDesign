@@ -84,6 +84,14 @@ bad_side = [V(0, p.y + (7.0 if i == 2 else 0.0), p.z) for i, p in enumerate(side
 _, bad = PT.planformRows(top, bad_side)
 check("a station of the side plan 7 mm off is reported (7 mm at station 3)", near(bad["station_y_gap"][2], 7.0) and near(bad["station_y_gap"][0], 0.0), bad)
 
+# ---- a root clicked where the wing meets the fuselage is carried on to the axis of the aircraft
+one = [{"span": 200.0, "root_chord": 300.0, "tip_chord": 280.0, "sweep": 10.0, "dihedral": 20.0, "twist": 0.0, "ribs": 2}]
+carried, origin, rise = PT.toAxis(one, {"origin": V(50, 100, 0)}, 0.0, 10.0)
+check("the first panel goes on to the axis along its own lines, and the root is on it", near(carried[0]["span"], 300) and near(carried[0]["root_chord"], 310) and near(carried[0]["tip_chord"], 280)
+      and near(carried[0]["sweep"], 15) and near(carried[0]["dihedral"], 30) and near(rise, 10) and near((origin - V(45, 0, 0)).Length, 0) and one[0]["span"] == 200, (carried, origin, rise))
+same, origin, rise = PT.toAxis(one, {"origin": V(50, 4, 0)}, 0.0, 10.0)
+check("a root clicked on the axis keeps its panels", same == one and rise == 0.0 and near((origin - V(50, 0, 0)).Length, 0))
+
 # ---- refusals
 for name, points, extra in (
     ("an odd number of points", top[:-1], None),

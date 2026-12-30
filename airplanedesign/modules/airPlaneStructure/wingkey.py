@@ -1,6 +1,7 @@
 """The wing key (clé d'aile): the rod that joins the two half-wings, with the sleeve
-it is fixed in. It runs along the span from the root, straight (global Y, perpendicular to
-the root rib), inclined like the leading edge, or following a fixed percentage of the local chord (``Orientation``), cuts a
+it is fixed in. It runs along the span from the root, straight (perpendicular to
+the root rib seen from above), inclined like the leading edge, or following a fixed percentage of the local chord (``Orientation``).
+It rises with the dihedral of the wing path of the panel it starts in, and cuts a
 hole along that axis in every rib it crosses (sleeve diameter where the sleeve is, rod
 diameter beyond), and has its own solid. It links no rib: the ribs list it in
 ``Cutouts`` and ask it for their hole, so there is no dependency cycle."""
@@ -62,16 +63,32 @@ class WingKey:
         makes ``Length`` the extent along the span (Y)."""
         mode = getattr(obj, "Orientation", "perpendicular")
         slope = float(getattr(obj, "SlopeX", 0.0)) if mode == "leading_edge" else ((WingKey.chordLine(obj) or (0.0, 0.0))[1] if mode == "chord" else 0.0)
-        factor = (1.0 + slope * slope) ** 0.5
-        return FreeCAD.Vector(slope / factor, 1.0 / factor, 0), factor
+        rise = WingKey.rise(obj)
+        factor = (1.0 + slope * slope + rise * rise) ** 0.5
+        return FreeCAD.Vector(slope / factor, 1.0 / factor, rise / factor), factor
+
+    @staticmethod
+    def coveredRibs(obj):
+        """The ribs the key crosses, from the root (they list the key in their ``Cutouts``, so they are its ``InList``)."""
+        return sorted((o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "WingRib" and obj.Proxy.covers(obj, o.Placement.Base.y)),
+                      key=lambda r: r.Placement.Base.y)
+
+    @staticmethod
+    def rise(obj):
+        """Height gained per mm of span by the wing path where the key starts: the ribs stand on it, and the first two
+        stations the key crosses give the direction of its panel (a rod is straight, it cannot follow the next one)."""
+        ribs = WingKey.coveredRibs(obj)
+        for rib in ribs[1:]:
+            span = rib.Placement.Base.y - ribs[0].Placement.Base.y
+            if span > 1e-6:
+                return (rib.Placement.Base.z - ribs[0].Placement.Base.z) / span
+        return 0.0
 
     @staticmethod
     def chordLine(obj):
         """``(x at the root end of the key, shift in X per mm of span)`` of the straight line through ``ChordPosition``
-        percent of the chord of the first and of the last rib the key crosses (the ribs list the key in their ``Cutouts``,
-        so they are its ``InList``). ``None`` with fewer than two ribs."""
-        ribs = sorted((o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ == "WingRib" and obj.Proxy.covers(obj, o.Placement.Base.y)),
-                      key=lambda r: r.Placement.Base.y)
+        percent of the chord of the first and of the last rib the key crosses. ``None`` with fewer than two ribs."""
+        ribs = WingKey.coveredRibs(obj)
         if len(ribs) < 2:
             return None
         fraction = float(getattr(obj, "ChordPosition", 30.0)) / 100.0
@@ -119,7 +136,7 @@ class WingKey:
             sizes.append((sleeve, sleeve_length))
         inverse = rib.Placement.inverse()
         cutters = []
-        slope = abs(axis.x / axis.y) if axis.y else 0.0
+        slope = (axis.x * axis.x + axis.z * axis.z) ** 0.5 / abs(axis.y) if axis.y else 0.0
         for width, length in sizes:
             # an inclined key ends with a cap square to its axis: past that cap the ribs at the ends of the key
             # must still get the whole ellipse, so the cutter reaches beyond both ends by what the tilt needs

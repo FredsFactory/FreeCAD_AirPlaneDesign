@@ -18,6 +18,7 @@ import Part
 from .view import attachView
 from . import combLightening
 from . import orientation as OR
+from .reuse import reuse, state
 
 from airplanedesign.modules.airPlaneRib.ribObject import thicknessOffset
 
@@ -376,11 +377,21 @@ class WingCombBody:
         if len(ribs) < 2:
             obj.Shape = Part.Shape()
             return
-        solids = comb.Proxy.pieces(comb, ribs)
-        if comb.Proxy.cuts(comb):
-            obj.Shape = splitMember(obj, comb, Part.makeCompound([Part.makeCompound(part) for part in comb.Proxy.split(comb, solids)]))
-        else:
-            obj.Shape = splitMember(obj, comb, Part.makeCompound(solids))
+        surfaces = list(getattr(obj, "ControlSurfaces", None) or [])
+        panels = [o for d in surfaces for o in d.InList if "ControlSurfaces" in o.PropertiesList and "Ribs" in o.PropertiesList]
+        read = [comb, getattr(comb, "Spar", None)] + surfaces + panels + list(obj.Ribs) + [r for p in panels for r in p.Ribs]
+        key = ("comb", state(obj), tuple(state(o) for o in read))
+
+        def make():
+            solids = comb.Proxy.pieces(comb, ribs)
+            if comb.Proxy.cuts(comb):
+                shape = Part.makeCompound([Part.makeCompound(part) for part in comb.Proxy.split(comb, solids)])
+            else:
+                shape = Part.makeCompound(solids)
+            return splitMember(obj, comb, shape), combLightening.records(comb)
+
+        obj.Shape, records = reuse(key, make)
+        combLightening.restore(comb, records)  # what the report of the holes reads
 
     def __getstate__(self):
         return None

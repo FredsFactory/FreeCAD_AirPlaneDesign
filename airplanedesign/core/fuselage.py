@@ -4,6 +4,8 @@ A **station** is ``{"x", "width", "height", "z", "shape", "corner_radius", "outl
 its section, the height of its centre, the kind of section and, for a free section, its outline as ``[[y, z], ...]`` in a unit box. A width and a height
 of 0 make a point: the tip of the nose or of the tail."""
 
+import math
+
 from airplanedesign.i18n import translate
 
 SHAPES = ("round", "ellipse", "rectangle", "outline")
@@ -50,6 +52,72 @@ def checkStations(stations):
     if any(isPoint(s) for s in out[1:-1]):
         raise ValueError(translate("Fuselage", "only the first and the last station can be a point"))
     return out
+
+
+def _tangent(h0, h1, m0, m1):
+    """The slope of a curve at its end, from the first two bays (widths ``h``, slopes ``m``), that keeps the shape of the data."""
+    d = ((2.0 * h0 + h1) * m0 - h0 * m1) / (h0 + h1)
+    if d * m0 <= 0.0:
+        return 0.0
+    return 3.0 * m0 if m0 * m1 <= 0.0 and abs(d) > abs(3.0 * m0) else d
+
+
+def tangents(xs, ys):
+    """The slopes at the points of a smooth curve through them that never goes past them (Fritsch-Carlson): flat where the values turn,
+    a weighted harmonic mean of the two slopes elsewhere."""
+    if len(xs) < 2:
+        return [0.0] * len(xs)
+    h = [b - a for a, b in zip(xs, xs[1:])]
+    m = [(ys[i + 1] - ys[i]) / h[i] for i in range(len(h))]
+    if len(xs) == 2:
+        return [m[0], m[0]]
+    inner = []
+    for i in range(1, len(xs) - 1):
+        if m[i - 1] * m[i] <= 0.0:
+            inner.append(0.0)
+        else:
+            a, b = 2.0 * h[i] + h[i - 1], h[i] + 2.0 * h[i - 1]
+            inner.append((a + b) / (a / m[i - 1] + b / m[i]))
+    return [_tangent(h[0], h[1], m[0], m[1])] + inner + [_tangent(h[-1], h[-2], m[-1], m[-2])]
+
+
+def hermite(x0, x1, y0, y1, d0, d1, x):
+    """The cubic from ``(x0, y0)`` to ``(x1, y1)`` with the slopes ``d0`` and ``d1``, at ``x``."""
+    h = x1 - x0
+    t = (x - x0) / h
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * y0 + (t ** 3 - 2 * t ** 2 + t) * h * d0 + (-2 * t ** 3 + 3 * t ** 2) * y1 + (t ** 3 - t ** 2) * h * d1)
+
+
+def betweenStations(stations, per=4):
+    """The sections of a smooth fuselage: the ``stations`` and, between two, ``per - 1`` more, their sizes on curves through the stations
+    that never go past them. Returns ``[(i, t, values), ...]``: the bay, the place in it from 0 to 1, and x, width, height, z and
+    corner_radius there; a station itself has ``t`` = 0 (the last one: the last bay, ``t`` = 1)."""
+    xs = [s["x"] for s in stations]
+    keys = ("width", "height", "z", "corner_radius")
+    curves = {k: ([s[k] for s in stations], tangents(xs, [s[k] for s in stations])) for k in keys}
+    out = []
+    for i in range(len(stations) - 1):
+        for step in range(per):
+            t = step / float(per)
+            x = xs[i] + (xs[i + 1] - xs[i]) * t
+            values = {k: hermite(xs[i], xs[i + 1], ys[i], ys[i + 1], d[i], d[i + 1], x) for k, (ys, d) in curves.items()}
+            values["x"] = x
+            out.append((i, t, values))
+    out.append((len(stations) - 2, 1.0, dict({k: stations[-1][k] for k in keys}, x=xs[-1])))
+    return out
+
+
+def wellInside(stations, x, y, z, part=0.88):
+    """True when ``(x, y, z)`` is surely inside the fuselage through ``stations``: inside the ellipse of ``part`` times the size of the section
+    at ``x`` (a rectangle holds it too), taken straight between the two stations around. A free outline may be thinner: half that."""
+    if not stations[0]["x"] < x < stations[-1]["x"]:
+        return False
+    width, height, centre = (_at([(s["x"], s[k]) for s in stations], x) for k in ("width", "height", "z"))
+    if width <= 0.0 or height <= 0.0:
+        return False
+    if any(s["shape"] == "outline" for s in stations):
+        part *= 0.5
+    return (2.0 * y / width) ** 2 + (2.0 * (z - centre) / height) ** 2 < part ** 2
 
 
 def parseOutline(text):
@@ -99,9 +167,10 @@ def _polyline(points, name):
     return line
 
 
-def stationsFromOutlines(top, bottom, side, count=10):
+def stationsFromOutlines(top, bottom, side, count=10, spinner=0.0):
     """``(stations, (x, z) of the nose)`` from the outlines of a fuselage, in mm: ``top`` and ``bottom`` = [(x, z), ...] of the profile, ``side`` =
-    [(x, half width), ...] of the top view, each from the nose to the tail. At most ``count`` stations, put where the shape bends most."""
+    [(x, half width), ...] of the top view, each from the nose to the tail. At most ``count`` stations, put where the shape bends most;
+    one is at the back of a ``spinner`` of that length, so that the fuselage starts with the section drawn there."""
     top = _polyline(top, translate("Fuselage", "Top outline"))
     bottom = _polyline(bottom, translate("Fuselage", "Bottom outline"))
     side = _polyline([(x, abs(w)) for x, w in side], translate("Fuselage", "Side outline"))
@@ -114,6 +183,8 @@ def stationsFromOutlines(top, bottom, side, count=10):
 
     candidates = sorted({x for line in (top, bottom, side) for x, _v in line if x0 < x < x1})
     chosen = [x0, x1]
+    if 0 < spinner < (x1 - x0) / 2.0 and int(count) > 2:
+        chosen = [x0, x0 + spinner, x1]
     while len(chosen) < int(count):
         worst, best = 0.5, None  # mm: closer than that to a straight line, a point needs no station
         for x in candidates:
@@ -141,6 +212,105 @@ def stationsFromOutlines(top, bottom, side, count=10):
             width, height = max(width, 1.0), max(height, 1.0)
         out.append(station(round(x - x0, 2), round(width, 2), round(height, 2), round((high + low) / 2.0 - nose_z, 2)))
     return out, (x0, nose_z)
+
+
+def aboutAxis(points, axis):
+    """``[(x, y), ...]`` of a top view as seen from the axis of the aircraft ``((x, y) of the nose end, (x, y) of the tail end)``: x along the axis
+    (from the x of its nose end), y the distance from it, positive on the left of nose -> tail. A plan that is not square is made up for."""
+    (x1, y1), (x2, y2) = axis
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length < 1e-6 or x2 <= x1:
+        raise ValueError(translate("Fuselage", "the axis of the aircraft: click its nose end first, then its tail end"))
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    return [(x1 + (x - x1) * ux + (y - y1) * uy, (y - y1) * ux - (x - x1) * uy) for x, y in points]
+
+
+def tracedSide(dark, size, nose, tail, sign, samples=240, slope=0.5, bend=0.35, outer=0.3):
+    """How far the drawing goes from the axis ``nose`` -> ``tail`` (pixels of an image) on one side, ``sign`` +1 left of it on the screen
+    (up, for a nose on the left), -1 right: ``[(along, distance), ...]``. ``dark(u, v)`` says whether a pixel is inked, ``size`` = (width,
+    height).
+
+    The line kept is the one that, from the tip of the nose to the tail, runs the most on a drawn edge (ink with paper outside of it) without
+    turning sharply (dynamic programming): a wing, an undercarriage or a stripe that crosses it is passed by, the outer of two parallel lines
+    wins. A proposal to be corrected by hand."""
+    width, height = size
+    ax, ay = tail[0] - nose[0], tail[1] - nose[1]
+    length = math.hypot(ax, ay)
+    if length < 10.0:
+        raise ValueError(translate("Fuselage", "the nose and the tail are too close to each other"))
+    ax, ay = ax / length, ay / length
+    nx, ny = ay * sign, -ax * sign
+    unit = max(1, int(round(length / 1600.0)))  # a large image is read in coarser steps
+    top = int(0.2 * length / unit)
+    spacing = length / samples / unit
+    paper = max(4, int(length / 160.0))  # thicker than a line: ink that goes on further is a filled area
+    steps, fast = max(2, int(math.ceil(slope * spacing))), max(2, int(math.ceil(3.0 * spacing)))
+
+    def ink(along, d):
+        u, v = int(round(nose[0] + ax * along + nx * d)), int(round(nose[1] + ay * along + ny * d))
+        return 0 <= u < width and 0 <= v < height and dark(u, v)
+
+    def reward(along, d):
+        for p in range(d * unit, (d - 1) * unit, -1):
+            if p > 0 and ink(along, p) and not ink(along, p + paper):
+                return 1.0 + outer * d / max(top, 1)
+        return 0.0
+
+    best, back = {(0, 0): 0.0}, []  # (distance, last step) -> score
+    drawn = {}
+    for i in range(1, samples + 1):
+        along = length * i / samples
+        tip = i < 0.08 * samples  # a nose opens fast, and as it likes
+        limit = fast if tip else steps
+        new, came = {}, {}
+        for (d, k0), score in best.items():
+            previous = max(-limit, min(limit, k0))
+            for k in range(-limit, limit + 1):
+                e = d + k
+                if e < 0 or e > top:
+                    continue
+                value = score if tip else score - bend * abs(k - previous)
+                if value > new.get((e, k), -1e18):
+                    new[(e, k)], came[(e, k)] = value, (d, k0)
+        for key in new:
+            d = key[0]
+            if d not in drawn:
+                drawn[d] = reward(along, d)
+            new[key] += drawn[d]
+        drawn = {}
+        best = new
+        back.append(came)
+    key = max(best, key=best.get)
+    if best[key] < 3.0:
+        raise ValueError(translate("Fuselage", "no outline was found between the nose and the tail"))
+    path = [key[0]]
+    for came in reversed(back):
+        key = came[key]
+        path.append(key[0])
+    path.reverse()
+    return [(length * i / samples, float(d * unit)) for i, d in enumerate(path)]
+
+
+def tracedPoints(line, nose, tail, sign, count, keep=0.0):
+    """``count`` pixels along a line of ``tracedSide``, closer together at the nose; one of them at ``keep`` pixels from the nose, when given."""
+    ax, ay = tail[0] - nose[0], tail[1] - nose[1]
+    length = math.hypot(ax, ay)
+    ax, ay = ax / length, ay / length
+    nx, ny = ay * sign, -ax * sign
+    places = [length * (i / (count - 1.0)) ** 1.4 for i in range(count)]
+    if 0 < keep < length and count > 2:
+        places[min(range(1, count - 1), key=lambda i: abs(places[i] - keep))] = keep
+        places.sort()
+    out = []
+    for along in places:
+        d = _at(line, along)
+        out.append((nose[0] + ax * along + nx * d, nose[1] + ay * along + ny * d))
+    return out
+
+
+def narrowest(one, other):
+    """The smaller distance of two lines of ``tracedSide``, wherever either has a point."""
+    return [(a, min(_at(one, a), _at(other, a))) for a in sorted({a for a, _d in one} | {a for a, _d in other})]
 
 
 def draggedStation(stations, index, kind, dx=0.0, dy=0.0, dz=0.0, least=1.0):

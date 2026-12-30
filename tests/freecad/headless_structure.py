@@ -119,6 +119,15 @@ try:
     CU.makeCutout(dd, dribs, chord_position=45.0, width=8.0, height=5.0); dd.recompute()
     d_removed = {r.Name: round(d_before[r.Name] - r.Shape.Area, 4) for r in dribs}
     tilted = round(dribs[1].Placement.Rotation.Angle * 57.29578, 1) > 10
+    dkey = ST.addKey(dw, chord_position=30.0, diameter=4.0, length=250.0, sleeve_length=60.0, sleeve_diameter=6.0, orientation="chord")
+    dd.recompute()
+    covered = dkey.Proxy.coveredRibs(dkey)
+    axis, base = dkey.Proxy.axisOf(dkey)[0], dkey.Proxy.baseOf(dkey)
+    gaps = [base.z + axis.z / axis.y * (r.Placement.Base.y - base.y) - r.Placement.Base.z for r in covered]
+    check("the key of a dihedral wing rises with the wing path: the same height above it at every rib",
+          axis.z > 0.1 and len(covered) >= 2 and max(gaps) - min(gaps) < 1e-6 and dkey.Shape.isValid() and invalid(dd) == [], (tuple(axis), gaps, invalid(dd)))
+    dd.undo()
+    dd.recompute()
     check("on the tilted ribs of a dihedral wing the section follows the rib plane (8 x 5 removed from each)", tilted and all(abs(v - 40.0) < 1e-3 for v in d_removed.values()) and invalid(dd) == [], (tilted, d_removed))
     FreeCAD.closeDocument(dd.Name)
     path = os.path.join(tempfile.mkdtemp(), "cut.FCStd")

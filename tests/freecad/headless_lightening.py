@@ -185,4 +185,21 @@ taper = [(3.0, -6.9), (133.33, -5.82), (133.33, 13.66), (3.0, 15.82)]
 check("a web narrower than twice the margin at one end gives no hole, not a crossed one", LT.insetConvex(taper, 10.13) is None and LT.quadHole(taper, 10.0, 3.0) is None, LT.insetConvex(taper, 10.13))
 check("the same web with a smaller margin gives a valid hole", LT.quadHole(taper, 3.0, 3.0).isValid())
 
+# the quick look in the plane answers as the exact test does, or leaves the question to it
+face = Part.Face(Part.makePolygon([FreeCAD.Vector(*p) for p in ((0, 0, -10), (120, 0, -3), (120, 0, 3), (0, 0, 10), (0, 0, -10))]))
+slot = Part.Face(Part.makePolygon([FreeCAD.Vector(*p) for p in ((40, 0, -2), (46, 0, -2), (46, 0, 2), (40, 0, 2), (40, 0, -2))]))
+region = LT.Region(face.cut(slot), 2.0, [LT.outline("circle", 70.0, 0.0, 8.0)])
+answers, wrong = {True: 0, False: 0, None: 0}, []
+for i in range(0, 130, 3):
+    for cz, size in ((0.0, 4.0), (3.0, 3.0), (-4.0, 6.0), (7.0, 2.0), (0.0, 14.0)):
+        hole = LT.outline("circle", float(i), cz, size)
+        quick = region.quick(hole)
+        answers[quick] += 1
+        region.quick, saved = (lambda _hole: None), region.quick
+        exact = region.accepts(hole)
+        region.quick = saved
+        if quick is not None and quick != exact:
+            wrong.append((i, cz, size, quick, exact))
+check("the quick test of a hole never differs from the exact one, and answers most of the cases", not wrong and answers[True] > 10 and answers[False] > 10 and answers[None] < 10, (wrong[:5], answers))
+
 print("LIGHTENING DONE - %s" % ("ALL OK" if not failures else "FAILED: %s" % failures), flush=True)
