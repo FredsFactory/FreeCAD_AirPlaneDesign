@@ -366,8 +366,8 @@ done = A.set_fuselage_segment_formers(body.Name, i, {"count": 2, "lightening": "
 check("a segment takes a number of formers between its ends, one undo step", done["ok"] and len(FS.insideSegment(body, i)) == 2
       and len(FS.formersOf(body)) == before - there + 2 and doc.UndoCount == undos + 1, (done.get("error"), there, len(FS.formersOf(body)), before))
 check("with its lightening", all(str(o.Lightening) == "holes" for o in FS.segmentFormers(body, i) if not o.Own) and not sound(), sound())
-refused_change = A.set_fuselage_former(C2.Name, {"x": 5}, document=doc.Name)
-check("a former ahead of the motor former is refused, nothing changed", not refused_change["ok"] and C2.X > 5 and not sound(), (refused_change, sound()))
+refused_change = A.set_fuselage_former(C2.Name, {"x": formers[0].X + 1}, document=doc.Name)
+check("a former on the motor former is refused, nothing changed", not refused_change["ok"] and abs(C2.X - formers[0].X) > 2 and not sound(), (refused_change, sound()))
 check("a second structure is refused", not A.create_fuselage_structure(body.Name, document=doc.Name)["ok"])
 count = len(FS.formersOf(body))
 added = A.add_fuselage_former(body.Name, (formers[0].X + FS.formersOf(body)[1].X) / 2, document=doc.Name)
@@ -483,6 +483,87 @@ p = createPlane(doc)
 p.fuselageLength, p.fuselageWidth, p.fuselageHeight = 900, 90, 120
 made = A.create_fuselage(p.Name, document="ref")
 check("the reference dimensions of the plane are used", made["ok"] and made["length"] == 900 and made["stations"][2]["width"] == 90 and made["stations"][2]["height"] == 120, made)
+
+# the spinner is read on its own; the outlines can be proposed from the drawing
+at = lambda x: FreeCAD.Vector(x, 0, 0)
+check("the spinner is measured between its tip and its back", fuselageTrace.spinnerLength([at(100), at(185)]) == 85 and fuselageTrace.spinnerLength([at(100), at(90)]) == 0)
+from PySide import QtGui
+from airplanedesign.modules.airPlanePlans import planImages as PI
+
+drawn = FreeCAD.newDocument("drawn")
+folder = tempfile.mkdtemp()
+from airplanedesign.modules.airPlanePlane.planeCommand import createPlane as makePlane
+
+made_plane = makePlane(drawn)
+
+
+def drawing(name, lines):
+    image = QtGui.QImage(1000, 400, QtGui.QImage.Format_ARGB32)
+    image.fill(0xFFFFFFFF)
+    for line in lines:
+        for (xa, ya), (xb, yb) in zip(line, line[1:]):
+            for i in range(2001):
+                x, y = int(round(xa + (xb - xa) * i / 2000.0)), int(round(ya + (yb - ya) * i / 2000.0))
+                for dy in (0, 1):
+                    image.setPixel(x, y + dy, 0xFF000000)
+    path = os.path.join(folder, name + ".png")
+    image.save(path)
+    return path
+
+
+body_top, body_bottom = [(100, 200), (200, 150), (500, 145), (900, 190)], [(100, 200), (200, 250), (500, 255), (900, 210)]
+antenna = [(400, 145), (401, 40)]
+wing = [(350, 160), (420, 5), (480, 5), (520, 150)]
+profile_plan = PI.addPlanImage(drawn, "front", drawing("front", [body_top, body_bottom, antenna]), 1000.0, plane=made_plane)
+top_plan = PI.addPlanImage(drawn, "top", drawing("top", [body_top, body_bottom, wing]), 1000.0, plane=made_plane)
+
+
+def world(plan, u, v):
+    return list(plan.Placement.multVec(FreeCAD.Vector(u - 500, 200 - v, 0)))
+
+
+ends = [world(profile_plan, 100, 200), world(profile_plan, 900, 200), world(top_plan, 100, 200), world(top_plan, 900, 200)]
+found = A.propose_fuselage_outlines(made_plane.Name, ends, count=8, document="drawn")
+heights = [a[1] - b[1] for a, b in zip(found.get("top", []), found.get("bottom", []))]
+widths = [p[1] - found["axis"][0][1] for p in found.get("side", [])]
+check("the outlines are found on the drawing, past an antenna and a wing", found["ok"] and len(heights) == 8 and max(heights) < 115 and max(heights) > 100 and 45 < max(widths) < 58, (found.get("error"), heights, widths))
+FreeCAD.closeDocument("drawn")
+read = A.fuselage_from_outlines([[0, 0], [100, 60], [600, 20]], [[0, 0], [100, -50], [600, -5]], [[0, 0], [100, 45], [600, 3]], spinner=60, document=FreeCAD.newDocument("clicked").Name)
+check("the outlines and the spinner are set together", read["ok"] and read["spinner"] == 60 and not read["invalid"], read)
+
+# the propeller spinner is apart from the fuselage, the front former of the cowl apart from the motor former
+FreeCAD.newDocument("spinner")
+spun = [(0, 1, 1), (83.8, 59.4, 103.4), (117.8, 170.2, 127.9), (305.6, 207, 158.8), (346.8, 210, 192.7), (448.5, 208.7, 231.8), (648.5, 206.1, 179.8), (854.2, 157.8, 154.8), (1172.6, 33.6, 155.2), (1218.9, 30.5, 121.6)]
+spun = [{"x": x, "width": w, "height": h} for x, w, h in spun]
+whole = A.create_fuselage(options={"stations": spun}, document="spinner")
+made = A.set_fuselage(whole["fuselage"], {"spinner": 85}, document="spinner")
+d = FreeCAD.getDocument("spinner")
+body = d.getObject(whole["fuselage"])
+part = FO.spinnerObjects(body)
+check("the fuselage starts behind the spinner, which is an object of its own", made["ok"] and not made["invalid"] and len(part) == 1
+      and abs(body.Shape.optimalBoundingBox().XMin - body.Placement.Base.x - 85) < 0.1 and abs(part[0].Shape.optimalBoundingBox().XMax - body.Placement.Base.x - 85) < 0.1
+      and part[0].Shape.isValid() and 0 < part[0].Shape.Volume and made["wetted_area"] < whole["wetted_area"], (made, part))
+built = A.create_fuselage_structure(whole["fuselage"], document="spinner")
+formers = built.get("formers", [])
+motor = next((f for f in formers if f["label"] == "C0"), None)
+check("the front former of the cowl is at the spinner, apart from the motor former", built["ok"] and formers and abs(formers[0]["x"] - 85) < 0.1 and motor is not None and motor["x"] - formers[0]["x"] > 30
+      and formers[0]["label"] != "C0", (built.get("error"), formers))
+check("the stringers start at the motor former, not in the cowl", motor is not None and all(o.Shape.optimalBoundingBox().XMin >= body.Placement.Base.x + motor["x"] - 1.0 for o in FS.stringersOf(body)), [o.Shape.optimalBoundingBox().XMin for o in FS.stringersOf(body)])
+check("a spinner covering a former is refused, nothing changed", not A.set_fuselage(whole["fuselage"], {"spinner": 200}, document="spinner")["ok"] and FO.spinnerOf(body) == 85)
+cowl = FS.formersOf(body)[0]
+A.delete_fuselage_former(cowl.Name, document="spinner")
+gone = A.set_fuselage(whole["fuselage"], {"spinner": 0}, document="spinner")
+check("no spinner (a glider): the whole nose again, the object removed", gone["ok"] and not FO.spinnerObjects(body) and abs(gone["volume"] - whole["volume"]) < 1.0, gone)
+d.undo()
+check("one undo brings the spinner back", FO.spinnerOf(body) == 85 and len(FO.spinnerObjects(body)) == 1)
+saved = os.path.join(tempfile.mkdtemp(), "spinner.FCStd")
+d.saveAs(saved)
+FreeCAD.closeDocument(d.Name)
+d = FreeCAD.openDocument(saved)
+body = next(o for o in d.Objects if FO.isFuselage(o))
+body.touch()
+d.recompute()
+check("the spinner is still there, and computes, in the document opened again", FO.spinnerOf(body) == 85 and len(FO.spinnerObjects(body)) == 1 and all("Invalid" not in o.State for o in d.Objects))
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)

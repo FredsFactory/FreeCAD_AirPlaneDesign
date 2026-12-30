@@ -123,6 +123,29 @@ try:
         if count == 3 and guide is not None:
             check("after three real clicks the guide is at the fourth point", guide.index == 3 and guide.list.item(3).text().startswith("\u25b6"), guide.index)
     check("after the last click the points are collected but not applied: the guide stays, Validate is on, no rows yet", guide.isVisible() and guide.validateButton.isEnabled() and "rows" not in result and tracer.collector.complete(), list(result))
+    # a point entered is dragged with the mouse (real events), the outline follows
+    collector = tracer.collector
+
+    def mouse(kind, where, buttons):
+        local = QtCore.QPointF(where)
+        event = QtGui.QMouseEvent(kind, local, QtCore.QPointF(widget.mapToGlobal(where)), QtCore.Qt.LeftButton, buttons, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(widget, event)
+        pump()
+
+    check("the leading and trailing edges and the chords are drawn: 2 + 2 + 3 lines for 2 stations... (3 panels: 3 + 3 + 4)", len(collector.shown[0]) == 10, len(collector.shown[0]))
+    kept = collector.points[2]
+    there = clicks_at[2] + QtCore.QPoint(20, -15)
+    mouse(QtCore.QEvent.MouseButtonPress, clicks_at[2], QtCore.Qt.LeftButton)
+    check("a press on the marker of a point takes it", collector.dragging is not None and collector.dragging[0] == 2, collector.dragging)
+    mouse(QtCore.QEvent.MouseMove, there, QtCore.Qt.LeftButton)
+    mouse(QtCore.QEvent.MouseButtonRelease, there, QtCore.Qt.NoButton)
+    moved = collector.points[2]
+    check("the drag moved the point by the move of the mouse, and the outline follows", collector.dragging is None and abs(moved.x - kept.x - 20 * sx) < 2 * abs(sx) and abs(moved.y - kept.y - 15 * abs(sy)) < 2 * abs(sy)
+          and any(a.distanceToPoint(moved) < 0.01 or b.distanceToPoint(moved) < 0.01 for a, b, _c in collector.shown[0]) and guide.validateButton.isEnabled(), (kept, moved, sx, sy))
+    mouse(QtCore.QEvent.MouseButtonPress, there, QtCore.Qt.LeftButton)
+    mouse(QtCore.QEvent.MouseMove, clicks_at[2], QtCore.Qt.LeftButton)
+    mouse(QtCore.QEvent.MouseButtonRelease, clicks_at[2], QtCore.Qt.NoButton)
+    check("dragged back", collector.points[2].distanceToPoint(kept) < 2 * abs(sx), (kept, collector.points[2]))
     guide._select(5)
     QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, clicks_at[5])  # redo the sixth point with a real click, at the same place
     pump()

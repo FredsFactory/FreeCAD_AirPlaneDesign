@@ -16,7 +16,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
            "remove_structure", "set_manufacturing", "make_building_tabs", "export_parts",
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
-           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
+           "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
            "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
@@ -795,12 +795,13 @@ def create_fuselage(plane=None, options=None, document=None):
     ``{"x", "width", "height", "z", "shape", "corner_radius", "outline"}``: ``x`` and ``width`` needed, mm, ``x`` from the nose aft; shape "round",
     "ellipse", "rectangle" or "outline" with ``outline`` = [[y, z], ...] in a box of -0.5 to 0.5; 0 x 0 at an end = a point) or else ``length``,
     ``width``, ``height`` of a plain one (default: the reference dimensions of the plane, else from the span), ``ruled`` (straight between the
-    stations), ``position`` (the nose, [x, y, z]). Returns as ``describe_fuselage``."""
+    stations), ``position`` (the nose, [x, y, z]), ``spinner`` (mm taken off the nose for the propeller spinner, an object of its own; 0:
+    none). Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
-        options = _options(options, ("stations", "ruled", "length", "width", "height", "position"))
+        options = _options(options, ("stations", "ruled", "length", "width", "height", "position", "spinner"))
         obj = FO.createFuselage(doc, _plane(doc, plane) if plane else None, **options)
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
@@ -808,38 +809,38 @@ def create_fuselage(plane=None, options=None, document=None):
 
 
 def set_fuselage(fuselage, values, document=None):
-    """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``.
-    Refused with nothing changed. Returns as ``describe_fuselage``."""
+    """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``,
+    ``spinner``. Refused with nothing changed. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        FO.setStations(obj, **_options(values, ("stations", "ruled", "position")))
+        FO.setStations(obj, **_options(values, ("stations", "ruled", "position", "spinner")))
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
 
 def describe_fuselage(fuselage, document=None):
-    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "seats" (the surfaces whose seats are cut), "position", "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
+    """A fuselage, read only: ``{"ok", "fuselage", "stations", "ruled", "seats" (the surfaces whose seats are cut), "position", "spinner" (mm), "length" (mm), "volume" (mm3), "wetted_area" (mm2, without
     the flat ends), "invalid": [names]}``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "position": [float(v) for v in obj.Placement.Base],
+        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "spinner": FO.spinnerOf(obj), "position": [float(v) for v in obj.Placement.Base],
                 "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
 
-def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None, axis=None):
+def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=None, axis=None, spinner=None):
     """The fuselage of ``plane`` (made when missing) from its outlines, mm in the model: ``top`` and ``bottom`` = [[x, z], ...] of the profile,
     ``side`` = [[x, half width], ...] of the top view, each from the nose to the tail; at most ``stations`` stations, put where the shape bends
     most. With ``axis`` = [[x, y], [x, y]], the ends of the axis of the aircraft on the top view (nose first), ``side`` is [[x, y], ...] as read
-    there and the widths are measured from that axis. ONE undo step. Returns as ``describe_fuselage``."""
+    there and the widths are measured from that axis. ``spinner``: the length of the propeller spinner, mm (None: as it is). ONE undo step. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
@@ -848,8 +849,30 @@ def fuselage_from_outlines(top, bottom, side, plane=None, stations=10, document=
             from airplanedesign.core import fuselage as F
 
             side = F.aboutAxis(side, axis)
-        obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations)
+        obj = FO.fuselageFromOutlines(doc, _plane(doc, plane) if plane else None, top, bottom, side, stations, spinner=spinner)
         return describe_fuselage(obj.Name, doc.Name)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def propose_fuselage_outlines(plane, ends, count=10, document=None, spinner=0.0):
+    """Find the outlines of the fuselage on the plans of ``plane`` (read only): ``ends`` = four points [x, y, z] of the model, the nose and the tail
+    on the profile then on the top view. Returns ``{"ok", "top", "bottom", "side", "axis"}``, ready for ``fuselage_from_outlines``: a proposal,
+    to be checked (a canopy or a fairing can be taken for the fuselage). ``spinner``: the length of the propeller spinner, mm."""
+    try:
+        import FreeCAD
+
+        from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+        from airplanedesign.modules.airPlanePlans import planImages as PI
+
+        doc = _document(document)
+        found = PI.plans(doc, _plane(doc, plane))
+        if "front" not in found or "top" not in found:
+            raise ValueError("the aircraft needs a profile and a top plan")
+        points = FT.proposedPoints(found["front"], found["top"], [FreeCAD.Vector(*[float(v) for v in p]) for p in ends], int(count), float(spinner))
+        n = int(count)
+        return {"ok": True, "top": [[p.x, p.z] for p in points[:n]], "bottom": [[p.x, p.z] for p in points[n:2 * n]],
+                "axis": [[p.x, p.y] for p in points[2 * n:2 * n + 2]], "side": [[p.x, p.y] for p in points[2 * n + 2:]]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 

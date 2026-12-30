@@ -19,13 +19,17 @@ class ViewProviderFuselage:
         from . import fuselageStructure as FS
 
         body = self.ViewObject.Object
-        return FS.formersOf(body) + FS.stringersOf(body)
+        from . import fuselageObject as FO
+
+        return FO.spinnerObjects(body) + FS.formersOf(body) + FS.stringersOf(body)
 
     def onDelete(self, vobj, subelements):
         from . import fuselageStructure as FS
 
+        from . import fuselageObject as FO
+
         body = vobj.Object
-        for name in [o.Name for o in FS.formersOf(body) + FS.stringersOf(body)]:
+        for name in [o.Name for o in FO.spinnerObjects(body) + FS.formersOf(body) + FS.stringersOf(body)]:
             body.Document.removeObject(name)  # they are nothing without it
         return True
 

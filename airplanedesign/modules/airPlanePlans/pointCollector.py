@@ -7,13 +7,19 @@ If ``finish`` raises (a refused value: stations in the wrong order), the message
 
 After a point entered again the sequence does **not** go on by itself: the panel waits, the user picks another point of the list or presses *Resume the sequence*.
 
+While no click is awaited (all entered, or the sequence waits), a point can also be **dragged** with the mouse on its plan; what ``draw`` makes of the
+points follows. Escape takes the drag back. *Other plan* looks at the next plan of the step (a point can only be dragged where its plan is seen).
+
 ``cursor`` is the point being entered (None while the panel waits), ``reached`` how many were entered for the first time. A point is marked in the 3D view by a sphere (red, orange while it is redone).
 ``feed(points)`` answers the next clicks without the mouse (the tests). Escape (in the 3D view) or the Cancel button ends it: ``cancelled()``.
 """
 
 __title__ = "AirPlaneDesign - collecting points on the plans"
 
+import traceback
+
 import FreeCAD
+from PySide import QtCore
 
 from airplanedesign.i18n import translate
 
@@ -23,6 +29,8 @@ except ImportError:  # pragma: no cover - no interface
     coin = None
 
 MARKER_FRACTION = 0.006  # radius of a marker: this fraction of the height of the view
+PICK_PIXELS = 7.0  # a press this close to a marker (logical pixels) takes it
+LINE_COLOR = (0.2, 0.5, 1.0)
 
 
 class PointCollector:
@@ -45,7 +53,16 @@ class PointCollector:
         self.scene = view.getSceneGraph()
         self.scene.addChild(self.root)
         self.root.addChild(self.extra)
-        self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume)
+        self.dragging, self.widget, self.filter = None, None, None
+        plans = {plan.Name for plan, _label in self.steps if hasattr(plan, "Name")}
+        self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume,
+                               otherPlan=self.otherPlan if len(plans) > 1 else None)
+        try:
+            self.widget = view.graphicsView().viewport()
+            self.filter = _Filter(self)
+            self.widget.installEventFilter(self.filter)
+        except AttributeError:  # a view without a widget (tests)
+            self.widget = None
         if initial is not None and len(initial) == len(self.steps) and self.steps:
             self._look(self.steps[0][0])
             self.points, self.reached, self.cursor = list(initial), len(self.steps), len(self.steps)
@@ -132,6 +149,98 @@ class PointCollector:
         self._arm()
         return True
 
+    # ------------------------------------------------------------------ moving a point entered
+    def draggable(self):
+        """True while no click is awaited: the points can be moved."""
+        return not self.closed and self.picker is None and bool(self.entered())
+
+    def move(self, index, point):
+        """Put the point ``index``, already entered, at the world point ``point`` (a drag does it). Returns True when it was moved."""
+        if not self.draggable() or index not in self.entered():
+            return False
+        self.points[index] = point
+        self._mark(index, point)
+        self._colour()
+        self._decorate()
+        return True
+
+    def otherPlan(self):
+        """Look at the next plan of the step (the button of the panel)."""
+        plans = []
+        for plan, _label in self.steps:
+            if plan not in plans:
+                plans.append(plan)
+        at = plans.index(self.last_plan) if self.last_plan in plans else -1
+        self._look(plans[(at + 1) % len(plans)])
+
+    def _position(self, event):
+        """A mouse event in the pixels of the Coin viewport (device pixels, origin at the bottom left)."""
+        ratio = self.widget.devicePixelRatioF()
+        height = self.view.getViewer().getSoRenderManager().getViewportRegion().getViewportSizePixels()[1]
+        return (event.position().x() * ratio, height - 1 - event.position().y() * ratio)
+
+    def _markerAt(self, position):
+        """The index of the point whose marker is under ``position``, or None."""
+        manager = self.view.getViewer().getSoRenderManager()
+        action = coin.SoRayPickAction(manager.getViewportRegion())
+        action.setPoint(coin.SbVec2s(int(position[0]), int(position[1])))
+        action.setRadius(PICK_PIXELS * self.widget.devicePixelRatioF())
+        action.setPickAll(True)
+        action.apply(manager.getSceneGraph())
+        found = action.getPickedPointList()
+        for k in range(found.getLength()):
+            path = found[k].getPath()
+            for index, (sep, _colour) in self.marks.items():
+                if path is not None and path.findNode(sep) >= 0:
+                    return index
+        return None
+
+    def _beginDrag(self, index):
+        from airplanedesign.pickplane import PickPlane
+
+        plan = self.steps[index][0]
+        holder = coin.SoSeparator()
+        self.root.addChild(holder)
+        surface = PickPlane(self.view.getViewer(), holder)
+        surface.setPlane(plan.Placement.Base, plan.Placement.Rotation.multVec(FreeCAD.Vector(0, 0, 1)))
+        self.dragging = (index, self.points[index], surface, holder)
+
+    def _endDrag(self, keep):
+        index, before, _surface, holder = self.dragging
+        self.dragging = None
+        self.root.removeChild(holder)
+        if not keep:
+            self.move(index, before)
+        self._show()
+
+    def handle(self, event):
+        """True when a drag takes the event (the widget then never sees it)."""
+        kind, types = event.type(), QtCore.QEvent.Type
+        try:
+            if self.dragging is None:
+                if kind == types.MouseButtonPress and event.button() == QtCore.Qt.LeftButton and event.modifiers() == QtCore.Qt.NoModifier and self.draggable():
+                    index = self._markerAt(self._position(event))
+                    if index is not None:
+                        self._beginDrag(index)
+                        return True
+                return False
+            if kind == types.MouseMove:
+                point = self.dragging[2].hit(self._position(event))
+                if point is not None:
+                    self.move(self.dragging[0], point)
+                return True
+            if kind == types.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
+                self._endDrag(keep=True)
+                return True
+            if kind == types.KeyPress and event.key() == QtCore.Qt.Key_Escape:
+                self._endDrag(keep=False)
+                return True
+        except Exception:  # noqa: BLE001 - never raise into Qt
+            FreeCAD.Console.PrintError("Plan points: %s\n" % traceback.format_exc())
+            if self.dragging is not None:
+                self._endDrag(keep=False)
+        return False
+
     def feed(self, points):
         """Answer the next clicks with ``points`` (world points) without the mouse."""
         for point in points:
@@ -163,6 +272,11 @@ class PointCollector:
 
     def _close(self):
         self.closed = True
+        if self.widget is not None:
+            try:
+                self.widget.removeEventFilter(self.filter)
+            except RuntimeError:  # the view is already closed
+                pass
         if self.picker is not None:
             self.picker.close()
             self.picker = None
@@ -197,16 +311,16 @@ class PointCollector:
         self.extra.removeAllChildren()
         camera = self.view.getViewer().getSoRenderManager().getCamera()
         radius = MARKER_FRACTION * (camera.height.getValue() if camera is not None and hasattr(camera, "height") else 1000.0)
-        for a, b in lines:
+        for a, b, *rgb in lines:
             sep, colour, coords, line = coin.SoSeparator(), coin.SoBaseColor(), coin.SoCoordinate3(), coin.SoLineSet()
-            colour.rgb.setValue(0.2, 0.5, 1.0)
+            colour.rgb.setValue(*(rgb[0] if rgb else LINE_COLOR))
             coords.point.setValues(0, 2, [(a.x, a.y, a.z), (b.x, b.y, b.z)])
             for node in (colour, coords, line):
                 sep.addChild(node)
             self.extra.addChild(sep)
         for point in others:
             sep, colour, move, sphere = coin.SoSeparator(), coin.SoBaseColor(), coin.SoTranslation(), coin.SoSphere()
-            colour.rgb.setValue(0.2, 0.5, 1.0)
+            colour.rgb.setValue(*LINE_COLOR)
             move.translation.setValue(point.x, point.y, point.z)
             sphere.radius.setValue(radius)
             for node in (colour, move, sphere):
@@ -217,3 +331,12 @@ class PointCollector:
         """Orange for the marker of the point being redone, red for the others."""
         for index, (_sep, colour) in self.marks.items():
             colour.rgb.setValue(1.0, 0.6, 0.0) if index == self.cursor else colour.rgb.setValue(1.0, 0.2, 0.2)
+
+
+class _Filter(QtCore.QObject):
+    def __init__(self, collector):
+        super().__init__()
+        self.collector = collector
+
+    def eventFilter(self, obj, event):
+        return self.collector.handle(event)

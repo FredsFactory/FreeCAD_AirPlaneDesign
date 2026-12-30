@@ -20,7 +20,7 @@ Ce qui n'est pas donné prend une valeur par défaut ou fait l'objet d'une quest
 | 6 | **Empennage** | classique (stabilisateur et dérive) ou en V (angle) ; tronçons et profils ; position du nez et des emplantures | classique, `NACA 0009` |
 | 7 | **Parties mobiles** | ailerons, volets, profondeur, direction, ou monobloc ; étendue en envergure, charnière (% de la corde), jeu, débords de la direction | aucune |
 | 8 | **Structure de l'aile et de l'empennage** | longerons (plat ou tube), clé d'aile, peignes, allègements, épaisseur des nervures | aucune |
-| 9 | **Fuselage** | contours ou stations (largeur, hauteur, hauteur de l'axe, forme de la section) ; aile haute, médiane ou basse ; logements | simple, aile basse, logements découpés |
+| 9 | **Fuselage** | contours ou stations (largeur, hauteur, hauteur de l'axe, forme de la section) ; aile haute, médiane ou basse ; logements; longueur du cône d'hélice (`spinner`, 0 = aucun) | simple, aile basse, logements découpés |
 | 10 | **Structure du fuselage** | couple moteur et couples (position, épaisseur), allègements, lisses (plates ou rondes, rigides ou souples, angle) | couple moteur 4 mm, couples 3 mm, deux lisses 5 × 5 mm |
 | 11 | **Fabrication** | méthode par surface, largeur de coupe de l'outil, talons de chantier, dossier d'export | aucune |
 | 12 | **Contrôles et livrables** | marge statique, charge alaire visée, CSV des grandeurs, DXF, captures | marge statique 10 % |
@@ -97,7 +97,7 @@ Contrôles et livrables
 | Surfaces | `create_wing`, `apply_planform`, `set_root_incidence`, `set_wing_role`, `set_wing_symmetry`, `wrap_wing_in_frame`, `set_frame_placement`, `check_wing`, `wing_quantities` |
 | Tronçons et nervures | `list_panels`, `set_panel`, `insert_panel`, `duplicate_panel`, `delete_panel`, `set_rib`, `set_rib_thickness`, `set_panel_rib_thickness` |
 | Structure et parties mobiles | `list_structure`, `add_spar`, `add_key`, `add_comb`, `add_lightening`, `add_control_surface`, `add_all_moving`, `set_structure`, `duplicate_structure`, `move_structure`, `remove_structure` |
-| Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
+| Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `propose_fuselage_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
 | Couples et lisses | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer` |
 | Fabrication | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Grandeurs | `model_quantities`, `set_model_data`, `export_model_quantities` |

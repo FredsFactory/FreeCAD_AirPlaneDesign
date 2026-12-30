@@ -113,24 +113,24 @@ def _cached(key, make):
 
 
 def _shapeKey(body):
-    return repr((FO.stationsOf(body), bool(body.Ruled)))
+    return repr((FO.stationsOf(body), bool(body.Ruled), FO.spinnerOf(body)))
 
 
 def _solid(body):
-    """The whole loft of the fuselage (no seat), in its own frame."""
-    return _cached(("solid", _shapeKey(body)), lambda: FO.buildShape(FO.stationsOf(body), body.Ruled)[0])
+    """The whole loft of the fuselage (no seat, no spinner), in its own frame."""
+    return _cached(("solid", _shapeKey(body)), lambda: FO.buildShape(FO.stationsOf(body), body.Ruled, FO.spinnerOf(body))[0])
 
 
 def _length(body):
     stations = FO.stationsOf(body)
-    return stations[0]["x"], stations[-1]["x"]
+    return stations[0]["x"] + FO.spinnerOf(body), stations[-1]["x"]  # the structure starts behind the spinner
 
 
 def _sectionWire(body, x):
     start, end = _length(body)
 
     def make():
-        wires = _solid(body).slice(X, min(max(x, start + 1e-3), end - 1e-3))
+        wires = _solid(body).slice(X, min(max(x, start + 1e-2), end - 1e-2))  # nearer a flat end, OCC gives no section
         if not wires:
             raise ValueError(translate("Fuselage", "there is no section at %.1f mm") % x)
         wire = max(wires, key=lambda w: w.BoundBox.YLength * w.BoundBox.ZLength)
@@ -218,8 +218,9 @@ def _onSkin(body, values, x, angle):
 
 
 def _anchors(body, values):
-    """Where a stringer is held: the front face of the first former, the middle of the others, the back face of the last."""
-    formers = [(o.X, o.Thickness) for o in formersOf(body)]
+    """Where a stringer is held: the front face of the motor former, the middle of the others, the back face of the last."""
+    motor = next((o.X for o in formersOf(body) if o.Motor), None)
+    formers = [(o.X, o.Thickness) for o in formersOf(body) if motor is None or o.X >= motor]  # none in the cowl
     room = 2.0 * max(_across(values), _depth(values))
 
     def roomy(x):
@@ -455,8 +456,14 @@ def defaultMotorX(body):
     wanted = 0.65 * max(v for _x, v in sizes)
     for (xa, a), (xb, b) in zip(sizes, sizes[1:]):
         if b >= wanted > a:
-            return round(xa + (xb - xa) * (wanted - a) / (b - a), 1)
-    return round(stations[0]["x"] + 1.0, 1)
+            return _behindSpinner(body, round(xa + (xb - xa) * (wanted - a) / (b - a), 1))
+    return _behindSpinner(body, round(stations[0]["x"] + 1.0, 1))
+
+
+def _behindSpinner(body, x):
+    """With a spinner, the motor former leaves room for the cowl behind it: at least 8 % of the length."""
+    start, end = _length(body)
+    return max(x, round(start + 0.08 * (end - start), 1)) if FO.spinnerOf(body) else x
 
 
 def lastRoomyX(body, size=STRINGER_SIZE):
@@ -515,15 +522,14 @@ def _check(body):
     """The formers do not overlap, lie in the fuselage behind the motor former, and the values make sense; else ``ValueError``."""
     start, end = _length(body)
     formers = [formerValues(o) for o in formersOf(body)]
-    motors = [f for f in formers if f["motor"]]
     previous = start
     for f in formers:
         if f["thickness"] <= 0:
             raise ValueError(translate("Fuselage", "a former needs a thickness"))
         if f["motor"] and not start < f["x"] < end - f["thickness"]:
             raise ValueError(translate("Fuselage", "the motor former must be inside the fuselage, behind the nose"))
-        if f["x"] < previous - 1e-6 or f["x"] + f["thickness"] > end + 1e-6 or (motors and f["x"] < motors[0]["x"]):
-            raise ValueError(translate("Fuselage", "the former at %.1f mm overlaps another one or is not between the motor former and the tail") % f["x"])
+        if f["x"] < previous - 1e-6 or f["x"] + f["thickness"] > end + 1e-6:
+            raise ValueError(translate("Fuselage", "the former at %.1f mm overlaps another one or is not between the nose and the tail") % f["x"])
         previous = f["x"] + f["thickness"]
         if min(f["border"], f["bar_width"], f["hole_diameter"], f["passage_width"], f["passage_height"]) <= 0:
             raise ValueError(translate("Fuselage", "the sizes of the lightening must be positive"))
@@ -534,12 +540,17 @@ def _check(body):
 
 
 def _label(body):
-    """C0 is the motor former, then C1, C2... towards the tail; L1, L2... the stringers. A name given by the user is kept."""
-    number = 0
+    """C0 is the motor former, then C1, C2... towards the tail; the formers of the cowl, ahead of it, are Cowl1, Cowl2...; L1, L2... the
+    stringers. A name given by the user is kept."""
+    number = cowl = 0
+    motor = next((o.X for o in formersOf(body) if o.Motor), None)
+    word = translate("Fuselage", "Cowl")
     for obj in formersOf(body):
-        number += 0 if obj.Motor else 1
-        if re.match(r"(C\d+|Former\d*)\d*$", obj.Label):
-            obj.Label = "C0" if obj.Motor else "C%d" % number
+        ahead = not obj.Motor and motor is not None and obj.X < motor
+        cowl += 1 if ahead else 0
+        number += 0 if obj.Motor or ahead else 1
+        if re.match(r"(C\d+|Former\d*|%s\d+)\d*$" % re.escape(word), obj.Label):
+            obj.Label = "C0" if obj.Motor else "%s%d" % (word, cowl) if ahead else "C%d" % number
     for n, obj in enumerate(stringersOf(body), 1):
         if re.match(r"(L\d+|Stringer\d*)\d*$", obj.Label):
             obj.Label = "L%d" % n
@@ -618,6 +629,10 @@ def createStructure(body, motor=None, motor_thickness=MOTOR_THICKNESS, formers=N
         stringers = [{"angle_start": a, "angle_end": a} for a in (45.0, -45.0)]
     stringers = [_known(s, STRINGER_FIELDS) for s in stringers]
     lightening = _known({"lightening": lightening}, FORMER_FIELDS)["lightening"]
+
+    front = _length(body)[0]
+    if FO.spinnerOf(body) and all(abs(x - front) > t for x, t in formers) and motor - front >= FORMER_THICKNESS:
+        formers = [(front, FORMER_THICKNESS)] + formers  # the front former of the cowl, apart from the motor former
 
     def make():
         if old is not None:

@@ -30,6 +30,26 @@ def stationLabels(panels):
     return out
 
 
+def planformOutline(panels):
+    """What to draw from the points of ``planformSteps``: the leading edge (orange), the trailing edge (cyan), the chord of each station and, on the
+    nose-on plan, the path of the wing (its dihedral)."""
+    count = 2 * (panels + 1)
+
+    def draw(points):
+        lines = []
+
+        def chain(part, colour):
+            lines.extend((a, b, colour) for a, b in zip(part, part[1:]) if a is not None and b is not None)
+
+        chain(points[0:count:2], (1.0, 0.45, 0.0))
+        chain(points[1:count:2], (0.0, 0.75, 1.0))
+        lines.extend((a, b, (0.2, 0.5, 1.0)) for a, b in zip(points[0:count:2], points[1:count:2]) if a is not None and b is not None)
+        chain(points[count:], (1.0, 0.2, 0.85))
+        return lines, []
+
+    return draw
+
+
 def planformRows(points, side_points=None, ribs=DEFAULT_RIBS, tolerance=0.5, axis="y"):
     """The rows of the wizard table from the clicked points. ``points``: the world points of the top plan, ``2 * (panels + 1)`` of them (leading
     edge, trailing edge, station by station from the root). ``side_points``: optionally one world point per station on the side plan. Returns
@@ -63,6 +83,24 @@ def planformRows(points, side_points=None, ribs=DEFAULT_RIBS, tolerance=0.5, axi
         })
     report = {"origin": stations[0][0], "station_y_gap": [abs(sp.y - y) for sp, y in zip(side_points, ys)] if side_points is not None else []}
     return rows, report
+
+
+def toAxis(rows, report, axis, least):
+    """The rows of a surface whose root was clicked away from the axis of the aircraft (where it meets the fuselage): the first panel is carried
+    on to the axis, along its own leading and trailing edges. ``axis``: the y of the axis on the plan; ``least``: under this distance the root
+    is on it already. Returns ``(rows, origin, rise)``: the root leading edge on the axis, and how far below the clicked root it is (dihedral)."""
+    origin = report["origin"]
+    off = origin.y - axis
+    if off <= least:
+        return rows, FreeCAD.Vector(origin.x, axis, origin.z), 0.0
+    first = dict(rows[0])
+    k = off / first["span"]
+    moved = FreeCAD.Vector(origin.x - first["sweep"] * k, axis, origin.z)
+    rise = first["dihedral"] * k
+    first["root_chord"] = max(first["root_chord"] + (first["root_chord"] - first["tip_chord"]) * k, 1.0)
+    for key in ("span", "sweep", "dihedral"):
+        first[key] *= 1.0 + k
+    return [first] + list(rows[1:]), moved, rise
 
 
 def surfacePlans(found, role):
@@ -103,7 +141,7 @@ class PlanformTracer:
             steps += [(side_plane, translate("PlanTrace", "Nose-on plan: the wing at station %d of %d") % (i + 1, panels + 1)) for i in range(panels + 1)]
         self.collector = PointCollector(gui_view, steps, self._finish, prompt, cancelled, title=translate("PlanTrace", "Read the shape off the plans"),
                                         explanation=translate("PlanTrace", "For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) on the plan. The wheel zooms."),
-                                        main=FreeCADGui.getMainWindow())
+                                        main=FreeCADGui.getMainWindow(), draw=planformOutline(panels))
 
     def _finish(self, points):
         count = 2 * (self.panels + 1)

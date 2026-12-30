@@ -136,6 +136,15 @@ def planformSteps(wizard, surface, panels):
     return steps
 
 
+def axisOfTop(wizard, plans):
+    """The y of the axis of the aircraft on the top plan, from the points of the scale step (the nose and the tail, else the middle of the two
+    wing tips); None when the plans were not scaled that way."""
+    saved = (wizard.spec.get("picks") or {}).get("scale") or {}
+    tops = [PS.worldOf(plans["top"], (p[1], p[2])) for p in saved.get("points", []) if p[0] == "top"] if "top" in plans else []
+    pair = tops[2:4] if len(tops) >= 4 else tops[:2]
+    return sum(p.y for p in pair) / 2.0 if len(pair) == 2 else None
+
+
 def planformApply(wizard, surface, panels, steps, points):
     """The rows of ``surface`` from the points clicked. ``PlanError`` (the points stay, the user redoes the wrong one) when they cannot make a surface."""
     from airplanedesign.modules.airPlanePlans import planTrace as PT
@@ -146,11 +155,18 @@ def planformApply(wizard, surface, panels, steps, points):
     count = 2 * (panels + 1)
     side_points = list(points[count:]) if (side is not None and surface == "wing") else None
     rows, report = PT.planformRows(list(points[:count]), side_points, axis=axis)
-    wizard.spec.setdefault("origins", {})[surface] = tuple(report["origin"])  # the clicked root leading edge on the plan this surface was read on
+    origin, off, rise = report["origin"], 0.0, 0.0
+    centre = axisOfTop(wizard, plans) if surface != "fin" else None
+    if centre is not None:
+        clicked = origin.y
+        rows, origin, rise = PT.toAxis(rows, report, centre, 0.006 * float(wizard.spec["span"]))
+        off = clicked - centre
+    wizard.spec.setdefault("origins", {})[surface] = tuple(origin)  # the root leading edge, on the axis, on the plan this surface was read on
     if surface == "wing":  # where the root leading edge is on the top plan and a point of the root on the nose-on plan: the plans are aligned on them at the end
-        wizard.spec["alignment"] = {"top": tuple(report["origin"])}
+        wizard.spec["alignment"] = {"top": tuple(origin)}
         if side_points:
-            wizard.spec["alignment"]["side"] = tuple(side_points[0])
+            root = side_points[0]  # the same point of the root, taken to the axis on the nose-on plan too
+            wizard.spec["alignment"]["side"] = (root.x, root.y - off, root.z - rise)
     if surface == "vtail":  # the top view shows the projection of the halves: their length is longer by the angle of the V
         for row in rows:
             row["span"] /= math.cos(math.radians(float(wizard.spec["vangle"])))
@@ -239,6 +255,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.wingPosition.setCurrentIndex(max(self.wingPosition.findData(fuselage["position"]), 0))
             self.cutSeats.setChecked(bool(fuselage["seats"]))
             self.makeStructure.setChecked(bool(fuselage["structure"]))
+            self.spinnerSpin.setValue(float(fuselage.get("spinner", 0.0)))
             self._mark("fuselage", bool(fuselage.get("outlines")))
             outlines = (spec.get("picks") or {}).get("fuselage")
             if outlines:
@@ -435,7 +452,7 @@ def makeWizard(doc, parent=None, plane=None):
             try:
                 if key == "sheet":
                     return self._cutSheet()
-                need = {"scale": ("top",), "points": ("front",), "wing": (), "tail": (), "fin": (), "fuselage": ("front", "top")}[key]
+                need = {"scale": ("top",), "points": ("front",), "wing": (), "tail": (), "fin": (), "fuselage": ("front", "top"), "proposal": ("front", "top"), "spinner": ("front",)}[key]
                 self.plane()
                 plans = self.plans()
                 surface = {"wing": "wing", "tail": "vtail" if self.spec["tail"] == "v" else "stabiliser", "fin": "fin"}.get(key)
@@ -459,16 +476,25 @@ def makeWizard(doc, parent=None, plane=None):
                     if not ok:
                         return False
                     steps = planformSteps(self, surface, panels)
-                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key, "%s:%d" % (surface, panels))
+                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key, "%s:%d" % (surface, panels), PT.planformOutline(panels))
                 if key == "scale":
                     steps = calibrationSteps(self)
                     return self._run(steps, lambda points: calibrationApply(self, steps, points), key)
+                if key in ("fuselage", "proposal") and self.proposal is None and not self.spinnerSpin.value() and "front" in plans and self.askSpinnerFirst():
+                    return self._spinnerThen(plans, key)
                 if key == "fuselage":
                     count = self.outlinePoints.value()
                     steps = fuselageSteps(self, count)
                     from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
 
-                    return self._run(steps, lambda points: fuselageApply(self, count, points), key, "outlines", FT.symmetry(count))
+                    proposal, self.proposal = self.proposal, None
+                    return self._run(steps, lambda points: fuselageApply(self, count, points), key, "outlines", FT.symmetry(count), proposal)
+                if key == "spinner":
+                    from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+                    return self._run(FT.spinnerSteps(plans["front"]), lambda points: self.spinnerSpin.setValue(FT.spinnerLength(points)), key, "spinner")
+                if key == "proposal":
+                    return self._propose(plans)
                 steps = anchorSteps(self)
                 return self._run(steps, lambda points: anchorApply(self, steps, points), key)
             except PI.PlanError as exc:
@@ -494,7 +520,40 @@ def makeWizard(doc, parent=None, plane=None):
                 self.show()
             return True
 
-        def _run(self, steps, finish, key, what="", draw=None):
+        def askSpinnerFirst(self):
+            """Whether the spinner is to be read before the fuselage, none being given: it is a part of its own."""
+            answer = QtWidgets.QMessageBox.question(self, self.windowTitle(), translate("AircraftWizard", "No propeller spinner is given. Read it on the profile first, so that it is not part of the fuselage? (No: a glider, or no spinner)"))
+            return answer == QtWidgets.QMessageBox.Yes
+
+        def _spinnerThen(self, plans, key):
+            """The two points of the spinner, then the step ``key``."""
+            from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+            from PySide import QtCore
+
+            def finish(points):
+                self.spinnerSpin.setValue(FT.spinnerLength(points))
+                self._mark("spinner")
+                if self.spinnerSpin.value():
+                    QtCore.QTimer.singleShot(0, lambda: self.runStep(key))  # once this panel is gone
+
+            return self._run(FT.spinnerSteps(plans["front"]), finish, "spinner", "spinner")
+
+        def _propose(self, plans):
+            """The nose and the tail on both plans, then the outlines step with its points already on the drawing."""
+            from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+            from PySide import QtCore
+
+            count = self.outlinePoints.value()
+
+            def finish(ends):
+                self.proposal = FT.proposedPoints(plans["front"], plans["top"], ends, count, self.spinnerSpin.value())
+                QtCore.QTimer.singleShot(0, lambda: self.runStep("fuselage"))  # once this panel is gone
+
+            return self._run(FT.endsSteps(plans["front"], plans["top"]), finish, "proposal", "ends")
+
+        def _run(self, steps, finish, key, what="", draw=None, initial=None):
             """Collect the points ``steps`` of the step ``key`` (the wizard hides itself); ``finish(points)`` applies them when the user validates."""
             from airplanedesign.modules.airPlanePlans.pointCollector import PointCollector
 
@@ -520,7 +579,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.hide()
             title = self.steps[key][0].text().rstrip(".")
             self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, apply, prompt, back, finished, title=title,
-                                            explanation=WH.stepExplanation(key), main=main, initial=savedPoints(self.spec, key, what, steps), draw=draw)
+                                            explanation=WH.stepExplanation(key), main=main, initial=initial or savedPoints(self.spec, key, what, steps), draw=draw)
             return True
 
         # ------------------------------------------------------------------ page 3
@@ -542,10 +601,30 @@ def makeWizard(doc, parent=None, plane=None):
             self.makeStructure = QtWidgets.QCheckBox(translate("AircraftWizard", "Formers and stringers (traditional build)"))
             self.makeStructure.setChecked(True)
             form.addRow(self.makeStructure)
+            self.spinnerSpin = QtWidgets.QDoubleSpinBox()
+            self.spinnerSpin.setRange(0.0, 2000.0)
+            self.spinnerSpin.setSuffix(" mm")
+            self.spinnerSpin.setSpecialValueText(translate("AircraftWizard", "none"))
+            form.addRow(translate("AircraftWizard", "Propeller spinner"), self.spinnerSpin)
+
+            def step(key, text, tip=""):
+                button, status = QtWidgets.QPushButton(text), QtWidgets.QLabel(translate("AircraftWizard", "not done"))
+                button.setToolTip(tip)
+                line = QtWidgets.QHBoxLayout()
+                line.addWidget(button, 2)
+                line.addWidget(status, 1)
+                form.addRow(line)
+                self.steps[key] = (button, status)
+                button.clicked.connect(lambda _c=False: self.runStep(key))
+
+            self.proposal = None
+            step("spinner", translate("AircraftWizard", "Read the propeller spinner on the profile..."))
             self.outlinePoints = QtWidgets.QSpinBox()
             self.outlinePoints.setRange(3, 30)
             self.outlinePoints.setValue(10)
             form.addRow(translate("AircraftWizard", "Points on each line"), self.outlinePoints)
+            step("proposal", translate("AircraftWizard", "Preposition the points on the plans..."),
+                 translate("AircraftWizard", "Click the nose and the end of the fuselage (before the rudder) on each plan: the points are placed on the drawing, for you to correct"))
             button = QtWidgets.QPushButton(translate("AircraftWizard", "Read the outlines of the fuselage..."))
             button.setToolTip(translate("AircraftWizard", "Optional: without them the fuselage is a plain one, to shape afterwards"))
             status = QtWidgets.QLabel(translate("AircraftWizard", "not done"))
@@ -559,12 +638,12 @@ def makeWizard(doc, parent=None, plane=None):
             return page
 
         def _fuselageToggled(self, on):
-            for widget in (self.wingPosition, self.cutSeats, self.makeStructure, self.outlinePoints, self.steps["fuselage"][0]):
+            for widget in (self.wingPosition, self.cutSeats, self.makeStructure, self.spinnerSpin, self.outlinePoints, *(self.steps[k][0] for k in ("fuselage", "spinner", "proposal"))):
                 widget.setEnabled(on)
 
         def _readFuselagePage(self):
             self.spec["fuselage"].update(make=self.makeFuselage.isChecked(), position=self.wingPosition.currentData(), seats=self.cutSeats.isChecked(),
-                                         structure=self.makeStructure.isChecked())
+                                         structure=self.makeStructure.isChecked(), spinner=self.spinnerSpin.value())
 
         # ------------------------------------------------------------------ page 4
         def _generatePage(self):

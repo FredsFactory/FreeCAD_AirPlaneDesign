@@ -140,6 +140,15 @@ class FuselagePanel(QtWidgets.QWidget):
         self.results = QtWidgets.QLabel("")
         self.results.setWordWrap(True)
         layout.addWidget(self.results)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Propeller spinner (mm)")))
+        self.spinner = QtWidgets.QLineEdit()
+        self.spinner.setToolTip(translate("Fuselage", "Length taken off the nose for the spinner, not part of the fuselage (0: none, a glider)"))
+        self.spinner.editingFinished.connect(self._onSpinner)
+        row.addWidget(self.spinner)
+        layout.addLayout(row)
+        self.spinnerButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Read the spinner on the plan..."), self.askSpinner)
+        layout.addWidget(self.spinnerButton)
         self.modelButton = _button(QT_TRANSLATE_NOOP("Aircraft", "Quantities of the model..."), self.openModelQuantities, "Aircraft")
         layout.addWidget(self.modelButton)
         layout.addStretch(1)
@@ -178,6 +187,8 @@ class FuselagePanel(QtWidgets.QWidget):
         layout.addLayout(row)
         self.traceButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Read the outlines on the plans..."), self.askTrace)
         layout.addWidget(self.traceButton)
+        self.proposeButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Preposition the points on the plans..."), self.askProposal)
+        layout.addWidget(self.proposeButton)
         self.ruled = QtWidgets.QCheckBox(translate("Fuselage", "Straight lines between the stations"))
         self.ruled.toggled.connect(self._onRuled)
         layout.addWidget(self.ruled)
@@ -350,6 +361,7 @@ class FuselagePanel(QtWidgets.QWidget):
             self.list.addItem(translate("Fuselage", "%d: %.0f mm") % (i + 1, s["length"]))
         self.list.setCurrentRow(row)
         self.ruled.setChecked(bool(self.obj.Ruled))
+        self.spinner.setText("%g" % FO.spinnerOf(self.obj))
         self.results.setText(translate("Fuselage", "Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²")
                              % (float(self.obj.FuselageLength), self.obj.FuselageVolume.Value / 1e6, self.obj.WettedArea.Value / 1e4))
         plane = PI.planeOf(self.obj)
@@ -549,6 +561,18 @@ class FuselagePanel(QtWidgets.QWidget):
         if abs(value - round(shown, 2)) > 1e-9:  # the field only holds two decimals: leaving it must not round the model
             self.setValue(key, value)
 
+    def _onSpinner(self):
+        if self._loading or not self.alive():
+            return
+        try:
+            value = float(self.spinner.text().replace(",", "."))
+        except ValueError:
+            self.message.setText(translate("Fuselage", "'%s' is not a number") % self.spinner.text())
+            self.later()
+            return
+        if abs(value - FO.spinnerOf(self.obj)) > 1e-9:
+            self._attempt(FO.setStations, self.obj, None, None, None, value)
+
     def _onRuled(self, value):
         if not self._loading and self.alive():
             self._attempt(FO.setStations, self.obj, None, value)
@@ -590,10 +614,53 @@ class FuselagePanel(QtWidgets.QWidget):
         if ok:
             self.trace(count)
 
-    def trace(self, count):
-        import FreeCADGui
+    def askProposal(self):
+        count, ok = QtWidgets.QInputDialog.getInt(self, translate("Fuselage", "Preposition the points on the plans..."), translate("Fuselage", "Points on each line:"), 10, 3, 30)
+        if not ok:
+            return
+        if FO.spinnerOf(self.obj) or not self.askSpinnerFirst():
+            self.propose(count)
+            return
 
+        def then():
+            from PySide import QtCore
+
+            if self.alive() and FO.spinnerOf(self.obj):
+                QtCore.QTimer.singleShot(0, lambda: self.propose(count))  # once this panel is gone
+
+        self.askSpinner(then)
+
+    def askSpinnerFirst(self):
+        """Whether the spinner is to be read before the outlines, the fuselage having none."""
+        answer = QtWidgets.QMessageBox.question(self, translate("Fuselage", "Preposition the points on the plans..."), translate("Fuselage", "This fuselage has no propeller spinner. Read it on the plan first, so that it is not part of the fuselage? (No: a glider, or no spinner)"))
+        return answer == QtWidgets.QMessageBox.Yes
+
+    def askSpinner(self, then=None):
         from . import fuselageTrace
+
+        def start(view, back, main):
+            def finished():
+                back()
+                if callable(then):
+                    then()
+
+            return fuselageTrace.SpinnerTracer(view, self.obj, finished=finished, main=main)
+
+        self._read(start)
+
+    def propose(self, count):
+        from . import fuselageTrace
+
+        self._read(lambda view, back, main: fuselageTrace.EndsPicker(view, self.obj, count, lambda points: self.trace(count, points), finished=back, main=main))
+
+    def trace(self, count, proposal=None):
+        from . import fuselageTrace
+
+        self._read(lambda view, back, main: fuselageTrace.FuselageTracer(view, self.obj, count, finished=back, main=main, proposal=proposal))
+
+    def _read(self, start):
+        """``start(view, back, main window)`` reads something on the plans."""
+        import FreeCADGui
 
         def back():
             self.tracer = None
@@ -601,7 +668,7 @@ class FuselagePanel(QtWidgets.QWidget):
 
         try:
             view = FreeCADGui.getDocument(self.obj.Document.Name).ActiveView
-            self.tracer = fuselageTrace.FuselageTracer(view, self.obj, count, finished=back, main=FreeCADGui.getMainWindow())
+            self.tracer = start(view, back, FreeCADGui.getMainWindow())
         except ValueError as exc:
             self.message.setText(str(exc))
             return

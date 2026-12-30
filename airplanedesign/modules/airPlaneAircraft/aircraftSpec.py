@@ -39,7 +39,7 @@ def newSpec():
             # the points clicked on the plans, per step, in pixels of their image (they follow a plan that is moved or scaled): the wizard shows them again
             "picks": {},
             # the fuselage (roadmap 8.7.4b): made or not; the wing on it; the seats cut; formers and stringers; the outlines read on the plans
-            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}}}
+            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}, "spinner": 0.0}}
 
 
 def surfacesOf(spec):
@@ -236,17 +236,26 @@ def buildFuselage(doc, spec, plane, warnings):
 
     wanted = spec["fuselage"]
     for old in FO.fuselagesOf(plane):  # regenerating: the fuselage is made again too
-        for name in [o.Name for o in FS.formersOf(old) + FS.stringersOf(old)] + [old.Name]:
+        for name in [o.Name for o in FS.formersOf(old) + FS.stringersOf(old) + FO.spinnerObjects(old)] + [old.Name]:
             doc.removeObject(name)
     doc.recompute()  # the ribs give the sizes and the seats
     try:
         if wanted.get("outlines"):
-            body = FO.fuselageFromOutlines(doc, plane, *outlinesOnModel(spec, wanted["outlines"]))
+            lines = outlinesOnModel(spec, wanted["outlines"])
+            try:  # a station at the back of the spinner
+                body = FO.fuselageFromOutlines(doc, plane, *lines, spinner=float(wanted.get("spinner") or 0.0))
+            except ValueError:
+                body = FO.fuselageFromOutlines(doc, plane, *lines)  # the spinner is refused below, with its reason
         else:
             body = FO.createFuselage(doc, plane)
     except ValueError as exc:
         warnings.append("%s: %s" % (translate("Fuselage", "Fuselage"), exc))
         return None
+    if wanted.get("spinner"):
+        try:
+            FO.setStations(body, spinner=float(wanted["spinner"]))
+        except ValueError as exc:
+            warnings.append(str(exc))
     try:
         assembly.assemble(plane, wanted.get("position"), True, bool(wanted.get("seats", True)))
     except ValueError as exc:

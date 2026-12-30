@@ -36,7 +36,7 @@ def headline(labels, index, entered=None):
 class PickGuide:
     """The floating panel. ``labels``: what each point is (one text per click); ``explanation``: a few words on how to do it; ``cancel``: called by the Cancel button."""
 
-    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None, resume=None):
+    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None, resume=None, otherPlan=None):
         from PySide import QtCore, QtWidgets
 
         self.labels, self.index, self.cancel = list(labels), 0, cancel
@@ -67,7 +67,7 @@ class PickGuide:
         self.explanationLabel.setWordWrap(True)
         layout.addWidget(self.explanationLabel)
         if select is not None:
-            self.redoLabel = QtWidgets.QLabel(translate("PickGuide", "A wrong point? Click it in the list (ticked) and click it again on the plan. Validate when all the points are entered."))
+            self.redoLabel = QtWidgets.QLabel(translate("PickGuide", "A wrong point? Click it in the list (ticked) and click it again on the plan, or, once all are entered, drag it on the plan. Validate when all the points are entered."))
             self.redoLabel.setWordWrap(True)
             self.redoLabel.setStyleSheet("font-style: italic;")
             layout.addWidget(self.redoLabel)
@@ -85,6 +85,13 @@ class PickGuide:
             self.resumeButton.clicked.connect(self._resume)
             self.resumeButton.hide()
             buttons.addWidget(self.resumeButton)
+        self.planButton = None
+        if otherPlan is not None:
+            self.planButton = QtWidgets.QPushButton(translate("PickGuide", "Other plan"))
+            self.planButton.setFocusPolicy(QtCore.Qt.NoFocus)
+            self.planButton.setToolTip(translate("PickGuide", "Look at the next plan of this step, to move its points"))
+            self.planButton.clicked.connect(lambda: otherPlan())
+            buttons.addWidget(self.planButton)
         self.validateButton = None
         if validate is not None:
             self.validateButton = QtWidgets.QPushButton(translate("PickGuide", "Validate"))

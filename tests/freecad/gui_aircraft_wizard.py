@@ -268,7 +268,13 @@ try:
     again_points.show()
     pump(3)
     again_points.outlinePoints.setValue(3)
+    again_points.spinnerSpin.setValue(0.0)
+    again_points.askSpinnerFirst = lambda: True
     again_points.runStep("fuselage")
+    pump(3)
+    check("with no spinner given, the fuselage step reads it first, as its own two points", len(again_points.collector.steps) == 2, len(again_points.collector.steps))
+    again_points.collector.feed([px("front", 500, 300), px("front", 540, 300)])
+    again_points.collector.validate()
     pump(3)
     top_line, bottom_line = [px("front", x, 260) for x in (500, 800, 1100)], [px("front", x, 340) for x in (500, 800, 1100)]
     axis = [px("top", 700, 500), px("top", 1100, 500)]
@@ -278,6 +284,18 @@ try:
     check("the axis is drawn and the other side of the fuselage is shown as the mirror of the one clicked", len(lines) == 1 and len(mirrored) == 3
           and all(abs((a.y + b.y) / 2.0 - axis[0].y) < 0.5 and abs(a.x - b.x) < 0.5 for a, b in zip(side, mirrored)), (lines, mirrored, side))
     check("validated: the outlines and the axis are in the spec", again_points.collector.validate() and len(again_points.spec["fuselage"]["outlines"]["axis"]) == 2 and len(again_points.spec["fuselage"]["outlines"]["side"]) == 3, again_points.spec["fuselage"])
+    again_points.runStep("spinner")
+    pump(3)
+    spinner_points = [px("front", 500, 300), px("front", 560, 300)]
+    for i, point in enumerate(spinner_points):  # the points of the first reading are there: each is taken again
+        again_points.collector.guide._select(i)
+        again_points.collector.feed([point])
+    again_points.collector.validate()
+    pump(3)
+    read = spinner_points[1].x - spinner_points[0].x
+    check("the two points of the spinner, read on their own, fill its length, which can still be changed", read > 1 and abs(again_points.spinnerSpin.value() - read) < 0.1, (again_points.spinnerSpin.value(), read))
+    again_points.spinnerSpin.setValue(12.5)
+    check("and the value typed after is the one kept", again_points.spinnerSpin.value() == 12.5)
     again_points.reject()
     pump(3)
     check("Cancel on a reopened aircraft leaves it, its plans and its surfaces", plane.Name in [o.Name for o in doc.Objects] and len(plane.Wings) == plane_wing_count and len(PI.plans(doc, plane)) == 3)
