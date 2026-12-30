@@ -21,6 +21,8 @@ __title__ = "FreeCAD Airplane Design - planeTaskPanel"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
+from airplanedesign.i18n import translate
+
 from .planeCommon import FreeCAD, FreeCADGui, QtGui, ui_path  # noqa: F401
 
 
@@ -33,6 +35,16 @@ class PlaneTaskPanel:
         path_to_ui = ui_path("airPlaneDesignEdit.ui")
         self.form = FreeCADGui.PySideUic.loadUi(path_to_ui)
         self.update(vobj)
+        layout = self.form.layout()
+        if layout is not None:
+            button = QtGui.QPushButton(translate("Aircraft", "Quantities of the model..."))
+            button.clicked.connect(lambda _checked=False: self.showQuantities())
+            layout.addWidget(button)
+
+    def showQuantities(self):
+        from airplanedesign.modules.airPlaneAircraft import quantitiesPanel
+
+        quantitiesPanel.show(self.obj.Object)
 
     def isAllowedAlterSelection(self):
         return True

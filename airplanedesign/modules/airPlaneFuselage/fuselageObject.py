@@ -105,9 +105,17 @@ def section(s):
     return wire
 
 
+def _alike(sections):
+    """When the sections are not made of as many edges (a rounded rectangle next to an ellipse), each one of several edges becomes one smooth
+    curve: the loft through unlike sections can cross itself where they change much, and nothing can then be cut in it."""
+    if len({len(s.Edges) for s in sections if s.ShapeType == "Wire"}) < 2:
+        return sections
+    return [_periodic(s.discretize(65)[:-1]) if s.ShapeType == "Wire" and len(s.Edges) > 1 else s for s in sections]
+
+
 def buildShape(stations, ruled=False):
     """``(solid, wetted area)`` of the checked ``stations``; ``ValueError`` when no sound solid comes out."""
-    sections = [section(s) for s in stations]
+    sections = _alike([section(s) for s in stations])
     try:
         solid = Part.makeLoft(sections, True, ruled, False, 3)
     except Part.OCCError as exc:
@@ -120,6 +128,69 @@ def buildShape(stations, ruled=False):
     return solid, solid.Area - ends
 
 
+def _addSeats(obj):
+    if "Seats" not in obj.PropertiesList:
+        # global: the surfaces live in frames of their own; the frames are linked too so that moving one recomputes the fuselage
+        obj.addProperty("App::PropertyLinkListGlobal", "Seats", GROUP, "The surfaces whose seats are cut in the fuselage, and their frames")
+
+
+def seatedSurfaces(obj):
+    return [o for o in getattr(obj, "Seats", []) if "WingPanels" in o.PropertiesList]
+
+
+def setSeats(obj, surfaces):
+    """Cut the seats of ``surfaces`` in the fuselage (none: a whole body); part of the caller's undo step."""
+    from airplanedesign.modules.airPlaneWing import wingFrame as WF
+
+    obj.Seats = list(surfaces) + [f for f in (WF.frameOf(w) for w in surfaces) if f is not None]
+    obj.touch()
+
+
+def _cuts(solid, prism):
+    result = solid.cut(prism)
+    return result.isValid() and bool(result.Solids)
+
+
+def _structure(obj):
+    """The formers and stringers of the fuselage ``obj``."""
+    return [o for o in obj.InList if type(getattr(o, "Proxy", None)).__name__ in ("FuselageFormer", "FuselageStringer")]
+
+
+def checkBuilt(obj):
+    """Recompute inside the running undo step; ``ValueError`` with the reason when the fuselage, or its structure, cannot be built. The step
+    is then to be aborted."""
+    obj.Document.recompute()
+    for part in [obj] + _structure(obj):
+        if "Invalid" in part.State:
+            raise ValueError(part.getStatusString())
+
+
+def restore(obj):
+    """After a refused change: the shapes of before, and no error flag left by the attempt."""
+    for part in [obj] + _structure(obj):
+        part.touch()
+    obj.Document.recompute()
+
+
+def _seated(obj, solid):
+    """``solid`` (at the origin of the fuselage) less the seats."""
+    surfaces = seatedSurfaces(obj)
+    if not surfaces:
+        return solid
+    from .assembly import seatPrisms
+
+    back = obj.Placement.inverse().toMatrix()
+    prisms = seatPrisms(obj, surfaces)
+    for prism in prisms:
+        prism.transformShape(back)
+    cut = solid.cut(prisms)
+    if not cut.isValid() or not cut.Solids:
+        blocking = [w.Label for w, prism in zip(surfaces, prisms) if not _cuts(solid, prism)]
+        raise ValueError(translate("Fuselage", "the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off")
+                         % (", ".join(blocking) or ", ".join(w.Label for w in surfaces)))
+    return cut.Solids[0] if len(cut.Solids) == 1 else cut
+
+
 class Fuselage:
     def __init__(self, obj, stations, ruled=False):
         obj.Proxy = self
@@ -129,13 +200,17 @@ class Fuselage:
             obj.addProperty(kind, name, GROUP, TOOLTIPS[name])
             obj.setEditorMode(name, 1)  # read only
         obj.addProperty("App::PropertyBool", "Ruled", GROUP, TOOLTIPS["Ruled"]).Ruled = ruled
+        _addSeats(obj)
         _write(obj, stations)
+
+    def onDocumentRestored(self, obj):
+        _addSeats(obj)
 
     def execute(self, obj):
         stations = F.checkStations(stationsOf(obj))
         placement = obj.Placement
         solid, wetted = buildShape(stations, obj.Ruled)
-        obj.Shape = solid
+        obj.Shape = _seated(obj, solid)  # length, volume and wetted area are those of the whole body
         obj.Placement = placement
         obj.FuselageLength = stations[-1]["x"] - stations[0]["x"]
         obj.FuselageVolume = solid.Volume
@@ -229,11 +304,16 @@ def setStations(obj, stations=None, ruled=None, position=None):
     ruled = bool(obj.Ruled if ruled is None else ruled)
     buildShape(stations, ruled)
     at = None if position is None else FreeCAD.Vector(*[float(v) for v in position])
-    with undoStep(obj.Document, translate("UndoStep", "Change the fuselage")):
-        _write(obj, stations)
-        obj.Ruled = ruled
-        if at is not None:
-            obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+    try:
+        with undoStep(obj.Document, translate("UndoStep", "Change the fuselage")):
+            _write(obj, stations)
+            obj.Ruled = ruled
+            if at is not None:
+                obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
+            checkBuilt(obj)  # the seats and the structure too: nothing is kept that cannot be built
+    except ValueError:
+        restore(obj)
+        raise
 
 
 def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):
@@ -246,3 +326,8 @@ def fuselageFromOutlines(doc, plane, top, bottom, side, count=10, obj=None):
         return createFuselage(doc, plane, stations=stations, position=(x, 0.0, z))
     setStations(obj, stations, position=(x, 0.0, z))
     return obj
+
+
+def editSegments(obj, change, *arguments):
+    """``change(stations, *arguments)`` (``setSegment``, ``splitSegment``, ...) applied to the fuselage, as ONE undo step."""
+    setStations(obj, change(stationsOf(obj), *arguments))

@@ -67,11 +67,14 @@ Use **Create a Plane**. The plane is a group in the model tree: select it before
 
 ## The aircraft wizard
 
-*Air Plane Design > Aircraft wizard...* makes a whole aircraft in three pages (you can go back):
+To have Claude build the aircraft from a description, see the [prompt skeleton](AIRCRAFT_PROMPT.md).
+
+*Air Plane Design > Aircraft wizard...* makes a whole aircraft in four pages (you can go back):
 
 1. **The aircraft**: name, description, **target span**, the profile of the wing, of the stabiliser and of the fin (a NACA code or a `.dat` file; plank profiles are announced for later), and the tail: **conventional** (stabiliser and fin) or **V tail** (one surface turned by the angle of the V, 40 degrees by default). The same page offers the **moving parts**: ailerons and flaps on the wing, and for each tail surface *fixed*, its control surface (elevator, rudder) or *all-moving*; nothing is asked for at first. A part that cannot be made is reported after the aircraft is built.
 2. **The three views** (optional; without them the surfaces take the proportions of the span: a wing of aspect ratio 7, a stabiliser of 35 % of the span, a fin of 14 %): *a* cut the three-view sheet, *b* scale the plans (click the two wing tips: the target span is the length; then the nose and the tail on the top plan and on the profile), *c* click on the profile the nose and the leading edge of the root of the wing, of the stabiliser (or V tail) and of the fin, *d, e, f* read the shape of each surface (leading and trailing edge of each station). Each step can be done again; the plans go in the tree of the aircraft, which is made when the first plan arrives.
-3. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces, **each in a frame of its own** (a container that carries its position and its direction: the wing's sits at the origin, the fin's points up, the V tail's is tilted), the tail frames at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
+3. **The fuselage** (ticked by default): the wing **high, in the middle or low** on it, the tail resting on it, the **seats** of the surfaces cut out, and **formers and stringers** for a traditional build (each can be left out). *Read the outlines of the fuselage...* follows the top and the bottom line on the profile, then one side on the top plan, each from the tip of the nose to the tail; without it the fuselage is a plain one. What cannot be made is reported after the aircraft is built. From a script: the `fuselage` key of `build_aircraft`.
+4. **The generation**: a summary tells what comes from the plans and what from the proportions; *Generate the aircraft* makes the wing at the origin and the tail surfaces, **each in a frame of its own** (a container that carries its position and its direction: the wing's sits at the origin, the fin's points up, the V tail's is tilted), the tail frames at the clicked points, in one undo step. Cancel removes the aircraft the wizard made for the plans.
 
 **Wrong point?** Click it in the list of the panel (ticked) and click it again on the plan: the wizard then goes back to where it was. The points are only collected; when all are entered, **Validate** applies the step (the scale, the main points, the shape of a surface), and a refused value is shown in the panel with the points kept.
 
@@ -237,16 +240,23 @@ The [wing structure tutorial](STRUCTURE_TUTORIAL.md) describes every parameter.
 
 ## Fuselage
 
-*Air Plane Design > Fuselage...* makes the fuselage of the aircraft and opens its station table; it opens the table again when the fuselage exists (double-click on the fuselage does the same).
+*Air Plane Design > Fuselage...* makes the fuselage of the aircraft and shows it in the **model panel**, docked on the right (a double-click on the fuselage does the same). It is the panel of the wings: it shows what is selected in the tree, a wing or a fuselage. A new fuselage takes the reference dimensions of the plane when they are given, else it is sized from the span.
 
-- A new fuselage takes the reference dimensions of the plane when they are given (an aircraft made by the wizard has its length and the place of its nose), else it is in proportion to the span.
-- **One row per station**, from the nose to the tail: distance from the nose, width, height, height of the centre, shape (round, ellipse, rounded rectangle with its corner radius, or an outline read from a `.dat` file with one `y z` per line). A width and height of 0 at an end make a point.
-- *Add a station* puts one half way to the next; *Straight lines between the stations* replaces the smooth surface by a ruled one.
-- **Read the outlines on the plans...** (the profile and the top plan cut and scaled first): choose the number of points per line, then click the top line and the bottom line on the profile, and one side on the top plan, each from the nose to the tail; leave the canopy out. A point can be redone before *Validate*. The stations are put where the shape bends most.
-- The window shows the length, the volume and the wetted area. Each change is one undo step; a change that cannot make a sound solid is refused.
-- From a script: `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`.
+On the left, the list of **segments** from the nose to the tail (a segment goes from one section to the next), the legend of the handles and the buttons *Insert* (cuts the segment in two), *Duplicate* (adds a segment of the same length) and *Delete*. On the right, the tabs:
 
-Not there yet: a sketch as a section, the junctions with the wing and the tail, the structure (formers, stringers).
+- **Quantities**: length, volume, wetted area, and the quantities of the model.
+- **Segment**: its length (what is behind moves) and, for the start and end sections, width, height, height of the centre, shape (round, ellipse, rounded rectangle, `.dat` outline) and corner; two neighbours share a section. A width and height of zero at one end make a point. **Read the outlines on the plans...** makes the segments again from the profile and the top plan (cut and scaled first; leave the canopy out). *Straight lines between the stations* replaces the smooth surface.
+- **Formers**: *Create the formers and stringers* builds the traditional structure. Each former and stringer is an object, **under the fuselage** in the tree; selecting one shows it in the panel. At the top, the chosen segment: the **number of formers** between its ends, their thickness and **lightening** (none, central opening, opening with cross pieces, round holes, rectangular passage) with its rim and sizes. Below, the list of the formers: position, thickness and lightening of each; a former set by hand keeps *its own settings* and its segment leaves it alone. The motor former (C0, 4 mm) is solid; nothing is built ahead of it. An opening always leaves wood under the notches, and a former too small stays solid.
+- **Structure**: the **stringers**. A *flat* (width, thickness) or *round* (diameter) section; *rigid* (a straight rod from the first former to the last) or flexible (a loft anchored on every former); placed by its **angle** around the section at the start and the end (0°: side, 90°: top), under the skin, on both sides by default. The formers are notched, or drilled when the stringer passes inside. Then the wing *high*, *middle* or *low*, the tail resting on the fuselage, the seats cut, and *Assemble*.
+- **Manufacturing**: the formers as DXF at 1:1 (`Fuselage_formers.dxf`), with the width of the cut of the tool, and the list of parts with the length of the stringers.
+
+**Handles** (while the panel is shown): on each section an orange ball on top and underneath (height), a cyan one on one side (width), a magenta one on the other (moves the section). Drag, release: one undo step; Escape cancels, Shift keeps one axis, Alt moves along the line of sight. Right click: add or remove a section. *Outline* keeps the ghost on screen. The chosen segment is marked with a thick line.
+
+Each change is one undo step; a shape, seats or a structure that cannot be built are refused. From a script: `create_fuselage`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment`, `set_fuselage`, `fuselage_from_outlines`, `assemble_aircraft`, `create_fuselage_structure`, `describe_fuselage_structure`, `set_fuselage_segment_formers`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `export_fuselage_parts`. Example: `examples/complete-aircraft.py`. The structure takes a few seconds to compute again after a change.
+
+**Quantities of the model** (menu *Quantities of the model...*, or the button of the plane's panel; from a script: `model_quantities`, `set_model_data`, `export_model_quantities`). The table follows every change of the model; type the mass and the static margin at the top (kept on the plane, undoable) and *Export to CSV...* writes it. It gives: area, span, aspect ratio, mean chord and volume of the wing, stabiliser and fin; length, volume and wetted area of the fuselage; tail volume coefficients; an estimated neutral point; the centre of gravity for the static margin (from the wing root leading edge and from the nose); with a mass in grams, the wing loading. The neutral point counts the wing and the tail only, not the fuselage nor the propeller: balance a little ahead for a first flight.
+
+Not there yet: a sketch as a section.
 
 ## Plans: the three views of a model
 

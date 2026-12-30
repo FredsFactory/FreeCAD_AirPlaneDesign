@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import FreeCAD
 import FreeCADGui
+import Part
 
 if not hasattr(FreeCADGui, "addLanguagePath"):
     FreeCADGui.addLanguagePath = lambda *a, **k: None
@@ -24,7 +25,11 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 from airplanedesign import automation as A
 from airplanedesign.core import fuselage as F
+from airplanedesign.modules.airPlaneFuselage import assembly
 from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+from airplanedesign.modules.airPlaneWing import wingFrame as WF
+from airplanedesign.undo import undoStep
 
 failures = []
 
@@ -110,9 +115,9 @@ check("saved and opened again, the fuselage is the same", again["ok"] and again[
 check("the facade answers in JSON", bool(json.dumps(again)))
 
 # ---------------------------------------------------------------- the table
-from airplanedesign.modules.airPlaneFuselage.fuselagePanel import FuselagePanel
+from airplanedesign.modules.airPlaneFuselage import fuselagePanel
 
-panel = FuselagePanel(body)
+dock = fuselagePanel.FuselagePanel()
 
 
 def settle():
@@ -120,34 +125,74 @@ def settle():
         app.processEvents()
 
 
-rows = panel.table.rowCount()
-panel.table.setCurrentCell(1, 0)
-panel.addStation()
+dock.showFuselage(body)
 settle()
-check("the table adds a station half way", panel.table.rowCount() == rows + 1 and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6, FO.stationsOf(body))
-panel.table.item(2, 1).setText("150")
+count = len(FO.stationsOf(body)) - 1
+check("the panel lists the segments and has its five tabs", dock.list.count() == count and dock.tabs.count() == 5, (dock.list.count(), count))
+dock.list.setCurrentRow(1)
+start = FO.stationsOf(body)[1]["x"]
+length, total = FO.stationsOf(body)[2]["x"] - start, FO.stationsOf(body)[-1]["x"]
+undos = doc.UndoCount
+dock.length.setText("%g" % (length + 20))
+dock.length.editingFinished.emit()
 settle()
-check("a cell changes the fuselage", FO.stationsOf(body)[2]["width"] == 150 and body.Shape.isValid())
-panel.table.item(2, 0).setText("9999")
+check("a new length moves what is behind, one undo step", abs(FO.stationsOf(body)[-1]["x"] - total - 20) < 1e-6 and doc.UndoCount == undos + 1, FO.stationsOf(body)[-1]["x"])
+dock.edits["start_width"].setText("150")
+dock.edits["start_width"].editingFinished.emit()
 settle()
-check("a refused cell is explained and put back", panel.message.text() and abs(FO.stationsOf(body)[2]["x"] - 105) < 1e-6 and panel.table.item(2, 0).text() == "105")
-panel.table.setCurrentCell(2, 0)
-panel.removeStation()
+check("a section value changes the fuselage", FO.stationsOf(body)[1]["width"] == 150 and body.Shape.isValid())
+dock.edits["end_width"].setText("-5")
+dock.edits["end_width"].editingFinished.emit()
 settle()
-check("the table removes a station", panel.table.rowCount() == rows)
+check("a refused value is explained and put back", dock.message.text() and FO.stationsOf(body)[2]["width"] >= 0 and dock.edits["end_width"].text() != "-5")
+dock.insertSegment()
+settle()
+check("Insert cuts the segment in two", dock.list.count() == count + 1)
+dock.deleteSegment()
+settle()
+check("Delete takes one out", dock.list.count() == count)
+total = FO.stationsOf(body)[-1]["x"]
+here = FO.stationsOf(body)[2]["x"] - FO.stationsOf(body)[1]["x"]
+dock.duplicateSegment()
+settle()
+check("Duplicate adds a segment of the same length", dock.list.count() == count + 1 and abs(FO.stationsOf(body)[-1]["x"] - total - here) < 1e-6 and body.Shape.isValid())
 dat = os.path.join(tempfile.mkdtemp(), "o.dat")
 with open(dat, "w") as handle:
     handle.write("o\n0 0\n1 0\n1 1\n0 1\n")
-panel.importOutline(1, dat)
+dock.importOutline("start", dat)
 settle()
-check("the table imports an outline", FO.stationsOf(body)[1]["shape"] == "outline" and body.Shape.isValid(), FO.stationsOf(body)[1])
-from airplanedesign.modules.airPlaneFuselage import fuselagePanel
+check("an outline for one end of a segment", FO.stationsOf(body)[dock.currentSegment()]["shape"] == "outline" and body.Shape.isValid(), dock.message.text())
+segments = A.list_fuselage_segments(body.Name, doc.Name)
+set_ = A.set_fuselage_segment(body.Name, 1, {"length": 60, "start_height": 90}, doc.Name)
+split = A.split_fuselage_segment(body.Name, 1, doc.Name)
+twice = A.duplicate_fuselage_segment(body.Name, 1, doc.Name)
+gone = A.delete_fuselage_segment(body.Name, 1, doc.Name)
+check("the facade edits the segments", all(a["ok"] for a in (segments, set_, split, twice, gone)) and set_["segments"][1]["length"] == 60
+      and len(split["segments"]) == len(set_["segments"]) + 1 and len(twice["segments"]) == len(split["segments"]) + 1 and len(gone["segments"]) == len(split["segments"])
+      and bool(json.dumps(gone)), (segments.get("error"), set_.get("error"), split.get("error"), twice.get("error"), gone.get("error")))
+refused_segment = A.set_fuselage_segment(body.Name, 99, {"length": 5}, doc.Name)
+check("an unknown segment or a length of zero is refused", not refused_segment["ok"] and not A.set_fuselage_segment(body.Name, 0, {"length": 0}, doc.Name)["ok"])
+dock.shutdown()
 
-first = fuselagePanel.show(body)
-second = fuselagePanel.show(body)
+# ---------------------------------------------------------------- one panel for the wing and the fuselage
+from airplanedesign.modules.airPlaneWing import wingDock as WD
+
+wing = doc.getObject(A.create_wing({"rows": [{"span": 400, "root_chord": 200, "tip_chord": 150, "sweep": 20, "dihedral": 0, "twist": 0, "ribs": 2}]}, document=doc.Name)["wing"])
+panel = WD.WingDock()
+panel.followSelection([wing])
 settle()
-check("the table opens in one window that does not block", second.isVisible() and not second.isModal() and second.findChild(FuselagePanel) is not None and not first.isVisible())
-second.close()
+check("a selected wing: the page of the wing", panel.pages.currentWidget() is panel.wingPage and panel.wing is wing)
+panel.followSelection([body])
+settle()
+check("a selected fuselage: the page of the fuselage, in the same panel", panel.showingFuselage() and panel.fuselagePanel.obj is body and panel.wing is None and panel.fuselagePanel.list.count() > 0)
+panel.followSelection([])
+panel.refresh()
+settle()
+check("it stays when nothing is selected", panel.showingFuselage())
+panel.followSelection([wing])
+settle()
+check("and the wing comes back when it is selected again", panel.pages.currentWidget() is panel.wingPage and panel.wing is wing)
+panel.fuselagePanel.shutdown()
 FreeCAD.closeDocument(doc.Name)
 
 # ---------------------------------------------------------------- on an aircraft
@@ -189,6 +234,241 @@ thirds = fuselageTrace.outlinesOf([FreeCAD.Vector(x, y, z) for x, y, z in ((0, 9
 check("the clicks are read a third per outline", thirds == ([(0, 5), (1, 6)], [(0, -5), (1, -6)], [(0, 3), (1, 4)]), thirds)
 FreeCAD.closeDocument("lines")
 
+# ---------------------------------------------------------------- the surfaces on the fuselage (8.7.2)
+import re
+import runpy
+
+os.environ.pop("COMPLETE_AIRCRAFT", None)
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body, plane = doc.getObject(made["fuselage"]), doc.getObject(made["plane"])
+wings = {str(w.Role): w for w in plane.Wings}
+info = A.describe_fuselage(body.Name, doc.Name)
+check("the complete aircraft example: every seat cut in one valid fuselage", made["ok"] and body.Shape.isValid() and len(body.Shape.Solids) == 1 and len(info["seats"]) == 3
+      and not info["invalid"] and body.Shape.Volume < info["volume"] - 1000, (made, info.get("invalid"), body.Shape.Volume, info["volume"]))
+inside = [s for s in (assembly.rootSection(w) for w in plane.Wings if str(w.Role) != "fin") if body.Shape.common(s.extrude(FreeCAD.Vector(0, 1, 0))).Volume > 1.0]
+check("nothing of the fuselage is left where the wing and the stabiliser go", not inside, len(inside))
+
+
+def rootBox(role):
+    return assembly.rootSection(wings[role]).BoundBox
+
+
+top, bottom = assembly._lines(body)
+whole = body.Shape.Volume
+undos = doc.UndoCount
+for position, ok in (("high", lambda b, x: close(b.ZMax, top(x), 0.01)), ("low", lambda b, x: abs(b.ZMin - bottom(x)) < 0.5),
+                     ("mid", lambda b, x: abs((b.ZMin + b.ZMax) / 2 - (top(x) + bottom(x)) / 2) < 0.5)):
+    answer = A.assemble_aircraft(plane.Name, position, document=doc.Name)
+    b = rootBox("wing")
+    check("the wing %s" % position, answer["ok"] and ok(b, b.XMin + 0.3 * b.XLength) and body.Shape.isValid() and not answer["invalid"], (answer, b.ZMin, b.ZMax))
+check("one undo step each, the seats follow the wing", doc.UndoCount == undos + 3, doc.UndoCount - undos)
+answer = A.assemble_aircraft(plane.Name, tail=True, document=doc.Name)
+b = rootBox("fin")
+check("the fin rests on the fuselage", answer["ok"] and abs(b.ZMin - min(top(b.XMin + b.XLength * i / 10.0) for i in range(11))) < 0.5, (answer, b.ZMin))
+frame = WF.frameOf(wings["wing"])
+before = body.Shape.CenterOfMass
+with undoStep(doc, "move"):
+    frame.Placement = FreeCAD.Placement(frame.Placement.Base + FreeCAD.Vector(60, 0, 0), frame.Placement.Rotation)
+check("moving a wing moves its seat", (body.Shape.CenterOfMass - before).Length > 0.01 and body.Shape.isValid())
+answer = A.assemble_aircraft(plane.Name, seats=False, document=doc.Name)
+check("without the seats the fuselage is whole again", answer["ok"] and close(body.Shape.Volume, A.describe_fuselage(body.Name, doc.Name)["volume"], 1e-6) and body.Shape.Volume > whole)
+check("a wrong position or a plane without fuselage is refused", not A.assemble_aircraft(plane.Name, "top", document=doc.Name)["ok"])
+path = os.path.join(tempfile.mkdtemp(), "asm.FCStd")
+A.assemble_aircraft(plane.Name, document=doc.Name)
+volume, name = body.Shape.Volume, body.Name
+doc.saveAs(path)
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+body = doc.getObject(name)
+body.touch()
+doc.recompute()
+check("saved and opened again, the seats are there", body.Shape.isValid() and close(body.Shape.Volume, volume, 1e-4), (body.Shape.Volume, volume))
+FreeCAD.closeDocument(doc.Name)
+
+# ---------------------------------------------------------------- formers and stringers (8.7.6, 8.7.4b)
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body = doc.getObject(made["fuselage"])
+undos = doc.UndoCount
+built = A.create_fuselage_structure(body.Name, document=doc.Name)
+check("formers and stringers are created, one undo step", built["ok"] and not built["invalid"] and doc.UndoCount == undos + 1, built)
+formers, stringers = FS.formersOf(body), FS.stringersOf(body)
+check("a solid motor former of 4 mm, at least three lightened formers of 3 mm, two pairs of flexible 5 x 5", len(formers) >= 4 and formers[0].Motor
+      and formers[0].Thickness == 4 and str(formers[0].Lightening) == "none" and all(o.Thickness == 3 and str(o.Lightening) == "opening" for o in formers[1:])
+      and [o.Label for o in formers][:2] == ["C0", "C1"] and len(stringers) == 2 and all(len(o.Shape.Solids) == 2 and not o.Rigid for o in stringers), built["formers"])
+
+
+def overlap():
+    return sum(f.Shape.common(s.Shape).Volume for f in FS.formersOf(body) for s in FS.stringersOf(body))
+
+
+def holds():
+    return [f.Label for f in FS.formersOf(body) if not all(f.Shape.distToShape(piece)[0] < 0.6 for st in FS.stringersOf(body) for piece in st.Shape.Solids)]
+
+
+def sound():
+    return [o.Label for o in FS.formersOf(body) + FS.stringersOf(body) if not o.Shape.isValid() or "Invalid" in o.State or o.Shape.Volume <= 0]
+
+
+check("every part is sound", not sound(), sound())
+check("the stringers sit in the notches without going into the formers", overlap() < 60.0, overlap())
+check("and every former holds them", not holds(), holds())
+skin = FS._solid(body)
+
+
+def outside():
+    return [f.Label for f in FS.formersOf(body) if f.Shape.copy().transformed(body.Placement.inverse().toMatrix()).cut(skin).Volume > 0.01 * f.Shape.Volume]
+
+
+check("no former sticks out of the fuselage", not outside(), outside())
+
+# a stringer: flat or round, rigid or flexible
+one = stringers[0]
+anchors = len(FS._paths(body, FS.stringerValues(one))[0])
+check("a flexible stringer is anchored on the formers", anchors >= len(formers) - 1, (anchors, len(formers)))
+done = A.set_fuselage_stringer(one.Name, {"rigid": True}, document=doc.Name)
+check("a rigid one is straight from end to end", done["ok"] and len(FS._paths(body, FS.stringerValues(one))[0]) == 2 and not sound() and overlap() < 60.0, (done.get("error"), sound(), overlap()))
+done = A.set_fuselage_stringer(one.Name, {"rigid": False, "section": "round", "diameter": 6}, document=doc.Name)
+check("a round one, flexible", done["ok"] and not sound() and overlap() < 80.0 and not holds(), (done.get("error"), sound(), overlap(), holds()))
+done = A.add_fuselage_stringer(body.Name, {"angle_start": 90, "width": 8, "thickness": 2}, document=doc.Name)
+check("a flat one on the top line, one only", done["ok"] and len(done["stringers"]) == 3 and len(done["stringers"][-1]["lengths"]) == 1 and not sound(), (done, sound()))
+done = A.delete_fuselage_stringer(done["stringers"][-1]["name"], document=doc.Name)
+check("and it can be deleted", done["ok"] and len(FS.stringersOf(body)) == 2, done)
+
+# lightening, by former and by segment
+C2 = FS.formersOf(body)[2]
+solid_volume = None
+volumes = {}
+for kind in FS.LIGHTENINGS:
+    done = A.set_fuselage_former(C2.Name, {"lightening": kind}, document=doc.Name)
+    volumes[kind] = C2.Shape.Volume if done["ok"] else None
+    check("former lightened: %s" % kind, done["ok"] and C2.Shape.isValid() and len(C2.Shape.Solids) == 1, (done.get("error"), len(C2.Shape.Solids)))
+check("each takes wood away", all(volumes[k] < 0.95 * volumes["none"] for k in FS.LIGHTENINGS[1:]), volumes)
+check("cross pieces and holes leave more than the plain opening", volumes["crossbars"] > volumes["opening"] and volumes["holes"] > volumes["opening"], volumes)
+check("lightened by hand, it is its own", C2.Own)
+from airplanedesign.core import fuselage as CF
+
+segments = CF.segmentsOf(FO.stationsOf(body))
+i = max(range(len(segments)), key=lambda k: segments[k]["length"])
+before, undos = len(FS.formersOf(body)), doc.UndoCount
+there = len(FS.insideSegment(body, i))
+done = A.set_fuselage_segment_formers(body.Name, i, {"count": 2, "lightening": "holes"}, document=doc.Name)
+check("a segment takes a number of formers between its ends, one undo step", done["ok"] and len(FS.insideSegment(body, i)) == 2
+      and len(FS.formersOf(body)) == before - there + 2 and doc.UndoCount == undos + 1, (done.get("error"), there, len(FS.formersOf(body)), before))
+check("with its lightening", all(str(o.Lightening) == "holes" for o in FS.segmentFormers(body, i) if not o.Own) and not sound(), sound())
+refused_change = A.set_fuselage_former(C2.Name, {"x": 5}, document=doc.Name)
+check("a former ahead of the motor former is refused, nothing changed", not refused_change["ok"] and C2.X > 5 and not sound(), (refused_change, sound()))
+check("a second structure is refused", not A.create_fuselage_structure(body.Name, document=doc.Name)["ok"])
+count = len(FS.formersOf(body))
+added = A.add_fuselage_former(body.Name, (formers[0].X + FS.formersOf(body)[1].X) / 2, document=doc.Name)
+check("a former can be added", added["ok"] and len(added["formers"]) == count + 1, added.get("error"))
+done = A.delete_fuselage_former(added["formers"][1]["name"], document=doc.Name)
+check("and deleted", done["ok"] and len(done["formers"]) == count, done.get("error"))
+folder = tempfile.mkdtemp()
+files = A.export_fuselage_parts(body.Name, folder, document=doc.Name)
+text = open(files["files"][0]).read() if files["ok"] else ""
+check("the DXF files hold every former, the list the stringers", files["ok"] and all(re.search(r"\n%s[a-h]? " % o.Label, text) for o in FS.formersOf(body))
+      and "flexible" in open(files["files"][1]).read(), files)
+
+# the panel
+from airplanedesign.modules.airPlaneFuselage import fuselagePanel
+
+page = fuselagePanel.FuselagePanel()
+page.showFuselage(body)
+settle()
+check("the panel lists the formers and stringers", page.formerList.count() == len(FS.formersOf(body)) and page.stringerList.count() == 2)
+page.showPart(FS.formersOf(body)[1])
+settle()
+page.setFormerValue("lightening", "rectangle")
+settle()
+check("a former is lightened from the panel", str(FS.formersOf(body)[1].Lightening) == "rectangle" and FS.formersOf(body)[1].Own, page.message.text())
+rows = page.formerList.count()
+page.addFormer()
+settle()
+check("the panel adds a former", page.formerList.count() == rows + 1, page.message.text())
+page.deleteFormer()
+settle()
+check("and removes it", page.formerList.count() == rows, page.message.text())
+page.showPart(FS.stringersOf(body)[0])
+settle()
+page.setStringerValue("section", "flat")
+page.setStringerValue("rigid", True)
+settle()
+check("a stringer is changed from the panel", str(FS.stringersOf(body)[0].Section) == "flat" and FS.stringersOf(body)[0].Rigid, page.message.text())
+page.addStringer()
+settle()
+check("the panel adds a stringer", page.stringerList.count() == 3, page.message.text())
+page.deleteStringer()
+settle()
+check("and removes it", page.stringerList.count() == 2, page.message.text())
+page.shutdown()
+
+A.set_fuselage(body.Name, {"position": [body.Placement.Base.x, 0, body.Placement.Base.z + 5]}, document=doc.Name)
+check("the structure follows the fuselage", all(abs(o.Placement.Base.z - body.Placement.Base.z) < 1e-6 for o in FS.formersOf(body) + FS.stringersOf(body)) and not sound())
+path = os.path.join(folder, "structure.FCStd")
+doc.saveAs(path)
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument(path)
+body = next(o for o in doc.Objects if FO.isFuselage(o))
+doc.recompute()
+for o in FS.formersOf(body) + FS.stringersOf(body):
+    o.touch()
+doc.recompute()
+check("saved and opened again, the structure builds", len(FS.stringersOf(body)) == 2 and len(FS.formersOf(body)) >= 4 and not sound(), sound())
+FreeCAD.closeDocument(doc.Name)
+
+# ---------------------------------------------------------------- a change that cannot be built is refused
+made = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+body = doc.getObject(made["fuselage"])
+A.create_fuselage_structure(body.Name, document=doc.Name)
+before, volume, undos = FO.stationsOf(body), body.Shape.Volume, doc.UndoCount
+sound = FO._seated
+
+
+attempt = [False]
+
+
+def fails(obj, solid):
+    """Fails for the change being tried only, not when the shape of before is built again."""
+    if attempt[0]:
+        attempt[0] = False
+        raise ValueError("no seat there")
+    return sound(obj, solid)
+
+
+FO._seated = fails
+attempt[0] = True
+wider = [dict(s, width=s["width"] * 1.1) for s in before]
+refused_change = A.set_fuselage(body.Name, {"stations": wider}, document=doc.Name)
+attempt[0] = True
+moved_wing = A.assemble_aircraft(made["plane"], "high", document=doc.Name)
+FO._seated = sound
+check("a change whose seats cannot be cut is refused with its reason", not refused_change["ok"] and "no seat there" in refused_change["error"], refused_change)
+check("and nothing is changed: stations, shape, undo list", FO.stationsOf(body) == before and close(body.Shape.Volume, volume, 1e-6) and doc.UndoCount == undos
+      and "Invalid" not in body.State, (doc.UndoCount - undos, body.Shape.Volume, volume, body.State))
+check("so is an assembly", not moved_wing["ok"] and doc.UndoCount == undos, moved_wing)
+refused_change = A.set_fuselage(body.Name, {"stations": [dict(s, width=s["width"] * 0.02, height=s["height"] * 0.02) for s in before]}, document=doc.Name)
+check("a fuselage too small for its structure is refused too", not refused_change["ok"] and FO.stationsOf(body) == before and doc.UndoCount == undos, refused_change)
+FreeCAD.closeDocument(doc.Name)
+
+# rounded rectangles ending in a small ellipse, much smaller: the loft used to cross itself there, and nothing could be cut at the tail
+doc = FreeCAD.newDocument("tail")
+unlike = [(0, 0, 0, 0, "ellipse", 0), (30, 52, 52, 1, "ellipse", 0), (70, 100, 98, -7, "ellipse", 0), (115, 152, 132, -22, "rectangle", 45), (180, 190, 148, -27, "rectangle", 50),
+          (255.1, 204, 163.81, -30.95, "rectangle", 57.3), (591.6, 204, 175, -18.21, "rectangle", 61.2), (648.9, 198.8, 175.69, -15.32, "rectangle", 61.5), (895.7, 131.43, 149.38, -14.11, "rectangle", 46),
+          (1089.2, 64.47, 148.61, -24.9, "rectangle", 22.6), (1166.8, 34.81, 131.34, -38.23, "rectangle", 12.2), (1224.8, 11.8, 12.9, 5.05, "ellipse", 0)]
+solid = FO.buildShape([CF.station(x, w, h, z, shape, radius) for x, w, h, z, shape, radius in unlike])[0]
+box = Part.makeBox(250, 22.54, 44, FreeCAD.Vector(1089.18, -11.27, -32.42))
+cut = solid.cut(box)
+check("sections of unlike shapes make a fuselage that can be cut at its tail", cut.isValid() and len(cut.Solids) == 1
+      and abs(solid.Volume - cut.Volume - solid.common(box).Volume) < 1e-3 * solid.Volume and solid.common(box).Volume > 1000,  # the volumes of a loft are approximate
+      (cut.isValid(), len(cut.Solids), solid.Volume - cut.Volume, solid.common(box).Volume))
+FreeCAD.closeDocument(doc.Name)
+
 doc = FreeCAD.newDocument("ref")
 from airplanedesign.modules.airPlanePlane.planeCommand import createPlane
 
@@ -199,3 +479,5 @@ check("the reference dimensions of the plane are used", made["ok"] and made["len
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 os._exit(0 if not failures else 1)
+
+

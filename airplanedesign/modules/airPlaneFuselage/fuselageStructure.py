@@ -1,0 +1,761 @@
+"""The traditional structure of a fuselage (roadmap 8.7.6 and 8.7.4b): **formers** across it and **stringers** along it, each an object of
+its own, shown under the fuselage in the tree (as the ribs under their wing).
+
+The first former is the **motor former** (the firewall): what is ahead of it, the spinner of the drawing, carries no structure. A former can be
+lightened: central opening, opening with cross pieces, round holes or a rectangular passage.
+
+A stringer is flat (width x thickness) or round (diameter), placed by its angle around the section (0 degrees: side, 90: top) at its two ends,
+under the skin, and by default on both sides. A **rigid** one is a straight rod from the first former to the last; a **flexible** one is a loft
+anchored on every former. The formers are notched (or drilled) where the stringers cross them.
+
+Formers and stringers do not link to each other (each would depend on the other): each is computed from the *properties* of the others, and a
+change touches them all. Positions are from the nose of the fuselage, mm; a former goes from its position towards the tail by its thickness."""
+
+__title__ = "AirPlaneDesign - structure of the fuselage"
+
+import math
+import os
+import re
+
+import FreeCAD
+import Part
+
+from airplanedesign.i18n import translate
+from airplanedesign.undo import undoStep
+
+from . import fuselageObject as FO
+
+GROUP = "Structure"
+MOTOR_THICKNESS, FORMER_THICKNESS, STRINGER_SIZE = 4.0, 3.0, 5.0
+LEAST_FORMERS = 3  # besides the motor former
+LIGHTENINGS = ("none", "opening", "crossbars", "holes", "rectangle")
+SECTIONS = ("flat", "round")
+# (key, property, type, default, tooltip)
+FORMER_FIELDS = (("x", "X", "App::PropertyFloat", 0.0, "Position from the nose (mm)"),
+                 ("thickness", "Thickness", "App::PropertyFloat", FORMER_THICKNESS, "Thickness (mm)"),
+                 ("lightening", "Lightening", "App::PropertyEnumeration", "opening", "none, opening, crossbars, holes or rectangle"),
+                 ("border", "Border", "App::PropertyFloat", 8.0, "Least width of the rim left around the openings (mm)"),
+                 ("bar_width", "BarWidth", "App::PropertyFloat", 6.0, "Width of the cross pieces (mm)"),
+                 ("hole_diameter", "HoleDiameter", "App::PropertyFloat", 20.0, "Diameter of the round holes (mm), reduced in a small former"),
+                 ("passage_width", "PassageWidth", "App::PropertyFloat", 30.0, "Width of the rectangular passage (mm)"),
+                 ("passage_height", "PassageHeight", "App::PropertyFloat", 30.0, "Height of the rectangular passage (mm)"),
+                 ("motor", "Motor", "App::PropertyBool", False, "The motor former: the first one, nothing is built ahead of it"),
+                 ("own", "Own", "App::PropertyBool", False, "Lightened on its own: the settings of its segment leave it alone"))
+STRINGER_FIELDS = (("section", "Section", "App::PropertyEnumeration", "flat", "flat or round"),
+                   ("width", "Width", "App::PropertyFloat", STRINGER_SIZE, "Width of a flat stringer, along the skin (mm)"),
+                   ("thickness", "Thickness", "App::PropertyFloat", STRINGER_SIZE, "Thickness of a flat stringer, towards the inside (mm)"),
+                   ("diameter", "Diameter", "App::PropertyFloat", STRINGER_SIZE, "Diameter of a round stringer (mm)"),
+                   ("rigid", "Rigid", "App::PropertyBool", False, "A straight rod; else it bends to the shape, anchored on every former"),
+                   ("angle_start", "AngleStart", "App::PropertyFloat", 45.0, "Angle around the section at the first former (degrees; 0 side, 90 top)"),
+                   ("angle_end", "AngleEnd", "App::PropertyFloat", 45.0, "Angle around the section at the last former (degrees)"),
+                   ("symmetric", "Symmetric", "App::PropertyBool", True, "Also on the other side"))
+LIGHTENING_KEYS = ("lightening", "border", "bar_width", "hole_diameter", "passage_width", "passage_height")
+X = FreeCAD.Vector(1, 0, 0)
+
+
+def _kind(obj):
+    return type(getattr(obj, "Proxy", None)).__name__
+
+
+def isFormer(obj):
+    return _kind(obj) == "FuselageFormer"
+
+
+def isStringer(obj):
+    return _kind(obj) == "FuselageStringer"
+
+
+def formersOf(body):
+    return sorted((o for o in body.Document.Objects if isFormer(o) and o.Fuselage is body), key=lambda o: (o.X, o.Name))
+
+
+def stringersOf(body):
+    return sorted((o for o in body.Document.Objects if isStringer(o) and o.Fuselage is body), key=lambda o: (len(o.Name), o.Name))
+
+
+def hasStructure(body):
+    return bool(formersOf(body) or stringersOf(body))
+
+
+def _values(obj, fields):
+    out = {}
+    for key, name, kind, _default, _tip in fields:
+        value = getattr(obj, name)
+        out[key] = str(value) if kind == "App::PropertyEnumeration" else bool(value) if kind == "App::PropertyBool" else float(value)
+    return out
+
+
+def formerValues(obj):
+    return _values(obj, FORMER_FIELDS)
+
+
+def stringerValues(obj):
+    return _values(obj, STRINGER_FIELDS)
+
+
+def _defaults(fields, **given):
+    out = {key: default for key, _name, _kind_, default, _tip in fields}
+    out.update(given)
+    return out
+
+
+# ---------------------------------------------------------------------- the fuselage under the structure
+_cache = {}
+
+
+def _cached(key, make):
+    """The last results, by what they were computed from: the parts of one structure ask the same things in a row."""
+    if key not in _cache:
+        if len(_cache) > 400:
+            _cache.clear()
+        _cache[key] = make()
+    return _cache[key]
+
+
+def _shapeKey(body):
+    return repr((FO.stationsOf(body), bool(body.Ruled)))
+
+
+def _solid(body):
+    """The whole loft of the fuselage (no seat), in its own frame."""
+    return _cached(("solid", _shapeKey(body)), lambda: FO.buildShape(FO.stationsOf(body), body.Ruled)[0])
+
+
+def _length(body):
+    stations = FO.stationsOf(body)
+    return stations[0]["x"], stations[-1]["x"]
+
+
+def _sectionWire(body, x):
+    start, end = _length(body)
+
+    def make():
+        wires = _solid(body).slice(X, min(max(x, start + 1e-3), end - 1e-3))
+        if not wires:
+            raise ValueError(translate("Fuselage", "there is no section at %.1f mm") % x)
+        wire = max(wires, key=lambda w: w.BoundBox.YLength * w.BoundBox.ZLength)
+        wire.translate(FreeCAD.Vector(x - wire.BoundBox.XMin, 0, 0))
+        return wire
+
+    return _cached(("wire", _shapeKey(body), round(x, 3)), make).copy()
+
+
+def _points(body, x):
+    """The edge of the section at ``x`` as points (y, z)."""
+    return _cached(("points", _shapeKey(body), round(x, 3)), lambda: [(p.y, p.z) for p in _sectionWire(body, x).discretize(361)[:-1]])
+
+
+def _onEdge(points, angle):
+    """``(point, outward normal)`` in (y, z) where the ray at ``angle`` from the middle of the section meets its edge."""
+    cy = (min(p[0] for p in points) + max(p[0] for p in points)) / 2.0
+    cz = (min(p[1] for p in points) + max(p[1] for p in points)) / 2.0
+    ray = (math.cos(angle), math.sin(angle))
+    n = len(points)
+    i = max(range(n), key=lambda k: ((points[k][0] - cy) * ray[0] + (points[k][1] - cz) * ray[1]) / (math.hypot(points[k][0] - cy, points[k][1] - cz) or 1.0))
+    ta = (points[(i + 3) % n][0] - points[(i - 3) % n][0], points[(i + 3) % n][1] - points[(i - 3) % n][1])
+    length = math.hypot(*ta) or 1.0
+    normal = (ta[1] / length, -ta[0] / length)
+    if normal[0] * ray[0] + normal[1] * ray[1] < 0:
+        normal = (-normal[0], -normal[1])
+    return points[i], normal
+
+
+def _seats(body):
+    """The room taken by the wing and the tail, in the frame of the fuselage."""
+    from . import assembly
+
+    surfaces = FO.seatedSurfaces(body)
+    if not surfaces:
+        return []
+    back = body.Placement.inverse().toMatrix()
+    prisms = assembly.seatPrisms(body, surfaces)
+    for prism in prisms:
+        prism.transformShape(back)
+    return prisms
+
+
+# ---------------------------------------------------------------------- the stringers
+def _depth(values):
+    """How far a stringer goes into the fuselage."""
+    return values["diameter"] if values["section"] == "round" else values["thickness"]
+
+
+def _across(values):
+    return values["diameter"] if values["section"] == "round" else values["width"]
+
+
+def _area(values):
+    return math.pi * values["diameter"] ** 2 / 4.0 if values["section"] == "round" else values["width"] * values["thickness"]
+
+
+def _anglesOf(values):
+    """The angles (start, end) in radians of each side of a stringer."""
+    first = (math.radians(values["angle_start"]), math.radians(values["angle_end"]))
+    other = (math.pi - first[0], math.pi - first[1])
+    middle = all(abs(math.cos(a)) < 1e-6 for a in first)  # on the top or bottom line: one is enough
+    return [first, other] if values["symmetric"] and not middle else [first]
+
+
+def _wireAt(values, x, centre, normal, outside=0.0, grow=0.0):
+    """The section of a stringer (or of its notch, going on ``outside`` outwards) at ``x`` around ``centre`` = (y, z)."""
+    (cy, cz), (ny, nz) = centre, normal
+    across, depth = _across(values) / 2.0 + grow, _depth(values) / 2.0 + grow
+
+    def v(d, s):
+        return FreeCAD.Vector(x, cy + ny * d - nz * s, cz + nz * d + ny * s)
+
+    if values["section"] == "round" and not outside:
+        return Part.Wire([Part.makeCircle(across, FreeCAD.Vector(x, cy, cz), X)])
+    corners = [v(-depth, -across), v(depth + outside, -across), v(depth + outside, across), v(-depth, across)]
+    return Part.makePolygon(corners + corners[:1])
+
+
+def _onSkin(body, values, x, angle):
+    """``(centre, normal)`` of a stringer flush under the skin at ``x``."""
+    (py, pz), (ny, nz) = _onEdge(_points(body, x), angle)
+    half = _depth(values) / 2.0
+    return (py - ny * half, pz - nz * half), (ny, nz)
+
+
+def _anchors(body, values):
+    """Where a stringer is held: the front face of the first former, the middle of the others, the back face of the last."""
+    formers = [(o.X, o.Thickness) for o in formersOf(body)]
+    room = 2.0 * max(_across(values), _depth(values))
+
+    def roomy(x):
+        ys, zs = zip(*_points(body, x))
+        return min(max(ys) - min(ys), max(zs) - min(zs)) >= room
+
+    formers = [(x, t) for x, t in formers if roomy(x + t / 2.0)]
+    if len(formers) < 2:
+        return []
+    return [formers[0][0]] + [x + t / 2.0 for x, t in formers[1:-1]] + [formers[-1][0] + formers[-1][1]]
+
+
+def _paths(body, values):
+    """One list ``[(x, centre, normal), ...]`` per side."""
+    xs = _anchors(body, values)
+    out = []
+    if not xs:
+        return out
+    for start, end in _anglesOf(values):
+        path = [(x, *_onSkin(body, values, x, start + (end - start) * (x - xs[0]) / (xs[-1] - xs[0]))) for x in xs]
+        if values["rigid"]:
+            path = [path[0], path[-1]]
+        out.append(path)
+    return out
+
+
+def _lofts(body, values):
+    """The solids of a stringer, whole (before the seats), one per side."""
+    def make():
+        solids = []
+        for path in _paths(body, values):
+            wires = [_wireAt(values, x, centre, normal) for x, centre, normal in path]
+            loft = Part.makeLoft(wires, True, len(wires) == 2, False, 3)
+            if not loft.isValid():
+                loft = Part.makeLoft(wires, True, True)  # straight from former to former
+            if loft.Volume < 0:
+                loft.reverse()
+            solids.append(loft)
+        return solids
+
+    return _cached(("lofts", _shapeKey(body), repr(sorted(values.items())), repr([(o.X, o.Thickness) for o in formersOf(body)])), make)
+
+
+def _centreAt(body, values, side, x):
+    """``(centre, normal)`` where the stringer really is at ``x``: on the straight rod, or where the loft is cut."""
+    path = _paths(body, values)[side]
+    x = min(max(x, path[0][0]), path[-1][0])
+    for (xa, ca, na), (xb, cb, nb) in zip(path, path[1:]):
+        if x <= xb:
+            break
+    t = (x - xa) / (xb - xa) if xb > xa else 0.0
+    normal = (na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t)
+    size = math.hypot(*normal) or 1.0
+    normal = (normal[0] / size, normal[1] / size)
+    if not values["rigid"]:
+        inner = min(max(x, path[0][0] + 1e-3), path[-1][0] - 1e-3)
+        wires = _lofts(body, values)[side].slice(X, inner)
+        if wires:
+            centre = wires[0].BoundBox.Center
+            return (centre.y, centre.z), normal
+    return (ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t), normal
+
+
+# ---------------------------------------------------------------------- the formers
+def _opening(face, values, rim):
+    """The face to take out of the former ``face`` (None: nothing)."""
+    kind = values["lightening"]
+    if kind == "none":
+        return None
+    box = face.BoundBox
+    width, height = box.YLength - 2.0 * rim, box.ZLength - 2.0 * rim
+    if width < 10.0 or height < 10.0:
+        return None  # too small to be worth it
+    cy, cz = box.Center.y, box.Center.z
+    points = face.OuterWire.discretize(91)[:-1]
+    inner = [FreeCAD.Vector(box.XMin, cy + (p.y - cy) * width / box.YLength, cz + (p.z - cz) * height / box.ZLength) for p in points]
+    hole = Part.Face(Part.makePolygon(inner + inner[:1]))
+
+    def rectangle(w, h):
+        corners = [FreeCAD.Vector(box.XMin, cy + a * w / 2.0, cz + b * h / 2.0) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        return Part.Face(Part.makePolygon(corners + corners[:1]))
+
+    if kind == "crossbars":
+        bar = values["bar_width"]
+        return hole.cut([rectangle(bar, box.ZLength), rectangle(box.YLength, bar)])
+    if kind == "holes":
+        radius = min(values["hole_diameter"], 0.3 * min(width, height)) / 2.0
+        circles = [Part.Face(Part.Wire([Part.makeCircle(radius, FreeCAD.Vector(box.XMin, cy + a * width / 4.0, cz + b * height / 4.0), X)]))
+                   for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        return Part.makeCompound(circles).common(hole)
+    if kind == "rectangle":
+        return rectangle(values["passage_width"], values["passage_height"]).common(hole)
+    return hole
+
+
+def _formerShape(body, values):
+    x, t = values["x"], values["thickness"]
+    stringers = [stringerValues(o) for o in stringersOf(body)]
+    face = min((Part.Face(_sectionWire(body, at)) for at in (x, x + t)), key=lambda f: f.Area).copy()
+    face.translate(FreeCAD.Vector(x - face.BoundBox.XMin, 0, 0))
+    rim = max([values["border"]] + [_depth(s) + 3.0 for s in stringers])  # the rim stays under the notches
+    hole = _opening(face, values, rim)
+    if hole is not None and hole.Faces:
+        face = face.cut(hole)
+    former = face.extrude(FreeCAD.Vector(t, 0, 0))
+    tools = []
+    for stringer in stringers:
+        for side, path in enumerate(_paths(body, stringer)):
+            if x + t <= path[0][0] + 1e-6 or x >= path[-1][0] - 1e-6:
+                continue
+            # a stringer slopes through the former: one notch, around where it is in the middle, wide enough for where it is on both faces
+            centre, normal = _centreAt(body, stringer, side, x + t / 2.0)
+            faces = [_centreAt(body, stringer, side, at)[0] for at in (x, x + t)]
+            grow = max(math.hypot(c[0] - centre[0], c[1] - centre[1]) for c in faces)
+            middle = _middle(body, x + t / 2.0)
+            (py, pz), _n = _onEdge(_points(body, x + t / 2.0), math.atan2(centre[1] - middle[1], centre[0] - middle[0]))
+            gap = math.hypot(py - centre[0], pz - centre[1]) - _depth(stringer) / 2.0
+            outside = 4.0 * _depth(stringer) if gap < _depth(stringer) else 0.0  # near the edge: open notch; else a hole
+            wires = [_wireAt(stringer, x - 1.0, centre, normal, outside, grow)]
+            if stringer["section"] == "round" and outside:
+                wires.append(_wireAt(stringer, x - 1.0, centre, normal, grow=grow))  # the round bottom of the notch
+                wires[0] = _wireAt(dict(stringer, section="flat", width=stringer["diameter"], thickness=0.02), x - 1.0, centre, normal, outside, grow)
+            tools += [Part.Face(w).extrude(FreeCAD.Vector(t + 2.0, 0, 0)) for w in wires]
+    seats = _seats(body)
+    cut = former.cut(tools + seats) if tools or seats else former
+    pieces = sorted((s for s in cut.Solids if s.Volume > 30.0 * t), key=lambda p: -p.BoundBox.ZMax)  # crumbs left by a seat are not parts
+    if not pieces or not all(p.isValid() for p in pieces):
+        raise ValueError(translate("Fuselage", "the former at %.1f mm cannot be made: move it") % x)
+    return pieces[0] if len(pieces) == 1 else Part.makeCompound(pieces)
+
+
+def _middle(body, x):
+    ys, zs = zip(*_points(body, x))
+    return (min(ys) + max(ys)) / 2.0, (min(zs) + max(zs)) / 2.0
+
+
+def _stringerShape(body, values):
+    seats = _seats(body)
+    pieces = []
+    for loft in _lofts(body, values):
+        cut = loft.cut(seats) if seats else loft
+        pieces += [s for s in cut.Solids if s.Volume > 5.0 * _area(values)]
+    if not pieces:
+        raise ValueError(translate("Fuselage", "a stringer needs two formers, in sections large enough for it"))
+    return Part.makeCompound(pieces)
+
+
+def lengthsOf(obj):
+    """The length of each piece of the stringer ``obj``."""
+    area = _area(stringerValues(obj))
+    return [round(s.Volume / area, 1) for s in obj.Shape.Solids]
+
+
+# ---------------------------------------------------------------------- the objects
+def _addProperties(obj, body, fields):
+    obj.addProperty("App::PropertyLinkGlobal", "Fuselage", GROUP, "The fuselage it belongs to").Fuselage = body
+    for _key, name, kind, default, tip in fields:
+        obj.addProperty(kind, name, GROUP, tip)
+        if kind == "App::PropertyEnumeration":
+            setattr(obj, name, list(LIGHTENINGS if name == "Lightening" else SECTIONS))
+        setattr(obj, name, default)
+
+
+def _write(obj, fields, values):
+    for key, name, _kind_, _default, _tip in fields:
+        if key in values and getattr(obj, name) != values[key]:
+            setattr(obj, name, values[key])
+
+
+def _touchOthers(obj, others):
+    """A property changed by hand: what is computed from it must be computed again."""
+    if "Restore" in obj.State or getattr(obj, "Fuselage", None) is None:
+        return
+    for other in others(obj.Fuselage):
+        if other is not obj:
+            other.touch()
+
+
+class _Part:
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+class FuselageFormer(_Part):
+    def __init__(self, obj, body):
+        obj.Proxy = self
+        _addProperties(obj, body, FORMER_FIELDS)
+
+    def onChanged(self, obj, prop):
+        if prop in ("X", "Thickness") and hasattr(obj, "Own"):
+            _touchOthers(obj, lambda body: stringersOf(body) + formersOf(body))
+
+    def execute(self, obj):
+        body = obj.Fuselage
+        if body is None:
+            raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
+        obj.Shape = _formerShape(body, formerValues(obj))
+        obj.Placement = body.Placement
+
+
+class FuselageStringer(_Part):
+    def __init__(self, obj, body):
+        obj.Proxy = self
+        _addProperties(obj, body, STRINGER_FIELDS)
+
+    def onChanged(self, obj, prop):
+        if prop in ("Section", "Width", "Thickness", "Diameter", "Rigid", "AngleStart", "AngleEnd", "Symmetric") and hasattr(obj, "Symmetric"):
+            _touchOthers(obj, formersOf)
+
+    def execute(self, obj):
+        body = obj.Fuselage
+        if body is None:
+            raise ValueError(translate("Fuselage", "the fuselage of this structure is gone"))
+        obj.Shape = _stringerShape(body, stringerValues(obj))
+        obj.Placement = body.Placement
+
+
+class FuselageStructure(_Part):
+    """The single object of 8.7.6, before the formers and stringers were objects: it keeps its shape until they are created, which replaces it."""
+
+    def execute(self, obj):
+        pass
+
+
+# ---------------------------------------------------------------------- where the formers go by default
+def defaultMotorX(body):
+    """The first place where the section has 65 % of the largest one: about where a spinner ends."""
+    stations = FO.stationsOf(body)
+    sizes = [(s["x"], math.sqrt(s["width"] * s["height"])) for s in stations]
+    wanted = 0.65 * max(v for _x, v in sizes)
+    for (xa, a), (xb, b) in zip(sizes, sizes[1:]):
+        if b >= wanted > a:
+            return round(xa + (xb - xa) * (wanted - a) / (b - a), 1)
+    return round(stations[0]["x"] + 1.0, 1)
+
+
+def lastRoomyX(body, size=STRINGER_SIZE):
+    """The rearmost place where the section is still six stringers wide and high."""
+    stations, wanted = FO.stationsOf(body), 6.0 * size
+    sizes = [(s["x"], min(s["width"], s["height"])) for s in stations]
+    for (xa, a), (xb, b) in reversed(list(zip(sizes, sizes[1:]))):
+        if b >= wanted:
+            return xb
+        if a >= wanted:
+            return xa + (xb - xa) * (a - wanted) / (a - b)
+    return stations[-1]["x"]
+
+
+def defaultFormers(body, motor, thickness=FORMER_THICKNESS):
+    """Positions of the formers behind the motor former: the leading and trailing edge of the wing, the stations where the shape changes, one at the
+    end; at least ``LEAST_FORMERS``, none closer to another than a twentieth of the length."""
+    from airplanedesign.modules.airPlanePlans import planImages as PI
+
+    from . import assembly
+
+    start, end = _length(body)
+    last = lastRoomyX(body) - thickness  # no former in the pointed end of the tail, where nothing fits
+    apart = (end - start) / 20.0
+    chosen = [motor, last]
+
+    def take(x):
+        if motor < x < last and all(abs(x - c) >= apart for c in chosen):
+            chosen.append(x)
+
+    plane = PI.planeOf(body)
+    for wing in (plane.Wings if plane is not None else []):
+        if str(getattr(wing, "Role", "wing")) == "wing":
+            box = assembly.rootSection(wing).BoundBox
+            take(box.XMin - body.Placement.Base.x)
+            take(box.XMax - body.Placement.Base.x - thickness)
+    stations = FO.stationsOf(body)
+
+    def bend(i):  # how far the station is from the straight line between its neighbours
+        a, s, b = stations[i - 1], stations[i], stations[i + 1]
+        t = (s["x"] - a["x"]) / (b["x"] - a["x"])
+        return max(abs(s[k] + z - ((a[k] + za) + ((b[k] + zb) - (a[k] + za)) * t))
+                   for k, z, za, zb in (("width", 0, 0, 0), ("height", s["z"], a["z"], b["z"])))
+
+    for i in sorted(range(1, len(stations) - 1), key=bend, reverse=True):
+        take(stations[i]["x"])
+    while len(chosen) < LEAST_FORMERS + 1:
+        ordered = sorted(chosen)
+        a, b = max(zip(ordered, ordered[1:]), key=lambda pair: pair[1] - pair[0])
+        chosen.append((a + b) / 2.0)
+    return [round(x, 1) for x in sorted(chosen) if x != motor]
+
+
+# ---------------------------------------------------------------------- changes, each ONE undo step
+def _check(body):
+    """The formers do not overlap, lie in the fuselage behind the motor former, and the values make sense; else ``ValueError``."""
+    start, end = _length(body)
+    formers = [formerValues(o) for o in formersOf(body)]
+    motors = [f for f in formers if f["motor"]]
+    previous = start
+    for f in formers:
+        if f["thickness"] <= 0:
+            raise ValueError(translate("Fuselage", "a former needs a thickness"))
+        if f["motor"] and not start < f["x"] < end - f["thickness"]:
+            raise ValueError(translate("Fuselage", "the motor former must be inside the fuselage, behind the nose"))
+        if f["x"] < previous - 1e-6 or f["x"] + f["thickness"] > end + 1e-6 or (motors and f["x"] < motors[0]["x"]):
+            raise ValueError(translate("Fuselage", "the former at %.1f mm overlaps another one or is not between the motor former and the tail") % f["x"])
+        previous = f["x"] + f["thickness"]
+        if min(f["border"], f["bar_width"], f["hole_diameter"], f["passage_width"], f["passage_height"]) <= 0:
+            raise ValueError(translate("Fuselage", "the sizes of the lightening must be positive"))
+    for o in stringersOf(body):
+        values = stringerValues(o)
+        if min(values["width"], values["thickness"], values["diameter"]) <= 0:
+            raise ValueError(translate("Fuselage", "a stringer needs a positive size"))
+
+
+def _label(body):
+    """C0 is the motor former, then C1, C2... towards the tail; L1, L2... the stringers. A name given by the user is kept."""
+    number = 0
+    for obj in formersOf(body):
+        number += 0 if obj.Motor else 1
+        if re.match(r"(C\d+|Former\d*)\d*$", obj.Label):
+            obj.Label = "C0" if obj.Motor else "C%d" % number
+    for n, obj in enumerate(stringersOf(body), 1):
+        if re.match(r"(L\d+|Stringer\d*)\d*$", obj.Label):
+            obj.Label = "L%d" % n
+
+
+def _change(body, title, action):
+    """``action()`` as ONE undo step, then everything computed again; refused (``ValueError``) with nothing changed."""
+    try:
+        with undoStep(body.Document, title):
+            result = action()
+            _check(body)
+            _label(body)
+            for obj in formersOf(body) + stringersOf(body):
+                obj.touch()
+            body.touch()  # the tree shows its children again
+            FO.checkBuilt(body)
+    except ValueError:
+        FO.restore(body)
+        raise
+    return result
+
+
+def _known(changes, fields):
+    unknown = sorted(set(changes) - {key for key, *_rest in fields})
+    if unknown:
+        raise ValueError("unknown value(s) %s; known: %s" % (", ".join(unknown), ", ".join(key for key, *_rest in fields)))
+    out = {}
+    for key, _name, kind, _default, _tip in fields:
+        if key not in changes:
+            continue
+        value = changes[key]
+        if kind == "App::PropertyEnumeration":
+            choices = LIGHTENINGS if key == "lightening" else SECTIONS
+            if value not in choices:
+                raise ValueError(translate("Fuselage", "%s is one of %s") % (key, ", ".join(choices)))
+        else:
+            value = bool(value) if kind == "App::PropertyBool" else float(value)
+        out[key] = value
+    return out
+
+
+def _new(body, proxy, name, fields, values):
+    obj = body.Document.addObject("Part::FeaturePython", name)
+    proxy(obj, body)
+    _write(obj, fields, values)
+    if obj.ViewObject is not None:
+        from .fuselageViewProvider import ViewProviderPart
+
+        ViewProviderPart(obj.ViewObject)
+    return obj
+
+
+def _newFormer(body, **values):
+    return _new(body, FuselageFormer, "Former", FORMER_FIELDS, _defaults(FORMER_FIELDS, **values))
+
+
+def _newStringer(body, **values):
+    return _new(body, FuselageStringer, "Stringer", STRINGER_FIELDS, _defaults(STRINGER_FIELDS, **values))
+
+
+def createStructure(body, motor=None, motor_thickness=MOTOR_THICKNESS, formers=None, stringers=None, lightening="opening"):
+    """The formers and stringers of ``body`` as ONE undo step. ``formers``: positions or (position, thickness) behind the motor former
+    (default: at the wing and where the shape changes); ``stringers``: values of each (default: two flexible 5 x 5 at 45 and -45 degrees, both
+    sides). The single structure object of an older document is replaced, its formers kept."""
+    if hasStructure(body):
+        raise ValueError(translate("Fuselage", "%s already has a structure") % body.Label)
+    old = next((o for o in body.Document.Objects if _kind(o) == "FuselageStructure" and o.Fuselage is body), None)
+    if old is not None and motor is None and formers is None:
+        motor, motor_thickness, formers = old.MotorX, old.MotorThickness, list(zip(old.FormerX, old.FormerThickness))
+    motor = float(defaultMotorX(body) if motor is None else motor)
+    given = defaultFormers(body, motor) if formers is None else formers
+    formers = [(float(f), FORMER_THICKNESS) if isinstance(f, (int, float)) else (float(f[0]), float(f[1])) for f in given]
+    if not formers:
+        raise ValueError(translate("Fuselage", "the structure needs a former behind the motor former"))
+    if stringers is None:
+        stringers = [{"angle_start": a, "angle_end": a} for a in (45.0, -45.0)]
+    stringers = [_known(s, STRINGER_FIELDS) for s in stringers]
+    lightening = _known({"lightening": lightening}, FORMER_FIELDS)["lightening"]
+
+    def make():
+        if old is not None:
+            body.Document.removeObject(old.Name)
+        _newFormer(body, x=motor, thickness=float(motor_thickness), motor=True, lightening="none")
+        for x, t in formers:
+            _newFormer(body, x=x, thickness=t, lightening=lightening)
+        for values in stringers:
+            _newStringer(body, **values)
+        if body.ViewObject is not None:
+            body.ViewObject.Transparency = 80  # the structure is inside
+
+    _change(body, translate("UndoStep", "Create the fuselage structure"), make)
+
+
+def addFormer(body, x, **values):
+    values = _known(dict(values, x=x), FORMER_FIELDS)
+    values.pop("motor", None)
+    return _change(body, translate("UndoStep", "Add a former"), lambda: _newFormer(body, **values))
+
+
+def setFormer(obj, **changes):
+    """Change a former; a change of its lightening makes it its own (``own``), which the settings of its segment then leave alone."""
+    changes = _known(changes, FORMER_FIELDS)
+    changes.pop("motor", None)
+    if "own" not in changes and set(changes) & set(LIGHTENING_KEYS):
+        changes["own"] = True
+    _change(obj.Fuselage, translate("UndoStep", "Change a former"), lambda: _write(obj, FORMER_FIELDS, changes))
+
+
+def removeFormer(obj):
+    body, name = obj.Fuselage, obj.Name
+    _change(body, translate("UndoStep", "Delete a former"), lambda: body.Document.removeObject(name))
+
+
+def _segmentRange(body, segment):
+    stations = FO.stationsOf(body)
+    if not 0 <= segment < len(stations) - 1:
+        raise ValueError(translate("Fuselage", "there is no segment %d") % (segment + 1))
+    return stations[segment]["x"], stations[segment + 1]["x"]
+
+
+def segmentFormers(body, segment):
+    """The formers that start in the segment ``segment``, without the motor former."""
+    low, high = _segmentRange(body, segment)
+    return [o for o in formersOf(body) if low - 0.05 <= o.X < high - 0.05 and not o.Motor]
+
+
+def insideSegment(body, segment):
+    """Those between the two ends of the segment (not on its first section)."""
+    low, _high = _segmentRange(body, segment)
+    return [o for o in segmentFormers(body, segment) if o.X > low + 1.0]
+
+
+def setSegmentFormers(body, segment, count=None, **changes):
+    """``count``: so many formers spread between the two ends of the segment (those there are replaced; the ones on its ends stay). The other
+    values (thickness and the lightening) go to the formers of the segment that are not lightened on their own."""
+    changes = _known(changes, FORMER_FIELDS)
+    extra = sorted(set(changes) - set(LIGHTENING_KEYS) - {"thickness"})
+    if extra:
+        raise ValueError(translate("Fuselage", "a segment sets the thickness and the lightening of its formers, not %s") % ", ".join(extra))
+    low, high = _segmentRange(body, segment)
+    if count is not None and not 0 <= int(count) <= 30:
+        raise ValueError(translate("Fuselage", "0 to 30 formers in a segment"))
+
+    def make():
+        usual = next((formerValues(o) for o in segmentFormers(body, segment) if not o.Own), None) or next(
+            (formerValues(o) for o in formersOf(body) if not o.Motor and not o.Own), _defaults(FORMER_FIELDS))
+        if count is not None:
+            for name in [o.Name for o in insideSegment(body, segment)]:
+                body.Document.removeObject(name)
+            values = {k: usual[k] for k in LIGHTENING_KEYS + ("thickness",)}
+            values.update(changes)
+            for k in range(1, int(count) + 1):
+                _newFormer(body, x=round(low + (high - low) * k / (int(count) + 1.0) - values["thickness"] / 2.0, 1), **values)
+        for obj in segmentFormers(body, segment):
+            if not obj.Own:
+                _write(obj, FORMER_FIELDS, changes)
+
+    _change(body, translate("UndoStep", "Change the formers of a segment"), make)
+
+
+def addStringer(body, **values):
+    values = _known(values, STRINGER_FIELDS)
+    if "angle_start" in values:
+        values.setdefault("angle_end", values["angle_start"])
+    if not formersOf(body):
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    return _change(body, translate("UndoStep", "Add a stringer"), lambda: _newStringer(body, **values))
+
+
+def setStringer(obj, **changes):
+    changes = _known(changes, STRINGER_FIELDS)
+    _change(obj.Fuselage, translate("UndoStep", "Change a stringer"), lambda: _write(obj, STRINGER_FIELDS, changes))
+
+
+def removeStringer(obj):
+    body, name = obj.Fuselage, obj.Name
+    _change(body, translate("UndoStep", "Delete a stringer"), lambda: body.Document.removeObject(name))
+
+
+# ---------------------------------------------------------------------- the files
+def exportStructure(body, folder=None, cut_width=0.0):
+    """The DXF of the formers (1:1, labelled) and the list of the parts, in ``folder``; returns the paths."""
+    from airplanedesign.modules.airPlaneManufacturing import dxf
+    from airplanedesign.modules.airPlaneManufacturing import exportParts as EP
+
+    doc = body.Document
+    folder = folder or (os.path.splitext(doc.FileName)[0] + "_parts" if doc.FileName else "")
+    if not folder:
+        raise ValueError(translate("Manufacturing", "save the document first, or choose an export folder"))
+    if not formersOf(body):
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    if float(cut_width) < 0:
+        raise ValueError(translate("Fuselage", "the width of the cut cannot be negative"))
+    made = []
+    for obj in formersOf(body):
+        solids = sorted(obj.Shape.Solids, key=lambda p: -p.BoundBox.ZMax)
+        made += [(obj.Label + ("abcdefgh"[k] if len(solids) > 1 else ""), solid, obj.Thickness, obj.X) for k, solid in enumerate(solids)]
+    drawn = []
+    for name, shape, thickness, _x in made:
+        faces = [EP._flatten(f, lambda p: (p.y, p.z)) for f in EP._sides(shape, X)]
+        drawn.append(("%s %g mm" % (name, thickness), [f for f in faces if f is not None], []))
+    try:
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "Fuselage_formers.dxf")
+        with open(path, "w", encoding="ascii") as stream:
+            stream.write(dxf.document(*EP.layout(drawn, float(cut_width) / 2.0)))
+        listing = ["formers (%s)" % os.path.basename(path)]
+        listing += ["  %s: %g mm, at %.1f mm from the nose" % (name, thickness, x) for name, _s, thickness, x in made]
+        listing += ["", "stringers, to cut to length"]
+        for obj in stringersOf(body):
+            v = stringerValues(obj)
+            size = "round %g mm" % v["diameter"] if v["section"] == "round" else "flat %g x %g mm" % (v["width"], v["thickness"])
+            listing += ["  %s: %s, %s, %.0f mm" % (obj.Label, size, "rigid" if v["rigid"] else "flexible", length) for length in lengthsOf(obj)]
+        text = os.path.join(folder, "Fuselage_parts.txt")
+        with open(text, "w", encoding="utf-8") as stream:
+            stream.write("\n".join(listing) + "\n")
+    except OSError as error:
+        raise ValueError(translate("Manufacturing", "the files could not be written: %s") % error)
+    return [path, text]

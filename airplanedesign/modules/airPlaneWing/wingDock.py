@@ -223,7 +223,12 @@ class WingDock(QtWidgets.QDockWidget):
         split.setStretchFactor(1, 4)
         split.setSizes([LIST_WIDTH, 4 * LIST_WIDTH])
         outer.addWidget(split, 1)
-        self.setWidget(body)
+        # one panel for what is selected: the page of the wings, and that of the fuselage (roadmap 8.7.4b), made when one is shown
+        self.pages = QtWidgets.QStackedWidget()
+        self.wingPage = body
+        self.pages.addWidget(body)
+        self.fuselagePanel = None
+        self.setWidget(self.pages)
         self.setMinimumWidth(460)
         self.showNothing()
 
@@ -304,6 +309,26 @@ class WingDock(QtWidgets.QDockWidget):
             widget.blockSignals(False)
         self._loading = False
 
+    # ------------------------------------------------------------------ the pages
+    def showFuselage(self, obj, tab=None):
+        """Show the page of the fuselage ``obj``."""
+        from airplanedesign.modules.airPlaneFuselage.fuselagePanel import FuselagePanel
+
+        self.showNothing()  # no wing in the panel, no ball on a wing
+        if self.fuselagePanel is None:
+            self.fuselagePanel = FuselagePanel()
+            self.pages.addWidget(self.fuselagePanel)
+        self.pages.setCurrentWidget(self.fuselagePanel)
+        self.setWindowTitle(translate("Fuselage", "Fuselage"))
+        self.fuselagePanel.showFuselage(obj, tab)
+
+    def showWingPage(self):
+        self.pages.setCurrentWidget(self.wingPage)
+        self.setWindowTitle(translate("WingDock", "Wing"))
+
+    def showingFuselage(self):
+        return self.fuselagePanel is not None and self.pages.currentWidget() is self.fuselagePanel and self.fuselagePanel.alive()
+
     def showNothing(self, text=None):
         self._abortPreview()
         HANDLES.sync(None)
@@ -334,6 +359,7 @@ class WingDock(QtWidgets.QDockWidget):
 
     def setWing(self, wing, panel=None):
         """Show ``wing``; ``panel`` (a panel object of that wing) is highlighted, else the current one stays."""
+        self.showWingPage()
         if wing is not self.wing:
             self._commitPreview()
         keep = panel.Name if panel is not None else self._currentName()
@@ -706,12 +732,24 @@ class WingDock(QtWidgets.QDockWidget):
         only wing of the active document."""
         objects = self.selectedObjects() if objects is None else objects
         if objects:
+            for obj in objects:
+                kind = type(getattr(obj, "Proxy", None)).__name__
+                part = kind in ("FuselageFormer", "FuselageStringer", "FuselageStructure")
+                body = obj if kind == "Fuselage" else getattr(obj, "Fuselage", None) if part else None
+                if body is not None:
+                    if not self.showingFuselage() or self.fuselagePanel.obj is not body:
+                        self.showFuselage(body)
+                    if part:
+                        self.fuselagePanel.showPart(obj)
+                    return
             wing, _reason = SEL.wingFor(objects)
             if wing is not None:
                 self.setWing(wing, M.panelOf(objects, wing))
                 rib = next((o for o in objects if SEL.isRib(o)), None)
                 if rib is not None:
                     self.showRib(rib)
+            return
+        if self.showingFuselage():
             return
         if self.wing is not None and M.isAlive(self.wing):
             return
@@ -721,6 +759,10 @@ class WingDock(QtWidgets.QDockWidget):
 
     def refresh(self, reselect=False):
         """After a deletion, a recompute, an Undo or a change of document: drop what no longer exists, redraw the values."""
+        if self.showingFuselage():
+            if not (reselect and self.fuselagePanel.obj.Document is not FreeCAD.ActiveDocument):
+                return  # the page follows its fuselage by itself
+            self.showWingPage()
         if reselect and self._step is not None:
             self._abortPreview()  # another document became active: the gesture is over
         if self.wing is not None and not M.isAlive(self.wing):
@@ -810,6 +852,8 @@ def shutdown():
     was = dock.isVisible()
     try:
         dock._abortPreview()
+        if dock.fuselagePanel is not None:
+            dock.fuselagePanel.shutdown()
     except Exception:  # noqa: BLE001 - a dock in a bad state must still be removed
         pass
     for remove in (lambda: FreeCADGui.Selection.removeObserver(watcher), lambda: FreeCAD.removeDocumentObserver(watcher)):
@@ -834,8 +878,8 @@ class CommandWingDock:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(smWB_icons_path, "wing.png"),
-            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show/hide the wing panel"),
-            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show or hide the wing panel: the panels of the selected wing, bound to the tree selection"),
+            "MenuText": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show/hide the model panel"),
+            "ToolTip": QT_TRANSLATE_NOOP("airPlaneDesignWingDock", "Show or hide the panel of what is selected in the tree: a wing or a fuselage"),
         }
 
     def IsActive(self):

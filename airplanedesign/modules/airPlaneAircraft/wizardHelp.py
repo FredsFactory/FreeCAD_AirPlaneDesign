@@ -46,6 +46,7 @@ def stepExplanation(key):
         "wing": translate("WizardHelp", "For each station, from the root to the tip, click the front edge (leading edge) then the rear edge (trailing edge) of the wing on the plan. The root is on the axis of the fuselage; a junction is where the wing changes shape."),
         "tail": translate("WizardHelp", "Click the front edge (leading edge) then the rear edge (trailing edge) of the surface at its root and at its tip, on the top plan."),
         "fin": translate("WizardHelp", "On the profile, click the front edge (leading edge) then the rear edge (trailing edge) of the fin at its foot and at its tip."),
+        "fuselage": translate("WizardHelp", "Follow the top then the bottom line of the fuselage on the profile, then one side on the top plan, each from the very tip of the nose to the tail, with more points where it bends. Leave the canopy out. The wheel zooms."),
     }
     return texts.get(key, "")
 
@@ -60,6 +61,14 @@ def aircraftGuide(page, tail="conventional"):
             translate("WizardHelp", "<b>Profiles</b>: a NACA code such as <code>NACA 2412</code> (four digits) or the path of a <code>.dat</code> file. Plank (flat plate) profiles will come later."),
             translate("WizardHelp", "<b>Tail</b>: <i>conventional</i> is a stabiliser and a fin; <i>V tail</i> is one surface on each side, tilted by the <b>angle of the V</b> (about 35 to 45 degrees)."),
             translate("WizardHelp", "Click <b>Next</b>. If you have no drawing of the aircraft you can go straight to the end: it will be made from proportions and you can change every surface afterwards."),
+        )
+    if page == 2:
+        return "<h3>%s</h3><ul><li>%s</li><li>%s</li><li>%s</li><li>%s</li></ul>" % (
+            translate("WizardHelp", "3. The fuselage"),
+            translate("WizardHelp", "<b>Make the fuselage</b>: the wing is put high, in the middle or low on it and the tail rests on it."),
+            translate("WizardHelp", "<b>Seats</b>: what the wing and the tail take is cut out of the fuselage."),
+            translate("WizardHelp", "<b>Formers and stringers</b>: the traditional structure, to adjust afterwards in the panel."),
+            translate("WizardHelp", "<b>Read the outlines</b> (optional): the shape of the drawing, from the profile and the top plan. Without them the fuselage is a plain one."),
         )
     if page == 1:
         fin = "" if tail == "v" else "<li><b>f. %s</b> %s</li>" % (translate("WizardHelp", "Shape of the fin."), translate("WizardHelp", "On the <i>profile</i>, from the foot of the fin to its tip."))
@@ -79,7 +88,7 @@ def aircraftGuide(page, tail="conventional"):
             translate("WizardHelp", "Reopen this wizard later with Edit the aircraft... if a point was badly clicked: the other steps are kept."),
         )
     return "<h3>%s</h3><ul><li>%s</li><li>%s</li><li>%s</li><li>%s</li></ul>" % (
-        translate("WizardHelp", "3. The generation"),
+        translate("WizardHelp", "4. The generation"),
         translate("WizardHelp", "The summary says, for each surface, its profile, its panels and whether its shape was <i>read on the plans</i> or comes from the <i>proportions of the span</i>."),
         translate("WizardHelp", "<b>Generate the aircraft</b> makes the plane with its wing at the origin and the tail surfaces in frames of their own at the points you clicked, in one undo step (Ctrl+Z takes everything back)."),
         translate("WizardHelp", "The plans are then moved so that they sit on the model: the root leading edge of the wing at the origin."),

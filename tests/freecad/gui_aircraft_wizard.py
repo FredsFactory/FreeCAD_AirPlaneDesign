@@ -196,8 +196,13 @@ try:
     row = wizard.spec["planforms"]["wing"][0]
     check("the planform of the wing read on the plans: span 800, chords 600 and 360, sweep 120 (the pixels at 2 mm)", near(row["span"], 800.0) and near(row["root_chord"], 600.0) and near(row["tip_chord"], 360.0) and near(row["sweep"], 120.0) and near(row["dihedral"], 40.0), row)
 
-    # page 3: the summary and the generation
-    wizard.next()
+    # page 3: the fuselage; page 4: the summary and the generation
+    while wizard.currentId() < 2:
+        wizard.next()
+    pump(3)
+    check("the fuselage has its own step, made by default, low wing, seats and structure", wizard.currentId() == 2 and wizard.makeFuselage.isChecked() and wizard.wingPosition.currentData() == "low"
+          and wizard.cutSeats.isChecked() and wizard.makeStructure.isChecked())
+    wizard.makeFuselage.setChecked(False)  # the fuselage itself is checked headless
     wizard.next()
     pump(3)
     text = wizard.summary.toPlainText()

@@ -35,7 +35,9 @@ class SpecError(Exception):
 def newSpec():
     return {"name": "Aircraft", "description": "", "span": 1600.0, "tail": "conventional", "vangle": DEFAULT_V_ANGLE,
             "profiles": dict(DEFAULT_PROFILES), "points": {}, "planforms": {},
-            "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}, "extensions": {}}
+            "moving": {"wing": [], "stabiliser": "", "fin": "", "vtail": ""}, "extensions": {},
+            # the fuselage (roadmap 8.7.4b): made or not; the wing on it; the seats cut; formers and stringers; the outlines read on the plans
+            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}}}
 
 
 def surfacesOf(spec):
@@ -118,6 +120,9 @@ def checkSpec(spec):
         return problems
     if spec["tail"] == "v" and not V_LIMITS[0] <= float(spec.get("vangle", 0)) <= V_LIMITS[1]:
         problems.append(translate("AircraftSpec", "the angle of the V must be between %g and %g degrees") % V_LIMITS)
+    fuselage = spec.get("fuselage") or {}
+    if fuselage.get("position") not in (None, "high", "mid", "low"):
+        problems.append(translate("AircraftSpec", "the wing is high, mid or low on the fuselage"))
     for surface in surfacesOf(spec):
         if not str(spec["profiles"].get(surface, "")).strip():
             problems.append(translate("AircraftSpec", "the %s needs a profile (a NACA code or a .dat file)") % translate("AircraftSpec", LABELS[surface]).lower())
@@ -192,6 +197,53 @@ def clearAircraft(doc, plane):
     return count
 
 
+def outlinesOnModel(spec, outlines):
+    """The outlines of the fuselage read on the plans, in the frame of the model: both views start at the tip of the nose, which is put where the
+    point "nose" is (read on the profile, else in proportion to the span); the top view gives half widths from its first point, on the axis."""
+    points = pointsOf(spec)
+    nose = (points["nose"][0] - points["wing"][0], points["nose"][1] - points["wing"][1])
+    top, bottom, side = (outlines[k] for k in ("top", "bottom", "side"))
+    dx, dz = nose[0] - top[0][0], nose[1] - (top[0][1] + bottom[0][1]) / 2.0
+    sx, axis = nose[0] - side[0][0], side[0][1]
+    return ([(x + dx, z + dz) for x, z in top], [(x + dx, z + dz) for x, z in bottom], [(x + sx, abs(y - axis)) for x, y in side])
+
+
+def buildFuselage(doc, spec, plane, warnings):
+    """The fuselage of a new aircraft, the surfaces placed on it, its formers and stringers: inside the undo step of the aircraft. What cannot
+    be made is left out and said in ``warnings``."""
+    from airplanedesign.modules.airPlaneFuselage import assembly
+    from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+    from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+    wanted = spec["fuselage"]
+    for old in FO.fuselagesOf(plane):  # regenerating: the fuselage is made again too
+        for name in [o.Name for o in FS.formersOf(old) + FS.stringersOf(old)] + [old.Name]:
+            doc.removeObject(name)
+    doc.recompute()  # the ribs give the sizes and the seats
+    try:
+        if wanted.get("outlines"):
+            body = FO.fuselageFromOutlines(doc, plane, *outlinesOnModel(spec, wanted["outlines"]))
+        else:
+            body = FO.createFuselage(doc, plane)
+    except ValueError as exc:
+        warnings.append("%s: %s" % (translate("Fuselage", "Fuselage"), exc))
+        return None
+    try:
+        assembly.assemble(plane, wanted.get("position"), True, bool(wanted.get("seats", True)))
+    except ValueError as exc:
+        warnings.append(str(exc))  # the step goes on: the fuselage stays whole
+        FO.setSeats(body, [])
+        FO.restore(body)
+    if wanted.get("structure"):
+        try:
+            FS.createStructure(body)
+        except ValueError as exc:
+            warnings.append("%s: %s" % (translate("Fuselage", "Structure"), exc))
+            for name in [o.Name for o in FS.formersOf(body) + FS.stringersOf(body)]:
+                doc.removeObject(name)
+    return body
+
+
 def buildAircraft(doc, spec, plane=None):
     """Make the aircraft of ``spec`` in ``doc`` as ONE undo step; returns ``{"plane": plane, "surfaces": {surface: wing object}, "warnings": [...]}``
     (``warnings``: the moving parts that could not be cut). ``plane``: an aircraft that
@@ -229,4 +281,7 @@ def buildAircraft(doc, spec, plane=None):
         tail_end = max([rel[s][0] + rowsOf(spec, s)[0]["root_chord"] for s in surfacesOf(spec) if s != "wing"] + [0.0])
         plane.fuselageLength = max(0.0, tail_end - rel["nose"][0])
         plane.AircraftSpec = json.dumps(spec)
-    return {"plane": plane, "surfaces": built, "warnings": warnings}
+        fuselage = None
+        if spec.get("fuselage", {}).get("make"):
+            fuselage = buildFuselage(doc, spec, plane, warnings)
+    return {"plane": plane, "surfaces": built, "warnings": warnings, "fuselage": fuselage}

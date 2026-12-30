@@ -75,7 +75,7 @@ TOOLBARS = [
 # come last.
 MENU_GROUPS = [
     ["airPlaneDesignWingDock"],
-    ["airPlaneDesignPlane", "airPlaneDesignAircraftWizard", "airPlaneDesignAircraftEdit", "airPlaneDesignFuselage", "airPlaneDesignModelScale"],
+    ["airPlaneDesignPlane", "airPlaneDesignAircraftWizard", "airPlaneDesignAircraftEdit", "airPlaneDesignFuselage", "airPlaneDesignQuantities", "airPlaneDesignModelScale"],
     (QT_TRANSLATE_NOOP("Workbench", "Plans"), ["airPlaneDesignPlanSheet", "airPlaneDesignPlanSheetEdit", "airPlaneDesignPlanImage", "airPlaneDesignPlanTurn", "airPlaneDesignPlanScale"]),
     [
         "airPlaneDesignWing",
@@ -142,6 +142,7 @@ def menu_layout(toolbar_commands, menu_only_commands, loaded=None):
 # commands that are in the menu only (not in the toolbar)
 MENU_MODULES = [
     ("airplanedesign.modules.airPlaneFuselage.fuselageCommand", "airPlaneDesignFuselage"),
+    ("airplanedesign.modules.airPlaneAircraft.quantitiesPanel", "airPlaneDesignQuantities"),
     (
         "airplanedesign.modules.airPlaneWing.wingConvert",
         "airPlaneDesignConvertWing",

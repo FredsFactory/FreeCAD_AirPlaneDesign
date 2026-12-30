@@ -91,6 +91,20 @@ def anchorApply(wizard, steps, points):
         wizard.spec["points"][key] = (point.x, point.z)
 
 
+def fuselageSteps(wizard, count):
+    """The points of the outlines of the fuselage: its top and bottom line on the profile, one side on the top plan, each from the tip of the nose."""
+    plans = wizard.plans()
+    names = ((plans["front"], translate("AircraftWizard", "Profile, top line of the fuselage: point %d of %d")),
+             (plans["front"], translate("AircraftWizard", "Profile, bottom line of the fuselage: point %d of %d")),
+             (plans["top"], translate("AircraftWizard", "Top plan, one side of the fuselage: point %d of %d")))
+    return [(plan, name % (i + 1, count)) for plan, name in names for i in range(count)]
+
+
+def fuselageApply(wizard, count, points):
+    top, bottom, side = (points[i * count:(i + 1) * count] for i in range(3))
+    wizard.spec["fuselage"]["outlines"] = {"top": [(p.x, p.z) for p in top], "bottom": [(p.x, p.z) for p in bottom], "side": [(p.x, p.y) for p in side]}
+
+
 def planformSteps(wizard, surface, panels):
     """The points of a shape step: leading and trailing edge of each station on the top plan (the profile for a fin), then, for a wing, a point per station on the nose-on plan."""
     from airplanedesign.modules.airPlanePlans import planTrace as PT
@@ -146,6 +160,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.collector = None
             self.addPage(self._describePage())
             self.addPage(self._plansPage())
+            self.addPage(self._fuselagePage())
             self.addPage(self._generatePage())
             self.guides = []  # the open help windows
             self.setOption(QtWidgets.QWizard.HaveHelpButton, True)
@@ -185,6 +200,12 @@ def makeWizard(doc, parent=None, plane=None):
             if spec["tail"] == "v":
                 self.profileEdits["stabiliser"].setText(spec["profiles"].get("vtail", AS.DEFAULT_PROFILES["vtail"]))
             self.vangle.setValue(float(spec.get("vangle", AS.DEFAULT_V_ANGLE)))
+            fuselage = spec["fuselage"]
+            self.makeFuselage.setChecked(bool(fuselage["make"]))
+            self.wingPosition.setCurrentIndex(max(self.wingPosition.findData(fuselage["position"]), 0))
+            self.cutSeats.setChecked(bool(fuselage["seats"]))
+            self.makeStructure.setChecked(bool(fuselage["structure"]))
+            self._mark("fuselage", bool(fuselage.get("outlines")))
             (self.vtail if spec["tail"] == "v" else self.conventional).setChecked(True)
             moving = spec.get("moving", {})
             self.ailerons.setChecked("aileron" in (moving.get("wing") or []))
@@ -377,7 +398,7 @@ def makeWizard(doc, parent=None, plane=None):
             try:
                 if key == "sheet":
                     return self._cutSheet()
-                need = {"scale": ("top",), "points": ("front",), "wing": (), "tail": (), "fin": ()}[key]
+                need = {"scale": ("top",), "points": ("front",), "wing": (), "tail": (), "fin": (), "fuselage": ("front", "top")}[key]
                 self.plane()
                 plans = self.plans()
                 surface = {"wing": "wing", "tail": "vtail" if self.spec["tail"] == "v" else "stabiliser", "fin": "fin"}.get(key)
@@ -404,6 +425,10 @@ def makeWizard(doc, parent=None, plane=None):
                 if key == "scale":
                     steps = calibrationSteps(self)
                     return self._run(steps, lambda points: calibrationApply(self, steps, points), key)
+                if key == "fuselage":
+                    count = self.outlinePoints.value()
+                    steps = fuselageSteps(self, count)
+                    return self._run(steps, lambda points: fuselageApply(self, count, points), key)
                 steps = anchorSteps(self)
                 return self._run(steps, lambda points: anchorApply(self, steps, points), key)
             except PI.PlanError as exc:
@@ -454,9 +479,52 @@ def makeWizard(doc, parent=None, plane=None):
             return True
 
         # ------------------------------------------------------------------ page 3
+        def _fuselagePage(self):
+            page = QtWidgets.QWizardPage()
+            page.setTitle(translate("AircraftWizard", "3. The fuselage"))
+            form = QtWidgets.QFormLayout(page)
+            self.makeFuselage = QtWidgets.QCheckBox(translate("AircraftWizard", "Make the fuselage"))
+            self.makeFuselage.setChecked(True)
+            form.addRow(self.makeFuselage)
+            self.wingPosition = QtWidgets.QComboBox()
+            for text, value in ((translate("AircraftWizard", "High"), "high"), (translate("AircraftWizard", "Middle"), "mid"), (translate("AircraftWizard", "Low"), "low")):
+                self.wingPosition.addItem(text, value)
+            self.wingPosition.setCurrentIndex(2)
+            form.addRow(translate("AircraftWizard", "Wing on the fuselage"), self.wingPosition)
+            self.cutSeats = QtWidgets.QCheckBox(translate("AircraftWizard", "Cut the seats of the wing and the tail"))
+            self.cutSeats.setChecked(True)
+            form.addRow(self.cutSeats)
+            self.makeStructure = QtWidgets.QCheckBox(translate("AircraftWizard", "Formers and stringers (traditional build)"))
+            self.makeStructure.setChecked(True)
+            form.addRow(self.makeStructure)
+            self.outlinePoints = QtWidgets.QSpinBox()
+            self.outlinePoints.setRange(3, 30)
+            self.outlinePoints.setValue(10)
+            form.addRow(translate("AircraftWizard", "Points on each line"), self.outlinePoints)
+            button = QtWidgets.QPushButton(translate("AircraftWizard", "Read the outlines of the fuselage..."))
+            button.setToolTip(translate("AircraftWizard", "Optional: without them the fuselage is a plain one, to shape afterwards"))
+            status = QtWidgets.QLabel(translate("AircraftWizard", "not done"))
+            row = QtWidgets.QHBoxLayout()
+            row.addWidget(button, 2)
+            row.addWidget(status, 1)
+            form.addRow(row)
+            self.steps["fuselage"] = (button, status)
+            button.clicked.connect(lambda _c=False: self.runStep("fuselage"))
+            self.makeFuselage.toggled.connect(self._fuselageToggled)
+            return page
+
+        def _fuselageToggled(self, on):
+            for widget in (self.wingPosition, self.cutSeats, self.makeStructure, self.outlinePoints, self.steps["fuselage"][0]):
+                widget.setEnabled(on)
+
+        def _readFuselagePage(self):
+            self.spec["fuselage"].update(make=self.makeFuselage.isChecked(), position=self.wingPosition.currentData(), seats=self.cutSeats.isChecked(),
+                                         structure=self.makeStructure.isChecked())
+
+        # ------------------------------------------------------------------ page 4
         def _generatePage(self):
             page = QtWidgets.QWizardPage()
-            page.setTitle(translate("AircraftWizard", "3. The generation"))
+            page.setTitle(translate("AircraftWizard", "4. The generation"))
             layout = QtWidgets.QVBoxLayout(page)
             self.summary = QtWidgets.QTextBrowser()
             layout.addWidget(self.summary)
@@ -474,15 +542,21 @@ def makeWizard(doc, parent=None, plane=None):
                 lines.append("%s (%s): %s%s" % (translate("AircraftSpec", AS.LABELS[surface]), s["profiles"][surface], ", ".join(
                     translate("AircraftWizard", "panel %d: span %.0f, chord %.0f to %.0f") % (i + 1, r["span"], r["root_chord"], r["tip_chord"]) for i, r in enumerate(rows)) + " [" + source + "]", at))
             lines.append(translate("AircraftWizard", "Points: %s") % (translate("AircraftWizard", "read on the profile") if s["points"] else translate("AircraftWizard", "proportions of the span")))
+            fuselage = s["fuselage"]
+            if fuselage["make"]:
+                shape = translate("AircraftWizard", "read on the plans") if fuselage.get("outlines") else translate("AircraftWizard", "proportions of the span")
+                lines.append("%s [%s]%s" % (translate("Fuselage", "Fuselage"), shape,
+                                            translate("AircraftWizard", ", with formers and stringers") if fuselage["structure"] else ""))
             problems = AS.checkSpec(s)
             if problems:
                 lines.append("<span style='color:red'>%s</span>" % "; ".join(problems))
             return "<br>".join(lines)
 
         def _pageChanged(self, page_id):
-            if page_id == 1 or page_id == 2:
+            if page_id in (1, 2, 3):
                 self._readPage1()
-            if page_id == 2:
+            if page_id == 3:
+                self._readFuselagePage()
                 self.summary.setHtml(self.describe())
 
         def validateCurrentPage(self):
@@ -492,15 +566,17 @@ def makeWizard(doc, parent=None, plane=None):
                 if problems:
                     self.warn("\n".join(problems))
                     return False
-            if self.currentId() == 2:
+            if self.currentId() == 3:
                 return self.build() is not None  # a wrong spec keeps the wizard open on the last page
             return True
 
         def build(self):
             """Make the aircraft (Finish): the planforms and points of the spec, one undo step. The aircraft that held the plans is the aircraft."""
             self._readPage1()
+            self._readFuselagePage()
             if self._plane is not None and not self._created and self._plane.Wings:
-                if not self.confirm(translate("AircraftWizard", "Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?") % self._plane.Label):
+                if not self.confirm(translate("AircraftWizard", "Regenerating replaces the wing, the stabiliser and the fin of %s, with everything you added to them (structure, cavities): the plans stay. Continue?") % self._plane.Label + (
+                        " " + translate("AircraftWizard", "The fuselage is made again too.") if self.spec["fuselage"]["make"] else "")):
                     return None
             try:
                 self.result = AS.buildAircraft(self.doc, self.spec, self._plane)

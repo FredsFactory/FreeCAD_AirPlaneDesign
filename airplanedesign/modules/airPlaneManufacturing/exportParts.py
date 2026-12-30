@@ -69,7 +69,7 @@ def _flatten(face, mapping):
 
 
 def _union(faces):
-    faces = [f for f in faces if f is not None]
+    faces = [face for f in faces if f is not None for face in f.Faces]  # a flattened side may be several faces
     if not faces:
         return []
     if len(faces) == 1:
