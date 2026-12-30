@@ -375,6 +375,36 @@ panels = next(o for o in doc.Objects if type(getattr(o, "Proxy", None)).__name__
 heights = [r.Placement.Base.y for r in panels[0].Ribs]
 slab = CS._sectionSlab(panels, (min(heights) + max(heights)) / 2.0, 2.0)
 poles = [e.Curve.NbPoles for e in slab.Edges if type(e.Curve).__name__ == "BSplineCurve"]
+skin = next(o for o in doc.Objects if type(getattr(o, "Proxy", None)).__name__ == "ControlSurfaceBody" and o.Control == rudders[0] and o.Part == "skin")
+calls = []
+real = CS.movingSkin
+
+
+def movingSkin(*args):
+    calls.append(1)
+    return real(*args)
+
+
+CS.movingSkin = movingSkin
+doc.UndoMode = 1
+skin.touch()
+doc.recompute()
+calls.clear()
+area = skin.Shape.Area
+skin.touch()
+doc.recompute()
+check("a moving surface whose inputs did not change is not computed again", not calls and abs(skin.Shape.Area - area) < 1e-9, len(calls))
+doc.openTransaction("gap")
+rudders[0].Gap = float(rudders[0].Gap) + 2.0
+doc.recompute()
+doc.commitTransaction()
+changed_area = skin.Shape.Area
+check("one that changed is computed again", calls and changed_area < area, (len(calls), area, changed_area))
+doc.undo()
+skin.touch()
+doc.recompute()
+check("after an undo it is the shape it was", abs(skin.Shape.Area - area) < 1e-6 * area, (area, skin.Shape.Area))
+CS.movingSkin = real
 check("the section of an end rib is a light curve (thousands of poles made every cut take seconds)", slab.isValid() and poles and max(poles) <= 200, poles)
 FreeCAD.closeDocument("plane")
 

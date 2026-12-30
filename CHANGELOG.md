@@ -2,6 +2,7 @@
 
 ## 0.8.7b — 2026-12-30  beta, in progress / beta, en cours
 
+- **Faster changes of the structure of a wing** (about 3 s to 0.4-1.4 s on a CAP10): moving surfaces, combs and fuselage seats are computed again only when what they are made from changes. Structure d'une aile plus rapide à modifier : gouvernes, peignes et logements du fuselage ne sont recalculés que quand leurs données changent.
 - **Fixed: the wing key stayed level** on a wing with dihedral; it now follows the wing path of its panel. Corrigé : la clé d'aile restait horizontale sur une aile avec dièdre ; elle suit maintenant le chemin de l'aile de son tronçon.
 - **Much faster changes of a wing with control surfaces and a fuselage** (48 s to 2.4 s on a CAP10): the sections of the end ribs are light curves, and formers and stringers are cut again only when something of theirs changes. Modification d'une aile avec gouvernes et fuselage beaucoup plus rapide : sections des nervures d'extrémité allégées, couples et lisses recalculés seulement quand leurs données changent.
 - **Fixed: with a fuselage, what was added to a wing stayed outside its container** (ribs, spars, combs, control surfaces), with "links are out of scope" warnings and a shift when the wing is not at the origin. Corrigé : avec un fuselage, ce qui était ajouté à une aile restait hors de son conteneur, avec des avertissements et un décalage quand l'aile n'est pas à l'origine.

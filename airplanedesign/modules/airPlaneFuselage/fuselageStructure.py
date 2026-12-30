@@ -371,7 +371,7 @@ def _stringerShape(body, values):
 def _built(make, body, values):
     """The part ``make(body, values)``, taken from the last time when nothing it is computed from has changed: a change of a wing
     recomputes the whole fuselage, most often without moving a seat."""
-    seats = tuple(s.exportBrepToString() for s in _seats(body))
+    seats = tuple(FO.fingerprint(s) for s in _seats(body))
     key = (make.__name__, _shapeKey(body), repr(sorted(values.items())), repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]),
            repr([(o.X, o.Thickness) for o in formersOf(body)]), seats)
     return _cached(key, lambda: make(body, values))

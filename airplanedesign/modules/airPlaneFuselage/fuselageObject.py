@@ -11,6 +11,7 @@ import Part
 
 from airplanedesign.core import fuselage as F
 from airplanedesign.i18n import translate
+from airplanedesign.modules.airPlaneStructure.reuse import reuse
 from airplanedesign.undo import undoStep
 
 GROUP = "Fuselage"
@@ -257,6 +258,16 @@ def restore(obj):
     obj.Document.recompute()
 
 
+def fingerprint(shape):
+    """What tells a shape from another by its geometry: the same seat made again can be written differently. The moments of inertia
+    tell a seat that only turned."""
+    values = [shape.Volume, shape.Area]
+    for solid in shape.Solids:
+        centre, inertia = solid.CenterOfMass, solid.MatrixOfInertia
+        values += [centre.x, centre.y, centre.z, inertia.A11, inertia.A22, inertia.A33, inertia.A12, inertia.A13, inertia.A23]
+    return tuple(float("%.7g" % v) if abs(v) > 1e-3 else 0.0 for v in values)
+
+
 def _seated(obj, solid):
     """``solid`` (at the origin of the fuselage) less the seats."""
     surfaces = seatedSurfaces(obj)
@@ -268,7 +279,8 @@ def _seated(obj, solid):
     prisms = seatPrisms(obj, surfaces)
     for prism in prisms:
         prism.transformShape(back)
-    cut = solid.cut(prisms)
+    key = ("seated", repr((stationsOf(obj), bool(obj.Ruled), spinnerOf(obj))), tuple(fingerprint(p) for p in prisms))
+    cut = reuse(key, lambda: solid.cut(prisms))
     if not cut.isValid() or not cut.Solids:
         blocking = [w.Label for w, prism in zip(surfaces, prisms) if not _cuts(solid, prism)]
         raise ValueError(translate("Fuselage", "the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off")

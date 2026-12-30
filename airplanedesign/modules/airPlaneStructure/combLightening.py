@@ -131,6 +131,16 @@ def forget(obj):
         del _LAST[key]
 
 
+def records(obj):
+    """What the last recompute of ``obj`` reported, to be given back by ``restore`` with the shape it goes with."""
+    return {key[2]: row for key, row in _LAST.items() if key[0] == obj.Document.Name and key[1] == obj.Name}
+
+
+def restore(obj, rows):
+    forget(obj)
+    _LAST.update({(obj.Document.Name, obj.Name, bay): row for bay, row in rows.items()})
+
+
 def report(obj):
     """What was made in each bay at the last recompute: ``[{bay, area, removed, holes, reduced, left_out, faces, outline, remaining}]`` (``faces`` and ``outline`` in the plane XZ,
     ``x`` along the span)."""

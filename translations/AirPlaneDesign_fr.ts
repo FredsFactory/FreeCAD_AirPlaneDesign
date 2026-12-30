@@ -1160,66 +1160,66 @@
 <context>
     <name>ControlSurface</name>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="65"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="66"/>
         <source>%s: the outline beyond the wing is ignored: the surface must reach that end of the wing and each station be (distance, front, rear)
 </source>
         <translation>%s : le contour hors de l'aile est ignoré : la gouverne doit atteindre ce bout de l'aile et chaque station s'écrire (distance, avant, arrière)
 </translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="148"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="149"/>
         <source>each station of an outline is three numbers: distance, front, rear</source>
         <translation>chaque station d'un contour comporte trois nombres : distance, avant, arrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="151"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="152"/>
         <source>the distances of an outline must grow from the end of the wing, the rear behind the front and behind the hinge</source>
         <translation>les distances d'un contour doivent croître depuis le bout de l'aile, l'arrière derrière l'avant et derrière la charnière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="226"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="227"/>
         <source>%s: a station of its outline is narrower than the gap</source>
         <translation>%s : une station de son contour est plus étroite que le jeu</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="358"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="359"/>
         <source>%s crosses the hinge of %s: it is left whole, move it ahead of the hinge or behind it
 </source>
         <translation>%s est à cheval sur la charnière de %s : il reste entier, placez-le devant la charnière ou derrière
 </translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="676"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="686"/>
         <source>there is no free part of the span for a copy: shorten a control surface first</source>
         <translation>il n'y a plus de place libre dans l'envergure pour une copie : raccourcissez d'abord une gouverne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="688"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="698"/>
         <source>%s moves as a whole: remove its pivot before cutting a control surface out of it</source>
         <translation>%s est monobloc : supprimez son pivot avant d'y découper une gouverne</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="698"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="708"/>
         <source>to go beyond the wing, the surface must reach that end of it (%.0f or %.0f mm)</source>
         <translation>pour dépasser l'aile, la gouverne doit atteindre ce bout de l'aile (%.0f ou %.0f mm)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="702"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="712"/>
         <source>the control surface must lie within the span of the wing (%.0f to %.0f mm), its start before its end</source>
         <translation>la gouverne doit être dans l'envergure de l'aile (de %.0f à %.0f mm), son début avant sa fin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="704"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="714"/>
         <source>the hinge line must be between 0 and 100 % of the chord</source>
         <translation>la ligne de charnière doit être entre 0 et 100 % de la corde</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="706"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="716"/>
         <source>the gap cannot be negative and the control surface must be longer than its ribs and gaps</source>
         <translation>le jeu ne peut pas être négatif et la gouverne doit être plus longue que ses nervures et ses jeux</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="709"/>
+        <location filename="../airplanedesign/modules/airPlaneStructure/controlSurface.py" line="719"/>
         <source>%s already uses part of this span</source>
         <translation>%s occupe déjà une partie de cette envergure</translation>
     </message>
@@ -1736,57 +1736,57 @@
         <translation>Retirer la station %d</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="130"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="131"/>
         <source>the propeller spinner cannot be taken off the nose: change its length</source>
         <translation>le cône d’hélice ne peut pas être retiré du nez : changez sa longueur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="140"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="141"/>
         <source>the sections cannot be joined: %s</source>
         <translation>les sections ne peuvent pas être reliées : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="142"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="143"/>
         <source>the sections do not make a solid: change the stations</source>
         <translation>les sections ne font pas un solide : modifiez les stations</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="150"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="151"/>
         <source>the propeller spinner is from 0 (none) to half the length of the fuselage</source>
         <translation>le cône d’hélice va de 0 (aucun) à la moitié de la longueur du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="162"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="163"/>
         <source>the fuselage has no section at the back of the propeller spinner</source>
         <translation>le fuselage n'a pas de section à l'arrière du cône d'hélice</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="209"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="210"/>
         <source>Propeller spinner</source>
         <translation>Cône d’hélice</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="274"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="286"/>
         <source>the seats cannot be cut in the fuselage (%s): move the surfaces or turn the seats off</source>
         <translation>les logements ne peuvent pas être découpés dans le fuselage (%s) : déplacez les surfaces ou désactivez les logements</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="362"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="374"/>
         <source>%s already has a fuselage</source>
         <translation>%s a déjà un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="367"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="379"/>
         <source>the length, width and height must be positive</source>
         <translation>la longueur, la largeur et la hauteur doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="370"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="382"/>
         <source>give the stations, or the dimensions, not both</source>
         <translation>donnez les stations ou les dimensions, pas les deux</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="421"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="433"/>
         <source>the propeller spinner would cover the former(s) %s: move them first</source>
         <translation>le cône d’hélice recouvrirait le(s) couple(s) %s : déplacez-les d’abord</translation>
     </message>
@@ -4625,12 +4625,12 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Assembler l'avion</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="374"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="386"/>
         <source>Create a fuselage</source>
         <translation>Créer un fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageObject.py" line="411"/>
         <source>Change the fuselage</source>
         <translation>Modifier le fuselage</translation>
     </message>
