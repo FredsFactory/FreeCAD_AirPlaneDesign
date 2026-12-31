@@ -16,3 +16,4 @@ cavity-void-example.*.FCBak
 
 # Locally downloaded or built Python wheels
 *.whl
+docs/images/aircraft-wizard-demo-cap10.gif

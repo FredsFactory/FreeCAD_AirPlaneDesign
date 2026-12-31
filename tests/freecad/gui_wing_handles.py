@@ -92,9 +92,11 @@ def drag_handle(index, dx, dy, steps=6, escape=False):
     return handles
 
 
+wanted = WH.shown()  # the choice of the user: put back at the end
 doc = FreeCAD.newDocument("APD_SCN_handles")
 doc.UndoMode = 1
 try:
+    WH.setShown(True)
     FreeCADGui.setActiveDocument(doc.Name)
     made = A.create_wing({"rows": [
         {"span": 400, "root_chord": 250, "tip_chord": 200, "sweep": 30, "dihedral": 0, "twist": 0, "ribs": 2},
@@ -392,6 +394,7 @@ try:
     pump()
     check("hiding the dock removes the handles", WH.current() is None)
 finally:
+    WH.setShown(wanted)
     WD.shutdown()
     FreeCAD.closeDocument(doc.Name)
 

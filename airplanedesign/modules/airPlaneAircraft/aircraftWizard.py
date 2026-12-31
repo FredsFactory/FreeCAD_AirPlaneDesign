@@ -256,6 +256,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.cutSeats.setChecked(bool(fuselage["seats"]))
             self.makeStructure.setChecked(bool(fuselage["structure"]))
             self.spinnerSpin.setValue(float(fuselage.get("spinner", 0.0)))
+            self.spinnerDiameterSpin.setValue(float(fuselage.get("spinner_diameter", 0.0)))
             self._mark("fuselage", bool(fuselage.get("outlines")))
             outlines = (spec.get("picks") or {}).get("fuselage")
             if outlines:
@@ -476,7 +477,9 @@ def makeWizard(doc, parent=None, plane=None):
                     if not ok:
                         return False
                     steps = planformSteps(self, surface, panels)
-                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key, "%s:%d" % (surface, panels), PT.planformOutline(panels))
+                    last_on_top = 2 * (panels + 1) - 1  # then the nose-on plan: the user adjusts the outline first
+                    return self._run(steps, lambda points: planformApply(self, surface, panels, steps, points), key, "%s:%d" % (surface, panels), PT.planformOutline(panels),
+                                     pauses=(last_on_top,) if len(steps) > last_on_top + 1 else ())
                 if key == "scale":
                     steps = calibrationSteps(self)
                     return self._run(steps, lambda points: calibrationApply(self, steps, points), key)
@@ -492,7 +495,7 @@ def makeWizard(doc, parent=None, plane=None):
                 if key == "spinner":
                     from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
 
-                    return self._run(FT.spinnerSteps(plans["front"]), lambda points: self.spinnerSpin.setValue(FT.spinnerLength(points)), key, "spinner")
+                    return self._run(FT.spinnerSteps(plans["front"]), self._readSpinner, key, "spinner")
                 if key == "proposal":
                     return self._propose(plans)
                 steps = anchorSteps(self)
@@ -526,13 +529,13 @@ def makeWizard(doc, parent=None, plane=None):
             return answer == QtWidgets.QMessageBox.Yes
 
         def _spinnerThen(self, plans, key):
-            """The two points of the spinner, then the step ``key``."""
+            """The points of the spinner, then the step ``key``."""
             from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
 
             from PySide import QtCore
 
             def finish(points):
-                self.spinnerSpin.setValue(FT.spinnerLength(points))
+                self._readSpinner(points)
                 self._mark("spinner")
                 if self.spinnerSpin.value():
                     QtCore.QTimer.singleShot(0, lambda: self.runStep(key))  # once this panel is gone
@@ -553,7 +556,14 @@ def makeWizard(doc, parent=None, plane=None):
 
             return self._run(FT.endsSteps(plans["front"], plans["top"]), finish, "proposal", "ends")
 
-        def _run(self, steps, finish, key, what="", draw=None, initial=None):
+        def _readSpinner(self, points):
+            """Its length and its diameter, which can then be typed over."""
+            from airplanedesign.modules.airPlaneFuselage import fuselageTrace as FT
+
+            self.spinnerSpin.setValue(FT.spinnerLength(points))
+            self.spinnerDiameterSpin.setValue(FT.spinnerDiameter(points))
+
+        def _run(self, steps, finish, key, what="", draw=None, initial=None, pauses=()):
             """Collect the points ``steps`` of the step ``key`` (the wizard hides itself); ``finish(points)`` applies them when the user validates."""
             from airplanedesign.modules.airPlanePlans.pointCollector import PointCollector
 
@@ -579,7 +589,7 @@ def makeWizard(doc, parent=None, plane=None):
             self.hide()
             title = self.steps[key][0].text().rstrip(".")
             self.collector = PointCollector(FreeCADGui.ActiveDocument.ActiveView, steps, apply, prompt, back, finished, title=title,
-                                            explanation=WH.stepExplanation(key), main=main, initial=initial or savedPoints(self.spec, key, what, steps), draw=draw)
+                                            explanation=WH.stepExplanation(key), main=main, initial=initial or savedPoints(self.spec, key, what, steps), draw=draw, pauses=pauses)
             return True
 
         # ------------------------------------------------------------------ page 3
@@ -606,6 +616,11 @@ def makeWizard(doc, parent=None, plane=None):
             self.spinnerSpin.setSuffix(" mm")
             self.spinnerSpin.setSpecialValueText(translate("AircraftWizard", "none"))
             form.addRow(translate("AircraftWizard", "Propeller spinner"), self.spinnerSpin)
+            self.spinnerDiameterSpin = QtWidgets.QDoubleSpinBox()
+            self.spinnerDiameterSpin.setRange(0.0, 2000.0)
+            self.spinnerDiameterSpin.setSuffix(" mm")
+            self.spinnerDiameterSpin.setSpecialValueText(translate("AircraftWizard", "that of the fuselage"))
+            form.addRow(translate("AircraftWizard", "Spinner diameter"), self.spinnerDiameterSpin)
 
             def step(key, text, tip=""):
                 button, status = QtWidgets.QPushButton(text), QtWidgets.QLabel(translate("AircraftWizard", "not done"))
@@ -638,12 +653,13 @@ def makeWizard(doc, parent=None, plane=None):
             return page
 
         def _fuselageToggled(self, on):
-            for widget in (self.wingPosition, self.cutSeats, self.makeStructure, self.spinnerSpin, self.outlinePoints, *(self.steps[k][0] for k in ("fuselage", "spinner", "proposal"))):
+            for widget in (self.wingPosition, self.cutSeats, self.makeStructure, self.spinnerSpin, self.spinnerDiameterSpin, self.outlinePoints, *(self.steps[k][0] for k in ("fuselage", "spinner", "proposal"))):
                 widget.setEnabled(on)
 
         def _readFuselagePage(self):
             self.spec["fuselage"].update(make=self.makeFuselage.isChecked(), position=self.wingPosition.currentData(), seats=self.cutSeats.isChecked(),
-                                         structure=self.makeStructure.isChecked(), spinner=self.spinnerSpin.value())
+                                         structure=self.makeStructure.isChecked(), spinner=self.spinnerSpin.value(),
+                                         spinner_diameter=self.spinnerDiameterSpin.value())
 
         # ------------------------------------------------------------------ page 4
         def _generatePage(self):

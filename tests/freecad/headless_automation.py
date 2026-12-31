@@ -242,5 +242,81 @@ check("set_rib changes the profile of one rib", answered(profiled) and profiled[
 check("a chord that follows the panel, an unknown panel or field are refused", turned_down(doc, lambda: A.set_rib(ribs[1]["name"], {"chord": 90}, document="panels"))
       and turned_down(doc, lambda: A.set_panel(wing, "nope", {"span": 1}, document="panels")) and turned_down(doc, lambda: A.set_panel(wing, first, {"colour": 1}, document="panels")))
 FreeCAD.closeDocument("panels")
+
+# the fuselage after the maintainer's tests of 2026-12-31: spinner diameter, formers on the wing, made again, outside the fuselage, thicker
+# former, flexible stringers through the computed sections, building tabs, manufacturing
+import runpy
+
+import Part
+
+from airplanedesign.modules.airPlaneFuselage import formerView
+from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
+from airplanedesign.modules.airPlaneFuselage import fuselageStructure as FS
+
+example = runpy.run_path(os.path.join(ROOT, "examples", "complete-aircraft.py"), run_name="example")
+made = example["build"]()
+doc = FreeCAD.getDocument(made["document"])
+doc.UndoMode = 1
+d, fuselage = doc.Name, made["fuselage"]
+body = doc.getObject(fuselage)
+spun = A.set_fuselage(fuselage, {"spinner": 60, "spinner_diameter": 40}, document=d)
+spinner = FO.spinnerObjects(body)[0]
+check("the diameter of the spinner is the one given", spun["ok"] and spun["spinner_diameter"] == 40 and abs(spinner.Shape.BoundBox.YLength - 40) < 0.5, (spun.get("error"), spinner.Shape.BoundBox.YLength))
+check("a negative diameter is refused", not A.set_fuselage(fuselage, {"spinner_diameter": -1}, document=d)["ok"] and FO.spinnerDiameterOf(body) == 40)
+outside = A.create_fuselage_structure(fuselage, {"formers": [5000.0]}, document=d)
+check("a former beyond the tail is refused, with where it would go", not outside["ok"] and not FS.formersOf(body) and "5000" in outside["error"], outside.get("error"))
+fitted = A.create_fuselage_structure(fuselage, {"formers": [200.0, 320.0, 5000.0], "fit_ends": True}, document=d)
+length = FO.stationsOf(body)[-1]["x"]
+check("... and moved inside when asked", fitted["ok"] and not fitted["invalid"] and max(f["x"] + f["thickness"] for f in fitted["formers"]) <= length, fitted.get("error"))
+check("the rim of a former is 20 mm", all(f["border"] == 20 for f in fitted.get("formers", [])))
+one = A.describe_fuselage_structure(fuselage, document=d)["stringers"][0]
+path = FS._paths(body, FS.stringerValues(doc.getObject(one["name"])))[0]
+check("a flexible stringer goes through more places than the formers", len(path) > len(FS.formersOf(body)), (len(path), len(FS.formersOf(body))))
+again = A.regenerate_fuselage_formers(fuselage, document=d)
+check("the formers are made again, the stringers stay", again["ok"] and not again["invalid"] and len(again["stringers"]) == 2 and len(again["formers"]) >= 4
+      and all(f["x"] + f["thickness"] <= length for f in again["formers"]), again.get("error"))
+undos = doc.UndoCount
+moved, former = {"ok": False}, None
+for former in (f for f in again.get("formers", []) if not f["motor"]):
+    for edge in ("leading", "trailing"):
+        moved = A.move_fuselage_former_to_wing(former["name"], edge, document=d)
+        if moved["ok"]:
+            break
+    if moved["ok"]:
+        break
+check("a former is put on an edge of the wing, one undo step", moved["ok"] and doc.UndoCount == undos + 1, moved.get("error"))
+check("an unknown edge is refused", not A.move_fuselage_former_to_wing(former["name"], "middle", document=d)["ok"])
+target = doc.getObject(former["name"])
+volume = target.Shape.Volume
+thick = A.set_fuselage_former(target.Name, {"reinforcement": "thick"}, document=d)
+check("a thicker former is thicker", thick["ok"] and target.Shape.Volume > 1.5 * volume, (thick.get("error"), volume, target.Shape.Volume))
+doubled = A.set_fuselage_former(target.Name, {"reinforcement": "doubler"}, document=d)
+check("its 2D view shows the former and the doubler behind", doubled["ok"] and {behind for behind, _w in formerView.outlinesOf(target.Shape)} == {False, True}, doubled.get("error"))
+before = A.describe_fuselage_structure(fuselage, document=d)["formers"]
+stations = FO.stationsOf(body)
+segment = max(range(1, len(stations) - 1), key=lambda i: stations[i + 1]["x"] - stations[i]["x"])
+A.set_fuselage_segment_formers(fuselage, segment, {"count": 0}, document=d)
+empty, undos = len(FS.formersOf(body)), doc.UndoCount
+one_more = A.make_fuselage_segment_former(fuselage, segment, document=d)
+check("a former is made in a segment, one undo step", one_more["ok"] and len(FS.insideSegment(body, segment)) == 1 and len(FS.formersOf(body)) == empty + 1 and doc.UndoCount == undos + 1, one_more.get("error"))
+twice = A.make_fuselage_segment_former(fuselage, segment, document=d)
+check("a second one is refused: the segment has one", not twice["ok"] and len(FS.formersOf(body)) == empty + 1 and doc.UndoCount == undos + 1, twice.get("error"))
+remade = A.make_fuselage_segment_former(fuselage, segment, replace=True, document=d)
+check("... and made again when asked, not added", remade["ok"] and len(FS.formersOf(body)) == empty + 1, remade.get("error"))
+target = doc.getObject(next(f["name"] for f in remade.get("formers", before) if f["name"] == FS.formersOf(body)[1].Name))
+tabbed = A.set_fuselage_building_tabs(fuselage, True, 15.0, document=d)
+under = body.Placement.Base.z + min(s["z"] - s["height"] / 2 for s in FO.stationsOf(body)) - FS.TAB_BELOW
+foot = target.Shape.common(Part.makeBox(4000, 2000, 1.0, FreeCAD.Vector(-2000, -1000, under))).BoundBox.YLength
+stem = target.Shape.common(Part.makeBox(4000, 2000, 1.0, FreeCAD.Vector(-2000, -1000, under + FS.TAB_FOOT + 0.5))).BoundBox.YLength
+check("a building tab is an upside down T: the foot twice as wide as the stem", tabbed["ok"] and abs(foot - 30) < 0.1 and abs(stem - 15) < 0.1, (tabbed.get("error"), foot, stem))
+other = A.set_fuselage_manufacturing(fuselage, "print3d", document=d)
+check("another method is kept, without files nor tabs", other["ok"] and other["manufacturing"]["method"] == "print3d"
+      and not A.export_fuselage_parts(fuselage, tempfile.mkdtemp(), document=d)["ok"] and not A.set_fuselage_building_tabs(fuselage, True, document=d)["ok"])
+check("an unknown method is refused", not A.set_fuselage_manufacturing(fuselage, "carved", document=d)["ok"])
+kept = tempfile.mkdtemp()
+A.set_fuselage_manufacturing(fuselage, "traditional", kept, document=d)
+written = A.export_fuselage_parts(fuselage, document=d)
+check("the files go in the folder kept", written["ok"] and all(p.startswith(kept) for p in written["files"]), written.get("error"))
+FreeCAD.closeDocument(d)
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
 sys.exit(0 if not failures else 1)

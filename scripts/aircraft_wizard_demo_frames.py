@@ -21,8 +21,37 @@ ROOT = "/Users/frederic.nivoix/Library/Application Support/FreeCAD/v26-3/Mod/Air
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-OUT = os.environ.get("APD_DEMO_OUT") or os.path.join(tempfile.gettempdir(), "aircraft_demo")
+CASE = os.environ.get("APD_DEMO_CASE", "demo")  # "demo": the invented aircraft (published); "cap10": the CAP 10B sheet of docs/exemples/planes (someone else's drawing: for private use)
+OUT = os.environ.get("APD_DEMO_OUT") or os.path.join(tempfile.gettempdir(), "aircraft_demo" if CASE == "demo" else "aircraft_demo_" + CASE)
 os.makedirs(OUT, exist_ok=True)
+
+# what differs from one aircraft to the other, all pixels being those of the SHEET (the sheet is None: the script draws its own)
+CASES = {
+    "demo": {
+        "name": "Demo-1", "description": "A small trainer drawn from its three views", "span": 2000, "sheet": None,
+        "assign": "auto",  # by position on the sheet
+        "scale": [("top", 365, 70), ("top", 365, 590), ("side", 990, 315), ("side", 1510, 315), ("top", 60, 330), ("top", 700, 330), ("front", 60, 900), ("front", 700, 900)],
+        "anchors": [("front", 60, 900), ("front", 300, 905), ("front", 610, 880), ("front", 600, 872)],
+        "wing_panels": 1,
+        "wing": [("top", 300, 330), ("top", 450, 330), ("top", 330, 70), ("top", 430, 70), ("side", 1250, 330), ("side", 990, 315)],  # the tip trailing edge (430) is a wrong click
+        "wing_redo": (3, ("top", 400, 70)),
+        "stab": [("top", 610, 330), ("top", 690, 330), ("top", 635, 220), ("top", 680, 220)],
+        "fin": [("front", 600, 872), ("front", 690, 872), ("front", 640, 772), ("front", 680, 772)],
+    },
+    "cap10": {
+        "name": "CAP 10B", "description": "Aerobatic two-seater, from a three-view sheet", "span": 8060,
+        "sheet": os.path.join(ROOT, "docs", "exemples", "planes", "cap10_3vues.jpg"),
+        "assign": {"top": 0, "nose": 2, "profile": 3},  # the proposals, biggest first: the top view, the underside, the nose-on view, the profile
+        "scale": [("top", 601, 494), ("top", 601, 2411), ("side", 523, 436), ("side", 2417, 436), ("top", 55, 1447), ("top", 1696, 1447), ("front", 92, 3044), ("front", 1695, 3044)],
+        "anchors": [("front", 92, 3044), ("front", 431, 3137), ("front", 1366, 3094), ("front", 1366, 3121)],
+        "wing_panels": 2,
+        "wing": [("top", 468, 1455), ("top", 823, 1455), ("top", 468, 980), ("top", 820, 980), ("top", 529, 498), ("top", 700, 498), ("side", 1470, 513), ("side", 995, 477), ("side", 523, 433)],  # the tip trailing edge (700) is a wrong click
+        "wing_redo": (5, ("top", 670, 498)),
+        "stab": [("top", 1347, 1455), ("top", 1536, 1455), ("top", 1373, 1115), ("top", 1493, 1115)],
+        "fin": [("front", 1366, 3121), ("front", 1665, 3121), ("front", 1458, 2991), ("front", 1545, 2991)],
+    },
+}
+CFG = CASES[CASE]
 
 # the French catalog of the disk, installed BEFORE the windows are made (a translator installed later changes the text of the standard buttons)
 translator = QtCore.QTranslator()
@@ -122,8 +151,9 @@ def drawSheet(path):
 
 
 folder = tempfile.mkdtemp(prefix="apd_demo_aircraft_")
-SHEET = os.path.join(folder, "demo1_three_views.png")
-drawSheet(SHEET)
+SHEET = CFG["sheet"] or os.path.join(folder, "demo1_three_views.png")
+if CFG["sheet"] is None:
+    drawSheet(SHEET)
 
 for name in list(FreeCAD.listDocuments()):
     if name.startswith("APD_WIZARD_DEMO"):
@@ -147,9 +177,9 @@ try:
     wizard.quiet = True
     wizard.show()
     pump(8)
-    wizard.nameEdit.setText("Demo-1")
-    wizard.descriptionEdit.setPlainText("A small trainer drawn from its three views")
-    wizard.spanSpin.setValue(2000)
+    wizard.nameEdit.setText(CFG["name"])
+    wizard.descriptionEdit.setPlainText(CFG["description"])
+    wizard.spanSpin.setValue(CFG["span"])
     wizard.profileEdits["wing"].setText("NACA 2412")
     wizard.profileEdits["stabiliser"].setText("NACA 0009")
     wizard.profileEdits["fin"].setText("NACA 0009")
@@ -180,10 +210,13 @@ try:
     pump(5)
     snap("Les rectangles trouvés sont numérotés  /  The rectangles found are numbered", 1.8)
     proposals = dialog.proposed
-    by_y = sorted(range(len(proposals)), key=lambda i: proposals[i][1])
-    top_i = min(by_y[:2], key=lambda i: proposals[i][0])
-    nose_i = max(by_y[:2], key=lambda i: proposals[i][0])
-    profile_i = by_y[-1]
+    if CFG["assign"] == "auto":
+        by_y = sorted(range(len(proposals)), key=lambda i: proposals[i][1])
+        top_i = min(by_y[:2], key=lambda i: proposals[i][0])
+        nose_i = max(by_y[:2], key=lambda i: proposals[i][0])
+        profile_i = by_y[-1]
+    else:
+        top_i, nose_i, profile_i = CFG["assign"]["top"], CFG["assign"]["nose"], CFG["assign"]["profile"]
     dialog.useProposal("top", top_i + 1)
     dialog.useProposal("nose", nose_i + 1)
     dialog.useProposal("profile", profile_i + 1)
@@ -232,7 +265,7 @@ try:
     # ---------------------------------------------------------------- b. scale
     cal = AWZ.calibrationSteps(wizard)
     collector = run("scale", cal, lambda pts: AWZ.calibrationApply(wizard, cal, pts),
-                    [("top", 365, 70), ("top", 365, 590), ("side", 990, 315), ("side", 1510, 315), ("top", 60, 330), ("top", 700, 330), ("front", 60, 900), ("front", 700, 900)],
+                    CFG["scale"],
                     {0: ("b. Mettre à l'échelle : un panneau dit quel point saisir  /  Scale: a panel says which point to click", 2.4),
                      2: ("Les bouts d'aile donnent l'échelle  /  The wing tips set the scale", 2.0),
                      8: ("Tout est saisi : on peut refaire un point, puis Valider  /  All entered: redo a point, then Validate", 2.4)})
@@ -243,20 +276,21 @@ try:
     # ---------------------------------------------------------------- c. main points
     anc = AWZ.anchorSteps(wizard)
     collector = run("points", anc, lambda pts: AWZ.anchorApply(wizard, anc, pts),
-                    [("front", 60, 900), ("front", 300, 905), ("front", 610, 880), ("front", 600, 872)],
+                    CFG["anchors"],
                     {2: ("c. Points principaux sur le profil  /  Main points on the profile", 2.4)})
     collector.validate()
     pump(5)
 
     # ---------------------------------------------------------------- d. wing shape, with a point redone
-    steps = AWZ.planformSteps(wizard, "wing", 1)
-    wing_pixels = [("top", 300, 330), ("top", 450, 330), ("top", 330, 70), ("top", 430, 70), ("side", 1250, 330), ("side", 990, 315)]  # the tip trailing edge is a wrong click (430 instead of 400)
-    collector = run("wing", steps, lambda pts: AWZ.planformApply(wizard, "wing", 1, steps, pts), wing_pixels,
+    panels = CFG["wing_panels"]
+    steps = AWZ.planformSteps(wizard, "wing", panels)
+    collector = run("wing", steps, lambda pts: AWZ.planformApply(wizard, "wing", panels, steps, pts), CFG["wing"],
                     {4: ("d. Forme de l'aile : bord d'attaque puis de fuite  /  Wing shape: leading then trailing edge", 2.4)})
-    collector.guide._select(3)
+    redo_index, redo_pixel = CFG["wing_redo"]
+    collector.guide._select(redo_index)
     pump(4)
     snap("Un point faux ? On le clique dans la liste pour le refaire  /  A wrong point? Click it in the list to redo it", 2.6)
-    collector.feed([P("top", 400, 70)])
+    collector.feed([P(*redo_pixel)])
     pump(4)
     snap("Corrigé : on revient au point où l'on en était  /  Corrected: back to where it was", 1.8)
     collector.validate()
@@ -265,13 +299,13 @@ try:
     # ---------------------------------------------------------------- e, f. tail
     stab = AWZ.planformSteps(wizard, "stabiliser", 1)
     collector = run("tail", stab, lambda pts: AWZ.planformApply(wizard, "stabiliser", 1, stab, pts),
-                    [("top", 610, 330), ("top", 690, 330), ("top", 635, 220), ("top", 680, 220)],
+                    CFG["stab"],
                     {2: ("e. Forme du stabilisateur (même principe)  /  Stabiliser shape (same way)", 1.8)})
     collector.validate()
     pump(4)
     fin = AWZ.planformSteps(wizard, "fin", 1)
     collector = run("fin", fin, lambda pts: AWZ.planformApply(wizard, "fin", 1, fin, pts),
-                    [("front", 600, 872), ("front", 690, 872), ("front", 640, 772), ("front", 680, 772)],
+                    CFG["fin"],
                     {2: ("f. Forme de la dérive, relevée sur le profil  /  Fin shape, read on the profile", 1.8)})
     collector.validate()
     pump(6)

@@ -232,6 +232,13 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | 8.7.12 | **Automatic detection of the outlines** of a three-view: an experiment first (go / no-go). Expected: a proposal to correct by hand, not a result to trust, since wings, canopy and dimension lines cross the outlines | experiment on real drawings | done 2026-12-30 (fuselage): go on the Typhoon, a proposal to drag into place |
 | 8.7.13 | **The propeller spinner apart**: out of the fuselage and of its slices; the front former of the cowl apart from the motor former | `core`, `gui`, `api` | done 2026-12-30 |
 | 8.7.14 | **Canopy** (maintainer's request, 2026-12-30): its top read on the profile and its width on the top view; a part of its own on the fuselage, with its frames on the formers | `headless` | done 2026-12-30, **beta** (experimental) |
+| 8.7.15 | **Wizard, adjusting the points** (maintainer's tests, 2026-12-31): a pause after the points of the top plan; a table of the points, hidden by default, with the chosen one shown in the 3D view | `gui` | done 2026-12-31 |
+| 8.7.16 | **Diameter of the propeller spinner**, read with two points across its back, and typed | `headless`, `api` | done 2026-12-31 |
+| 8.7.17 | **Formers:** on the leading and trailing edge of the wing; made again on demand; a first or last one outside the fuselage moved inside; 2D view; rim of 20 mm; thicker former fixed | `headless`, `api` | done 2026-12-31 |
+| 8.7.21 | **A former in the chosen segment**, made again after a question when there is one (maintainer's request, 2026-12-31) | `headless`, `api` | done 2026-12-31 |
+| 8.7.18 | **Flexible stringers through the computed sections** | `headless` | done 2026-12-31 |
+| 8.7.19 | **Manufacturing tab of the fuselage:** method, export folder, building tabs as an upside down T. 3D printing and hot wire cutting: later | `headless`, `api` | done 2026-12-31 (traditional build) |
+| 8.7.20 | **Movable rudder longer than the fixed fin** (maintainer's request, 2026-12-31) | to be defined | the *Structure* tab and the facade already give a rudder an outline below or above the fin (8.6.11): what is missing is to be specified with the maintainer |
 
 **Proposed quantities (to validate):** wing area, total span, aspect ratio, mean aerodynamic chord and position, taper, stabiliser and fin areas and volumes, tail volume coefficients, fuselage length, volume and wetted area, approximate neutral point; with an entered mass: wing loading and centre of gravity (point masses or density: to define). *To decide:* how far to go in aerodynamics (the polar of 0.8.5 can feed an estimated lift) and the expected precision.
 
@@ -511,6 +518,13 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | 8.7.12 | **Détection automatique des contours** d'un plan trois vues : un essai d'abord (go / no-go). Attendu : une proposition à corriger à la main, pas un résultat à croire, car les ailes, la verrière et les cotes croisent les contours | essai sur de vrais plans | faite le 30/12/2026 (fuselage) : go sur le Typhoon, une proposition à tirer en place |
 | 8.7.13 | **Le cône d'hélice à part** : hors du fuselage et de ses coupes ; couple avant du capot distinct du couple moteur | `core`, `gui`, `api` | faite le 30/12/2026 |
 | 8.7.14 | **Verrière** (demande du mainteneur, 30/12/2026) : son dessus relevé sur le profil et sa largeur sur la vue de dessus ; une pièce à part posée sur le fuselage, avec ses cadres sur les couples | `headless` | faite le 30/12/2026, **bêta** (expérimentale) |
+| 8.7.15 | **Assistant, ajustement des points** (essais du mainteneur, 31/12/2026) : pause après les points du plan de dessus ; tableau des points, masqué par défaut, le point choisi montré en 3D | `gui` | faite le 31/12/2026 |
+| 8.7.16 | **Diamètre du cône d'hélice**, relevé par deux points à son arrière, et saisissable | `headless`, `api` | faite le 31/12/2026 |
+| 8.7.17 | **Couples :** au bord d'attaque et au bord de fuite de l'aile ; régénération sur demande ; premier ou dernier couple hors du fuselage décalé ; vue 2D ; bordure de 20 mm ; couple épais corrigé | `headless`, `api` | faite le 31/12/2026 |
+| 8.7.21 | **Un couple dans le tronçon choisi**, refait après une question s'il existe (demande du mainteneur, 31/12/2026) | `headless`, `api` | faite le 31/12/2026 |
+| 8.7.18 | **Lisses souples passant par les sections calculées** | `headless` | faite le 31/12/2026 |
+| 8.7.19 | **Onglet fabrication du fuselage :** méthode, dossier d'export, talons en T inversé. Impression 3D et fil chaud : plus tard | `headless`, `api` | faite le 31/12/2026 (construction traditionnelle) |
+| 8.7.20 | **Gouvernail mobile plus long que la partie fixe** (demande du mainteneur, 31/12/2026) | à définir | l'onglet *Structure* et la façade donnent déjà à la direction un contour sous la dérive ou au-dessus (8.6.11) : ce qui manque est à préciser avec le mainteneur |
 
 **Grandeurs proposées (à valider) :** surface alaire, envergure totale, allongement, corde moyenne aérodynamique et position, effilement, surfaces et volumes du stabilisateur et de la dérive, coefficients de volume d'empennage, longueur, volume et surface mouillée du fuselage, foyer approché ; avec une masse saisie : charge alaire et centre de gravité (masses ponctuelles ou densité : à définir). *À trancher :* jusqu'où aller en aérodynamique (la polaire de la 0.8.5 peut alimenter une portance estimée) et la précision attendue.
 

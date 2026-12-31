@@ -17,6 +17,7 @@ from airplanedesign.paths import ICONS_DIR
 
 from . import assembly
 from . import canopy as CANOPY
+from . import formerView
 from . import fuselageHandles as HANDLES
 from . import fuselageObject as FO
 from . import fuselageStructure as FS
@@ -97,6 +98,9 @@ class FuselagePanel(QtWidgets.QWidget):
         self.list.currentRowChanged.connect(self._onRow)
         left.addWidget(self.list, 1)
         left.addWidget(self._legend())
+        self.segmentFormerButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Make a former"), self.makeSegmentFormer)
+        self.segmentFormerButton.setToolTip(translate("Fuselage", "Make a former in the middle of the segment chosen in the list"))
+        left.addWidget(self.segmentFormerButton)
         self.buttons = {}
         for key, text, action in (("insert", QT_TRANSLATE_NOOP("Fuselage", "Insert"), self.insertSegment),
                                   ("duplicate", QT_TRANSLATE_NOOP("Fuselage", "Duplicate"), self.duplicateSegment),
@@ -179,6 +183,13 @@ class FuselagePanel(QtWidgets.QWidget):
         self.spinner.setToolTip(translate("Fuselage", "Length taken off the nose for the spinner, not part of the fuselage (0: none, a glider)"))
         self.spinner.editingFinished.connect(self._onSpinner)
         row.addWidget(self.spinner)
+        layout.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Spinner diameter (mm)")))
+        self.spinnerDiameter = QtWidgets.QLineEdit()
+        self.spinnerDiameter.setToolTip(translate("Fuselage", "Diameter of the back of the spinner (0: that of the fuselage there)"))
+        self.spinnerDiameter.editingFinished.connect(self._onSpinnerDiameter)
+        row.addWidget(self.spinnerDiameter)
         layout.addLayout(row)
         self.spinnerButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Read the spinner on the plan..."), self.askSpinner)
         layout.addWidget(self.spinnerButton)
@@ -299,6 +310,8 @@ class FuselagePanel(QtWidgets.QWidget):
                 ("duplicate", "duplicate", QT_TRANSLATE_NOOP("Fuselage", "Duplicate"), QT_TRANSLATE_NOOP("Fuselage", "A former with the same settings"), self.duplicateFormer),
                 ("forward", "up", QT_TRANSLATE_NOOP("Fuselage", "Forward"), QT_TRANSLATE_NOOP("Fuselage", "Half way towards the nose"), lambda: self.moveFormer("forward")),
                 ("back", "down", QT_TRANSLATE_NOOP("Fuselage", "Back"), QT_TRANSLATE_NOOP("Fuselage", "Half way towards the tail"), lambda: self.moveFormer("back")),
+                ("leading", "front", QT_TRANSLATE_NOOP("Fuselage", "On the leading edge"), QT_TRANSLATE_NOOP("Fuselage", "Put the former on the leading edge of the wing"), lambda: self.formerToWing("leading")),
+                ("trailing", "rear", QT_TRANSLATE_NOOP("Fuselage", "On the trailing edge"), QT_TRANSLATE_NOOP("Fuselage", "Put the former on the trailing edge of the wing"), lambda: self.formerToWing("trailing")),
                 ("delete", "remove", QT_TRANSLATE_NOOP("Fuselage", "Delete"), QT_TRANSLATE_NOOP("Fuselage", "Delete the former"), self.deleteFormer)):
             if key == "delete":
                 toolbar.addStretch(1)
@@ -313,10 +326,11 @@ class FuselagePanel(QtWidgets.QWidget):
         rows = [("x", QT_TRANSLATE_NOOP("Fuselage", "From nose"), float), ("thickness", QT_TRANSLATE_NOOP("Fuselage", "Thickness"), float)]
         self.formerEdits = self._editors(self.formerForm, rows + lightening + [("own", QT_TRANSLATE_NOOP("Fuselage", "Its own settings"), bool)], self.setFormerValue)
         rows = [("reinforcement", QT_TRANSLATE_NOOP("Fuselage", "Reinforcement"), REINFORCEMENT_NAMES)] + [(k, t, float) for k, t in REINFORCEMENT_FIELDS]
-        rows += [("tab", QT_TRANSLATE_NOOP("Fuselage", "Building tab"), bool), ("tab_width", QT_TRANSLATE_NOOP("Fuselage", "Tab width"), float),
-                 ("motor_holes", QT_TRANSLATE_NOOP("Fuselage", "Drill for the motor"), bool)] + [(k, t, float) for k, t in MOTOR_FIELDS]
+        rows += [("motor_holes", QT_TRANSLATE_NOOP("Fuselage", "Drill for the motor"), bool)] + [(k, t, float) for k, t in MOTOR_FIELDS]
         self.formerEdits.update(self._editors(self.formerForm, rows, self.setFormerValue))
         column.addLayout(self.formerForm)
+        self.formerView = formerView.FormerView()
+        column.addWidget(self.formerView)
         row = QtWidgets.QHBoxLayout()
         self.reinforceKind = QtWidgets.QComboBox()
         for value, name in REINFORCEMENT_NAMES.items():
@@ -325,6 +339,8 @@ class FuselagePanel(QtWidgets.QWidget):
         row.addWidget(self.reinforceKind)
         row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Reinforce at the wing and tail"), self.reinforce), 1)
         column.addLayout(row)
+        self.regenerateButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Make all the formers again..."), self.askRegenerate)
+        column.addWidget(self.regenerateButton)
         layout.addWidget(self.formerBox)
         layout.addStretch(1)
 
@@ -363,14 +379,6 @@ class FuselagePanel(QtWidgets.QWidget):
         form.addRow(row)
         self.hatchBox.setToolTip(translate("Fuselage", "Experimental: check the parts before cutting them"))
         layout.addWidget(self.hatchBox)
-        self.tabBox = QtWidgets.QGroupBox(translate("Fuselage", "Building tabs"))
-        row = QtWidgets.QHBoxLayout(self.tabBox)
-        self.tabWidth = QtWidgets.QLineEdit("15")
-        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Width")))
-        row.addWidget(self.tabWidth, 1)
-        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Put them"), lambda: self.buildingTabs(True)))
-        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Remove them"), lambda: self.buildingTabs(False)))
-        layout.addWidget(self.tabBox)
         self.canopyBox = QtWidgets.QGroupBox(translate("Fuselage", "Canopy (beta)"))
         form = QtWidgets.QFormLayout(self.canopyBox)
         self.canopyButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Read the canopy on the plans..."), self.askCanopy)
@@ -403,16 +411,63 @@ class FuselagePanel(QtWidgets.QWidget):
 
     def _manufacturingTab(self):
         layout = self.pages["manufacturing"]
-        hint = QtWidgets.QLabel(translate("Fuselage", "Traditional build: the formers as DXF files at 1:1 and the list of the parts."))
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        form = QtWidgets.QFormLayout()
+        self.method = QtWidgets.QComboBox()
+        for value in FS.METHODS:
+            self.method.addItem(translate("PropertyValue", value), value)
+        self.method.activated.connect(lambda _index: self._attempt(FS.setManufacturing, self.obj, self.method.currentData()))
+        form.addRow(translate("Manufacturing", "Method"), self.method)
+        layout.addLayout(form)
+        self.methodNote = QtWidgets.QLabel(translate("Fuselage", "3D printing and hot wire cutting will come later: only the method is kept."))
+        self.methodNote.setWordWrap(True)
+        layout.addWidget(self.methodNote)
+        self.traditionalBox = QtWidgets.QWidget()
+        column = QtWidgets.QVBoxLayout(self.traditionalBox)
+        column.setContentsMargins(0, 0, 0, 0)
+        self.tabBox = QtWidgets.QGroupBox(translate("Fuselage", "Building tabs"))
+        row = QtWidgets.QHBoxLayout(self.tabBox)
+        self.tabWidth = QtWidgets.QLineEdit("15")
+        row.addWidget(QtWidgets.QLabel(translate("Fuselage", "Width")))
+        row.addWidget(self.tabWidth, 1)
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Put them"), lambda: self.buildingTabs(True)))
+        row.addWidget(_button(QT_TRANSLATE_NOOP("Fuselage", "Remove them"), lambda: self.buildingTabs(False)))
+        column.addWidget(self.tabBox)
         form = QtWidgets.QFormLayout()
         self.cutWidth = QtWidgets.QLineEdit("0")
         form.addRow(translate("Fuselage", "Width of the cut"), self.cutWidth)
-        layout.addLayout(form)
+        self.folder = QtWidgets.QLineEdit()
+        self.folder.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+        self.folder.setPlaceholderText(translate("Fuselage", "beside the document"))
+        self.folder.editingFinished.connect(self._onFolder)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.folder, 1)
+        browse = QtWidgets.QPushButton("...")
+        browse.setAutoDefault(False)
+        browse.clicked.connect(lambda _checked=False: self.askFolder())
+        row.addWidget(browse)
+        form.addRow(translate("Manufacturing", "Export folder"), row)
+        column.addLayout(form)
         self.exportButton = _button(QT_TRANSLATE_NOOP("Fuselage", "Write the DXF files"), self.export)
-        layout.addWidget(self.exportButton)
+        column.addWidget(self.exportButton)
+        layout.addWidget(self.traditionalBox)
         layout.addStretch(1)
+
+    def _loadManufacturing(self):
+        method, folder = FS.manufacturingOf(self.obj)
+        self.method.setCurrentIndex(self.method.findData(method))
+        self.methodNote.setVisible(method != "traditional")
+        self.traditionalBox.setVisible(method == "traditional")
+        if not self.folder.hasFocus():
+            self.folder.setText(folder)
+
+    def _onFolder(self):
+        if not self._loading and self.alive() and self.folder.text() != FS.manufacturingOf(self.obj)[1]:
+            self._attempt(lambda: FS.setManufacturing(self.obj, folder=self.folder.text()))
+
+    def askFolder(self):
+        folder = QtWidgets.QFileDialog.getExistingDirectory(self, translate("Manufacturing", "Export folder"), self.folder.text())
+        if folder:
+            self._attempt(lambda: FS.setManufacturing(self.obj, folder=folder))
 
     # ------------------------------------------------------------------ showing
     def alive(self):
@@ -452,6 +507,8 @@ class FuselagePanel(QtWidgets.QWidget):
         self.list.setCurrentRow(row)
         self.ruled.setChecked(bool(self.obj.Ruled))
         self.spinner.setText("%g" % FO.spinnerOf(self.obj))
+        self.spinnerDiameter.setText("%g" % FO.spinnerDiameterOf(self.obj))
+        self._loadManufacturing()
         self.results.setText(translate("Fuselage", "Length %.0f mm, volume %.2f dm³, wetted area %.1f dm²")
                              % (float(self.obj.FuselageLength), self.obj.FuselageVolume.Value / 1e6, self.obj.WettedArea.Value / 1e4))
         plane = PI.planeOf(self.obj)
@@ -510,6 +567,7 @@ class FuselagePanel(QtWidgets.QWidget):
     def _loadExtras(self, structured):
         self.hatchBox.setVisible(structured)
         self.tabBox.setVisible(structured)
+        self.regenerateButton.setVisible(structured)
         hatch, found = FS.hatchOf(self.obj), CANOPY.canopyOf(self.obj)
         values = FS.hatchValues(hatch) if hatch is not None else {}
         if hatch is None and structured:
@@ -589,7 +647,8 @@ class FuselagePanel(QtWidgets.QWidget):
         self._fill(self.formerEdits, values)
         self._onlyUsed(self.formerForm, self.formerEdits, values)
         shown = {key: values.get("reinforcement") not in (None, "none") for key, _text in REINFORCEMENT_FIELDS}
-        shown.update({"tab_width": bool(values.get("tab")), "motor_holes": bool(values.get("motor"))})
+        shown.update({"motor_holes": bool(values.get("motor"))})
+        self.formerView.setShape(None if obj is None else obj.Shape)
         shown.update({key: bool(values.get("motor") and values.get("motor_holes")) for key, _text in MOTOR_FIELDS})
         for key, used in shown.items():
             self.formerEdits[key].setVisible(used)
@@ -740,6 +799,18 @@ class FuselagePanel(QtWidgets.QWidget):
         if abs(value - FO.spinnerOf(self.obj)) > 1e-9:
             self._attempt(FO.setStations, self.obj, None, None, None, value)
 
+    def _onSpinnerDiameter(self):
+        if self._loading or not self.alive():
+            return
+        try:
+            value = float(self.spinnerDiameter.text().replace(",", "."))
+        except ValueError:
+            self.message.setText(translate("Fuselage", "'%s' is not a number") % self.spinnerDiameter.text())
+            self.later()
+            return
+        if abs(value - FO.spinnerDiameterOf(self.obj)) > 1e-9:
+            self._attempt(lambda: FO.setStations(self.obj, spinner_diameter=value))
+
     def _onRuled(self, value):
         if not self._loading and self.alive():
             self._attempt(FO.setStations, self.obj, None, value)
@@ -842,7 +913,50 @@ class FuselagePanel(QtWidgets.QWidget):
         HANDLES.clear()  # a click on the plans must not take a ball
 
     def createStructure(self):
-        self._attempt(FS.createStructure, self.obj)
+        def create():
+            try:
+                FS.createStructure(self.obj)
+            except FS.OutsideError as exc:
+                if not self.askFit(exc):
+                    raise
+                FS.createStructure(self.obj, fit_ends=True)
+
+        self._attempt(create)
+
+    def askFit(self, error):
+        """Whether to move inside the formers that are not between the nose and the tail."""
+        question = "%s\n%s" % (error, translate("Fuselage", "Move them automatically?"))
+        return QtWidgets.QMessageBox.question(self, translate("Fuselage", "Formers"), question) == QtWidgets.QMessageBox.Yes
+
+    def askRegenerate(self):
+        question = translate("Fuselage", "All the formers are deleted and made again at the default places. Their settings (lightening, reinforcement, motor drilling) are lost. Continue?")
+        if QtWidgets.QMessageBox.question(self, translate("Fuselage", "Formers"), question) == QtWidgets.QMessageBox.Yes:
+            self.currentFormer = None
+            self._attempt(FS.regenerateFormers, self.obj)
+
+    def formerToWing(self, edge):
+        obj = self._chosen(self.currentFormer)
+        if obj is not None:
+            self._attempt(FS.moveFormerToWing, obj, edge)
+
+    def makeSegmentFormer(self):
+        segment = self.currentSegment()
+        try:
+            exists = bool(FS.insideSegment(self.obj, segment))
+        except ValueError as exc:
+            self.message.setText(str(exc))
+            return
+        if exists:
+            question = translate("Fuselage", "Segment %d has a former already. Make it again? Its own settings are lost.") % (segment + 1)
+            if QtWidgets.QMessageBox.question(self, translate("Fuselage", "Formers"), question) != QtWidgets.QMessageBox.Yes:
+                return
+
+        def make():
+            FS.makeSegmentFormer(self.obj, segment, exists)
+            self.currentFormer = FS.insideSegment(self.obj, segment)[0].Name  # its handles are in the view at once
+            self.tabs.setCurrentIndex(TABS.index("formers"))
+
+        self._attempt(make)
 
     def setSegmentValue(self, key, value):
         if not self._loading and self.alive():

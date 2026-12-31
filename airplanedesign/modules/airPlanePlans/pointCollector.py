@@ -35,9 +35,13 @@ LINE_COLOR = (0.2, 0.5, 1.0)
 
 class PointCollector:
     """``draw(points) -> (lines, points)``: what to show from the points entered so far (lines as pairs, and points that are only shown, in blue).
-    ``initial``: the points entered before (world points, one per step): they are shown as entered, the user redoes what is wrong and validates."""
+    ``initial``: the points entered before (world points, one per step): they are shown as entered, the user redoes what is wrong and validates.
+    ``pauses``: indexes of steps after which the sequence waits, the first time, for the user to adjust what is drawn and resume.
 
-    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None, initial=None, draw=None):
+    The panel has a table of the points, hidden until asked for, to type or correct their coordinates on their plan; the point of the chosen line
+    is made larger and green in the 3D view."""
+
+    def __init__(self, view, steps, finish, prompt=None, cancelled=None, finished=None, title="", explanation="", main=None, initial=None, draw=None, pauses=()):
         from .pickGuide import PickGuide
 
         self.view, self.steps, self.finish = view, list(steps), finish
@@ -46,6 +50,7 @@ class PointCollector:
         self.points = [None] * len(self.steps)
         self.cursor, self.reached = 0, 0
         self.picker, self.last_plan, self.closed = None, None, False
+        self.pauses, self.paused, self.highlighted = set(pauses), False, None
         self.marks = {}
         self.draw, self.extra, self.shown = draw, coin.SoSeparator(), ([], [])
         self.root = coin.SoAnnotation()
@@ -56,7 +61,7 @@ class PointCollector:
         self.dragging, self.widget, self.filter = None, None, None
         plans = {plan.Name for plan, _label in self.steps if hasattr(plan, "Name")}
         self.guide = PickGuide(main, title, [label for _plan, label in self.steps], explanation, cancel=self.cancel, select=self.edit, validate=self.validate, resume=self.resume,
-                               otherPlan=self.otherPlan if len(plans) > 1 else None)
+                               otherPlan=self.otherPlan if len(plans) > 1 else None, table=(self.coordinates, self.setCoordinates, self.highlight))
         try:
             self.widget = view.graphicsView().viewport()
             self.filter = _Filter(self)
@@ -82,6 +87,59 @@ class PointCollector:
     def _show(self):
         self.guide.setCurrent(self.cursor, self.entered())
         self.guide.setReady(self.complete())
+        if self.paused:
+            self.guide.setNotice(translate("PointCollector", "Adjust the points on the drawing (drag them, or use the table), then Resume the sequence."))
+        self.guide.fillTable()
+
+    # ------------------------------------------------------------------ the table of the points
+    def coordinates(self):
+        """``[(x, y) or None]`` of the points, mm on the image of their plan."""
+        out = []
+        for (plan, _label), point in zip(self.steps, self.points):
+            local = None if point is None else plan.Placement.inverse().multVec(point)
+            out.append(None if local is None else (local.x, local.y))
+        return out
+
+    def setCoordinates(self, index, x, y):
+        """Put the point ``index`` at ``(x, y)`` mm on its plan, typed in the table."""
+        return self.setPoint(index, self.steps[index][0].Placement.multVec(FreeCAD.Vector(x, y, 0)))
+
+    def setPoint(self, index, point):
+        """Give the point ``index`` the world point ``point``: one already entered is moved, the next of the sequence is entered. False for a
+        point that is further on."""
+        if self.closed or not 0 <= index < len(self.steps):
+            return False
+        new = self.points[index] is None
+        if new and index != self.reached:
+            return False
+        self.points[index] = point
+        self._mark(index, point)
+        self._decorate()
+        if new:
+            self._entered(index, True)
+            self._arm()
+        else:
+            self._colour()
+        return True
+
+    def highlight(self, index):
+        """Show which marker the point ``index`` is (None: none)."""
+        self.highlighted = index
+        self._colour()
+
+    def _entered(self, index, first_time):
+        """Where the sequence goes once the point ``index`` is in."""
+        self.paused = False
+        if first_time:
+            self.reached += 1
+        if self.complete():
+            self.cursor = len(self.steps)  # nothing left to enter
+        elif not first_time:
+            self.cursor = None  # a point taken again: the user says what comes next
+        elif index in self.pauses:
+            self.cursor, self.paused = None, True
+        else:
+            self.cursor = self.reached
 
     def _look(self, plan):
         """Look at ``plan`` straight on, but do not reset the view for the next point of the same plan."""
@@ -124,20 +182,14 @@ class PointCollector:
         self.points[index] = points[0]
         self._mark(index, points[0])
         self._decorate()
-        first_time = index == self.reached
-        if first_time:
-            self.reached += 1
-        if self.complete():
-            self.cursor = len(self.steps)  # nothing left to enter
-        else:
-            self.cursor = self.reached if first_time else None  # a point taken again: the user says what comes next
+        self._entered(index, index == self.reached)
         self._arm()
 
     def edit(self, index):
         """Enter the point ``index`` again (the list of the panel calls it). Only a point that was entered, or the next one of the sequence."""
         if self.closed or index < 0 or index >= len(self.steps) or index > self.reached or index == self.cursor:
             return False
-        self.cursor = index
+        self.cursor, self.paused = index, False
         self._arm()
         return True
 
@@ -145,7 +197,7 @@ class PointCollector:
         """Go on with the first point not entered (the button of the panel). Returns True when there was a sequence to resume."""
         if self.closed or self.cursor is not None:
             return False
-        self.cursor = self.reached
+        self.cursor, self.paused = self.reached, False
         self._arm()
         return True
 
@@ -162,6 +214,7 @@ class PointCollector:
         self._mark(index, point)
         self._colour()
         self._decorate()
+        self.guide.fillTable()
         return True
 
     def otherPlan(self):
@@ -244,6 +297,8 @@ class PointCollector:
     def feed(self, points):
         """Answer the next clicks with ``points`` (world points) without the mouse."""
         for point in points:
+            if self.paused:
+                self.resume()
             if self.picker is None:
                 raise RuntimeError("no point is waiting: all are entered, or the sequence is to be resumed")
             self.picker.close()
@@ -329,8 +384,12 @@ class PointCollector:
 
     def _colour(self):
         """Orange for the marker of the point being redone, red for the others."""
-        for index, (_sep, colour) in self.marks.items():
-            colour.rgb.setValue(1.0, 0.6, 0.0) if index == self.cursor else colour.rgb.setValue(1.0, 0.2, 0.2)
+        camera = self.view.getViewer().getSoRenderManager().getCamera()
+        radius = MARKER_FRACTION * (camera.height.getValue() if camera is not None and hasattr(camera, "height") else 1000.0)
+        for index, (sep, colour) in self.marks.items():
+            chosen = index == self.highlighted
+            sep.getChild(2).radius.setValue(radius * (2.2 if chosen else 1.0))  # colour, move, sphere
+            colour.rgb.setValue(*((0.1, 0.9, 0.2) if chosen else (1.0, 0.6, 0.0) if index == self.cursor else (1.0, 0.2, 0.2)))
 
 
 class _Filter(QtCore.QObject):

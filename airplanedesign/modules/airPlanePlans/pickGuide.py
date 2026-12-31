@@ -36,7 +36,8 @@ def headline(labels, index, entered=None):
 class PickGuide:
     """The floating panel. ``labels``: what each point is (one text per click); ``explanation``: a few words on how to do it; ``cancel``: called by the Cancel button."""
 
-    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None, resume=None, otherPlan=None):
+    def __init__(self, parent, title, labels, explanation="", cancel=None, select=None, validate=None, resume=None, otherPlan=None, table=None):
+        """``table``: ``(read() -> [(x, y) or None], write(index, x, y), highlight(index or None))`` of the coordinates of the points."""
         from PySide import QtCore, QtWidgets
 
         self.labels, self.index, self.cancel = list(labels), 0, cancel
@@ -63,6 +64,22 @@ class PickGuide:
             self.list.itemClicked.connect(lambda item: self._select(self.list.row(item)))
         self.list.setMaximumHeight(min(220, 24 * max(len(self.labels), 2) + 8))
         layout.addWidget(self.list)
+        self.table, self.tableButton, self._table, self._filling = None, None, table, False
+        if table is not None:
+            self.tableButton = QtWidgets.QPushButton(translate("PickGuide", "Table of the points"))
+            self.tableButton.setCheckable(True)
+            self.tableButton.setFocusPolicy(QtCore.Qt.NoFocus)
+            self.tableButton.setToolTip(translate("PickGuide", "Type or correct the coordinates of each point on its plan (mm)"))
+            self.tableButton.toggled.connect(self._showTable)
+            layout.addWidget(self.tableButton)
+            self.table = QtWidgets.QTableWidget(len(self.labels), 3)
+            self.table.setHorizontalHeaderLabels([translate("PickGuide", "Point"), "X (mm)", "Y (mm)"])
+            self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
+            self.table.setMaximumHeight(240)
+            self.table.itemChanged.connect(self._onCell)
+            self.table.currentCellChanged.connect(lambda row, *_: self._table[2](row if row >= 0 else None))
+            self.table.hide()
+            layout.addWidget(self.table)
         self.explanationLabel = QtWidgets.QLabel(explanation)
         self.explanationLabel.setWordWrap(True)
         layout.addWidget(self.explanationLabel)
@@ -139,6 +156,51 @@ class PickGuide:
             self.list.addItem(item)
         if self.index is not None and self.index < self.list.count():
             self.list.scrollToItem(self.list.item(self.index))
+
+    def _showTable(self, shown):
+        self.table.setVisible(shown)
+        if shown:
+            # the table takes the keyboard: the window must be able to
+            self.window.activateWindow()
+            self.fillTable()
+        else:
+            self._table[2](None)
+        self.window.adjustSize()
+
+    def fillTable(self):
+        """Show the coordinates as they are now."""
+        if self.table is None or self.table.isHidden():
+            return
+        from PySide import QtCore, QtWidgets
+
+        self._filling = True
+        for row, (label, at) in enumerate(zip(self.labels, self._table[0]())):
+            values = [label] + (["", ""] if at is None else ["%.1f" % v for v in at])
+            for column, text in enumerate(values):
+                item = self.table.item(row, column)
+                if item is None:
+                    item = QtWidgets.QTableWidgetItem()
+                    if column == 0:
+                        item.setFlags(QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable)
+                        item.setToolTip(label)
+                    self.table.setItem(row, column, item)
+                if item.text() != text:
+                    item.setText(text)
+        self._filling = False
+
+    def _onCell(self, item):
+        """A coordinate was typed: applied once the line has both."""
+        if self._filling:
+            return
+        row = item.row()
+        try:
+            x, y = (float(self.table.item(row, c).text().replace(",", ".")) for c in (1, 2))
+        except (AttributeError, ValueError):
+            return
+        if not self._table[1](row, x, y):
+            self.setNotice(translate("PickGuide", "Enter the points in the order of the list."))
+            return
+        self._table[2](row)
 
     def setReady(self, ready):
         """Allow Validate (all the points are entered)."""

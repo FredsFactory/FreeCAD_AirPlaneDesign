@@ -69,7 +69,8 @@ class Handles(WH.Handles):
         super().remove()
 
     def selectFormer(self, name):
-        """A ball on the former ``name`` (None: none), to slide it along the fuselage."""
+        """Balls on the former ``name`` (None: none), to slide it along the fuselage. The balls of the sections are then hidden: on a short
+        segment they would cover those of the former."""
         if name != self.former and self.drag is None:
             self.former = name
             self.rebuild(self.wing)
@@ -79,7 +80,9 @@ class Handles(WH.Handles):
         if former is None or former.Shape.isNull():
             return []
         box = former.Shape.BoundBox
-        return [{"kind": "former", "station": None, "name": former.Name, "point": FreeCAD.Vector(former.Shape.BoundBox.Center.x, box.Center.y, box.ZMax)}]
+        x, y, z = box.Center.x, box.Center.y, box.Center.z
+        around = [(x, y, box.ZMax), (x, y, box.ZMin), (x, box.YMax, z), (x, box.YMin, z)]  # one is in reach from any view
+        return [{"kind": "former", "station": None, "name": former.Name, "point": FreeCAD.Vector(*p)} for p in around]
 
     def select(self, segment):
         """Show the two sections of ``segment`` (None: nothing)."""
@@ -106,7 +109,7 @@ class Handles(WH.Handles):
     def rebuild(self, obj):
         self.wing = obj  # the name the base class uses for the edited object
         try:
-            self.specs = specs(obj) + self._formerSpec(obj) if shown() else []
+            self.specs = (self._formerSpec(obj) or specs(obj)) if shown() else []
         except Exception:  # noqa: BLE001
             FreeCAD.Console.PrintError("Fuselage handles: %s\n" % traceback.format_exc())
             return
@@ -186,8 +189,10 @@ class Handles(WH.Handles):
         local = _placement(self.wing).Rotation.inverted().multVec(moved if moved is not None else hit - drag["hit0"])
         if "former" in drag:
             drag["x"] = round(drag["x0"] + local.x, 1)
-            point = drag["point0"] + _placement(self.wing).Rotation.multVec(FreeCAD.Vector(drag["x"] - drag["x0"], 0, 0))
-            self.nodes[drag["index"]][1].translation.setValue(point.x, point.y, point.z)
+            slid = _placement(self.wing).Rotation.multVec(FreeCAD.Vector(drag["x"] - drag["x0"], 0, 0))
+            for node, spec in zip(self.nodes, self.specs):  # all the balls of the former go with it
+                point = spec["point"] + slid
+                node[1].translation.setValue(point.x, point.y, point.z)
             self._showGhost()
             return
         if lock:

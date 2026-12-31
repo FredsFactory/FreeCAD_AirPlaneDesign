@@ -47,13 +47,20 @@ def outlineSteps(profile, top, count):
 
 
 def spinnerSteps(profile):
-    """The two points of the propeller spinner, read on their own."""
-    return [(profile, translate("Fuselage", "Profile: the tip of the propeller spinner")), (profile, translate("Fuselage", "Profile: the back of the propeller spinner"))]
+    """The points of the propeller spinner, read on their own: its tip, then the two edges of its back."""
+    return [(profile, translate("Fuselage", "Profile: the tip of the propeller spinner")), (profile, translate("Fuselage", "Profile: the back of the propeller spinner, its top edge")),
+            (profile, translate("Fuselage", "Profile: the back of the propeller spinner, its bottom edge"))]
 
 
 def spinnerLength(points):
-    """The length of the spinner from the points of ``spinnerSteps``, mm."""
-    return round(max(points[1].x - points[0].x, 0.0), 1)
+    """The length of the spinner from the points of ``spinnerSteps``, mm: from the tip to the middle of its back."""
+    back = points[1:3]
+    return round(max(sum(p.x for p in back) / len(back) - points[0].x, 0.0), 1)
+
+
+def spinnerDiameter(points):
+    """The diameter of the back of the spinner from the points of ``spinnerSteps``, mm (0 without its two edges)."""
+    return round(abs(points[1].z - points[2].z), 1) if len(points) > 2 else 0.0
 
 
 def endsSteps(profile, top):
@@ -131,8 +138,8 @@ class SpinnerTracer:
 
     def __init__(self, gui_view, obj, finished=None, main=None):
         _plane, profile, _top = planOfFuselage(obj)
-        self.collector = _collector(gui_view, spinnerSteps(profile), lambda points: FO.setStations(obj, spinner=spinnerLength(points)), finished or (lambda: None),
-                                    translate("Fuselage", "Read the propeller spinner off the profile"), translate("Fuselage", "Click the tip of the spinner, then its back. The wheel zooms."), main)
+        self.collector = _collector(gui_view, spinnerSteps(profile), lambda points: FO.setStations(obj, spinner=spinnerLength(points), spinner_diameter=spinnerDiameter(points)), finished or (lambda: None),
+                                    translate("Fuselage", "Read the propeller spinner off the profile"), translate("Fuselage", "Click the tip of the spinner, then the top and the bottom of its back: they give its diameter. The wheel zooms."), main)
 
 
 CANOPY_POINTS = 5

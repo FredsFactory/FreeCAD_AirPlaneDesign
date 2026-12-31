@@ -189,19 +189,24 @@ def buildShape(stations, ruled=False, spinner=0.0):
     return body, body.Area - sum(f.Area for f in flat)
 
 
-def spinnerShape(stations, ruled, spinner):
-    """The solid of the propeller spinner: a rounded nose of ``spinner`` mm that ends on the section of the fuselage there."""
+def spinnerShape(stations, ruled, spinner, diameter=0.0):
+    """The solid of the propeller spinner: it turns with the propeller, so it is a body of revolution, a quarter of an ellipse ``spinner`` mm
+    long turned about an axis along X through the middle of the section of the fuselage at its back. Its back has ``diameter``, or else the
+    smaller of the width and height of that section."""
     solid, _wetted = buildShape(stations, ruled)
-    start, tip = stations[0]["x"], stations[0]["z"]
+    start = stations[0]["x"]
     wires = solid.slice(FreeCAD.Vector(1, 0, 0), start + spinner)
     if not wires:
         raise ValueError(translate("Fuselage", "the fuselage has no section at the back of the propeller spinner"))
     back = max(wires, key=lambda w: w.BoundBox.YLength * w.BoundBox.ZLength).BoundBox
-    rounded = [F.station(start, 0.0, 0.0, tip)]
-    for t in (0.05, 0.15, 0.3, 0.5, 0.75, 1.0):
-        f = math.sqrt(1.0 - (1.0 - t) ** 2)  # a quarter of an ellipse
-        rounded.append(F.station(start + t * spinner, back.YLength * f, back.ZLength * f, tip + (back.Center.z - tip) * t))
-    return _sound(Part.makeLoft(_alike([section(s) for s in rounded]), True, False, False, 3))
+    radius = (diameter if diameter > 0 else min(back.YLength, back.ZLength)) / 2.0
+    middle = back.Center.z
+    tip, top, foot = (FreeCAD.Vector(x, 0.0, z) for x, z in ((start, middle), (start + spinner, middle + radius), (start + spinner, middle)))
+    curve = Part.BezierCurve()  # rational, of degree 2: an exact quarter of an ellipse
+    curve.setPoles([tip, FreeCAD.Vector(start, 0.0, middle + radius), top])
+    curve.setWeight(2, math.sqrt(0.5))
+    profile = Part.Face(Part.Wire([curve.toShape(), Part.makeLine(top, foot), Part.makeLine(foot, tip)]))
+    return _sound(profile.revolve(tip, FreeCAD.Vector(1, 0, 0), 360))
 
 
 def _addSeats(obj):
@@ -225,6 +230,20 @@ def setSeats(obj, surfaces):
 def _addSpinner(obj):
     if "SpinnerLength" not in obj.PropertiesList:
         obj.addProperty("App::PropertyFloat", "SpinnerLength", GROUP, "Length of the propeller spinner at the nose, not part of the fuselage (mm, 0: none)")
+
+
+def spinnerDiameterOf(obj):
+    return float(getattr(obj, "SpinnerDiameter", 0.0))
+
+
+def _setSpinnerDiameter(obj, diameter):
+    if diameter < 0:
+        raise ValueError(translate("Fuselage", "the diameter of the spinner cannot be negative"))
+    if "SpinnerDiameter" not in obj.PropertiesList:
+        if not diameter:
+            return
+        obj.addProperty("App::PropertyFloat", "SpinnerDiameter", GROUP, "Diameter of the back of the propeller spinner (mm, 0: that of the fuselage there)")
+    obj.SpinnerDiameter = diameter
 
 
 def spinnerObjects(obj):
@@ -257,7 +276,7 @@ class Spinner:
 
     def execute(self, obj):
         body = obj.Fuselage
-        obj.Shape = spinnerShape(F.checkStations(stationsOf(body)), body.Ruled, spinnerOf(body))
+        obj.Shape = spinnerShape(F.checkStations(stationsOf(body)), body.Ruled, spinnerOf(body), spinnerDiameterOf(body))
         obj.Placement = body.Placement
 
     def dumps(self):
@@ -508,7 +527,7 @@ def startingPoint(plane):
     return length, width, height, nose
 
 
-def createFuselage(doc, plane=None, stations=None, ruled=False, length=None, width=None, height=None, position=None, spinner=0.0):
+def createFuselage(doc, plane=None, stations=None, ruled=False, length=None, width=None, height=None, position=None, spinner=0.0, spinner_diameter=0.0):
     """Make the fuselage of ``plane`` (or of no plane), as ONE undo step. Without ``stations``, a plain one of ``length`` x ``width`` x ``height``
     (default: ``startingPoint``). Everything is checked before anything is made (``ValueError``)."""
     if plane is not None and fuselagesOf(plane):
@@ -528,6 +547,7 @@ def createFuselage(doc, plane=None, stations=None, ruled=False, length=None, wid
         obj = doc.addObject("Part::FeaturePython", "Fuselage")
         Fuselage(obj, stations, bool(ruled))
         obj.SpinnerLength = float(spinner)
+        _setSpinnerDiameter(obj, float(spinner_diameter))
         obj.Placement = FreeCAD.Placement(at, FreeCAD.Rotation())
         if obj.ViewObject is not None:
             from .fuselageViewProvider import ViewProviderFuselage
@@ -539,7 +559,7 @@ def createFuselage(doc, plane=None, stations=None, ruled=False, length=None, wid
     return obj
 
 
-def setStations(obj, stations=None, ruled=None, position=None, spinner=None):
+def setStations(obj, stations=None, ruled=None, position=None, spinner=None, spinner_diameter=None):
     """Change the stations, the kind of surface, the place of the nose or the length of the spinner, as ONE undo step; refused (``ValueError``)
     with nothing changed."""
     stations = stationsOf(obj) if stations is None else stations
@@ -554,7 +574,11 @@ def setStations(obj, stations=None, ruled=None, position=None, spinner=None):
             obj.Ruled = ruled
             _addSpinner(obj)
             obj.SpinnerLength = spinner
+            if spinner_diameter is not None:
+                _setSpinnerDiameter(obj, float(spinner_diameter))
             _syncSpinner(obj)
+            for part in spinnerObjects(obj):
+                part.touch()
             if at is not None:
                 obj.Placement = FreeCAD.Placement(at, obj.Placement.Rotation)
             _checkFormers(obj)
