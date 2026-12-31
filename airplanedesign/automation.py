@@ -18,8 +18,8 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "aircraft_spec", "set_panel", "insert_panel", "duplicate_panel", "delete_panel", "set_rib", "duplicate_structure", "move_structure",
            "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
-           "duplicate_fuselage_former", "move_fuselage_former", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
-           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "duplicate_fuselage_former", "move_fuselage_former", "regenerate_fuselage_formers", "move_fuselage_former_to_wing", "set_fuselage_manufacturing", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
+           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
 def _fail(message):
@@ -797,12 +797,12 @@ def create_fuselage(plane=None, options=None, document=None):
     "ellipse", "rectangle" or "outline" with ``outline`` = [[y, z], ...] in a box of -0.5 to 0.5; 0 x 0 at an end = a point) or else ``length``,
     ``width``, ``height`` of a plain one (default: the reference dimensions of the plane, else from the span), ``ruled`` (straight between the
     stations), ``position`` (the nose, [x, y, z]), ``spinner`` (mm taken off the nose for the propeller spinner, an object of its own; 0:
-    none). Returns as ``describe_fuselage``."""
+    none), ``spinner_diameter`` (of the back of the spinner, mm; 0: that of the fuselage there). Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
-        options = _options(options, ("stations", "ruled", "length", "width", "height", "position", "spinner"))
+        options = _options(options, ("stations", "ruled", "length", "width", "height", "position", "spinner", "spinner_diameter"))
         obj = FO.createFuselage(doc, _plane(doc, plane) if plane else None, **options)
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001 - the facade reports, it does not raise
@@ -811,13 +811,13 @@ def create_fuselage(plane=None, options=None, document=None):
 
 def set_fuselage(fuselage, values, document=None):
     """Change a fuselage as ONE undo step: ``values`` = ``stations`` (the whole list, as for ``create_fuselage``), ``ruled``, ``position``,
-    ``spinner``. Refused with nothing changed. Returns as ``describe_fuselage``."""
+    ``spinner``, ``spinner_diameter``. Refused with nothing changed. Returns as ``describe_fuselage``."""
     try:
         from airplanedesign.modules.airPlaneFuselage import fuselageObject as FO
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        FO.setStations(obj, **_options(values, ("stations", "ruled", "position", "spinner")))
+        FO.setStations(obj, **_options(values, ("stations", "ruled", "position", "spinner", "spinner_diameter")))
         return describe_fuselage(obj.Name, doc.Name)
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
@@ -831,7 +831,7 @@ def describe_fuselage(fuselage, document=None):
 
         doc = _document(document)
         obj = _fuselage(doc, fuselage)
-        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "spinner": FO.spinnerOf(obj), "position": [float(v) for v in obj.Placement.Base],
+        return {"ok": True, "fuselage": obj.Name, "stations": FO.stationsOf(obj), "ruled": bool(obj.Ruled), "seats": [w.Name for w in FO.seatedSurfaces(obj)], "spinner": FO.spinnerOf(obj), "spinner_diameter": FO.spinnerDiameterOf(obj), "position": [float(v) for v in obj.Placement.Base],
                 "length": float(obj.FuselageLength), "volume": float(obj.FuselageVolume.Value), "wetted_area": float(obj.WettedArea.Value), "invalid": _invalid(doc)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
@@ -914,17 +914,51 @@ def create_fuselage_structure(fuselage, options=None, document=None):
     """The formers and stringers of a fuselage, objects of their own under it, as ONE undo step. ``options``: ``motor`` (position of the motor
     former from the nose, mm), ``motor_thickness`` (4), ``formers`` (positions, or ``[position, thickness]``, thickness 3; default: at the wing
     and where the shape changes), ``stringers`` (a list, each as the values of ``add_fuselage_stringer``; default: two flexible 5 x 5 at 45 and
-    -45 degrees, both sides), ``lightening`` ("opening"). Returns as ``describe_fuselage_structure``."""
+    -45 degrees, both sides), ``lightening`` ("opening"), ``fit_ends`` (False: a first or last former that is not between the nose and the
+    tail is refused; True: it is moved inside). Returns as ``describe_fuselage_structure``."""
     def change(FS, doc):
         body = _fuselage(doc, fuselage)
-        FS.createStructure(body, **_options(options, ("motor", "motor_thickness", "formers", "stringers", "lightening")))
+        FS.createStructure(body, **_options(options, ("motor", "motor_thickness", "formers", "stringers", "lightening", "fit_ends")))
+        return body
+
+    return _structure_change(document, change)
+
+
+def regenerate_fuselage_formers(fuselage, lightening="opening", document=None):
+    """Delete every former and make them again at the default places, as ONE undo step: their settings are lost (the building tabs apart);
+    the stringers, the hatch and the canopy stay. Returns as ``describe_fuselage_structure``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.regenerateFormers(body, lightening)
+        return body
+
+    return _structure_change(document, change)
+
+
+def move_fuselage_former_to_wing(former, edge, document=None):
+    """Put a former on the ``edge`` ("leading" or "trailing") of the root of the wing, as ONE undo step."""
+    def change(FS, doc):
+        obj = _fuselage_part(doc, former, "FuselageFormer")
+        body = obj.Fuselage
+        FS.moveFormerToWing(obj, edge)
+        return body
+
+    return _structure_change(document, change)
+
+
+def set_fuselage_manufacturing(fuselage, method=None, folder=None, document=None):
+    """How the fuselage is built ("traditional"; "print3d" and "hotwire" are only kept, their files come later) and the folder of its files
+    (""; beside the document), as ONE undo step. Returns as ``describe_fuselage_structure``."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.setManufacturing(body, method, folder)
         return body
 
     return _structure_change(document, change)
 
 
 def describe_fuselage_structure(fuselage, document=None):
-    """The structure of a fuselage, read only: ``{"ok", "fuselage", "formers": [{"name", "label", "x", "thickness", "lightening", "border",
+    """The structure of a fuselage, read only: ``{"ok", "fuselage", "manufacturing": {"method", "folder"}, "formers": [{"name","label", "x", "thickness", "lightening", "border",
     "bar_width", "hole_diameter", "passage_width", "passage_height", "motor", "own"}], "stringers": [{"name", "label", "section", "width",
     "thickness", "diameter", "rigid", "angle_start", "angle_end", "symmetric", "lengths": [mm]}], "hatch": {"name", "start", "end", "depth"} or None,
     "canopy": {"name", "points", "width", "frames"} or None, "invalid": [names]}``; a former also has "reinforcement", "motor_holes", "tab" and
@@ -937,7 +971,8 @@ def describe_fuselage_structure(fuselage, document=None):
         from airplanedesign.modules.airPlaneFuselage import canopy as C
 
         hatch, found = FS.hatchOf(body), C.canopyOf(body)
-        return {"ok": True, "fuselage": body.Name, "formers": [dict(FS.formerValues(o), name=o.Name, label=o.Label) for o in FS.formersOf(body)],
+        method, folder = FS.manufacturingOf(body)
+        return {"ok": True, "fuselage": body.Name, "manufacturing": {"method": method, "folder": folder}, "formers":[dict(FS.formerValues(o), name=o.Name, label=o.Label) for o in FS.formersOf(body)],
                 "hatch": None if hatch is None else dict(FS.hatchValues(hatch), name=hatch.Name), "canopy": None if found is None else dict(C.values(found), name=found.Name),
                 "stringers": [dict(FS.stringerValues(o), name=o.Name, label=o.Label, lengths=FS.lengthsOf(o)) for o in FS.stringersOf(body)],
                 "invalid": _invalid(doc)}
@@ -985,6 +1020,17 @@ def set_fuselage_segment_formers(fuselage, segment, values, document=None):
     def change(FS, doc):
         body = _fuselage(doc, fuselage)
         FS.setSegmentFormers(body, int(segment), **dict(values))
+        return body
+
+    return _structure_change(document, change)
+
+
+def make_fuselage_segment_former(fuselage, segment, replace=False, document=None):
+    """A former in the middle of a segment (numbered from 0), as ONE undo step. Refused when the segment has one between its ends already,
+    unless ``replace``, which makes it again: ask the user first, its own settings are lost."""
+    def change(FS, doc):
+        body = _fuselage(doc, fuselage)
+        FS.makeSegmentFormer(body, int(segment), bool(replace))
         return body
 
     return _structure_change(document, change)

@@ -20,6 +20,7 @@ import re
 import FreeCAD
 import Part
 
+from airplanedesign.core import fuselage as F
 from airplanedesign.i18n import translate
 from airplanedesign.undo import undoStep
 
@@ -35,7 +36,8 @@ REINFORCEMENTS = ("none", "doubler", "thick")
 FORMER_FIELDS = (("x", "X", "App::PropertyFloat", 0.0, "Position from the nose (mm)"),
                  ("thickness", "Thickness", "App::PropertyFloat", FORMER_THICKNESS, "Thickness (mm)"),
                  ("lightening", "Lightening", "App::PropertyEnumeration", "opening", "none, opening, crossbars, holes or rectangle"),
-                 ("border", "Border", "App::PropertyFloat", 8.0, "Least width of the rim left around the openings (mm)"),
+                 ("border", "Border", "App::PropertyFloat", 20.0,"Least width of the rim left around the openings (mm)"),
+
                  ("bar_width", "BarWidth", "App::PropertyFloat", 6.0, "Width of the cross pieces (mm)"),
                  ("hole_diameter", "HoleDiameter", "App::PropertyFloat", 20.0, "Diameter of the round holes (mm), reduced in a small former"),
                  ("passage_width", "PassageWidth", "App::PropertyFloat", 30.0, "Width of the rectangular passage (mm)"),
@@ -63,6 +65,8 @@ STRINGER_FIELDS = (("section", "Section", "App::PropertyEnumeration", "flat", "f
                    ("symmetric", "Symmetric", "App::PropertyBool", True, "Also on the other side"))
 ENUMS = {"lightening": LIGHTENINGS, "reinforcement": REINFORCEMENTS, "section": SECTIONS}
 TAB_BELOW = 10.0  # the building tabs end on a line so far under the lowest point of the fuselage
+TAB_FOOT = 4.0  # height of the foot of a building tab (an upside down T), mm
+METHODS = ("traditional", "print3d", "hotwire")  # as for the wings; only the first is made for a fuselage so far
 HATCH_FIELDS = (("start", "Start", "App::PropertyFloat", 0.0, "Front of the hatch, from the nose (mm)"),
                 ("end", "End", "App::PropertyFloat", 0.0, "Back of the hatch, from the nose (mm)"),
                 ("depth", "Depth", "App::PropertyFloat", 30.0, "Depth of the hatch under the top of the fuselage (mm)"))
@@ -139,6 +143,11 @@ def _cached(key, make):
             _cache.clear()
         _cache[key] = make()
     return _cache[key]
+
+
+# the formers built, apart from the cache of the sections: that one fills at each change of the fuselage, and a former whose section did not
+# change must still be there
+_formers = {}
 
 
 def _shapeKey(body):
@@ -262,17 +271,35 @@ def _anchors(body, values):
     return [formers[0][0]] + [x + t / 2.0 for x, t in formers[1:-1]] + [formers[-1][0] + formers[-1][1]]
 
 
+def _followed(body, anchors):
+    """``anchors`` and, between the first and the last, the places of the sections computed for the skin: a flexible stringer goes through all
+    of them, so it follows the shape of the fuselage between its formers too."""
+    stations = FO.stationsOf(body)
+    if body.Ruled or not FO.SMOOTH_BY_SECTIONS:
+        skin = [s["x"] for s in stations]
+    else:
+        skin = [values["x"] for _i, _t, values in F.betweenStations(stations, FO.SECTIONS_PER_BAY)]
+    extra = [x for x in skin if anchors[0] < x < anchors[-1] and all(abs(x - a) > 1.0 for a in anchors)]
+    return sorted(anchors + extra)
+
+
+def _formerPlaces(body):
+    return repr([(o.X, o.Thickness, o.Motor) for o in formersOf(body)])
+
+
 def _paths(body, values):
-    """One list ``[(x, centre, normal), ...]`` per side."""
+    """One list ``[(x, centre, normal), ...]`` per side; kept, every former asks for those of every stringer."""
+    return _cached(("paths", _shapeKey(body), repr(sorted(values.items())), _formerPlaces(body)), lambda: _trace(body, values))
+
+
+def _trace(body, values):
     xs = _anchors(body, values)
     out = []
     if not xs:
         return out
+    xs = [xs[0], xs[-1]] if values["rigid"] else _followed(body, xs)
     for start, end in _anglesOf(values):
-        path = [(x, *_onSkin(body, values, x, start + (end - start) * (x - xs[0]) / (xs[-1] - xs[0]))) for x in xs]
-        if values["rigid"]:
-            path = [path[0], path[-1]]
-        out.append(path)
+        out.append([(x, *_onSkin(body, values, x, start + (end - start) * (x - xs[0]) / (xs[-1] - xs[0]))) for x in xs])
     return out
 
 
@@ -282,9 +309,7 @@ def _lofts(body, values):
         solids = []
         for path in _paths(body, values):
             wires = [_wireAt(values, x, centre, normal) for x, centre, normal in path]
-            loft = Part.makeLoft(wires, True, len(wires) == 2, False, 3)
-            if not loft.isValid():
-                loft = Part.makeLoft(wires, True, True)  # straight from former to former
+            loft = Part.makeLoft(wires, True, True)  # straight bands from section to section, as the skin itself
             if loft.Volume < 0:
                 loft.reverse()
             solids.append(loft)
@@ -294,7 +319,8 @@ def _lofts(body, values):
 
 
 def _centreAt(body, values, side, x):
-    """``(centre, normal)`` where the stringer really is at ``x``: on the straight rod, or where the loft is cut."""
+    """``(centre, normal)`` of the stringer at ``x``: between two places of its path it is straight, as the bands of its loft (no need to cut
+    the solid to know it)."""
     path = _paths(body, values)[side]
     x = min(max(x, path[0][0]), path[-1][0])
     for (xa, ca, na), (xb, cb, nb) in zip(path, path[1:]):
@@ -304,12 +330,6 @@ def _centreAt(body, values, side, x):
     normal = (na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t)
     size = math.hypot(*normal) or 1.0
     normal = (normal[0] / size, normal[1] / size)
-    if not values["rigid"]:
-        inner = min(max(x, path[0][0] + 1e-3), path[-1][0] - 1e-3)
-        wires = _lofts(body, values)[side].slice(X, inner)
-        if wires:
-            centre = wires[0].BoundBox.Center
-            return (centre.y, centre.z), normal
     return (ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t), normal
 
 
@@ -372,12 +392,13 @@ def _motorHoles(outline, values, x, length):
 
 
 def _tab(body, outline, values, x, t):
-    """The building tab under a former: from its edge down to the line common to all."""
+    """The building tab under a former, an upside down T: a stem from its edge down to the line common to all, on a foot twice as wide."""
     reference = min(s["z"] - s["height"] / 2.0 for s in FO.stationsOf(body)) - TAB_BELOW
     box = outline.BoundBox
     half = min(values["tab_width"], 0.8 * box.YLength) / 2.0
     under = Part.makeBox(t, 2.0 * half, box.Center.z - reference, FreeCAD.Vector(x, box.Center.y - half, reference))
-    return under.cut(outline.extrude(FreeCAD.Vector(t, 0, 0)))
+    foot = Part.makeBox(t, 4.0 * half, TAB_FOOT, FreeCAD.Vector(x, box.Center.y - 2.0 * half, reference))
+    return under.fuse(foot).cut(outline.extrude(FreeCAD.Vector(t, 0, 0))).removeSplitter()
 
 
 def _doubler(outline, values, x, t, seats):
@@ -530,6 +551,34 @@ def _bubble(body, data):
     return _cached(("canopy", _shapeKey(body), repr(data)), lambda: C.solidOf(FO.stationsOf(body), _solid(body), data["points"], data["width"]))
 
 
+def _crossing(body, x, t):
+    """What a former at ``x`` of thickness ``t`` sees of the stringers: they are the same notches as long as this is."""
+    found = []
+    for stringer in (stringerValues(o) for o in stringersOf(body)):
+        sides = []
+        for side, path in enumerate(_paths(body, stringer)):
+            if x + t <= path[0][0] + 1e-6 or x >= path[-1][0] - 1e-6:
+                continue
+            sides.append([(side, *(round(v, 4) for pair in _centreAt(body, stringer, side, at) for v in pair)) for at in (x, x + t / 2.0, x + t)])
+        found.append((sorted(stringer.items()), sides))
+    return repr(found)
+
+
+def _around(body, values):
+    """All a former takes from the fuselage, where it stands: a change elsewhere leaves it as it is."""
+    from . import canopy as C
+
+    x = values["x"]
+    t = values["thickness"] if values["reinforcement"] != "thick" else max(values["thickness"], values["reinforcement_thickness"])
+    sections = [[(round(y, 3), round(z, 3)) for y, z in _points(body, at)] for at in (x, x + t / 2.0, x + t)]
+    tab = round(min(s["z"] - s["height"] / 2.0 for s in FO.stationsOf(body)), 3) if values["tab"] else None
+    box = hatchBox(body)
+    room = None if box is None else [round(v, 3) for v in (box.BoundBox.XMin, box.BoundBox.XMax, box.BoundBox.YLength, box.BoundBox.ZMin, box.BoundBox.ZMax)]
+    canopy = C.canopyOf(body)
+    frame = _shapeKey(body) if canopy is not None and canopy.Frames else None  # its bubble rests on the whole fuselage
+    return repr((hash(repr(sections)), tab, room, frame, _crossing(body, x, t)))
+
+
 def _built(make, body, values):
     """The part ``make(body, values)``, taken from the last time when nothing it is computed from has changed: a change of a wing
     recomputes the whole fuselage, most often without moving a seat."""
@@ -537,9 +586,20 @@ def _built(make, body, values):
 
     seats = tuple(FO.fingerprint(s) for s in _seats(body))
     hatch, found = hatchOf(body), C.canopyOf(body)
-    key = (make.__name__, _shapeKey(body), repr(sorted(values.items())), repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]),
-           repr([(o.X, o.Thickness) for o in formersOf(body)]), seats, repr(hatch and hatchValues(hatch)), repr(found and C.values(found)))
-    return _cached(key, lambda: make(body, values))
+    kept = repr(sorted(values.items())), seats, repr(hatch and hatchValues(hatch)), repr(found and C.values(found))
+    if make is not _formerShapes:
+        around = repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]) + _formerPlaces(body)
+        return _cached((make.__name__, _shapeKey(body), around) + kept, lambda: make(body, values))
+    # only the seats that reach the former (and its doubler) count: the others are remade with the fuselage without touching it
+    low, high = values["x"] - 1.0, values["x"] + max(values["thickness"], values["reinforcement_thickness"]) + values["reinforcement_thickness"] + 1.0
+    reaching = tuple(FO.fingerprint(p) for p in _seats(body) if p.BoundBox.XMin < high and p.BoundBox.XMax > low)
+    # moving a point or another former leaves this one as it is, unless its section, notches or seats move
+    key = (_around(body, values), reaching) + kept[:1] + kept[2:]
+    if key not in _formers:
+        if len(_formers) > 200:
+            _formers.clear()
+        _formers[key] = make(body, values)
+    return _formers[key]
 
 
 def lengthsOf(obj):
@@ -821,28 +881,123 @@ def _newStringer(body, **values):
     return _new(body, FuselageStringer, "Stringer", STRINGER_FIELDS, _defaults(STRINGER_FIELDS, **values))
 
 
-def createStructure(body, motor=None, motor_thickness=MOTOR_THICKNESS, formers=None, stringers=None, lightening="opening"):
-    """The formers and stringers of ``body`` as ONE undo step. ``formers``: positions or (position, thickness) behind the motor former
-    (default: at the wing and where the shape changes); ``stringers``: values of each (default: two flexible 5 x 5 at 45 and -45 degrees, both
-    sides). The single structure object of an older document is replaced, its formers kept."""
-    if hasStructure(body):
-        raise ValueError(translate("Fuselage", "%s already has a structure") % body.Label)
-    old = next((o for o in body.Document.Objects if _kind(o) == "FuselageStructure" and o.Fuselage is body), None)
-    if old is not None and motor is None and formers is None:
-        motor, motor_thickness, formers = old.MotorX, old.MotorThickness, list(zip(old.FormerX, old.FormerThickness))
+class OutsideError(ValueError):
+    """The first or the last former is not between the nose and the tail; ``moves`` = ``[(x, the x it would take), ...]``."""
+
+    def __init__(self, moves):
+        places = ", ".join(translate("Fuselage", "%.1f mm to %.1f mm") % move for move in moves)
+        super().__init__(translate("Fuselage", "a former is not between the nose and the tail; it can be moved: %s") % places)
+        self.moves = moves
+
+
+def _fitted(body, motor, motor_thickness, formers, fit_ends):
+    """``(motor, formers)`` with the first and last formers inside the fuselage (``fit_ends``), else ``OutsideError`` when they are not."""
+    start, end = _length(body)
+    everything = [(motor, motor_thickness)] + formers
+    ends = {min(range(len(everything)), key=lambda i: everything[i][0]), max(range(len(everything)), key=lambda i: sum(everything[i]))}
+    moves = []
+    for i in sorted(ends):
+        x, t = everything[i]
+        low = math.ceil(start * 10.0) / 10.0 + (0.1 if i == 0 else 0.0)  # the motor former (the first here) stays behind the nose
+        high = math.floor((end - t) * 10.0) / 10.0 - (0.1 if i == 0 else 0.0)
+        new = low if x < start - 1e-6 or (i == 0 and x <= start) else high if x + t > end + 1e-6 else x
+        if new != x:
+            moves.append((x, new))
+            everything[i] = (new, t)
+    if moves and not fit_ends:
+        raise OutsideError(moves)
+    return everything[0][0], everything[1:]
+
+
+def _planned(body, motor, motor_thickness, formers, fit_ends):
+    """Where the motor former and the others go: ``(motor, [(x, thickness)])``; ``formers`` None: the default places."""
     motor = float(defaultMotorX(body) if motor is None else motor)
     given = defaultFormers(body, motor) if formers is None else formers
     formers = [(float(f), FORMER_THICKNESS) if isinstance(f, (int, float)) else (float(f[0]), float(f[1])) for f in given]
     if not formers:
         raise ValueError(translate("Fuselage", "the structure needs a former behind the motor former"))
+    motor, formers = _fitted(body, motor, float(motor_thickness), formers, fit_ends)
+    front = _length(body)[0]
+    if FO.spinnerOf(body) and all(abs(x - front) > t for x, t in formers) and motor - front >= FORMER_THICKNESS:
+        formers = [(front, FORMER_THICKNESS)] + formers  # the front former of the cowl, apart from the motor former
+    return motor, formers
+
+
+def regenerateFormers(body, lightening="opening"):
+    """Delete every former and put them again at the default places, as ONE undo step: the settings of the formers are lost, except the
+    building tabs; the stringers, the hatch and the canopy stay."""
+    old = formersOf(body)
+    if not old:
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    motor, formers = _planned(body, None, MOTOR_THICKNESS, None, True)
+    lightening = _known({"lightening": lightening}, FORMER_FIELDS)["lightening"]
+    tabbed = [o for o in old if o.Tab]
+    tab = {"tab": True, "tab_width": float(tabbed[0].TabWidth)} if tabbed else {}
+
+    def make():
+        for name in [o.Name for o in formersOf(body)]:
+            body.Document.removeObject(name)
+        _newFormer(body, x=motor, thickness=MOTOR_THICKNESS, motor=True, lightening="none", **tab)
+        for x, t in formers:
+            _newFormer(body, x=x, thickness=t, lightening=lightening, **(tab if x >= motor else {}))
+
+    _change(body, translate("UndoStep", "Make the formers again"), make)
+
+
+def moveFormerToWing(obj, edge):
+    """Put a former on the ``edge`` ("leading" or "trailing") of the root of the wing: its front face on the leading edge, its back face on the
+    trailing edge."""
+    from airplanedesign.modules.airPlanePlans import planImages as PI
+
+    from . import assembly
+
+    if edge not in ("leading", "trailing"):
+        raise ValueError(translate("Fuselage", "the edge of the wing is leading or trailing"))
+    body = obj.Fuselage
+    plane = PI.planeOf(body)
+    wing = next((w for w in (plane.Wings if plane is not None else []) if str(getattr(w, "Role", "wing")) == "wing"), None)
+    if wing is None:
+        raise ValueError(translate("Fuselage", "there is no wing on this fuselage"))
+    box = assembly.rootSection(wing).BoundBox
+    x = box.XMin if edge == "leading" else box.XMax - float(obj.Thickness)
+    setFormer(obj, x=round(x - body.Placement.Base.x, 1))
+
+
+def manufacturingOf(body):
+    """``(method, export folder or "")`` of a fuselage."""
+    return str(getattr(body, "ManufacturingMethod", "traditional")), str(getattr(body, "ExportFolder", ""))
+
+
+def setManufacturing(body, method=None, folder=None):
+    """The way the fuselage is built and the folder of its files (None: as it is), as ONE undo step."""
+    if method is not None and method not in METHODS:
+        raise ValueError(translate("Fuselage", "%s is one of %s") % ("method", ", ".join(METHODS)))
+    with undoStep(body.Document, translate("UndoStep", "Change the manufacturing")):
+        if "ManufacturingMethod" not in body.PropertiesList:
+            body.addProperty("App::PropertyEnumeration", "ManufacturingMethod", "Manufacturing", "How the fuselage is built")
+            body.ManufacturingMethod = list(METHODS)
+            body.addProperty("App::PropertyString", "ExportFolder", "Manufacturing", "Where the files are written (empty: beside the document)")
+        if method is not None:
+            body.ManufacturingMethod = method
+        if folder is not None:
+            body.ExportFolder = folder
+
+
+def createStructure(body, motor=None, motor_thickness=MOTOR_THICKNESS, formers=None, stringers=None, lightening="opening", fit_ends=False):
+    """The formers and stringers of ``body`` as ONE undo step. ``formers``: positions or (position, thickness) behind the motor former
+    (default: at the wing and where the shape changes); ``stringers``: values of each (default: two flexible 5 x 5 at 45 and -45 degrees, both
+    sides). The single structure object of an older document is replaced, its formers kept. ``fit_ends``: a first or last former that is not
+    between the nose and the tail is moved inside; else ``OutsideError``."""
+    if hasStructure(body):
+        raise ValueError(translate("Fuselage", "%s already has a structure") % body.Label)
+    old = next((o for o in body.Document.Objects if _kind(o) == "FuselageStructure" and o.Fuselage is body), None)
+    if old is not None and motor is None and formers is None:
+        motor, motor_thickness, formers = old.MotorX, old.MotorThickness, list(zip(old.FormerX, old.FormerThickness))
     if stringers is None:
         stringers = [{"angle_start": a, "angle_end": a} for a in (45.0, -45.0)]
     stringers = [_known(s, STRINGER_FIELDS) for s in stringers]
     lightening = _known({"lightening": lightening}, FORMER_FIELDS)["lightening"]
-
-    front = _length(body)[0]
-    if FO.spinnerOf(body) and all(abs(x - front) > t for x, t in formers) and motor - front >= FORMER_THICKNESS:
-        formers = [(front, FORMER_THICKNESS)] + formers  # the front former of the cowl, apart from the motor former
+    motor, formers = _planned(body, motor, motor_thickness, formers, fit_ends)
 
     def make():
         if old is not None:
@@ -864,12 +1019,23 @@ def addFormer(body, x, **values):
     return _change(body, translate("UndoStep", "Add a former"), lambda: _newFormer(body, **values))
 
 
+def _thicker(obj, changes):
+    """A "thick" former that is given no thickness of its own, and would not be thicker than it was, gets twice its thickness."""
+    if changes.get("reinforcement") != "thick" or "reinforcement_thickness" in changes:
+        return changes
+    thickness = changes.get("thickness", float(obj.Thickness))
+    if float(obj.ReinforcementThickness) > thickness:
+        return changes
+    return dict(changes, reinforcement_thickness=2.0 * thickness)
+
+
 def setFormer(obj, **changes):
     """Change a former; a change of its lightening makes it its own (``own``), which the settings of its segment then leave alone."""
     changes = _known(changes, FORMER_FIELDS)
     changes.pop("motor", None)
     if "own" not in changes and set(changes) & set(LIGHTENING_KEYS):
         changes["own"] = True
+    changes = _thicker(obj, changes)
     _change(obj.Fuselage, translate("UndoStep", "Change a former"), lambda: _write(obj, FORMER_FIELDS, changes))
 
 
@@ -923,6 +1089,20 @@ def setSegmentFormers(body, segment, count=None, **changes):
                 _write(obj, FORMER_FIELDS, changes)
 
     _change(body, translate("UndoStep", "Change the formers of a segment"), make)
+
+
+class FormerExistsError(ValueError):
+    """The segment has a former already: it is made again only when asked."""
+
+
+def makeSegmentFormer(body, segment, replace=False):
+    """A former in the middle of the segment ``segment``, as ONE undo step. When the segment has one between its ends already,
+    ``FormerExistsError`` unless ``replace``, which makes it again in its place (those on the two ends stay)."""
+    if not formersOf(body):
+        raise ValueError(translate("Fuselage", "create the formers first"))
+    if insideSegment(body, segment) and not replace:
+        raise FormerExistsError(translate("Fuselage", "segment %d has a former already") % (segment + 1))
+    setSegmentFormers(body, segment, count=1)
 
 
 def addStringer(body, **values):
@@ -986,7 +1166,7 @@ def reinforceAtSurfaces(body, kind="doubler", **values):
     chosen = formersOf(body) if kind == "none" else [o for o in formersOf(body) if any(a - o.Thickness <= o.X <= b for a, b in spans)]
     if not chosen:
         raise ValueError(translate("Fuselage", "no former is at the wing or the tail: cut the seats and add formers there"))
-    _change(body, translate("UndoStep", "Reinforce the formers"), lambda: [_write(o, FORMER_FIELDS, changes) for o in chosen])
+    _change(body, translate("UndoStep", "Reinforce the formers"), lambda: [_write(o, FORMER_FIELDS, _thicker(o, changes)) for o in chosen])
     return [o.Name for o in chosen]
 
 
@@ -994,6 +1174,8 @@ def setBuildingTabs(body, on=True, width=15.0):
     """A building tab under every former (not those of the cowl), down to a common line; or none."""
     if not formersOf(body):
         raise ValueError(translate("Fuselage", "create the formers first"))
+    if on and manufacturingOf(body)[0] != "traditional":
+        raise ValueError(translate("Fuselage", "building tabs are for a traditional build"))
     motor = next((o.X for o in formersOf(body) if o.Motor), None)
     changes = _known({"tab": on, "tab_width": width}, FORMER_FIELDS)
     _change(body, translate("UndoStep", "Building tabs"), lambda: [_write(o, FORMER_FIELDS, changes) for o in formersOf(body) if motor is None or o.X >= motor])
@@ -1061,7 +1243,10 @@ def exportStructure(body, folder=None, cut_width=0.0):
     from airplanedesign.modules.airPlaneManufacturing import exportParts as EP
 
     doc = body.Document
-    folder = folder or (os.path.splitext(doc.FileName)[0] + "_parts" if doc.FileName else "")
+    method, kept = manufacturingOf(body)
+    if method != "traditional":
+        raise ValueError(translate("Fuselage", "the files are only made for a traditional build so far"))
+    folder = folder or kept or (os.path.splitext(doc.FileName)[0] + "_parts" if doc.FileName else "")
     if not folder:
         raise ValueError(translate("Manufacturing", "save the document first, or choose an export folder"))
     if not formersOf(body):

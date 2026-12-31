@@ -183,11 +183,21 @@ try:
     pump(3)
     check("the four main points are in the spec as (x, z) read on the profile", set(wizard.spec["points"]) == {"nose", "wing", "stabiliser", "fin"} and near(wizard.spec["points"]["stabiliser"][0] - wizard.spec["points"]["wing"][0], 1800.0) and near(wizard.spec["points"]["stabiliser"][1] - wizard.spec["points"]["wing"][1], 40.0), wizard.spec["points"])
 
-    wizard._run(AWZ.planformSteps(wizard, "wing", 1), lambda points: AWZ.planformApply(wizard, "wing", 1, AWZ.planformSteps(wizard, "wing", 1), points), "wing")
+    asked, QtWidgets.QInputDialog.getInt = QtWidgets.QInputDialog.getInt, lambda *args: (1, True)  # one panel to read, without the dialog
+    try:
+        wizard.runStep("wing")  # as the button does: with its pause
+    finally:
+        QtWidgets.QInputDialog.getInt = asked
     wing_points = [px("top", *pixel) for pixel in ((700, 500), (1000, 500), (760, 100), (940, 100))]  # root leading and trailing edge, tip leading and trailing edge
     side_points = [px("side", *pixel) for pixel in ((600, 300), (1100, 280))]  # the dihedral on the nose-on plan: the tip is 20 pixels higher than the root
     inverted = [wing_points[2], wing_points[3], wing_points[0], wing_points[1]]  # the tip clicked first: the stations go inward
-    wizard.collector.feed(inverted + side_points)
+    wizard.collector.feed(inverted)
+    check("the reading waits after the points of the top plan, to adjust them", wizard.collector.paused and not wizard.collector.complete())
+    x, y = wizard.collector.coordinates()[0][-2:]
+    wizard.collector.setCoordinates(0, x + 5.0, y)
+    check("a point typed in the table of the points moves", abs(wizard.collector.coordinates()[0][-2] - x - 5.0) < 1e-6, wizard.collector.coordinates()[0])
+    wizard.collector.setCoordinates(0, x, y)
+    wizard.collector.feed(side_points)
     refused = wizard.collector.validate()
     check("points that cannot make a wing (the tip before the root) are refused when validated: the reason is shown in the panel, the points stay and the step is still open", refused is False and wizard.collector.guide.isVisible() and wizard.collector.guide.notice.text() != "" and wizard.collector.complete() and "wing" not in wizard.spec["planforms"], wizard.collector.guide.notice.text())
     wizard.collector.guide._select(0)
@@ -272,8 +282,8 @@ try:
     again_points.askSpinnerFirst = lambda: True
     again_points.runStep("fuselage")
     pump(3)
-    check("with no spinner given, the fuselage step reads it first, as its own two points", len(again_points.collector.steps) == 2, len(again_points.collector.steps))
-    again_points.collector.feed([px("front", 500, 300), px("front", 540, 300)])
+    check("with no spinner given, the fuselage step reads it first, as its own three points", len(again_points.collector.steps) == 3, len(again_points.collector.steps))
+    again_points.collector.feed([px("front", 500, 300), px("front", 540, 280), px("front", 540, 320)])
     again_points.collector.validate()
     pump(3)
     top_line, bottom_line = [px("front", x, 260) for x in (500, 800, 1100)], [px("front", x, 340) for x in (500, 800, 1100)]
@@ -286,14 +296,15 @@ try:
     check("validated: the outlines and the axis are in the spec", again_points.collector.validate() and len(again_points.spec["fuselage"]["outlines"]["axis"]) == 2 and len(again_points.spec["fuselage"]["outlines"]["side"]) == 3, again_points.spec["fuselage"])
     again_points.runStep("spinner")
     pump(3)
-    spinner_points = [px("front", 500, 300), px("front", 560, 300)]
+    spinner_points = [px("front", 500, 300), px("front", 560, 280), px("front", 560, 320)]  # its tip, the two edges of its back
     for i, point in enumerate(spinner_points):  # the points of the first reading are there: each is taken again
         again_points.collector.guide._select(i)
         again_points.collector.feed([point])
     again_points.collector.validate()
     pump(3)
     read = spinner_points[1].x - spinner_points[0].x
-    check("the two points of the spinner, read on their own, fill its length, which can still be changed", read > 1 and abs(again_points.spinnerSpin.value() - read) < 0.1, (again_points.spinnerSpin.value(), read))
+    check("and its diameter, from the two edges of its back", abs(again_points.spinnerDiameterSpin.value() - abs(spinner_points[1].z - spinner_points[2].z)) < 0.1, again_points.spinnerDiameterSpin.value())
+    check("the points of the spinner, read on their own, fill its length, which can still be changed", read > 1 and abs(again_points.spinnerSpin.value() - read) < 0.1, (again_points.spinnerSpin.value(), read))
     again_points.spinnerSpin.setValue(12.5)
     check("and the value typed after is the one kept", again_points.spinnerSpin.value() == 12.5)
     again_points.reject()

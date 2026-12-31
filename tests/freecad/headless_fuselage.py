@@ -621,6 +621,10 @@ part = FO.spinnerObjects(body)
 check("the fuselage starts behind the spinner, which is an object of its own", made["ok"] and not made["invalid"] and len(part) == 1
       and abs(body.Shape.optimalBoundingBox().XMin - body.Placement.Base.x - 85) < 0.1 and abs(part[0].Shape.optimalBoundingBox().XMax - body.Placement.Base.x - 85) < 0.1
       and part[0].Shape.isValid() and 0 < part[0].Shape.Volume and made["wetted_area"] < whole["wetted_area"], (made, part))
+cone = part[0].Shape.optimalBoundingBox()
+at = [part[0].Shape.slice(FreeCAD.Vector(1, 0, 0), body.Placement.Base.x + x)[0].BoundBox for x in (10, 40, 84)]
+check("the spinner is a body of revolution: round at every place, on one axis", abs(cone.YLength - cone.ZLength) < 0.05
+      and all(abs(b.YLength - b.ZLength) < 0.05 and abs(b.Center.y) < 0.05 and abs(b.Center.z - cone.Center.z) < 0.05 for b in at), (cone, at))
 built = A.create_fuselage_structure(whole["fuselage"], document="spinner")
 formers = built.get("formers", [])
 motor = next((f for f in formers if f["label"] == "C0"), None)

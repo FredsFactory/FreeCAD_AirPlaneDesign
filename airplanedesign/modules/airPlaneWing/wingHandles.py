@@ -279,7 +279,9 @@ class Handles:
         if not action.isOfType(coin.SoRayPickAction.getClassTypeId()):
             return
         try:
-            line = coin.cast(action, "SoRayPickAction").getLine()  # in the world frame: first node of a group that has no transform
+            pick = coin.cast(action, "SoRayPickAction")
+            pick.setObjectSpace()  # getLine() is in the frame of the last shape traversed: bring it back to ours, the world (no transform here)
+            line = pick.getLine()
             self.ray = (FreeCAD.Vector(*line.getPosition().getValue()), FreeCAD.Vector(*line.getDirection().getValue()))
         except Exception:  # noqa: BLE001 - once is enough: the pick itself goes on
             if not getattr(self, "_rayError", False):

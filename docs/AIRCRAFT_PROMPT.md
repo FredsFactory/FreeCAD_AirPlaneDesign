@@ -20,8 +20,8 @@ What is not given takes a default value or is asked for.
 | 6 | **Tail** | conventional (stabiliser and fin) or V (angle); panels and profiles; position of the nose and of the roots | conventional, `NACA 0009` |
 | 7 | **Moving parts** | ailerons, flaps, elevator, rudder, or all-moving; span range, hinge (% of the chord), gap, parts of the rudder that go beyond the fin | none |
 | 8 | **Structure of the wing and the tail** | spars (flat or tube), wing key, combs, lightening, rib thickness | none |
-| 9 | **Fuselage** | outlines or stations (width, height, height of the axis, shape of the section); wing high, middle or low; seats; propeller spinner length (`spinner`, 0 = none) | plain, low wing, seats cut |
-| 10 | **Structure of the fuselage** | motor former and formers (position, thickness), lightening, stringers (flat or round, rigid or flexible, angle) | motor former 4 mm, formers 3 mm, two 5 × 5 mm stringers |
+| 9 | **Fuselage** | outlines or stations (width, height, height of the axis, shape of the section); wing high, middle or low; seats; propeller spinner length (`spinner`, 0 = none) and diameter (`spinner_diameter`, 0 = that of the fuselage) | plain, low wing, seats cut |
+| 10 | **Structure of the fuselage** | motor former and formers (position, thickness; on the leading or trailing edge of the wing), lightening, stringers (flat or round, rigid or flexible, angle); flexible stringers follow the computed sections | motor former 4 mm, formers 3 mm with a 20 mm rim, two 5 × 5 mm stringers |
 | 11 | **Manufacturing** | method of each surface, width of the tool's cut, building tabs, export folder | none |
 | 12 | **Checks and deliverables** | static margin, target wing loading, CSV of the quantities, DXF, screenshots | static margin 10 % |
 
@@ -80,7 +80,8 @@ Structure of the fuselage
 - Formers: <positions, or number per segment>, thickness <mm>, lightening <none | opening | crossbars | holes | rectangular passage>
 - Stringers: <flat w x t | round ø>, <rigid | flexible>, angle <°>
 - Motor former: drilled, four screws <width> x <height> mm, <diameter> mm, central hole <diameter> mm.
-- Reinforcements at the wing and tail: <doubler glued behind | thicker former | none>; building tabs: <yes, width mm | no>.
+- Reinforcements at the wing and tail: <doubler glued behind | thicker former | none>; building tabs (upside down T, traditional build): <yes, width mm | no>.
+- Formers to put on the leading or trailing edge of the wing: <which ones | none>.
 - Hatch (beta, experimental): from <x> to <x> mm, <depth> mm deep, or none.
 - Canopy (beta, experimental): top line <points x, z on the profile>, width <mm>, frames on the formers, or none.
 
@@ -102,7 +103,7 @@ Checks and deliverables
 | Panels and ribs | `list_panels`, `set_panel`, `insert_panel`, `duplicate_panel`, `delete_panel`, `set_rib`, `set_rib_thickness`, `set_panel_rib_thickness` |
 | Structure and moving parts | `list_structure`, `add_spar`, `add_key`, `add_comb`, `add_lightening`, `add_control_surface`, `add_all_moving`, `set_structure`, `duplicate_structure`, `move_structure`, `remove_structure` |
 | Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `propose_fuselage_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
-| Formers and stringers | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy` |
+| Formers and stringers | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `make_fuselage_segment_former` (a former in a segment; ask before making it again), `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy`, `move_fuselage_former_to_wing`, `regenerate_fuselage_formers` (deletes and makes the formers again: ask for it explicitly), `set_fuselage_manufacturing` |
 | Manufacturing | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Quantities | `model_quantities`, `set_model_data`, `export_model_quantities` |
 

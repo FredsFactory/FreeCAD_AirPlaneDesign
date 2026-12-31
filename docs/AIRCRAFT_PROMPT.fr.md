@@ -80,7 +80,8 @@ Structure du fuselage
 - Couples : <positions, ou nombre par segment>, épaisseur <mm>, allègement <aucun | ouverture | croisillons | trous | passage rectangulaire>
 - Lisses : <plates L x e | rondes ø>, <rigides | souples>, angle <°>
 - Couple moteur : percé, quatre vis <largeur> x <hauteur> mm, diamètre <mm>, trou central <diamètre> mm.
-- Renforts à l'aile et à l'empennage : <doublure collée | couple plus épais | aucun> ; talons de montage : <oui, largeur mm | non>.
+- Renforts à l'aile et à l'empennage : <doublure collée | couple plus épais | aucun> ; talons de montage (T inversé, construction traditionnelle) : <oui, largeur mm | non>.
+- Couples à placer au bord d'attaque ou de fuite de l'aile : <lesquels | aucun>.
 - Trappe (bêta, expérimentale) : de <x> à <x> mm, profondeur <mm>, ou aucune.
 - Verrière (bêta, expérimentale) : ligne du dessus <points x, z sur le profil>, largeur <mm>, cadres sur les couples, ou aucune.
 
@@ -102,7 +103,7 @@ Contrôles et livrables
 | Tronçons et nervures | `list_panels`, `set_panel`, `insert_panel`, `duplicate_panel`, `delete_panel`, `set_rib`, `set_rib_thickness`, `set_panel_rib_thickness` |
 | Structure et parties mobiles | `list_structure`, `add_spar`, `add_key`, `add_comb`, `add_lightening`, `add_control_surface`, `add_all_moving`, `set_structure`, `duplicate_structure`, `move_structure`, `remove_structure` |
 | Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `propose_fuselage_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
-| Couples et lisses | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy` |
+| Couples et lisses | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `make_fuselage_segment_former` (un couple dans un tronçon ; demander avant de le refaire), `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy`, `move_fuselage_former_to_wing`, `regenerate_fuselage_formers` (supprime et refait les couples : à demander explicitement), `set_fuselage_manufacturing` |
 | Fabrication | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Grandeurs | `model_quantities`, `set_model_data`, `export_model_quantities` |
 

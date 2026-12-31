@@ -39,7 +39,7 @@ def newSpec():
             # the points clicked on the plans, per step, in pixels of their image (they follow a plan that is moved or scaled): the wizard shows them again
             "picks": {},
             # the fuselage (roadmap 8.7.4b): made or not; the wing on it; the seats cut; formers and stringers; the outlines read on the plans
-            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}, "spinner": 0.0}}
+            "fuselage": {"make": False, "position": "low", "seats": True, "structure": True, "outlines": {}, "spinner": 0.0, "spinner_diameter": 0.0}}
 
 
 def surfacesOf(spec):
@@ -253,7 +253,7 @@ def buildFuselage(doc, spec, plane, warnings):
         return None
     if wanted.get("spinner"):
         try:
-            FO.setStations(body, spinner=float(wanted["spinner"]))
+            FO.setStations(body, spinner=float(wanted["spinner"]), spinner_diameter=float(wanted.get("spinner_diameter") or 0.0))
         except ValueError as exc:
             warnings.append(str(exc))
     try:
