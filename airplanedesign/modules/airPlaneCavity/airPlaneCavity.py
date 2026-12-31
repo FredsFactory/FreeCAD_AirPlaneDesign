@@ -299,13 +299,12 @@ def _buildStationWire(coords, chord, wall, placement=None, nPts=41,
     """
     The measured-gap loop, workhorse of offsetSectionWire().  Returns
     (wire, gap, built); wire is None when the station will not hold the
-    wall - swallowed chains, or a gap that stays under the wall after
-    maxPasses passes, or a gap that SHRANK while the wall grew.  That
-    last early stop is the runaway guard: a deficit from the spline
-    interpolant shrinking toward the skin closes as the wall grows, but
-    a geometric pinch (LE fold, cavity swallowed at the tail) closes
-    HARDER - pass 2 then measures below pass 1, and growing further
-    only chases the fold.
+    wall - swallowed chains, or a gap that stays under the wall after the
+    maxPasses passes, or a gap that SHRANK while the wall grew.  That last early
+    stop is the runaway guard: a deficit from the spline interpolant
+    shrinking toward the skin closes as the wall grows, but a geometric
+    pinch (LE fold, cavity swallowed at the tail) closes HARDER - pass 2
+    then measures below pass 1, and growing further only chases the fold.
     """
     if maxPasses < 1:
         raise ValueError("maxPasses must be >= 1, got %r" % (maxPasses,))
@@ -351,12 +350,11 @@ def offsetSectionWire(coords, chord, wall, placement=None, nPts=41,
     the wire is built at `wall`, the gap outerWire.distToShape(innerWire) is
     asked how far the interpolant actually cut, and the deficit is added back
     (plus a 0.05 mm convergence nudge), at most maxPasses passes (default
-    3; callers needing a fourth pass pass maxPasses=4 explicitly).
-    Stations converging in fewer passes return early and are unaffected.
-    These anchors are the measured ones from the source project - do not
-    tighten them toward epsilon.  The loop stops EARLY once growing the
-    wall stops growing the gap (see _buildStationWire): past the station's
-    ceiling the residual is a geometric pinch no growth can fix.
+    3; pass maxPasses=4 explicitly for a fourth pass).  These anchors are
+    the measured ones from the source project - do not tighten them toward
+    epsilon.  The loop stops EARLY once growing the wall stops growing the
+    gap (see _buildStationWire): past the station's ceiling the residual is
+    a geometric pinch no growth can fix.
 
     Raises ValueError naming maxFeasibleWall() if the station will not hold
     the wall.
