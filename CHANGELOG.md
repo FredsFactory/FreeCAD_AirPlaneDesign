@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.7b — 2026-12-30  beta, in progress / beta, en cours
+## 0.8.7b — 2026-12-31  beta 3 (0.8.7-beta#3) / bêta 3
 
 - **After the maintainer's tests (2026-12-31)** / Après les essais du mainteneur (31/12/2026) :
   - Aircraft wizard: the reading of a wing waits after the points of the top plan, to adjust them on the drawn outline; a table of the points (hidden until asked for) to type or correct them, the chosen point shown larger and green. Assistant : pause après les points du plan de dessus pour les ajuster sur le contour ; tableau des points (masqué par défaut), le point choisi est montré plus gros et en vert.
