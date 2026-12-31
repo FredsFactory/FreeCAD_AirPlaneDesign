@@ -193,7 +193,7 @@ class AirPlaneDesignWorkbench(Workbench):
             )
         self.appendMenu(
             [QT_TRANSLATE_NOOP("AirPlaneDesign", "Air Plane Design")],
-            ["airPlaneDesignReloadCode"],
+            ["airPlaneDesignReloadCode", "airPlaneDesignDemo"],
         )
 
         # Outils de développement : uniquement avec AIRPLANEDESIGN_DEV=1

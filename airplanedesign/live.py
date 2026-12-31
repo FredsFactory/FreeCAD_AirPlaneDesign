@@ -16,6 +16,8 @@ the new object code.
 """
 
 import importlib
+import os
+import runpy
 import sys
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP
@@ -333,5 +335,33 @@ class _ReloadCommand:
         reload()
 
 
+DEMO_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "aircraft_video_demo.py")
+_demo = {"running": False}
+
+
+class _DemoCommand:
+    """Play the demonstration of the workbench in this FreeCAD (``scripts/aircraft_video_demo.py``), to be filmed."""
+
+    def GetResources(self):
+        return {
+            "MenuText": "Play the AirPlaneDesign demonstration",
+            "ToolTip": "Make an invented aircraft step by step, with captions, to be filmed with the screen recorder "
+            "(a new document; several minutes)",
+        }
+
+    def IsActive(self):
+        return not _demo["running"] and os.path.isfile(DEMO_SCRIPT)
+
+    def Activated(self):
+        if _demo["running"]:  # the window keeps living while the story plays
+            return
+        _demo["running"] = True
+        try:
+            runpy.run_path(DEMO_SCRIPT, run_name="apd_demo")
+        finally:
+            _demo["running"] = False
+
+
 def register_reload_command():
     register("airPlaneDesignReloadCode", _ReloadCommand())
+    register("airPlaneDesignDemo", _DemoCommand())

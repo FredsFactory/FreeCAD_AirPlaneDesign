@@ -2,6 +2,7 @@
 
 ## 0.8.7b — 2026-12-31  beta 3 (0.8.7-beta#3) / bêta 3
 
+- **Demonstration** / Démonstration : menu "Play the AirPlaneDesign demonstration" makes an invented aircraft step by step, with French and English captions, to be filmed (`scripts/aircraft_video_demo.py`). Le menu joue la création d'un avion fictif, avec légendes en français et en anglais, à filmer.
 - **After the maintainer's tests (2026-12-31)** / Après les essais du mainteneur (31/12/2026) :
   - Aircraft wizard: the reading of a wing waits after the points of the top plan, to adjust them on the drawn outline; a table of the points (hidden until asked for) to type or correct them, the chosen point shown larger and green. Assistant : pause après les points du plan de dessus pour les ajuster sur le contour ; tableau des points (masqué par défaut), le point choisi est montré plus gros et en vert.
   - Propeller spinner: read with three points (its tip, the two edges of its back), which give its diameter; the diameter can be typed (`spinner_diameter`). Cône d'hélice relevé en trois points qui donnent aussi son diamètre, modifiable à la main.

@@ -6295,24 +6295,24 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
 <context>
     <name>Workbench</name>
     <message>
-        <location filename="../airplanedesign/live.py" line="55"/>
+        <location filename="../airplanedesign/live.py" line="57"/>
         <source>Wing</source>
         <translation>Aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="68"/>
-        <location filename="../airplanedesign/live.py" line="95"/>
+        <location filename="../airplanedesign/live.py" line="70"/>
+        <location filename="../airplanedesign/live.py" line="97"/>
         <source>Nacelle</source>
         <translation>Nacelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="69"/>
-        <location filename="../airplanedesign/live.py" line="96"/>
+        <location filename="../airplanedesign/live.py" line="71"/>
+        <location filename="../airplanedesign/live.py" line="98"/>
         <source>Cavity</source>
         <translation>Cavité</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/live.py" line="79"/>
+        <location filename="../airplanedesign/live.py" line="81"/>
         <source>Plans</source>
         <translation>Plans</translation>
     </message>

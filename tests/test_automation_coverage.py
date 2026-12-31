@@ -22,6 +22,7 @@ COMMANDS = {
     "airPlaneDesignCavity": TODO,
     "airPlaneDesignConvertWing": TODO,
     "airPlaneDesignEditRib": GUI,
+    "airPlaneDesignDemo": GUI,
     "airPlaneDesignEditWing": GUI,
     "airPlaneDesignEllipticWing": ("create_wing",),
     "airPlaneDesignFuselage": ("create_fuselage", "set_fuselage", "set_fuselage_segment", "split_fuselage_segment", "duplicate_fuselage_segment",
