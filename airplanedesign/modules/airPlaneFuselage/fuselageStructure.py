@@ -145,6 +145,11 @@ def _cached(key, make):
     return _cache[key]
 
 
+# the formers built, apart from the cache of the sections: that one fills at each change of the fuselage, and a former whose section did not
+# change must still be there
+_formers = {}
+
+
 def _shapeKey(body):
     return repr((FO.stationsOf(body), bool(body.Ruled), FO.spinnerOf(body)))
 
@@ -278,8 +283,16 @@ def _followed(body, anchors):
     return sorted(anchors + extra)
 
 
+def _formerPlaces(body):
+    return repr([(o.X, o.Thickness, o.Motor) for o in formersOf(body)])
+
+
 def _paths(body, values):
-    """One list ``[(x, centre, normal), ...]`` per side."""
+    """One list ``[(x, centre, normal), ...]`` per side; kept, every former asks for those of every stringer."""
+    return _cached(("paths", _shapeKey(body), repr(sorted(values.items())), _formerPlaces(body)), lambda: _trace(body, values))
+
+
+def _trace(body, values):
     xs = _anchors(body, values)
     out = []
     if not xs:
@@ -306,7 +319,8 @@ def _lofts(body, values):
 
 
 def _centreAt(body, values, side, x):
-    """``(centre, normal)`` where the stringer really is at ``x``: on the straight rod, or where the loft is cut."""
+    """``(centre, normal)`` of the stringer at ``x``: between two places of its path it is straight, as the bands of its loft (no need to cut
+    the solid to know it)."""
     path = _paths(body, values)[side]
     x = min(max(x, path[0][0]), path[-1][0])
     for (xa, ca, na), (xb, cb, nb) in zip(path, path[1:]):
@@ -316,12 +330,6 @@ def _centreAt(body, values, side, x):
     normal = (na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t)
     size = math.hypot(*normal) or 1.0
     normal = (normal[0] / size, normal[1] / size)
-    if not values["rigid"]:
-        inner = min(max(x, path[0][0] + 1e-3), path[-1][0] - 1e-3)
-        wires = _lofts(body, values)[side].slice(X, inner)
-        if wires:
-            centre = wires[0].BoundBox.Center
-            return (centre.y, centre.z), normal
     return (ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t), normal
 
 
@@ -543,6 +551,34 @@ def _bubble(body, data):
     return _cached(("canopy", _shapeKey(body), repr(data)), lambda: C.solidOf(FO.stationsOf(body), _solid(body), data["points"], data["width"]))
 
 
+def _crossing(body, x, t):
+    """What a former at ``x`` of thickness ``t`` sees of the stringers: they are the same notches as long as this is."""
+    found = []
+    for stringer in (stringerValues(o) for o in stringersOf(body)):
+        sides = []
+        for side, path in enumerate(_paths(body, stringer)):
+            if x + t <= path[0][0] + 1e-6 or x >= path[-1][0] - 1e-6:
+                continue
+            sides.append([(side, *(round(v, 4) for pair in _centreAt(body, stringer, side, at) for v in pair)) for at in (x, x + t / 2.0, x + t)])
+        found.append((sorted(stringer.items()), sides))
+    return repr(found)
+
+
+def _around(body, values):
+    """All a former takes from the fuselage, where it stands: a change elsewhere leaves it as it is."""
+    from . import canopy as C
+
+    x = values["x"]
+    t = values["thickness"] if values["reinforcement"] != "thick" else max(values["thickness"], values["reinforcement_thickness"])
+    sections = [[(round(y, 3), round(z, 3)) for y, z in _points(body, at)] for at in (x, x + t / 2.0, x + t)]
+    tab = round(min(s["z"] - s["height"] / 2.0 for s in FO.stationsOf(body)), 3) if values["tab"] else None
+    box = hatchBox(body)
+    room = None if box is None else [round(v, 3) for v in (box.BoundBox.XMin, box.BoundBox.XMax, box.BoundBox.YLength, box.BoundBox.ZMin, box.BoundBox.ZMax)]
+    canopy = C.canopyOf(body)
+    frame = _shapeKey(body) if canopy is not None and canopy.Frames else None  # its bubble rests on the whole fuselage
+    return repr((hash(repr(sections)), tab, room, frame, _crossing(body, x, t)))
+
+
 def _built(make, body, values):
     """The part ``make(body, values)``, taken from the last time when nothing it is computed from has changed: a change of a wing
     recomputes the whole fuselage, most often without moving a seat."""
@@ -550,9 +586,20 @@ def _built(make, body, values):
 
     seats = tuple(FO.fingerprint(s) for s in _seats(body))
     hatch, found = hatchOf(body), C.canopyOf(body)
-    key = (make.__name__, _shapeKey(body), repr(sorted(values.items())), repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]),
-           repr([(o.X, o.Thickness) for o in formersOf(body)]), seats, repr(hatch and hatchValues(hatch)), repr(found and C.values(found)))
-    return _cached(key, lambda: make(body, values))
+    kept = repr(sorted(values.items())), seats, repr(hatch and hatchValues(hatch)), repr(found and C.values(found))
+    if make is not _formerShapes:
+        around = repr([sorted(stringerValues(o).items()) for o in stringersOf(body)]) + _formerPlaces(body)
+        return _cached((make.__name__, _shapeKey(body), around) + kept, lambda: make(body, values))
+    # only the seats that reach the former (and its doubler) count: the others are remade with the fuselage without touching it
+    low, high = values["x"] - 1.0, values["x"] + max(values["thickness"], values["reinforcement_thickness"]) + values["reinforcement_thickness"] + 1.0
+    reaching = tuple(FO.fingerprint(p) for p in _seats(body) if p.BoundBox.XMin < high and p.BoundBox.XMax > low)
+    # moving a point or another former leaves this one as it is, unless its section, notches or seats move
+    key = (_around(body, values), reaching) + kept[:1] + kept[2:]
+    if key not in _formers:
+        if len(_formers) > 200:
+            _formers.clear()
+        _formers[key] = make(body, values)
+    return _formers[key]
 
 
 def lengthsOf(obj):

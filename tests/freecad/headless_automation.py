@@ -313,6 +313,21 @@ other = A.set_fuselage_manufacturing(fuselage, "print3d", document=d)
 check("another method is kept, without files nor tabs", other["ok"] and other["manufacturing"]["method"] == "print3d"
       and not A.export_fuselage_parts(fuselage, tempfile.mkdtemp(), document=d)["ok"] and not A.set_fuselage_building_tabs(fuselage, True, document=d)["ok"])
 check("an unknown method is refused", not A.set_fuselage_manufacturing(fuselage, "carved", document=d)["ok"])
+def formerSizes():
+    return {o.Name: (round(o.Shape.Volume, 1), len(o.Shape.Solids)) for o in FS.formersOf(body)}
+
+
+for point, more in ((1, 4.0), (len(FO.stationsOf(body)) - 2, 3.0)):  # a former whose section did not change is kept from before
+    moved_points = FO.stationsOf(body)
+    moved_points[point]["height"] += more
+    FO.setStations(body, moved_points)
+    reused = formerSizes()
+    FS._formers.clear()
+    FS._cache.clear()
+    for o in FS.formersOf(body):
+        o.touch()
+    doc.recompute()
+    check("after a point is moved the formers are those built from scratch (point %d)" % point, reused == formerSizes(), (reused, formerSizes()))
 kept = tempfile.mkdtemp()
 A.set_fuselage_manufacturing(fuselage, "traditional", kept, document=d)
 written = A.export_fuselage_parts(fuselage, document=d)

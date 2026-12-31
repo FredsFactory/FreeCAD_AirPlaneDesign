@@ -1688,7 +1688,7 @@
     </message>
     <message>
         <location filename="../airplanedesign/core/fuselage.py" line="375"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1003"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1050"/>
         <source>there is no segment %d</source>
         <translation>il n'y a pas de tronçon %d</translation>
     </message>
@@ -2486,190 +2486,190 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneFuselage/fuselagePanel.py" line="975"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="884"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1055"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="931"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1102"/>
         <source>create the formers first</source>
         <translation>créez d'abord les couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="168"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="173"/>
         <source>there is no section at %.1f mm</source>
         <translation>il n'y a pas de section à %.1f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="381"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="389"/>
         <source>a hole of the motor is outside its former: bring the screws closer or move the former</source>
         <translation>un trou du moteur sort de son couple : rapprochez les vis ou déplacez le couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="514"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="522"/>
         <source>the former at %.1f mm cannot be made: move it</source>
         <translation>le couple à %.1f mm ne peut pas être construit : déplacez-le</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="535"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="543"/>
         <source>a stringer needs two formers, in sections large enough for it</source>
         <translation>une lisse a besoin de deux couples, dans des sections assez grandes pour elle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="619"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="636"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="666"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="683"/>
         <source>the fuselage of this structure is gone</source>
         <translation>le fuselage de cette structure n'existe plus</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="740"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="787"/>
         <source>a former needs a thickness</source>
         <translation>un couple a besoin d'une épaisseur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="742"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="789"/>
         <source>the motor former must be inside the fuselage, behind the nose</source>
         <translation>le couple moteur doit être dans le fuselage, derrière le nez</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="744"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="791"/>
         <source>the former at %.1f mm overlaps another one or is not between the nose and the tail</source>
         <translation>le couple à %.1f mm en chevauche un autre ou n’est pas entre le nez et la queue</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="747"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="794"/>
         <source>the sizes of the lightening must be positive</source>
         <translation>les dimensions de l'allègement doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="749"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="796"/>
         <source>the sizes of the reinforcement, of the drilling and of the tab must be positive</source>
         <translation>les dimensions du renfort, du perçage et du talon doivent être positives</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="754"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="801"/>
         <source>the hatch needs a start before its end, inside the fuselage, and a depth</source>
         <translation>la trappe demande un début avant sa fin, dans le fuselage, et une profondeur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="756"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="803"/>
         <source>the hatch needs a former between its start and its end</source>
         <translation>la trappe demande un couple entre son début et sa fin</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="760"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="807"/>
         <source>a stringer needs a positive size</source>
         <translation>une lisse a besoin d'une taille positive</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="768"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="815"/>
         <source>Cowl</source>
         <translation>Capot</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="841"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="888"/>
         <source>%.1f mm to %.1f mm</source>
         <translation>%.1f mm vers %.1f mm</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="842"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="889"/>
         <source>a former is not between the nose and the tail; it can be moved: %s</source>
         <translation>un couple n'est pas entre le nez et la queue ; il peut être décalé : %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="871"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="918"/>
         <source>the structure needs a former behind the motor former</source>
         <translation>la structure a besoin d'un couple derrière le couple moteur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="908"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="955"/>
         <source>the edge of the wing is leading or trailing</source>
         <translation>le bord de l'aile est d'attaque ou de fuite</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="913"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="960"/>
         <source>there is no wing on this fuselage</source>
         <translation>il n'y a pas d'aile sur ce fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="927"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="811"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="974"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="858"/>
         <source>%s is one of %s</source>
         <translation>%s doit valoir %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="945"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="992"/>
         <source>%s already has a structure</source>
         <translation>%s a déjà une structure</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1025"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1072"/>
         <source>a segment sets the thickness and the lightening of its formers, not %s</source>
         <translation>un tronçon règle l'épaisseur et l'allègement de ses couples, pas %s</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1028"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1075"/>
         <source>0 to 30 formers in a segment</source>
         <translation>0 à 30 couples dans un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1057"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1104"/>
         <source>segment %d has a former already</source>
         <translation>le tronçon %d a déjà un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1094"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1141"/>
         <source>there is no former on that side</source>
         <translation>il n'y a pas de couple de ce côté</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1098"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1145"/>
         <source>the formers already touch</source>
         <translation>les couples se touchent déjà</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1105"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1152"/>
         <source>a former moves forward or back</source>
         <translation>un couple avance ou recule</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1116"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1163"/>
         <source>a reinforcement has a thickness and a width</source>
         <translation>un renfort a une épaisseur et une largeur</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1121"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1168"/>
         <source>no former is at the wing or the tail: cut the seats and add formers there</source>
         <translation>aucun couple n'est à l'aile ou à l'empennage : découpez les logements et ajoutez-y des couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1131"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1178"/>
         <source>building tabs are for a traditional build</source>
         <translation>les talons de montage sont pour une construction traditionnelle</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1145"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1192"/>
         <source>Hatch</source>
         <translation>Trappe</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1154"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1201"/>
         <source>there is no hatch</source>
         <translation>il n'y a pas de trappe</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1170"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1217"/>
         <source>Canopy</source>
         <translation>Verrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1187"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1234"/>
         <source>there is no canopy</source>
         <translation>il n'y a pas de verrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1201"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1248"/>
         <source>the files are only made for a traditional build so far</source>
         <translation>les fichiers ne sont faits que pour une construction traditionnelle pour l'instant</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1208"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1255"/>
         <source>the width of the cut cannot be negative</source>
         <translation>la largeur de coupe ne peut pas être négative</translation>
     </message>
@@ -2795,7 +2795,7 @@
     <name>Manufacturing</name>
     <message>
         <location filename="../airplanedesign/modules/airPlaneAircraft/modelQuantities.py" line="144"/>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1237"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1284"/>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/exportParts.py" line="302"/>
         <source>the files could not be written: %s</source>
         <translation>les fichiers n'ont pas pu être écrits : %s</translation>
@@ -2814,7 +2814,7 @@
         <translation>Dossier d'export</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1204"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1251"/>
         <location filename="../airplanedesign/modules/airPlaneManufacturing/manufacturing.py" line="90"/>
         <source>save the document first, or choose an export folder</source>
         <translation>enregistrez d'abord le document, ou choisissez un dossier d'export</translation>
@@ -5072,87 +5072,87 @@ Supprimez plutôt le tronçon, ou utilisez Annuler.</translation>
         <translation>Modifier le fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="897"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="944"/>
         <source>Make the formers again</source>
         <translation>Régénérer les couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="928"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="975"/>
         <source>Change the manufacturing</source>
         <translation>Modifier la fabrication</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="966"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1013"/>
         <source>Create the fuselage structure</source>
         <translation>Créer la structure du fuselage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="972"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1019"/>
         <source>Add a former</source>
         <translation>Ajouter un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="992"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1039"/>
         <source>Change a former</source>
         <translation>Modifier un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="997"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1044"/>
         <source>Delete a former</source>
         <translation>Supprimer un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1044"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1091"/>
         <source>Change the formers of a segment</source>
         <translation>Modifier les couples d'un tronçon</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1067"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1114"/>
         <source>Add a stringer</source>
         <translation>Ajouter une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1072"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1119"/>
         <source>Change a stringer</source>
         <translation>Modifier une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1077"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1124"/>
         <source>Delete a stringer</source>
         <translation>Supprimer une lisse</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1086"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1133"/>
         <source>Duplicate a former</source>
         <translation>Dupliquer un couple</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1122"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1169"/>
         <source>Reinforce the formers</source>
         <translation>Renforcer les couples</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1134"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1181"/>
         <source>Building tabs</source>
         <translation>Talons de montage</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1148"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1195"/>
         <source>Change the hatch</source>
         <translation>Modifier la trappe</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1156"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1203"/>
         <source>Delete the hatch</source>
         <translation>Supprimer la trappe</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1179"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1226"/>
         <source>Change the canopy</source>
         <translation>Modifier la verrière</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1189"/>
+        <location filename="../airplanedesign/modules/airPlaneFuselage/fuselageStructure.py" line="1236"/>
         <source>Delete the canopy</source>
         <translation>Supprimer la verrière</translation>
     </message>
