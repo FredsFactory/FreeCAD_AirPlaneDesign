@@ -294,23 +294,27 @@ def _outerWire(pts, chord, placement):
     return Part.makePolygon(pts3 + [pts3[0]])
 
 
-def _buildStationWire(coords, chord, wall, placement=None, nPts=41):
+def _buildStationWire(coords, chord, wall, placement=None, nPts=41,
+                      maxPasses=3):
     """
     The measured-gap loop, workhorse of offsetSectionWire().  Returns
     (wire, gap, built); wire is None when the station will not hold the
-    wall - swallowed chains, or a gap that stays under the wall after the
-    3 passes, or a gap that SHRANK while the wall grew.  That last early
-    stop is the runaway guard: a deficit from the spline interpolant
-    shrinking toward the skin closes as the wall grows, but a geometric
-    pinch (LE fold, cavity swallowed at the tail) closes HARDER - pass 2
-    then measures below pass 1, and growing further only chases the fold.
+    wall - swallowed chains, or a gap that stays under the wall after
+    maxPasses passes, or a gap that SHRANK while the wall grew.  That
+    last early stop is the runaway guard: a deficit from the spline
+    interpolant shrinking toward the skin closes as the wall grows, but
+    a geometric pinch (LE fold, cavity swallowed at the tail) closes
+    HARDER - pass 2 then measures below pass 1, and growing further
+    only chases the fold.
     """
+    if maxPasses < 1:
+        raise ValueError("maxPasses must be >= 1, got %r" % (maxPasses,))
     pts = _profilePoints(coords)
     outer = _outerWire(pts, chord, placement)
     built = wall
     gap = 0.0
     prev = None
-    for _ in range(3):
+    for _ in range(maxPasses):
         try:
             up, low = offsetProfileCoords(coords, chord, built, nPts)
         except ValueError:
@@ -332,7 +336,8 @@ def _buildStationWire(coords, chord, wall, placement=None, nPts=41):
     return (None, gap, built)
 
 
-def offsetSectionWire(coords, chord, wall, placement=None, nPts=41):
+def offsetSectionWire(coords, chord, wall, placement=None, nPts=41,
+                      maxPasses=3):
     """
     One cavity station as a closed 3-EDGE Part.Wire: upper-surface spline,
     lower-surface spline, blunt inner trailing-edge line.  Never a single
@@ -345,26 +350,29 @@ def offsetSectionWire(coords, chord, wall, placement=None, nPts=41):
     toward the outer profile by an amount that depends on the point set, so
     the wire is built at `wall`, the gap outerWire.distToShape(innerWire) is
     asked how far the interpolant actually cut, and the deficit is added back
-    (plus a 0.05 mm convergence nudge), at most 3 passes.  These anchors are
-    the measured ones from the source project - do not tighten them toward
-    epsilon.  The loop stops EARLY once growing the wall stops growing the
-    gap (see _buildStationWire): past the station's ceiling the residual is
-    a geometric pinch no growth can fix.
+    (plus a 0.05 mm convergence nudge), at most maxPasses passes (default
+    3; callers needing a fourth pass pass maxPasses=4 explicitly).
+    Stations converging in fewer passes return early and are unaffected.
+    These anchors are the measured ones from the source project - do not
+    tighten them toward epsilon.  The loop stops EARLY once growing the
+    wall stops growing the gap (see _buildStationWire): past the station's
+    ceiling the residual is a geometric pinch no growth can fix.
 
     Raises ValueError naming maxFeasibleWall() if the station will not hold
     the wall.
     """
-    wire, gap, built = _buildStationWire(coords, chord, wall, placement, nPts)
+    wire, gap, built = _buildStationWire(coords, chord, wall, placement,
+                                         nPts, maxPasses)
     if wire is not None:
         return wire
-    raise ValueError("station wall %.0f mm not reached after 3 measured "
+    raise ValueError("station wall %.0f mm not reached after %d measured "
                      "passes: gap %.2f mm (built at %.2f mm); the most this "
                      "station builds is ~%.2f mm - lower the wall below that"
-                     % (wall, gap, built,
-                        maxFeasibleWall(coords, chord, nPts)))
+                     % (wall, maxPasses, gap, built,
+                        maxFeasibleWall(coords, chord, nPts, maxPasses)))
 
 
-def maxFeasibleWall(coords, chord, nPts=41):
+def maxFeasibleWall(coords, chord, nPts=41, maxPasses=3):
     """
     The largest wall (mm) offsetSectionWire() still accepts at this station:
     bisection on buildability to ~0.05 mm, capped by the station's bounding
@@ -382,14 +390,15 @@ def maxFeasibleWall(coords, chord, nPts=41):
         if hi - lo <= 0.05:
             break
         mid = 0.5 * (lo + hi)
-        if _buildStationWire(coords, chord, mid, None, nPts)[0] is not None:
+        if _buildStationWire(coords, chord, mid, None, nPts,
+                             maxPasses)[0] is not None:
             lo = mid
         else:
             hi = mid
     return lo
 
 
-def makeCavityVoid(schedule, wall, nPts=41):
+def makeCavityVoid(schedule, wall, nPts=41, maxPasses=3):
     """
     Loft the cargo cavity void solid.
 
@@ -397,12 +406,13 @@ def makeCavityVoid(schedule, wall, nPts=41):
               offsetProfileCoords, chord in millimetres, placement carries the
               spanwise position and the twist about the (baked) quarter-chord
               origin.
-    wall, nPts  see offsetProfileCoords.
+    wall, nPts, maxPasses  see offsetProfileCoords / offsetSectionWire.
 
     Returns Part.makeLoft(wires, True, False) - the cavity void solid, ready
     to cut from the wing envelope.  Every station wire has the identical
     3-edge structure, which is what makes the loft succeed.
     """
-    wires = [offsetSectionWire(coords, chord, wall, placement, nPts)
+    wires = [offsetSectionWire(coords, chord, wall, placement, nPts,
+                               maxPasses)
              for coords, chord, placement in schedule]
     return Part.makeLoft(wires, True, False)

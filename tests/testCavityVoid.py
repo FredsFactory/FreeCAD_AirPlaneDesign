@@ -35,6 +35,7 @@ __title__ = "FreeCAD airPlaneCavity tests"
 __author__ = "RedxHerring"
 __url__ = "https://fredsfactory.fr"
 
+import inspect
 import os
 import sys
 import traceback
@@ -270,6 +271,103 @@ def gateSwallow():
                   "is dead"
 
 
+def gatePassCap():
+    # maxPasses is configurable, default 3 (omitted-argument calls keep
+    # the prior behaviour): a station whose measured-gap fixed point
+    # needs a fourth pass must raise by default and with maxPasses=3,
+    # and must build with maxPasses=4 passed explicitly.  Measured:
+    # NACA 0012, chord 107800 mm, wall 158.173 mm.
+    thin = generateNacaCoords("0012", 40, False, True,
+                              1, 0, 0, 0, 0, 0, 0)
+    for kwargs in ({}, {"maxPasses": 3}):
+        try:
+            airPlaneCavity.offsetSectionWire(thin, 107800.0, 158.173,
+                                             **kwargs)
+            assert False, "wall 158.173 mm built in 3 passes - the pass " \
+                          "cap is not honoured: %s" % kwargs
+        except ValueError as err:
+            assert "after 3 measured passes" in str(err), \
+                "pass-cap error does not name the cap used: %s" % err
+    wire = airPlaneCavity.offsetSectionWire(thin, 107800.0, 158.173,
+                                            maxPasses=4)
+    assert len(wire.Edges) == 3 and wire.isValid() and wire.isClosed(), \
+        "explicit 4-pass station wire is not the 3-edge closed wire"
+    # the maxPasses < 1 guard must fire by name on every public entry
+    # point - a bare ValueError would also come from the ordinary
+    # "not reached after 0 measured passes" path, so assert the guard
+    # message itself, not just the exception type
+    guard_calls = [
+        ("offsetSectionWire", lambda: airPlaneCavity.offsetSectionWire(
+            thin, 107800.0, 158.173, maxPasses=0)),
+        ("offsetSectionWire(-1)", lambda: airPlaneCavity.offsetSectionWire(
+            thin, 107800.0, 158.173, maxPasses=-1)),
+        ("makeCavityVoid", lambda: airPlaneCavity.makeCavityVoid(
+            [(thin, 107800.0, FreeCAD.Placement())], 158.173, maxPasses=0)),
+        ("maxFeasibleWall", lambda: airPlaneCavity.maxFeasibleWall(
+            thin, 107800.0, maxPasses=0)),
+    ]
+    for name, call in guard_calls:
+        try:
+            call()
+            assert False, "%s with maxPasses < 1 did not raise" % name
+        except ValueError as err:
+            assert "maxPasses must be >= 1" in str(err), \
+                "%s guard did not fire by name: %s" % (name, err)
+    print("      pass cap: 0012/107800/158.173 raises at 3 (default), "
+          "builds with explicit maxPasses=4; maxPasses < 1 guard fires "
+          "by name on all entry points")
+
+
+def gatePassCapForwarding():
+    # maxPasses must reach the loft and the ceiling bisection, not just
+    # offsetSectionWire: the same 0012/107800/158.173 station that needs
+    # a fourth pass (gatePassCap) through a two-station schedule, and a
+    # pass-count-sensitive maxFeasibleWall ceiling.
+    thin = generateNacaCoords("0012", 40, False, True,
+                              1, 0, 0, 0, 0, 0, 0)
+    ident = FreeCAD.Placement(FreeCAD.Vector(0.0, 0.0, 0.0),
+                              FreeCAD.Rotation())
+    pl2 = FreeCAD.Placement(FreeCAD.Vector(0.0, 10000.0, 0.0),
+                            FreeCAD.Rotation())
+    sched = [(thin, 107800.0, ident), (thin, 40000.0, pl2)]
+    for kwargs in ({}, {"maxPasses": 3}):
+        try:
+            airPlaneCavity.makeCavityVoid(sched, 158.173, **kwargs)
+            assert False, "makeCavityVoid built the 4-pass station in 3 " \
+                          "passes - maxPasses is not forwarded: %s" % kwargs
+        except ValueError as err:
+            assert "after 3 measured passes" in str(err), \
+                "makeCavityVoid error does not name the cap used: %s" % err
+    void = airPlaneCavity.makeCavityVoid(sched, 158.173, maxPasses=4)
+    assert void.isValid() and len(void.Solids) == 1 and void.Volume > 0.0, \
+        "explicit 4-pass makeCavityVoid void is not one valid solid"
+    # ceiling forwarding: a 1-pass build never clears the first-pass
+    # interpolant cut on this station, so its ceiling stays 0 while the
+    # 4-pass ceiling is positive; the default must equal the 3-pass value
+    coords15 = generateNacaCoords("0015", 40, False, True,
+                                  1, 0, 0, 0, 0, 0, 0)
+    c1 = airPlaneCavity.maxFeasibleWall(coords15, 4000.0, maxPasses=1)
+    c3 = airPlaneCavity.maxFeasibleWall(coords15, 4000.0, maxPasses=3)
+    c4 = airPlaneCavity.maxFeasibleWall(coords15, 4000.0, maxPasses=4)
+    assert c1 < c4, "maxFeasibleWall ignores maxPasses: 1-pass %.3f, " \
+                    "4-pass %.3f" % (c1, c4)
+    assert airPlaneCavity.maxFeasibleWall(coords15, 4000.0) == c3, \
+        "maxFeasibleWall default is not the 3-pass ceiling"
+    # the ceiling values above coincide at 3 and 4 passes for this
+    # station, so the default is pinned directly on the signatures:
+    # restoring any default to 4 must fail here, not just behaviourally
+    for fn in (airPlaneCavity._buildStationWire,
+               airPlaneCavity.offsetSectionWire,
+               airPlaneCavity.maxFeasibleWall,
+               airPlaneCavity.makeCavityVoid):
+        assert inspect.signature(fn).parameters["maxPasses"].default == 3, \
+            "%s default maxPasses is not 3" % fn.__name__
+    print("      forwarding: makeCavityVoid raises at 3 (default), builds "
+          "with explicit maxPasses=4; maxFeasibleWall 1-pass %.3f < "
+          "4-pass %.3f, default == 3-pass %.3f; signature defaults all 3"
+          % (c1, c4, c3))
+
+
 def gateVolume():
     # analytic bound AREA_K * (c - 2w) * (tc*c - 2w) integrated over the
     # station schedule (trapezoid).  A collapsed void (swallowed section,
@@ -300,6 +398,9 @@ def main():
         ("LE-fold trim: thick walls on small chords build; hint on impossible",
          gateNoseFold),
         ("swallow tripwire raises ValueError", gateSwallow),
+        ("pass cap: configurable, default 3, explicit 4 (0012 root station)", gatePassCap),
+        ("pass cap forwarded through makeCavityVoid + maxFeasibleWall",
+         gatePassCapForwarding),
         ("volume vs analytic AREA_K bound", gateVolume),
     ]
     failed = []
