@@ -1334,6 +1334,14 @@ def section_coords_mm(coords, chord_mm):
         return _fail(exc)
 
 
+def _frame_point(station_mm, y_ref_mm, twist_rad, sign, u, v):
+    """Section-plane ``(u, v)`` mm -> global ``[x, y, z]`` mm for one station frame."""
+    import math
+
+    ca, sa = math.cos(twist_rad), math.sin(twist_rad)
+    return [sign * station_mm, y_ref_mm + u * ca + v * sa, -u * sa + v * ca]
+
+
 def station_point(station_mm, y_ref_mm, twist_rad, sign, u, v):
     """One section-plane ``(u, v)`` mm point -> global ``[x, y, z]`` mm as plain JSON data
     (additive, ``API_VERSION`` unchanged): ``{"ok", "point": [x, y, z]}``. The frame law: the
@@ -1341,12 +1349,8 @@ def station_point(station_mm, y_ref_mm, twist_rad, sign, u, v):
     ``twist_rad`` about the quarter-chord point ``(sign * station_mm, y_ref_mm, 0)``. Pure math:
     no ``FreeCAD.Placement`` or ``Wire`` is returned."""
     try:
-        import math
-
-        ca, sa = math.cos(twist_rad), math.sin(twist_rad)
-        return {"ok": True, "point": [sign * station_mm,
-                                      y_ref_mm + u * ca + v * sa,
-                                      -u * sa + v * ca]}
+        return {"ok": True, "point": _frame_point(station_mm, y_ref_mm,
+                                                  twist_rad, sign, u, v)}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
 
@@ -1354,14 +1358,10 @@ def station_point(station_mm, y_ref_mm, twist_rad, sign, u, v):
 def station_points(station_mm, y_ref_mm, twist_rad, sign, points):
     """Map a list of section-plane ``[u, v]`` mm pairs through one station frame, as plain JSON
     data (additive, ``API_VERSION`` unchanged): ``{"ok", "points": [[x, y, z], ...]}``. Same
-    frame law as :func:`station_point`, applied to every pair in order. Pure math: no
-    ``FreeCAD.Placement`` or ``Wire`` is returned."""
+    frame law as :func:`station_point`, applied to every pair in order."""
     try:
-        import math
-
-        ca, sa = math.cos(twist_rad), math.sin(twist_rad)
-        return {"ok": True, "points": [[sign * station_mm,
-                                        y_ref_mm + u * ca + v * sa,
-                                        -u * sa + v * ca] for u, v in points]}
+        return {"ok": True, "points": [_frame_point(station_mm, y_ref_mm,
+                                                    twist_rad, sign, u, v)
+                                       for u, v in points]}
     except Exception as exc:  # noqa: BLE001
         return _fail(exc)
