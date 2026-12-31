@@ -83,6 +83,10 @@ CONTRACT = {
     "split_fuselage_segment": "(fuselage, segment, document=None)",
     "duplicate_fuselage_segment": "(fuselage, segment, document=None)",
     "delete_fuselage_segment": "(fuselage, segment, document=None)",
+    "station_schedule": "(root_chord_mm, tip_chord_mm, half_span_mm, twist_root_rad, sweep_rad, n_stations=2)",  # added, JSON-safe station helpers, API_VERSION unchanged
+    "section_coords_mm": "(coords, chord_mm)",
+    "station_point": "(station_mm, y_ref_mm, twist_rad, sign, u, v)",
+    "station_points": "(station_mm, y_ref_mm, twist_rad, sign, points)",
 }
 
 

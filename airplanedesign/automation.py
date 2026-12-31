@@ -19,7 +19,8 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
            "duplicate_fuselage_former", "move_fuselage_former", "regenerate_fuselage_formers", "move_fuselage_former_to_wing", "set_fuselage_manufacturing", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
-           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer",
+           "station_schedule", "section_coords_mm", "station_point", "station_points"]
 
 
 def _global_placement(obj):
@@ -1279,3 +1280,88 @@ def duplicate_fuselage_segment(fuselage, segment, document=None):
 def delete_fuselage_segment(fuselage, segment, document=None):
     """Remove a segment (the next one takes its length; the last one is cut off), as ONE undo step. Returns as ``list_fuselage_segments``."""
     return _edit_segments(fuselage, document, "removeSegment", int(segment))
+
+
+def station_schedule(root_chord_mm, tip_chord_mm, half_span_mm, twist_root_rad,
+                     sweep_rad, n_stations=2):
+    """Straight-taper station schedule as plain JSON data (additive, ``API_VERSION`` unchanged):
+    ``{"ok", "stations": [{"station_mm", "y_ref_mm", "twist_rad", "sign", "chord_mm"}]}``,
+    root (``s = 0``) to tip (``s = half_span_mm``), starboard half (``sign`` 1.0). The laws are
+    linear chord root->tip, linear twist washout to zero at the tip, and quarter-chord sweep as
+    the ``y_ref`` offset (``tan(sweep) * s``). ``n_stations >= 2`` samples the law inclusively at
+    both ends; the default returns the two end stations. Pure math: no document, no FreeCAD
+    objects, every value a plain number."""
+    try:
+        import math
+
+        if n_stations < 2:
+            raise ValueError("n_stations must be >= 2, got %r" % (n_stations,))
+        if half_span_mm <= 0:
+            raise ValueError("half_span_mm must be > 0, got %r" % (half_span_mm,))
+        stations = []
+        for i in range(n_stations):
+            s = half_span_mm * i / (n_stations - 1)
+            stations.append({
+                "station_mm": s,
+                "y_ref_mm": math.tan(sweep_rad) * s,
+                "twist_rad": twist_root_rad * (1.0 - s / half_span_mm),
+                "sign": 1.0,
+                "chord_mm": root_chord_mm + (tip_chord_mm - root_chord_mm)
+                * (s / half_span_mm),
+            })
+        return {"ok": True, "stations": stations}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def section_coords_mm(coords, chord_mm):
+    """Unit-chord section -> section-plane ``[u, v]`` mm pairs as plain JSON data (additive,
+    ``API_VERSION`` unchanged): ``{"ok", "points": [[u, v], ...]}`` with the quarter-chord point
+    as origin (``u = (x - 0.25) * chord``, ``v = z * chord``). ``coords`` is a list of ``[x, z]``
+    unit-chord pairs, trailing edge first, upper surface to the nose, lower surface back. A
+    duplicated closing point at a sharp trailing edge is dropped (1e-12 threshold). Pure math:
+    no FreeCAD objects."""
+    try:
+        if chord_mm <= 0:
+            raise ValueError("chord_mm must be > 0, got %r" % (chord_mm,))
+        points = [[(float(x) - 0.25) * chord_mm, float(z) * chord_mm]
+                  for x, z in coords]
+        if len(points) > 1 and abs(points[0][0] - points[-1][0]) < 1e-12 \
+                and abs(points[0][1] - points[-1][1]) < 1e-12:
+            points.pop()
+        return {"ok": True, "points": points}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def station_point(station_mm, y_ref_mm, twist_rad, sign, u, v):
+    """One section-plane ``(u, v)`` mm point -> global ``[x, y, z]`` mm as plain JSON data
+    (additive, ``API_VERSION`` unchanged): ``{"ok", "point": [x, y, z]}``. The frame law: the
+    plane ``X = sign * station_mm``, chord along +Y (aft) and thickness along +Z, rotated by
+    ``twist_rad`` about the quarter-chord point ``(sign * station_mm, y_ref_mm, 0)``. Pure math:
+    no ``FreeCAD.Placement`` or ``Wire`` is returned."""
+    try:
+        import math
+
+        ca, sa = math.cos(twist_rad), math.sin(twist_rad)
+        return {"ok": True, "point": [sign * station_mm,
+                                      y_ref_mm + u * ca + v * sa,
+                                      -u * sa + v * ca]}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def station_points(station_mm, y_ref_mm, twist_rad, sign, points):
+    """Map a list of section-plane ``[u, v]`` mm pairs through one station frame, as plain JSON
+    data (additive, ``API_VERSION`` unchanged): ``{"ok", "points": [[x, y, z], ...]}``. Same
+    frame law as :func:`station_point`, applied to every pair in order. Pure math: no
+    ``FreeCAD.Placement`` or ``Wire`` is returned."""
+    try:
+        import math
+
+        ca, sa = math.cos(twist_rad), math.sin(twist_rad)
+        return {"ok": True, "points": [[sign * station_mm,
+                                        y_ref_mm + u * ca + v * sa,
+                                        -u * sa + v * ca] for u, v in points]}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
