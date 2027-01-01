@@ -372,7 +372,6 @@ class WingRib:
             fp.Blended = blended is not None
         face, fp.Coordinates = profileFace(fp, blended)
         # FreeCAD.Console.PrintMessage("After Rib generation\n")
-        # Xfoil
         fp.Placement = FreeCAD.Placement(
             FreeCAD.Vector(
                 fp.Placement.Base.x, fp.Placement.Base.y, fp.Placement.Base.z

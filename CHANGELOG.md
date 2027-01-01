@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 — 2027-01-01 (in progress / en cours)
+
+- **XFoil removed** / XFoil retiré: the GPL-3 code and the x86_64 library are gone, as is the *XFoil...* button of the rib editor; the whole workbench is now under LGPL-2.1. Profile analysis is not available until the FlexFoil backend is done. Le code GPL-3, la bibliothèque x86_64 et le bouton *XFoil...* sont retirés ; tout l'atelier est sous LGPL-2.1. L'analyse des profils est indisponible tant que le moteur FlexFoil n'est pas fait.
+
 ## 0.8.7b — 2026-12-31  beta 3 (0.8.7-beta#3) / bêta 3
 
 - **Demonstration** / Démonstration : menu "Play the AirPlaneDesign demonstration" makes an invented aircraft step by step, with French and English captions, to be filmed (`scripts/aircraft_video_demo.py`). Le menu joue la création d'un avion fictif, avec légendes en français et en anglais, à filmer.

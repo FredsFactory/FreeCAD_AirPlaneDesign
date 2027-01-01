@@ -116,7 +116,7 @@ Leave these out of the prompt, or give them as information only.
 | Plank (flat plate) profiles | 8.4.4 |
 | 3D printing, hot wire (files) | 8.6.7, 8.6.8 |
 | Machining paths and G-code (CAM workbench) | 8.6.10 |
-| Polars and aerodynamic analysis of the profiles | 0.8.5 |
+| Polars and aerodynamic analysis of the profiles (XFoil removed, FlexFoil to come) | 0.9.2 |
 | Fuselage shell, motor, landing gear | not planned |
 | Adding and scaling plan images from a script (in the wizard, with the mouse) | not planned |
 

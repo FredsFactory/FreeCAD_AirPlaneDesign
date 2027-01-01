@@ -3789,8 +3789,8 @@
     </message>
     <message>
         <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="316"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="446"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="451"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="443"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="448"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
@@ -3825,45 +3825,39 @@
         <translation>Appliquer</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="399"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="396"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du tronçon : appliquez-le au tronçon ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="403"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="400"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
         <translation>La nervure racine et la nervure de bout du tronçon ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="407"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="404"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="413"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="410"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="430"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="427"/>
         <source>The thickness is set per panel (or for one rib), not for the whole wing: choose "This rib" or "All the ribs of its panel"</source>
         <translation>L'épaisseur se règle par tronçon (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son tronçon »</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="457"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="454"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="476"/>
+        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="468"/>
         <source>Rib editor - %s</source>
         <translation>Éditeur de nervure - %s</translation>
-    </message>
-    <message>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="484"/>
-        <location filename="../airplanedesign/modules/airPlaneRib/ribEditor.py" line="359"/>
-        <source>XFoil...</source>
-        <translation>XFoil...</translation>
     </message>
 </context>
 <context>

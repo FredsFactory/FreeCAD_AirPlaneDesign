@@ -171,6 +171,8 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 
 ## V0.8.5 — Replace XFoil by flexfoil (Rust)
 
+**2027-01-01:** planned for 0.9.2. XFoil is removed (8.5.6) before the backend, by the maintainer's decision; the facts below describe the earlier state.
+
 **Facts.** `libxfoil.dylib` is x86_64 only. Only the rib editor calls XFoil (`ribEditor.py:358` → `ribXfoil.py`), and `xfoilSimulation` computes **a single point** (alpha 0, three Reynolds numbers), not a polar. **No XFoil test runs in pytest or CI**, so there is no existing reference. `airplanedesign/xfoil/` is GPL-3 inside an LGPL-2.1 workbench: removing it also fixes that inconsistency. Nothing is assumed about flexfoil before the spike (7.9).
 
 | Step | Content | Verification | Status |
@@ -456,6 +458,8 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 5. 28/12/2026 : les évidements (8.4b.1 à 8.4b.4) sont publiés dans la **0.8.4** définitive ; les gouvernes (8.4b.5, 8.4b.6) et les documents (8.4b.7) **passent dans la 0.8.6**.
 
 ## V0.8.5 — Remplacer XFoil par flexfoil (Rust)
+
+**01/01/2027 :** prévue pour la 0.9.2. XFoil est retiré (8.5.6) avant le moteur, sur décision du mainteneur ; les faits ci-dessous décrivent l'état antérieur.
 
 **Faits.** `libxfoil.dylib` est x86_64 seulement. Seul l'éditeur de nervure appelle XFoil (`ribEditor.py:358` → `ribXfoil.py`), et `xfoilSimulation` calcule **un seul point** (alpha 0, trois Reynolds), pas une polaire. **Aucun test XFoil ne tourne dans pytest ni en CI** : il n'existe donc aucune référence. `airplanedesign/xfoil/` est en GPL-3 dans un workbench LGPL-2.1 : le retirer règle aussi cette incohérence. Rien n'est supposé sur flexfoil avant le spike (7.9).
 

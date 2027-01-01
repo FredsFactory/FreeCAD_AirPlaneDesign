@@ -18,6 +18,8 @@ The behaviour is mostly sound. The layout is the old one, and the licence and th
 
 *Checked again on 2026-12-30:* the `.dylib` (x86_64), the GPL-3 header of `xfoil.py`, the three `sys.path` changes, the content of `package.xml`, the absence of `SECURITY.md` and `.gitattributes`, the three `getGlobalPlacement()`. *Not reproduced:* the two failing translation tests (the 17 translation tests pass). The other figures (Ruff, Bandit) were not checked.
 
+*2027-01-01:* XFoil is removed from the repository, which settles findings 1 and 2 below.
+
 ## Findings
 
 **High**
@@ -62,6 +64,8 @@ Findings 1 and 2 go away with [step 8.5.6](ROADMAP.md) (XFoil replaced by flexfo
 **Niveau global : partiel.** Comportement plutôt sain ; structure à l'ancien format ; la licence et le manifeste bloqueraient probablement une admission à l'Addon Index.
 
 *Revérifié le 30/12/2026 :* le `.dylib` x86_64, l'en-tête GPL-3 de `xfoil.py`, les trois `sys.path`, `package.xml`, l'absence de `SECURITY.md` et `.gitattributes`, les `getGlobalPlacement()`. *Non reproduit :* les deux échecs de traduction (les 17 tests passent). Les chiffres Ruff et Bandit n'ont pas été vérifiés.
+
+*01/01/2027 :* XFoil est retiré du dépôt, ce qui règle les constats 1 et 2.
 
 **Priorité haute :** licence GPL-3 de XFOIL non déclarée ; binaire `libxfoil.dylib` recopié dans le dépôt (les deux disparaissent avec l'étape 8.5.6 si elle est faite avant) ; `sys.path` modifié dans trois fichiers.
 

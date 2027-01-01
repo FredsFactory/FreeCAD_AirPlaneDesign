@@ -116,7 +116,7 @@ Contrôles et livrables
 | Profils planche (plaque plane) | 8.4.4 |
 | Impression 3D, découpe fil chaud (fichiers) | 8.6.7, 8.6.8 |
 | Trajectoires d'usinage et G-code (atelier CAM) | 8.6.10 |
-| Polaires et analyse aérodynamique des profils | 0.8.5 |
+| Polaires et analyse aérodynamique des profils (XFoil retiré, FlexFoil à venir) | 0.9.2 |
 | Coque de fuselage, motorisation, train | non planifié |
 | Ajouter et caler des images de plan par script (dans l'assistant, à la souris) | non planifié |
 
