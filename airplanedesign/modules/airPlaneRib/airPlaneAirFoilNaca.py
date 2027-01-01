@@ -137,7 +137,7 @@ def generateNaca(
                 first_v = v
             # End of if first_v is None
             # Line between v and last_v if they're not equal
-            if (last_v != None) and (last_v != v):
+            if (last_v is not None) and (last_v != v):
                 lines.append(Part.makeLine(last_v, v))
             # End of if (last_v != None) and (last_v != v)
             # The new last_v

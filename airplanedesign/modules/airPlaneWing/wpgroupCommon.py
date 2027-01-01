@@ -36,15 +36,7 @@ try:
 except ImportError:
     from freecad_imports import App, Gui, FreeCAD
 
-import sys
 import os
-
-# Ajouter le chemin racine au PYTHONPATH (remonte 4 niveaux)
-root_path = os.path.dirname(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
-if root_path not in sys.path:
-    sys.path.insert(0, root_path)
 
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
 

@@ -22,7 +22,7 @@ def background(widget):
             colour = widget.grab(QtCore.QRect(2, 2, 3, 3)).toImage().pixelColor(1, 1)
             if colour.isValid() and colour.alpha() > 0:
                 return colour
-    except Exception:  # noqa: BLE001 - never worth an error
+    except Exception:  # noqa: BLE001 - never worth an error  # nosec B110
         pass
     return widget.palette().color(QtGui.QPalette.Window)
 

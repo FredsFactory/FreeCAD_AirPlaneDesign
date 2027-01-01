@@ -63,5 +63,5 @@ class PickPlane:
     def remove(self):
         try:
             self.group.removeChild(self.sep)
-        except Exception:  # noqa: BLE001 - the view is already closed
+        except Exception:  # noqa: BLE001 - the view is already closed  # nosec B110
             pass

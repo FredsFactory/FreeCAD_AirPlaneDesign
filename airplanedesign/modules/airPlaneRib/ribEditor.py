@@ -324,7 +324,7 @@ def openRibEditor(rib, parent=None, report=None):
 class RibForm(QtWidgets.QWidget):
     """Edit the profile of ``rib``: the body of the rib editor. It is shown by the ``RibEditor`` dialog and, since 8.1.5, by the *Ribs* tab of the
     wing panel (the dock), so the same code serves both. ``applyNow`` applies the settings to the ribs chosen under *Apply to* as ONE undo step;
-    a wrong setting is refused with a message and nothing changes. ``buttons=True`` adds its own *Apply* and *XFoil...* (the dock); the dialog has its
+    a wrong setting is refused with a message and nothing changes. ``buttons=True`` adds its own *Apply* (the dock); the dialog has its
     own button box. ``setRib`` points the form at another rib."""
 
     def __init__(self, rib, parent=None, buttons=False):
@@ -352,17 +352,14 @@ class RibForm(QtWidgets.QWidget):
             scope_row.addWidget(b)
         outer.addWidget(scope_box)
 
-        self.applyButton = self.xfoilButton = None
+        self.applyButton = None
         if buttons:
             row = QtWidgets.QHBoxLayout()
             self.applyButton = QtWidgets.QPushButton(translate("RibEditor", "Apply"))
-            self.xfoilButton = QtWidgets.QPushButton(translate("RibEditor", "XFoil..."))
             row.addWidget(self.applyButton)
-            row.addWidget(self.xfoilButton)
             row.addStretch(1)
             outer.addLayout(row)
             self.applyButton.clicked.connect(self.applyNow)
-            self.xfoilButton.clicked.connect(self._xfoil)
 
         self.banner.setObjectName("ribBanner")
         for key, button in self.scopeButtons.items():
@@ -459,11 +456,6 @@ class RibForm(QtWidgets.QWidget):
         FreeCAD.Console.PrintMessage("Rib editor: profile applied to %d rib(s)\n" % len(changed))
         return True
 
-    def _xfoil(self):
-        from .ribXfoil import xfoilSimulation
-
-        xfoilSimulation(self.rib)
-
 
 class RibEditor(QtWidgets.QDialog):
     """Edit the profile of ``rib``: a dialog around a ``RibForm``. *OK* / *Apply* apply the settings to the ribs chosen under *Apply to*; *Cancel*
@@ -481,17 +473,14 @@ class RibEditor(QtWidgets.QDialog):
         self.buttonBox = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Apply | QtWidgets.QDialogButtonBox.Cancel
         )
-        self.xfoilButton = self.buttonBox.addButton(translate("RibEditor", "XFoil..."), QtWidgets.QDialogButtonBox.ActionRole)
         outer.addWidget(self.buttonBox)
         self.setObjectName("ribEditor")
         for standard, name in ((QtWidgets.QDialogButtonBox.Ok, "okButton"), (QtWidgets.QDialogButtonBox.Apply, "applyButton"),
                                (QtWidgets.QDialogButtonBox.Cancel, "cancelButton")):
             self.buttonBox.button(standard).setObjectName(name)
-        self.xfoilButton.setObjectName("xfoilButton")
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).clicked.connect(self._ok)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Apply).clicked.connect(self.form.applyNow)
         self.buttonBox.button(QtWidgets.QDialogButtonBox.Cancel).clicked.connect(self.reject)
-        self.xfoilButton.clicked.connect(self.form._xfoil)
 
     def __getattr__(self, name):
         form = self.__dict__.get("form")

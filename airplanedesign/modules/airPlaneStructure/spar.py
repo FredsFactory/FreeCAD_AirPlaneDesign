@@ -140,7 +140,6 @@ class WingSpar:
 
     def _outline(self, obj, rib, grow=0.0):
         """Closed outline (list of local points) of the spar in the rib's own frame."""
-        chord = float(rib.Chord)
         cx = self.localX(obj, rib)
         zc = self.centreHeight(obj, rib, OR.fractionOf(cx, rib))
         w = float(obj.Width) + 2 * grow

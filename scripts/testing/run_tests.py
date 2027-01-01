@@ -65,7 +65,7 @@ class TestRunner:
         print("🚀 Lancement de tous les tests AirPlaneDesign")
         print("=" * 50)
 
-        categories = ["imports", "icons", "formatters", "xfoil"]
+        categories = ["imports", "icons", "formatters"]
 
         for category in categories:
             self.run_category_tests(category)
@@ -84,7 +84,7 @@ class TestRunner:
         print("📋 Tests disponibles dans AirPlaneDesign:")
         print("=" * 40)
 
-        categories = ["imports", "icons", "formatters", "xfoil"]
+        categories = ["imports", "icons", "formatters"]
 
         for category in categories:
             category_path = self.base_path / category
@@ -115,7 +115,6 @@ def main():
         print("  python run_tests.py imports          # Tests d'imports")
         print("  python run_tests.py icons            # Tests d'icônes")
         print("  python run_tests.py formatters       # Tests formatters")
-        print("  python run_tests.py xfoil            # Tests xfoil")
         print("  python run_tests.py list             # Lister les tests")
         return
 
@@ -125,11 +124,11 @@ def main():
         runner.run_all_tests()
     elif command == "list":
         runner.list_tests()
-    elif command in ["imports", "icons", "formatters", "xfoil"]:
+    elif command in ["imports", "icons", "formatters"]:
         runner.run_category_tests(command)
     else:
         print(f"❌ Commande inconnue: {command}")
-        print("Utilisez 'all', 'list', 'imports', 'icons', 'formatters' ou 'xfoil'")
+        print("Utilisez 'all', 'list', 'imports', 'icons', ou 'formatters'")
 
 
 if __name__ == "__main__":

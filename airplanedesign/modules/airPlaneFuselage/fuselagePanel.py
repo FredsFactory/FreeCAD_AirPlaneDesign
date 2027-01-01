@@ -754,7 +754,7 @@ class FuselagePanel(QtWidgets.QWidget):
         HANDLES.clear()
         try:
             FreeCAD.removeDocumentObserver(self)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec B110
             pass
 
     # ------------------------------------------------------------------ edits

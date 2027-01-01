@@ -805,7 +805,7 @@ with quiet():
     # a plane selected: the new wing hangs on it
     import airplanedesign.modules.airPlanePlane.airPlanePlane as _Pl
     _D2.WizardDialog.exec_ = lambda self: 1
-    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane); 
+    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane) 
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(plane)
     _Z2.CommandWingWizard().Activated()
     hung = len(plane.Wings) == 1 and len(plane.Wings[0].WingPanels) == 3
@@ -1131,7 +1131,7 @@ with quiet():
             out["wizard"] = (wz.tabs.tabText(0), wz.tabs.tabText(1), wz.buttonBox.button(_Qw6.QDialogButtonBox.Ok).text(), wz.table.horizontalHeaderItem(0).text(), wz.copyButton.text())
             wz.close()
             re_ = _RE3.RibEditor(wing.RootRib)
-            out["rib"] = (re_.windowTitle().split(" - ")[0], re_.scopeButtons["wing"].text(), re_.xfoilButton.text())
+            out["rib"] = (re_.windowTitle().split(" - ")[0], re_.scopeButtons["wing"].text())
             re_.close()
             we = _WE2.WingEditor(wing)
             we.tabs.setCurrentIndex(3)
@@ -1153,7 +1153,7 @@ with quiet():
 check("localisation: the French catalog loads; without it the dialogs are in English; with it the wizard, rib editor, wing editor and structure panel are in French (tabs, buttons, table header, list, field label, enumeration labels), a value picked in French is stored in English, and the English comes back when the catalog is removed",
       loaded and english["wizard"] == ("Wing", "Elliptical wing", "Create", "Span", "Copy table")
       and french["wizard"] == ("Aile", "Aile elliptique", "Créer", "Envergure", "Copier la table")
-      and english["rib"] == ("Rib editor", "The whole wing", "XFoil...") and french["rib"] == ("Éditeur de nervure", "Toute l'aile", "XFoil...")
+      and english["rib"] == ("Rib editor", "The whole wing") and french["rib"] == ("Éditeur de nervure", "Toute l'aile")
       and english["wing"][0] == ["Profile", "Planform", "Ribs", "Structure"] and french["wing"][0] == ["Profil", "Forme en plan", "Nervures", "Structure"]
       and french["wing"][1] == "Longeron plat" and french["wing"][5] == "Ajouter un longeron plat" and english["wing"][1] == "Strip spar" and english["wing"][5] == "Add a strip spar" and "(plat)" in french["wing"][2] and french["wing"][3] == "Orientation"
       and french["wing"][4] == ["perpendiculaire", "bord d'attaque", "corde"] and english["wing"][4] == ["perpendicular", "leading_edge", "chord"]

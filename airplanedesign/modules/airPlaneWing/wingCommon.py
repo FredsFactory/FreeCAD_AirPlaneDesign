@@ -25,15 +25,7 @@ __url__ = "https://fredsfactory.fr"
 
 
 # Import de freecad_imports depuis le répertoire racine
-import sys
 import os
-
-# Ajouter le chemin racine au PYTHONPATH (remonte 4 niveaux)
-root_path = os.path.dirname(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
-if root_path not in sys.path:
-    sys.path.insert(0, root_path)
 
 import freecad_imports
 

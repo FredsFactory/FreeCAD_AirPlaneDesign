@@ -503,11 +503,12 @@ def startingPoint(plane):
     wing = _mainWing(plane) if plane is not None else None
     if wing is not None:
         from airplanedesign.modules.airPlaneStructure.spar import distinctRibs, ribsOfWing
+        from airplanedesign.placement import global_placement
 
         ribs = distinctRibs(ribsOfWing(wing))
         if ribs:
             span = 2.0 * max(abs(r.Placement.Base.y) for r in ribs)
-            root = ribs[0].getGlobalPlacement().Base
+            root = global_placement(ribs[0]).Base
     length, width, height = 0.7 * span, 0.08 * span, 0.1 * span
     if plane is not None:
         length, width, height = (float(getattr(plane, name)) or default for name, default in

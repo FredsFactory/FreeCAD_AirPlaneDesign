@@ -56,7 +56,7 @@ class ViewProviderKey(ViewProviderStructure):
             colours = self.faceColours(obj.Shape)
             if colours and len(colours) == len(obj.Shape.Faces):
                 obj.ViewObject.DiffuseColor = colours
-        except Exception:  # noqa: BLE001 - a colour is never worth an error
+        except Exception:  # noqa: BLE001 - a colour is never worth an error  # nosec B110
             pass
 
 

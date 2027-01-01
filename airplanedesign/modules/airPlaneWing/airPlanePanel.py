@@ -27,6 +27,6 @@ __title__ = "FreeCAD Airplane Design"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .wpgroupCommon import freecad_imports, sys, os, root_path, WingRib, ViewProviderWingRib, PROFILE_DIR, _wingRibProfilDir  # noqa: F401
+from .wpgroupCommon import freecad_imports, os, WingRib, ViewProviderWingRib, PROFILE_DIR, _wingRibProfilDir  # noqa: F401
 from .wpgroupObject import WPanel  # noqa: F401
 from .wpgroupViewProvider import ViewProviderPanel  # noqa: F401

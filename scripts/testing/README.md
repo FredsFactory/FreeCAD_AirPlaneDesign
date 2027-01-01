@@ -15,10 +15,8 @@ testing/
 ├── icons/                  # Tests et debug des icônes
 │   ├── debug_icon_paths.py
 │   └── test_icon_paths.py
-├── formatters/             # Tests des formatters de code
-│   └── test_formatter.py
-└── xfoil/                  # Tests des fonctionnalités xfoil
-    └── test_xfoil.py
+└── formatters/             # Tests des formatters de code
+    └── test_formatter.py
 ```
 
 ## Utilisation
@@ -36,7 +34,6 @@ python run_tests.py all
 python run_tests.py imports     # Tests d'imports
 python run_tests.py icons       # Tests d'icônes
 python run_tests.py formatters  # Tests formatters
-python run_tests.py xfoil       # Tests xfoil
 ```
 
 ### Lister les tests disponibles
@@ -74,11 +71,6 @@ utils.test_icons()            # Raccourci pour les icônes
 - Validation du formatter Black
 - Tests de formatage de code
 - Vérification des règles de style
-
-### Tests xfoil (`xfoil/`)
-
-- Tests des fonctionnalités du module xfoil
-- Validation des calculs aérodynamiques
 
 ## Ajouter de nouveaux tests
 

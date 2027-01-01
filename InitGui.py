@@ -130,7 +130,7 @@ class AirPlaneDesignWorkbench(Workbench):
 
         # "This function is executed when FreeCAD starts"
         # Chaque module enregistre sa commande à l'import. Un échec d'import
-        # (binaire xfoil manquant...) ne doit pas empêcher
+        # (dépendance manquante...) ne doit pas empêcher
         # les autres commandes de se charger.
         # (module, commande) — l'ordre définit celui de la barre d'outils.
         from airplanedesign.live import (

@@ -19,7 +19,6 @@ Ce guide explique comment utiliser les différentes méthodes pour lancer les sc
 - 🧪 Run All Tests
 - 🔍 Test Imports
 - 🎯 Test Icon Paths
-- 🔧 Test XFoil Integration
 - 📋 Show Project Structure
 - 🔄 Demo Reload System
 - 📝 Test Autocompletion

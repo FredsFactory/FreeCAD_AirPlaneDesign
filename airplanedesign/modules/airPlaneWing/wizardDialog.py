@@ -265,7 +265,7 @@ class WizardDialog(QtWidgets.QDialog):
     def remember(self):
         try:
             self.store.set(self.state())
-        except Exception:
+        except Exception:  # nosec B110
             pass  # not being able to remember must never stop a wing from being created
 
     # ------------------------------------------------------------------ copy / paste

@@ -38,7 +38,7 @@ class CommandNacelle:
         }
 
     def IsActive(self):
-        return not FreeCAD.ActiveDocument is None
+        return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
         loader = QtUiTools.QUiLoader()

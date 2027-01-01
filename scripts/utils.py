@@ -76,12 +76,12 @@ def run_tests(category="all"):
             runner.run_all_tests()
         elif category == "list":
             runner.list_tests()
-        elif category in ["imports", "icons", "formatters", "xfoil"]:
+        elif category in ["imports", "icons", "formatters"]:
             runner.run_category_tests(category)
         else:
             print(f"❌ Catégorie inconnue: {category}")
             print(
-                "Utilisez: 'all', 'list', 'imports', 'icons', 'formatters' ou 'xfoil'"
+                "Utilisez: 'all', 'list', 'imports', 'icons', ou 'formatters'"
             )
     except ImportError as e:
         print(f"❌ Impossible d'importer run_tests : {e}")

@@ -18,7 +18,9 @@
 # GNU Library General Public License for more details.
 #
 ################################################
-import FreeCAD, FreeCADGui, os
+import FreeCAD
+import FreeCADGui
+import os
 from PySide import QtCore, QtGui, QtUiTools
 from airplanedesign.paths import PROFILE_DIR, ui_path
 from .airPlaneAirFoilNaca import generateNacaCoords
@@ -152,7 +154,7 @@ class SelectObjectUI:
                 first_v = v
             # End of if first_v is None
             # Line between v and last_v if they're not equal
-            if (last_v != None) and (last_v != v):
+            if (last_v is not None) and (last_v != v):
                 points.append(QtCore.QPointF(last_v.x * scale, -last_v.z * scale))
                 points.append(QtCore.QPointF(v.x * scale, -v.z * scale))
             # End of if (last_v != None) and (last_v != v)

@@ -58,8 +58,6 @@ def _splitSegment(sketch, index, fraction, root, span=None):
             "%s: segment %d is a %s: only lines and arcs of ellipse or circle can be cut"
             % (sketch.Label, index, kind)
         )
-    start = edge.valueAt(edge.FirstParameter)
-    end = edge.valueAt(edge.LastParameter)
     local = sketch.Placement.inverse().multVec(cut)
     local.z = 0
     known = len(sketch.Constraints)

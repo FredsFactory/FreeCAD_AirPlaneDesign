@@ -25,7 +25,7 @@ __title__ = "FreeCAD Airplane Design"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-from .wingCommon import sys, os, root_path, freecad_imports, Units, QtCore, QtGui, PROFILE_DIR, ui_path, smWB_icons_path, translate, _wingRibProfilDir  # noqa: F401
+from .wingCommon import os, freecad_imports, Units, QtCore, QtGui, PROFILE_DIR, ui_path, smWB_icons_path, translate, _wingRibProfilDir  # noqa: F401
 from .wingObject import Wing  # noqa: F401
 from .wingEditor import WingEditor  # noqa: F401
 from .wingViewProvider import ViewProviderWing  # noqa: F401

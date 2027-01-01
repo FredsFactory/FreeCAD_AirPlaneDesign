@@ -36,11 +36,6 @@ TASKS = {
         "args": [],
         "description": "🎯 Teste les chemins d'icônes",
     },
-    "test-xfoil": {
-        "script": "scripts/testing/xfoil/test_xfoil.py",
-        "args": [],
-        "description": "🔧 Teste l'intégration XFoil",
-    },
     "structure": {
         "script": "scripts/show_structure.py",
         "args": [],

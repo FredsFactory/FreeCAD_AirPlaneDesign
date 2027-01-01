@@ -728,9 +728,6 @@
   <tabstop>operationDelete</tabstop>
   <tabstop>operationEdit</tabstop>
  </tabstops>
- <resources>
-  <include location="icons/resource.qrc"/>
-  <include location="icons/resource.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

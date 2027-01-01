@@ -10,12 +10,16 @@ PACKAGE = ET.parse(ROOT / "package.xml").getroot()
 CHANGELOG = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
 
+def _field(name):
+    return PACKAGE.findtext("{https://wiki.freecad.org/Package_Metadata}%s" % name)
+
+
 def _version():
-    return PACKAGE.findtext("version")
+    return _field("version")
 
 
 def _date():
-    return PACKAGE.findtext("date")
+    return _field("date")
 
 
 def _newest_heading():

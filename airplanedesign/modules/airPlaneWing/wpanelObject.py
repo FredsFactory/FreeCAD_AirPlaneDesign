@@ -24,24 +24,24 @@ __url__ = "https://fredsfactory.fr"
 # Import des modules FreeCAD avec autocomplétion
 try:
     # Import direct si dans FreeCAD
-    import FreeCADGui, FreeCAD
+    import FreeCADGui
+    import FreeCAD
     from FreeCAD import Vector
-    import Part, Draft
+    import Part
+    import Draft
 
     # Import du module d'autocomplétion pour une meilleure expérience de développement
     from freecad_imports import App, Gui, Console
 except ImportError:
     # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
-    from freecad_imports import App, Gui, Vector, Part, Draft
+    from freecad_imports import App, Gui, Vector, Part
 
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
-from PySide import QtGui, QtCore
+from PySide import QtCore
 import math
-import WorkingPlane
 
-import CompoundTools
 
 from airplanedesign.modules.airPlaneRib.ribObject import DEFAULT_RIB_THICKNESS
 from airplanedesign.modules.airPlaneRib.airPlaneRib import WingRib, ViewProviderWingRib
@@ -650,7 +650,7 @@ class WingPanel:
                 face = face.copy()
                 face.Placement = rib.Placement
                 return face
-            except Exception:
+            except Exception:  # nosec B110
                 pass  # fall back to the rib itself
         return rib.Shape
 

@@ -22,6 +22,12 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
+def _global_placement(obj):
+    from airplanedesign.placement import global_placement
+
+    return global_placement(obj)
+
+
 def _fail(message):
     return {"ok": False, "error": str(message)}
 
@@ -103,7 +109,7 @@ def list_panels(wing, document=None):
                 continue
             ribs = [{"name": r.Name, "label": r.Label, "chord": round(float(r.Chord), 6), "thickness": round(float(r.Thickness), 6),
                      "profile": r.NacaProfil or str(r.RibProfil), "position": [round(v, 4) for v in r.Placement.Base],
-                     "global_position": [round(v, 4) for v in r.getGlobalPlacement().Base]} for r in p.Ribs]
+                     "global_position": [round(v, 4) for v in _global_placement(r).Base]} for r in p.Ribs]
             panels.append({"name": p.Name, "label": p.Label, "rib_thickness": round(float(p.RibThickness), 6) if "RibThickness" in p.PropertiesList else 0.0, "ribs": ribs})
         frame = _frame_of(w)
         return {"ok": True, "wing": w.Name, "role": str(w.Role), "symmetric": bool(getattr(w, "Symmetric", True)),

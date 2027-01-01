@@ -26,7 +26,9 @@
 # ***************************************************************************
 
 
-import FreeCAD, FreeCADGui, Part
+import FreeCAD
+import FreeCADGui
+import Part
 from airplanedesign.core.airfoil_dat import read_dat_file
 from FreeCAD import Base
 
@@ -110,7 +112,7 @@ def process(
                 first_v = v
             # End of if first_v is None
             # Line between v and last_v if they're not equal
-            if (last_v != None) and (last_v != v):
+            if (last_v is not None) and (last_v != v):
                 lines.append(Part.makeLine(last_v, v))
             # End of if (last_v != None) and (last_v != v)
             # The new last_v

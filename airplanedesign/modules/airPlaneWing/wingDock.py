@@ -821,7 +821,7 @@ def showDock(parent=None):
         watcher = _Watcher(dock)
         try:
             FreeCADGui.Selection.addObserver(watcher)
-        except Exception:  # noqa: BLE001 - no selection without an interface: the dock then follows the documents only
+        except Exception:  # noqa: BLE001 - no selection without an interface: the dock then follows the documents only  # nosec B110
             pass
         FreeCAD.addDocumentObserver(watcher)
         _state["dock"], _state["watcher"] = dock, watcher
@@ -854,12 +854,12 @@ def shutdown():
         dock._abortPreview()
         if dock.fuselagePanel is not None:
             dock.fuselagePanel.shutdown()
-    except Exception:  # noqa: BLE001 - a dock in a bad state must still be removed
+    except Exception:  # noqa: BLE001 - a dock in a bad state must still be removed  # nosec B110
         pass
     for remove in (lambda: FreeCADGui.Selection.removeObserver(watcher), lambda: FreeCAD.removeDocumentObserver(watcher)):
         try:
             remove()
-        except Exception:  # noqa: BLE001 - already gone, or no selection without an interface
+        except Exception:  # noqa: BLE001 - already gone, or no selection without an interface  # nosec B110
             pass
     try:
         parent = dock.parentWidget()
