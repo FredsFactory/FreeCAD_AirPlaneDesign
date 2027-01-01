@@ -306,7 +306,6 @@ def buildAircraft(doc, spec, plane=None):
     already exists (the wizard made it to hold the plans) is filled instead of making a new one. ``SpecError`` (nothing built) when the spec is wrong."""
     from airplanedesign.modules.airPlanePlane import planeCommand as PLC
     from airplanedesign.modules.airPlaneWing import airPlaneWingWizard as AW
-    from airplanedesign.modules.airPlaneWing import wingFrame as WF
     from airplanedesign.modules.airPlaneWing import wizardBuild as WB
     from airplanedesign.undo import undoStep
 

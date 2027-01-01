@@ -140,7 +140,7 @@ def _keepSheet(doc, plane, sheet_path, cuts, size):
     if FreeCAD.GuiUp:
         try:
             sheet.ViewObject.Visibility = False  # a reference, not a plan: not drawn
-        except Exception:  # noqa: BLE001 - cosmetic
+        except Exception:  # noqa: BLE001 - cosmetic  # nosec B110
             pass
     return sheet
 

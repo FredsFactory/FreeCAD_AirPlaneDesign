@@ -23,18 +23,19 @@ __title__ = "FreeCAD airPlaneRib - rib object"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-import freecad_imports
 
 # Import des modules FreeCAD avec autocomplétion
 try:
-    import FreeCAD, FreeCADGui, os, math
+    import FreeCAD
+    import FreeCADGui
+    import os
+    import math
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui, Vector
-    import os, math
+    from freecad_imports import Vector
+    import math
 
 from PySide import QtCore
-from PySide import QtGui
 from airplanedesign.core.blend import blend_profiles, same_profile
 from airplanedesign.paths import resolve_profile_path
 from airplanedesign.propertyutil import ensure_properties
@@ -173,7 +174,7 @@ class WingRib:
             "Rib",
             QtCore.QT_TRANSLATE_NOOP(APP_CONTEXT_PROPERTY, "Profil type"),
         ).RibProfil = _profil
-        if _nacagene == True:
+        if _nacagene:
             obj.addProperty(
                 "App::PropertyString",
                 "NacaProfil",
@@ -328,7 +329,7 @@ class WingRib:
                 section = getattr(getattr(other, "Proxy", None), "ribSection", None)
                 try:
                     obstacles += list(section(other, fp)) if section is not None else []
-                except Exception:  # noqa: BLE001 - a broken element must not break the rib (it is reported when it is applied)
+                except Exception:  # noqa: BLE001 - a broken element must not break the rib (it is reported when it is applied)  # nosec B110
                     pass
         for element in [e for e in elements if e not in later] + later:
             proxy = getattr(element, "Proxy", None)

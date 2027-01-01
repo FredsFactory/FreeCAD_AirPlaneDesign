@@ -24,27 +24,26 @@ __url__ = "https://fredsfactory.fr"
 # Import des modules FreeCAD avec autocomplétion
 try:
     # Import direct si dans FreeCAD
-    import FreeCADGui, FreeCAD
+    import FreeCADGui
+    import FreeCAD
     from FreeCAD import Vector
-    import Part, Draft
+    import Part
+    import Draft
 
     # Import du module d'autocomplétion pour une meilleure expérience de développement
     from freecad_imports import App, Gui, Console
 except ImportError:
     # Import des stubs si hors FreeCAD (pour l'autocomplétion VS Code)
-    from freecad_imports import App, Gui, Part, Draft
+    from freecad_imports import App, Gui, Part
 
     FreeCAD = App  # Alias pour compatibilité
     FreeCADGui = Gui  # Alias pour compatibilité
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.undo import undoStep
-from PySide import QtGui
 import os
 import Sketcher
-import WorkingPlane
 
-import CompoundTools
 
 from .panelCommon import smWB_icons_path
 from .panelGeometry import orientedSegments
@@ -231,7 +230,7 @@ class CommandWPanel:
     def IsActive(self):
         """Here you can define if the command must be active or not (greyed) if certain conditions
         are met or not. This function is optional."""
-        return not FreeCAD.ActiveDocument is None
+        return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
         selection = FreeCADGui.Selection.getSelectionEx()

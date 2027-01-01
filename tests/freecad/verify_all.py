@@ -805,7 +805,7 @@ with quiet():
     # a plane selected: the new wing hangs on it
     import airplanedesign.modules.airPlanePlane.airPlanePlane as _Pl
     _D2.WizardDialog.exec_ = lambda self: 1
-    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane); 
+    plane = d.addObject("Part::FeaturePython", "Plane"); _Pl.Plane(plane) 
     FreeCADGui.Selection.clearSelection(); FreeCADGui.Selection.addSelection(plane)
     _Z2.CommandWingWizard().Activated()
     hung = len(plane.Wings) == 1 and len(plane.Wings[0].WingPanels) == 3

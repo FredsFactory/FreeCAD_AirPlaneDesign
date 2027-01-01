@@ -18,6 +18,8 @@ from airplanedesign.core import fuselage as F
 from airplanedesign.i18n import translate
 from airplanedesign.modules.airPlaneWing import wingHandles as WH
 
+from airplanedesign.placement import global_placement
+
 from . import fuselageObject as FO
 
 coin = WH.coin
@@ -28,7 +30,7 @@ _state = {"handles": None}
 
 
 def _placement(obj):
-    return obj.getGlobalPlacement()
+    return global_placement(obj)
 
 
 def specs(obj, stations=None):
@@ -64,7 +66,7 @@ class Handles(WH.Handles):
     def remove(self):
         try:
             self.sg.removeChild(self.mark)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec B110
             pass
         super().remove()
 

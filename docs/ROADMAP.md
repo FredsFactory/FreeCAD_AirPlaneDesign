@@ -255,11 +255,11 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | 9.0.1 | **Analysis again** of the wing as its own container ([first analysis](WING_CONTAINER_ANALYSIS.md)): what was not tried, real old documents, the view after conversion; **go / no-go** | to do |
 | 9.0.2 | If go: the `Wing` carries its position and holds its content; child links; attaching of new objects; no `App::Part` for new surfaces | to do |
 | 9.0.3 | If go: migration of existing documents; handles, panel, fuselage, wizard, scaling, cavity, tests and guides | to do |
-| 9.1.1 | **Audit again** ([conformity](ADDON_CONFORMITY.md)) | to do |
-| 9.1.2 | XFOIL: licence and compiled binary (settled by 8.5.6 if it is done first; else a licence decision of the maintainer) | to do |
-| 9.1.3 | `package.xml` (e-mail, licence, icon, namespace, author, Python, readme) and `SECURITY.md` | to do |
-| 9.1.4 | No more `sys.path` change; `getGlobalPlacement()` | to do |
-| 9.1.5 | Cleaning: Ruff configured, silent `except`, colours, `resource.qrc`, `__del__`, `.gitattributes` | to do |
+| 9.1.1 | **Audit again** ([conformity](ADDON_CONFORMITY.md)) | done |
+| 9.1.2 | XFOIL: licence and compiled binary (settled by 8.5.6 if it is done first; else a licence decision of the maintainer) | done |
+| 9.1.3 | `package.xml` (e-mail, licence, icon, namespace, author, Python, readme) and `SECURITY.md` | done but the maintainer e-mail |
+| 9.1.4 | No more `sys.path` change; `getGlobalPlacement()` | done |
+| 9.1.5 | Cleaning: Ruff configured, silent `except`, colours, `resource.qrc`, `__del__`, `.gitattributes` | done |
 | 9.1.6 | Layout `freecad/AirPlaneDesign/`: the last step, on its own, with aliases for the class paths saved in documents | to do |
 
 ## V1.0 (proposed) — Full localisation
@@ -543,11 +543,11 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | 9.0.1 | **Nouvelle analyse** de l'aile conteneur d'elle-même ([première analyse](WING_CONTAINER_ANALYSIS.md)) : ce qui n'a pas été essayé, vrais anciens documents, vue après conversion ; **go / no-go** | à faire |
 | 9.0.2 | Si go : l'aile porte sa position et contient ses objets ; liens enfants ; rattachement des nouveaux objets ; plus d'`App::Part` pour les nouvelles surfaces | à faire |
 | 9.0.3 | Si go : migration des documents ; poignées, panneau, fuselage, assistant, mise à l'échelle, cavité, tests et guides | à faire |
-| 9.1.1 | **Nouvel audit** ([conformité](ADDON_CONFORMITY.md)) | à faire |
-| 9.1.2 | XFOIL : licence et binaire (réglé par la 8.5.6 si elle est faite avant ; sinon décision de licence du mainteneur) | à faire |
-| 9.1.3 | `package.xml` (e-mail, licence, icône, espace de noms, auteur, Python, readme) et `SECURITY.md` | à faire |
-| 9.1.4 | Plus de modification de `sys.path` ; `getGlobalPlacement()` | à faire |
-| 9.1.5 | Nettoyage : Ruff configuré, `except` muets, couleurs, `resource.qrc`, `__del__`, `.gitattributes` | à faire |
+| 9.1.1 | **Nouvel audit** ([conformité](ADDON_CONFORMITY.md)) | faite |
+| 9.1.2 | XFOIL : licence et binaire (réglé par la 8.5.6 si elle est faite avant ; sinon décision de licence du mainteneur) | faite |
+| 9.1.3 | `package.xml` (e-mail, licence, icône, espace de noms, auteur, Python, readme) et `SECURITY.md` | faite sauf le courriel du mainteneur |
+| 9.1.4 | Plus de modification de `sys.path` ; `getGlobalPlacement()` | faite |
+| 9.1.5 | Nettoyage : Ruff configuré, `except` muets, couleurs, `resource.qrc`, `__del__`, `.gitattributes` | faite |
 | 9.1.6 | Structure `freecad/AirPlaneDesign/` : en dernier, seule, avec des alias pour les chemins de classes enregistrés dans les documents | à faire |
 
 ## V1.0 (proposé) — Localisation complète

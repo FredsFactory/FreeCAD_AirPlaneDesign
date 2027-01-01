@@ -23,17 +23,17 @@ __title__ = "FreeCAD airPlaneRib - rib view provider"
 __author__ = "F. Nivoix"
 __url__ = "https://fredsfactory.fr"
 
-import freecad_imports
 
 # Import des modules FreeCAD avec autocomplétion
 try:
-    import FreeCAD, FreeCADGui, os, math
+    import FreeCAD
+    import FreeCADGui
+    import os
+    import math
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui
-    import os, math
+    import os
 
-from PySide import QtGui
 from airplanedesign import colors
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path
 from .ribEditor import RibEditor, openRibEditor  # noqa: F401

@@ -157,7 +157,7 @@ def addPlanImage(doc, view, path, width=DEFAULT_WIDTH, label=None, transparency=
     if FreeCAD.GuiUp:
         try:
             plane.ViewObject.Transparency = int(transparency)
-        except Exception:  # noqa: BLE001 - a cosmetic setting
+        except Exception:  # noqa: BLE001 - a cosmetic setting  # nosec B110
             pass
     return plane
 
@@ -168,7 +168,7 @@ def setLocked(plane, locked=True):
     if FreeCAD.GuiUp:
         try:
             plane.ViewObject.Selectable = not locked
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec B110
             pass
     return plane
 

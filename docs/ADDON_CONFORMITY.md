@@ -2,6 +2,42 @@
 
 *Audit given by the maintainer on 2026-12-30, about the state of `v0.8.7/8.7.4b-fuselage-panel`, against the rules of the `freecad-addons` skill. **To be done again when step 9.1.1 starts.** English first, version française plus bas.*
 
+## Audit of 2027-01-01 (step 9.1.1), version 0.9.2
+
+Done with the rules of the `freecad-addons` skill. The sections after this one are the audit of 2026-12-30.
+
+| Point | State |
+|---|---|
+| GPL code and compiled library (XFoil) | fixed, removed |
+| `package.xml`: namespace, author, SPDX licences, root icon, Python, raw readme, bug tracker | fixed |
+| `package.xml`: maintainer e-mail `@fredsfactory.fr` is not valid | **open, for the maintainer** |
+| `SECURITY.md` | added; private vulnerability reporting must be enabled on GitHub |
+| `sys.path` changed by the workbench | fixed (the examples, run by hand, still do it) |
+| `getGlobalPlacement()` in the workbench | fixed (`airplanedesign/placement.py`; `scripts/aircraft_video_demo.py` still uses it) |
+| `resource.qrc`, `__del__`, `.gitattributes`, `PySide6` import order | fixed |
+| Silent `except` (Bandit B110, 21) | intentional, marked `# nosec`, behaviour unchanged |
+| Ruff | configured in `pyproject.toml`; unused imports remain inside `try` blocks |
+| Drawing colours in `sheetWizard.py` | kept |
+| Layout `freecad/AirPlaneDesign/` (9.1.6) | **open**: paths of classes are saved in documents |
+
+## Audit du 01/01/2027 (étape 9.1.1), version 0.9.2
+
+Fait avec les règles de la compétence `freecad-addons`.
+
+| Point | État |
+|---|---|
+| Code GPL et bibliothèque compilée (XFoil) | réglé, retirés |
+| `package.xml` : espace de noms, auteur, licences SPDX, icône, Python, readme brut, suivi des tickets | réglé |
+| `package.xml` : le courriel du mainteneur `@fredsfactory.fr` n'est pas valide | **ouvert, au mainteneur** |
+| `SECURITY.md` | ajouté ; le signalement privé est à activer sur GitHub |
+| `sys.path` modifié par l'atelier | réglé (les exemples, lancés à la main, le font encore) |
+| `getGlobalPlacement()` dans l'atelier | réglé (`airplanedesign/placement.py` ; `scripts/aircraft_video_demo.py` l'utilise encore) |
+| `resource.qrc`, `__del__`, `.gitattributes`, ordre des imports `PySide6` | réglé |
+| `except` muets (Bandit B110, 21) | voulus, marqués `# nosec`, comportement inchangé |
+| Ruff | configuré dans `pyproject.toml` ; des imports inutilisés restent dans des blocs `try` |
+| Couleurs de dessin de `sheetWizard.py` | conservées |
+| Disposition `freecad/AirPlaneDesign/` (9.1.6) | **ouvert** : les chemins des classes sont enregistrés dans les documents |
+
 ## Overall: partial
 
 The behaviour is mostly sound. The layout is the old one, and the licence and the manifest would probably block an admission to the Addon Index.

@@ -69,4 +69,5 @@ Join the FreeCAD forum discussions in [English](https://forum.freecadweb.org/vie
 
 ## License
 
-Licensed under the [GNU Lesser General Public License, version 2.1](LICENSE).
+Licensed under the [GNU Lesser General Public License, version 2.1](LICENSE) or any later version.
+The NACA profile generator (`airplanedesign/core/naca.py`) is under the [MIT License](LICENSE-MIT).

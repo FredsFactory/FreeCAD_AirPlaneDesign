@@ -216,7 +216,7 @@ class CommandScaleModel:
         FreeCAD.Console.PrintMessage(translate("ModelScale", "%s scaled %s: %d wing(s), %d panel(s), %d value(s) changed") % (target.Label, text, result["wings"], result["panels"], result["changed"]) + "\n")
         try:
             FreeCADGui.SendMsgToActiveView("ViewFit")
-        except Exception:  # noqa: BLE001 - cosmetic
+        except Exception:  # noqa: BLE001 - cosmetic  # nosec B110
             pass
 
 

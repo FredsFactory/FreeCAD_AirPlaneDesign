@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no" ?>
-<package format="1">
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>AirplaneDesign</name>
   <description>A FreeCAD workbench dedicated to Airplane Design.</description>
   <version>0.9.2</version>
   <date>2027-01-01</date>
   <maintainer email="@fredsfactory.fr">FredsFactory</maintainer>
-  <license file="LICENSE">LGPL-2.1</license>
+  <author>F. Nivoix</author>
+  <license file="LICENSE">LGPL-2.1-or-later</license>
+  <license file="LICENSE-MIT">MIT</license>
+  <icon>resources/icons/appicon.svg</icon>
+  <pythonmin>3.11</pythonmin>
   <url type="repository" branch="master">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign</url>
-  <url type="readme">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign/blob/master/README.md</url>
+  <url type="readme">https://raw.githubusercontent.com/FredsFactory/FreeCAD_AirPlaneDesign/master/README.md</url>
+  <url type="bugtracker">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign/issues</url>
 
   <!-- Required by wing panels (airplanedesign/modules/airPlaneWing/airPlaneWPanel.py) -->
   <!-- Used by the airfoil code -->

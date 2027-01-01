@@ -26,7 +26,8 @@ __url__ = "https://fredsfactory.fr"
 from airplanedesign.i18n import QT_TRANSLATE_NOOP
 import os
 
-import FreeCAD, FreeCADGui
+import FreeCAD
+import FreeCADGui
 from PySide import QtGui
 
 from . import airPlaneCavityDoc
@@ -168,7 +169,7 @@ class CommandCavityVoid:
                     "OuterSkin)")}
 
     def IsActive(self):
-        return not FreeCAD.ActiveDocument is None
+        return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
         # Phase B: a selection means "cavity THIS APD wing/panel" - only the

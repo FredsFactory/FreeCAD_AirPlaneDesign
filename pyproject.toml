@@ -22,6 +22,18 @@ line_length = 88
 known_first_party = ["airplanedesign", "freecad_imports"]
 known_third_party = ["FreeCAD", "FreeCADGui", "Part", "Draft", "PySide"]
 
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E731", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# these modules re-export their imports to other modules
+"airplanedesign/modules/*/*Common.py" = ["F401", "E401", "E402"]
+"tests/**" = ["E401", "E402", "E701", "E702", "F401", "F541", "F841"]
+"scripts/**" = ["E401", "E402", "F401", "F541", "F841", "E722"]
+"examples/**" = ["E402"]
+"InitGui.py" = ["F401"]
+
 [tool.flake8]
 max-line-length = 88
 ignore = ["E203", "W503"]

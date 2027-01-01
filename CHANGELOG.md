@@ -3,6 +3,7 @@
 ## 0.9.2 — 2027-01-01 (in progress / en cours)
 
 - **XFoil removed** / XFoil retiré: the GPL-3 code and the x86_64 library are gone, as is the *XFoil...* button of the rib editor; the whole workbench is now under LGPL-2.1. Profile analysis is not available until the FlexFoil backend is done. Le code GPL-3, la bibliothèque x86_64 et le bouton *XFoil...* sont retirés ; tout l'atelier est sous LGPL-2.1. L'analyse des profils est indisponible tant que le moteur FlexFoil n'est pas fait.
+- **Addon conformity** (roadmap 9.1.1 to 9.1.5) / Conformité des modules FreeCAD : `package.xml` completed, licence declared as LGPL-2.1-or-later (as the file headers say) with the MIT notice of the NACA generator, `SECURITY.md`, no more `sys.path` change, global placements safe with links, Ruff configured, unused resource file removed. `package.xml` complété, licence déclarée LGPL-2.1 ou ultérieure comme dans les en-têtes, avec la licence MIT du générateur NACA, `SECURITY.md`, plus de modification de `sys.path`, placements globaux compatibles avec les liens, Ruff configuré.
 
 ## 0.8.7b — 2026-12-31  beta 3 (0.8.7-beta#3) / bêta 3
 

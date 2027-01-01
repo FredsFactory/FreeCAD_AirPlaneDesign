@@ -150,7 +150,7 @@ class PointCollector:
         try:
             getattr(self.view, VIEW_COMMANDS[plan.PlanView])()
             self.view.fitAll()
-        except Exception:  # noqa: BLE001 - a view without these commands (tests)
+        except Exception:  # noqa: BLE001 - a view without these commands (tests)  # nosec B110
             pass
         self.last_plan = plan
 
@@ -337,7 +337,7 @@ class PointCollector:
             self.picker = None
         try:
             self.scene.removeChild(self.root)
-        except Exception:  # noqa: BLE001 - the view is already closed
+        except Exception:  # noqa: BLE001 - the view is already closed  # nosec B110
             pass
         self.guide.close()
         self.prompt("")

@@ -110,7 +110,7 @@ class WingKey:
         return FreeCAD.Vector(x, float(obj.YStart), float(obj.Z))
 
     def execute(self, obj):
-        d, y0 = float(obj.Diameter), float(obj.YStart)
+        d = float(obj.Diameter)
         axis, factor = self.axisOf(obj)
         base = self.baseOf(obj)
         parts = [Part.makeCylinder(d / 2.0, float(obj.Length) * factor, base, axis)]

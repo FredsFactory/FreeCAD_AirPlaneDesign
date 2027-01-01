@@ -1,0 +1,5 @@
+# Development files, left out of source archives
+.github export-ignore
+.vscode export-ignore
+.claude export-ignore
+tests export-ignore

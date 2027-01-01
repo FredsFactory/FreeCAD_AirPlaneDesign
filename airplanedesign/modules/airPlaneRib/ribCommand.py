@@ -25,17 +25,17 @@ __url__ = "https://fredsfactory.fr"
 
 from airplanedesign.i18n import QT_TRANSLATE_NOOP, translate
 from airplanedesign.undo import undoStep
-import freecad_imports
 
 # Import des modules FreeCAD avec autocomplétion
 try:
-    import FreeCAD, FreeCADGui, os, math
+    import FreeCAD
+    import FreeCADGui
+    import os
+    import math
     from freecad_imports import App, Gui, Vector, Console
 except ImportError:
-    from freecad_imports import App, Gui
-    import os, math
+    import os
 
-from PySide import QtGui
 from airplanedesign.paths import ICONS_DIR as smWB_icons_path
 from .airPlaneDesignProfilUI import SelectObjectUI
 from .ribObject import WingRib
@@ -87,7 +87,7 @@ class CommandWingRib:
         }
 
     def IsActive(self):
-        return not FreeCAD.ActiveDocument is None
+        return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
         editor = SelectObjectUI()

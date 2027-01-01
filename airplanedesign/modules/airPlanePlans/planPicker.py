@@ -91,11 +91,11 @@ class PlanPicker:
         self.finished = True
         try:
             self.widget.removeEventFilter(self.filter)
-        except Exception:  # noqa: BLE001 - the view is already closed
+        except Exception:  # noqa: BLE001 - the view is already closed  # nosec B110
             pass
         try:
             self.sg.removeChild(self.root)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # nosec B110
             pass
 
     def handle(self, event):

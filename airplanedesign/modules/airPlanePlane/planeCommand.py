@@ -50,7 +50,7 @@ class CommandPlane:
         }
 
     def IsActive(self):
-        return not FreeCAD.ActiveDocument is None
+        return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
         createPlane(FreeCAD.ActiveDocument)

@@ -49,7 +49,8 @@ __author__ = "RedxHerring"
 __url__ = "https://fredsfactory.fr"
 
 
-import FreeCAD,Part
+import FreeCAD
+import Part
 
 from math import cos
 from math import hypot
