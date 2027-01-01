@@ -24,6 +24,7 @@ Ce qui n'est pas donné prend une valeur par défaut ou fait l'objet d'une quest
 | 10 | **Structure du fuselage** | couple moteur et couples (position, épaisseur), allègements, lisses (plates ou rondes, rigides ou souples, angle) | couple moteur 4 mm, couples 3 mm, deux lisses 5 × 5 mm |
 | 11 | **Fabrication** | méthode par surface, largeur de coupe de l'outil, talons de chantier, dossier d'export | aucune |
 | 12 | **Contrôles et livrables** | marge statique, charge alaire visée, CSV des grandeurs, DXF, captures | marge statique 10 % |
+| 13 | **Polaires de profils** | profils ou nervures, nombre de Reynolds sur la corde, incidences ; demande FlexFoil installé | aucune |
 
 **Repère :** millimètres ; X du nez vers la queue, Y vers la droite de l'aile, Z vers le haut.
 
@@ -92,6 +93,7 @@ Fabrication
 Contrôles et livrables
 - Marge statique : <%> ; charge alaire visée : <g/dm²>
 - Donne le tableau des grandeurs et le centre de gravité ; exporte le CSV et les DXF.
+- Polaires des profils : <code NACA, fichier .dat ou nervure>, Reynolds <valeur>, alpha de <°> à <°> par <°>.
 ```
 
 ## Les fonctions utilisées
@@ -106,6 +108,7 @@ Contrôles et livrables
 | Couples et lisses | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `make_fuselage_segment_former` (un couple dans un tronçon ; demander avant de le refaire), `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy`, `move_fuselage_former_to_wing`, `regenerate_fuselage_formers` (supprime et refait les couples : à demander explicitement), `set_fuselage_manufacturing` |
 | Fabrication | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Grandeurs | `model_quantities`, `set_model_data`, `export_model_quantities` |
+| Analyse des profils | `analyze_profile` (FlexFoil ; indique les incidences non convergées) |
 
 ## Pas encore possible
 
@@ -116,7 +119,7 @@ Contrôles et livrables
 | Profils planche (plaque plane) | 8.4.4 |
 | Impression 3D, découpe fil chaud (fichiers) | 8.6.7, 8.6.8 |
 | Trajectoires d'usinage et G-code (atelier CAM) | 8.6.10 |
-| Polaires et analyse aérodynamique des profils (XFoil retiré, FlexFoil à venir) | 0.9.2 |
+| Installer FlexFoil depuis l'atelier | 8.5.5 |
 | Coque de fuselage, motorisation, train | non planifié |
 | Ajouter et caler des images de plan par script (dans l'assistant, à la souris) | non planifié |
 

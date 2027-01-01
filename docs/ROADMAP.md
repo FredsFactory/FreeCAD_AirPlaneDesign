@@ -178,11 +178,11 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
 | 8.5.1 | *(7.9 postponed to here)* spike and go / no-go | decision document | in progress: technical go on macOS arm64 (2027-01-01); licence and decision document open |
-| 8.5.2 | **`analysis/` abstraction:** `Analyzer` interface (real polar over alpha, Cl / Cd / Cm, Reynolds, Mach); write a **characterisation test of the current XFoil first** (it is missing) | new tests, behaviour recorded | to do |
-| 8.5.3 | **flexfoil backend** behind the interface; lazy loading, clear message if missing | polar of a reference profile | to do |
+| 8.5.2 | **`analysis/` abstraction:** `Analyzer` interface (real polar over alpha, Cl / Cd / Cm, Reynolds, Mach); write a **characterisation test of the current XFoil first** (it is missing) | new tests, behaviour recorded | done 2027-01-01; the characterisation of XFoil could not be recorded (x86_64 library, removed) |
+| 8.5.3 | **flexfoil backend** behind the interface; lazy loading, clear message if missing | polar of a reference profile | done 2027-01-01 (`analyze_profile`); the engine is installed by hand |
 | 8.5.4 | **Parity** against a reference that exists: an external `xfoil` executable or published polars (not the x86_64 library, which does not run on arm64); differences and tolerances documented | table of differences in `docs/baseline/` | to do |
-| 8.5.5 | **Distribution:** wheels or binaries per platform, or install on demand (the Addon Manager does not install wheels); offline behaviour; `package.xml` | tested on macOS arm64 and one other platform | to do |
-| 8.5.6 | **XFoil removal:** delete `libxfoil.dylib`, `airplanedesign/xfoil/` and dead code; rib-editor button on `Analyzer` (needs the reshaped editor of 0.8.1) | no reference to `libxfoil`; `verify_all.py` green | done 2027-01-01, before 8.5.2 to 8.5.5; no button until the backend exists |
+| 8.5.5 | **Distribution:** wheels or binaries per platform, or install on demand (the Addon Manager does not install wheels); offline behaviour; `package.xml` | tested on macOS arm64 and one other platform | in progress: workflow `flexfoil-wheels.yml` written 2027-01-01, not run yet; nothing is published |
+| 8.5.6 | **XFoil removal:** delete `libxfoil.dylib`, `airplanedesign/xfoil/` and dead code; rib-editor button on `Analyzer` (needs the reshaped editor of 0.8.1) | no reference to `libxfoil`; `verify_all.py` green | done 2027-01-01, before 8.5.2 to 8.5.5; *Polar...* button added once the backend existed |
 
 **Risks.** Shipping a Rust binary in a FreeCAD workbench; results will not equal XFoil's (decide the acceptable difference *before* removing it); if the spike is negative, fall back to phase 8.
 
@@ -466,11 +466,11 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
 | 8.5.1 | *(7.9 reportée ici)* spike et go / no-go | document de décision | en cours : go technique sur macOS arm64 (01/01/2027) ; licence et document de décision à faire |
-| 8.5.2 | **Abstraction `analysis/` :** interface `Analyzer` (vraie polaire sur alpha, Cl / Cd / Cm, Reynolds, Mach) ; écrire d'abord un **test de caractérisation du XFoil actuel** (il manque) | nouveaux tests, comportement enregistré | à faire |
-| 8.5.3 | **Backend flexfoil** derrière l'interface ; chargement paresseux, message clair s'il manque | polaire d'un profil de référence | à faire |
+| 8.5.2 | **Abstraction `analysis/` :** interface `Analyzer` (vraie polaire sur alpha, Cl / Cd / Cm, Reynolds, Mach) ; écrire d'abord un **test de caractérisation du XFoil actuel** (il manque) | nouveaux tests, comportement enregistré | faite le 01/01/2027 ; la caractérisation de XFoil n'a pas pu être faite (bibliothèque x86_64, retirée) |
+| 8.5.3 | **Backend flexfoil** derrière l'interface ; chargement paresseux, message clair s'il manque | polaire d'un profil de référence | faite le 01/01/2027 (`analyze_profile`) ; le moteur s'installe à la main |
 | 8.5.4 | **Parité** contre une référence qui existe : un exécutable `xfoil` externe ou des polaires publiées (pas la bibliothèque x86_64, qui ne tourne pas sur arm64) ; écarts et tolérances documentés | tableau d'écarts dans `docs/baseline/` | à faire |
-| 8.5.5 | **Distribution :** roues ou binaires par plateforme, ou installation à la demande (l'Addon Manager n'installe pas de roues) ; comportement hors ligne ; `package.xml` | testé sur macOS arm64 et une autre plateforme | à faire |
-| 8.5.6 | **Retrait de XFoil :** supprimer `libxfoil.dylib`, `airplanedesign/xfoil/` et le code mort ; bouton de l'éditeur de nervure branché sur `Analyzer` (demande l'éditeur refondu de la 0.8.1) | plus aucune référence à `libxfoil` ; `verify_all.py` vert | faite le 01/01/2027, avant les 8.5.2 à 8.5.5 ; pas de bouton tant que le moteur manque |
+| 8.5.5 | **Distribution :** roues ou binaires par plateforme, ou installation à la demande (l'Addon Manager n'installe pas de roues) ; comportement hors ligne ; `package.xml` | testé sur macOS arm64 et une autre plateforme | en cours : workflow `flexfoil-wheels.yml` écrit le 01/01/2027, pas encore lancé ; rien n'est publié |
+| 8.5.6 | **Retrait de XFoil :** supprimer `libxfoil.dylib`, `airplanedesign/xfoil/` et le code mort ; bouton de l'éditeur de nervure branché sur `Analyzer` (demande l'éditeur refondu de la 0.8.1) | plus aucune référence à `libxfoil` ; `verify_all.py` vert | faite le 01/01/2027, avant les 8.5.2 à 8.5.5 ; bouton *Polaire...* ajouté une fois le moteur branché |
 
 **Risques.** Distribuer un binaire Rust dans un workbench FreeCAD ; les résultats ne seront pas ceux de XFoil (décider l'écart acceptable *avant* de le retirer) ; si le spike est négatif, repli sur la phase 8.
 

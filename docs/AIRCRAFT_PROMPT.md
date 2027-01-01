@@ -24,6 +24,7 @@ What is not given takes a default value or is asked for.
 | 10 | **Structure of the fuselage** | motor former and formers (position, thickness; on the leading or trailing edge of the wing), lightening, stringers (flat or round, rigid or flexible, angle); flexible stringers follow the computed sections | motor former 4 mm, formers 3 mm with a 20 mm rim, two 5 × 5 mm stringers |
 | 11 | **Manufacturing** | method of each surface, width of the tool's cut, building tabs, export folder | none |
 | 12 | **Checks and deliverables** | static margin, target wing loading, CSV of the quantities, DXF, screenshots | static margin 10 % |
+| 13 | **Profile polars** | profiles or ribs, Reynolds number on the chord, angles of attack; needs FlexFoil installed | none |
 
 **Frame:** millimetres; X from the nose to the tail, Y to the right wing, Z up.
 
@@ -92,6 +93,7 @@ Manufacturing
 Checks and deliverables
 - Static margin: <%>; target wing loading: <g/dm²>
 - Give the table of the quantities and the centre of gravity; export the CSV and the DXF.
+- Profile polars: <NACA code, .dat file or rib>, Reynolds <value>, alpha from <°> to <°> step <°>.
 ```
 
 ## The functions used
@@ -106,6 +108,7 @@ Checks and deliverables
 | Formers and stringers | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `make_fuselage_segment_former` (a former in a segment; ask before making it again), `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy`, `move_fuselage_former_to_wing`, `regenerate_fuselage_formers` (deletes and makes the formers again: ask for it explicitly), `set_fuselage_manufacturing` |
 | Manufacturing | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Quantities | `model_quantities`, `set_model_data`, `export_model_quantities` |
+| Profile analysis | `analyze_profile` (FlexFoil; says which angles did not converge) |
 
 ## Not possible yet
 
@@ -116,7 +119,7 @@ Leave these out of the prompt, or give them as information only.
 | Plank (flat plate) profiles | 8.4.4 |
 | 3D printing, hot wire (files) | 8.6.7, 8.6.8 |
 | Machining paths and G-code (CAM workbench) | 8.6.10 |
-| Polars and aerodynamic analysis of the profiles (XFoil removed, FlexFoil to come) | 0.9.2 |
+| Installing FlexFoil from the workbench | 8.5.5 |
 | Fuselage shell, motor, landing gear | not planned |
 | Adding and scaling plan images from a script (in the wizard, with the mouse) | not planned |
 

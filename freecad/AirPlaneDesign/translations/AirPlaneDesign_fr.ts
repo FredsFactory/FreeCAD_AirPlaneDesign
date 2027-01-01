@@ -3519,6 +3519,79 @@
     </message>
 </context>
 <context>
+    <name>PolarDialog</name>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="89"/>
+        <source>Polar - %s</source>
+        <translation>Polaire - %s</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="100"/>
+        <source>Speed (chord %.0f mm)</source>
+        <translation>Vitesse (corde %.0f mm)</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="101"/>
+        <source>Reynolds number</source>
+        <translation>Nombre de Reynolds</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="102"/>
+        <source>First angle of attack</source>
+        <translation>Première incidence</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="103"/>
+        <source>Last angle of attack</source>
+        <translation>Dernière incidence</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="104"/>
+        <source>Step</source>
+        <translation>Pas</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="110"/>
+        <source>Compute</source>
+        <translation>Calculer</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="111"/>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="155"/>
+        <source>Computing...</source>
+        <translation>Calcul en cours...</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="173"/>
+        <source>Cancelled: the points already computed are shown.</source>
+        <translation>Annulé : les points déjà calculés sont affichés.</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="176"/>
+        <source>The solver took too long and was stopped.</source>
+        <translation>Le solveur a mis trop de temps et a été arrêté.</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="202"/>
+        <source>The solver could not be started.</source>
+        <translation>Le solveur n'a pas pu être lancé.</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="217"/>
+        <source>%d points computed with %s.</source>
+        <translation>%d points calculés avec %s.</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/analysis/polarDialog.py" line="219"/>
+        <source>Not converged at: %s</source>
+        <translation>Non convergé à : %s</translation>
+    </message>
+</context>
+<context>
     <name>PropertyForm</name>
     <message>
         <location filename="../freecad/AirPlaneDesign/propertyform.py" line="71"/>
@@ -3789,8 +3862,8 @@
     </message>
     <message>
         <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="316"/>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="443"/>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="448"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="463"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="468"/>
         <source>Rib editor</source>
         <translation>Éditeur de nervure</translation>
     </message>
@@ -3820,42 +3893,53 @@
         <translation>Toute l'aile</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="358"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="356"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="388"/>
+        <source>Polar...</source>
+        <translation>Polaire...</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="359"/>
+        <source>Lift and drag of the profile shown, computed by FlexFoil</source>
+        <translation>Portance et traînée du profil affiché, calculées par FlexFoil</translation>
+    </message>
+    <message>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="368"/>
         <source>Apply</source>
         <translation>Appliquer</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="396"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="416"/>
         <source>This rib belongs to %s: its chord and position follow the wing (edit the planform to change them). Its profile is the profile of the panel: apply it to the panel or to the whole wing.</source>
         <translation>Cette nervure appartient à %s : sa corde et sa position suivent l'aile (modifiez la forme en plan pour les changer). Son profil est celui du tronçon : appliquez-le au tronçon ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="400"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="420"/>
         <source>The root rib and the tip rib of the panel have different airfoils: the profile of this rib is blended between theirs, change those two ribs.</source>
         <translation>La nervure racine et la nervure de bout du tronçon ont des profils différents : le profil de cette nervure est mélangé entre les leurs, modifiez ces deux nervures.</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="404"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="424"/>
         <source>Set by the wing</source>
         <translation>Fixée par l'aile</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="410"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="430"/>
         <source>This is the root rib of %s: apply its profile to this rib or to the whole wing.</source>
         <translation>C'est la nervure d'emplanture de %s : appliquez son profil à cette nervure ou à toute l'aile.</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="427"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="447"/>
         <source>The thickness is set per panel (or for one rib), not for the whole wing: choose "This rib" or "All the ribs of its panel"</source>
         <translation>L'épaisseur se règle par tronçon (ou pour une nervure), pas pour toute l'aile : choisissez « Cette nervure » ou « Toutes les nervures de son tronçon »</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="454"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="474"/>
         <source>The profile could not be applied: %s (details in the report view)</source>
         <translation>Le profil n'a pas pu être appliqué : %s (détails dans la vue Rapport)</translation>
     </message>
     <message>
-        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="468"/>
+        <location filename="../freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py" line="488"/>
         <source>Rib editor - %s</source>
         <translation>Éditeur de nervure - %s</translation>
     </message>
