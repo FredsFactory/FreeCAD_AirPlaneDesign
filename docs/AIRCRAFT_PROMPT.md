@@ -108,6 +108,8 @@ Checks and deliverables
 | Manufacturing | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Quantities | `model_quantities`, `set_model_data`, `export_model_quantities` |
 
+The station helpers use the workbench frame: span along Y, chord and quarter-chord sweep along X, angles in degrees, and twist interpolating linearly from the root twist to the tip twist (`TipTwist`). Non-finite numbers and non-positive chords are refused in JSON.
+
 ## Not possible yet
 
 Leave these out of the prompt, or give them as information only.

@@ -108,6 +108,8 @@ Contrôles et livrables
 | Fabrication | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Grandeurs | `model_quantities`, `set_model_data`, `export_model_quantities` |
 
+Les repères de station utilisent le repère de l'atelier : envergure sur Y, corde et flèche du quart de corde sur X, angles en degrés, et torsion interpolée linéairement de la torsion à l'emplanture à celle à l'extrémité (`TipTwist`). Les nombres non finis et les cordes non positives sont refusés en JSON.
+
 ## Pas encore possible
 
 À ne pas demander dans le prompt, ou seulement pour information.

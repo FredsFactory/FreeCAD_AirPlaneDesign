@@ -83,15 +83,15 @@ CONTRACT = {
     "split_fuselage_segment": "(fuselage, segment, document=None)",
     "duplicate_fuselage_segment": "(fuselage, segment, document=None)",
     "delete_fuselage_segment": "(fuselage, segment, document=None)",
-    "station_schedule": "(root_chord_mm, tip_chord_mm, half_span_mm, twist_root_rad, sweep_rad, n_stations=2)",  # added, JSON-safe station helpers, API_VERSION unchanged
+    "station_schedule": "(root_chord_mm, tip_chord_mm, half_span_mm, root_twist_deg, tip_twist_deg, sweep_deg, n_stations=2)",  # station helpers, API_VERSION 2 (signatures/result keys changed)
     "section_coords_mm": "(coords, chord_mm)",
-    "station_point": "(station_mm, y_ref_mm, twist_rad, sign, u, v)",
-    "station_points": "(station_mm, y_ref_mm, twist_rad, sign, points)",
+    "station_point": "(station_mm, x_ref_mm, twist_deg, sign, u, v)",
+    "station_points": "(station_mm, x_ref_mm, twist_deg, sign, points)",
 }
 
 
 def test_the_public_functions_and_their_parameters_are_pinned():
-    assert A.API_VERSION == 1
+    assert A.API_VERSION == 2
     assert sorted(A.__all__) == sorted(list(CONTRACT) + ["API_VERSION"])
     for name, signature in CONTRACT.items():
         assert str(inspect.signature(getattr(A, name))) == signature, name

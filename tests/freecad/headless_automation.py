@@ -335,25 +335,26 @@ check("the files go in the folder kept", written["ok"] and all(p.startswith(kept
 FreeCAD.closeDocument(d)
 
 # ---------------------------------------------------------------- station helpers (JSON, document-free)
-sched = A.station_schedule(4000.0, 2000.0, 20000.0, 0.10, 0.35, 5)
-check("station_schedule: five stations, root/tip chords, twist washout to zero",
+sched = A.station_schedule(4000.0, 2000.0, 20000.0, 5.0, -2.0, 20.0, 5)
+check("station_schedule: five stations, root/tip chords, twist root to tip in degrees",
       sched["ok"] and len(sched["stations"]) == 5
       and sched["stations"][0]["chord_mm"] == 4000.0
       and sched["stations"][-1]["chord_mm"] == 2000.0
-      and abs(sched["stations"][-1]["twist_rad"]) < 1e-15 and jsonable(sched), sched)
+      and sched["stations"][0]["twist_deg"] == 5.0
+      and sched["stations"][-1]["twist_deg"] == -2.0 and jsonable(sched), sched)
 coords = A.section_coords_mm([(1.0, 0.0), (0.5, 0.05), (0.0, 0.0), (0.5, -0.05), (1.0, 0.0)], 4000.0)
 check("section_coords_mm: quarter-chord origin, TE seam duplicate dropped",
       coords["ok"] and coords["points"] == [[3000.0, 0.0], [1000.0, 200.0], [-1000.0, 0.0], [1000.0, -200.0]]
       and jsonable(coords), coords)
-point = A.station_point(14000.0, 3000.0, -0.06, -1.0, 1000.0, 0.0)
-check("station_point: port frame maps (u, v) to global [x, y, z] in JSON",
-      point["ok"] and point["point"][0] == -14000.0 and jsonable(point), point)
-mapped = A.station_points(14000.0, 3000.0, -0.06, -1.0, [(1000.0, 0.0), (0.0, 1000.0)])
+point = A.station_point(14000.0, 3000.0, -6.0, -1.0, 1000.0, 0.0)
+check("station_point: port frame maps (u, v) to global [x, y, z] in JSON, span on Y",
+      point["ok"] and point["point"][1] == -14000.0 and jsonable(point), point)
+mapped = A.station_points(14000.0, 3000.0, -6.0, -1.0, [(1000.0, 0.0), (0.0, 1000.0)])
 check("station_points: every pair mapped, in order",
       mapped["ok"] and len(mapped["points"]) == 2
       and mapped["points"][0] == point["point"] and jsonable(mapped), mapped)
 check("station helpers refuse bad input in JSON, not by raising",
-      A.station_schedule(4000.0, 2000.0, 20000.0, 0.10, 0.35, 1)["ok"] is False
+      A.station_schedule(4000.0, 2000.0, 20000.0, 5.0, -2.0, 20.0, 1)["ok"] is False
       and A.section_coords_mm([(1.0, 0.0)], 0.0)["ok"] is False)
 
 print("ALL OK" if not failures else "FAILED: %s" % failures, flush=True)
