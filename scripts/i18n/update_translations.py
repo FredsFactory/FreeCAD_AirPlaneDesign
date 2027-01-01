@@ -27,7 +27,8 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-TRANSLATIONS = os.path.join(ROOT, "translations")
+PACKAGE = os.path.join("freecad", "AirPlaneDesign")
+TRANSLATIONS = os.path.join(ROOT, PACKAGE, "translations")
 NAMES = ("translate", "QT_TRANSLATE_NOOP")
 LOCALES = {"fr": "fr_FR", "de": "de_DE"}
 PLACEHOLDER = re.compile(r"%\(\w+\)[sdif]|%\d+|%n|%[sdif]")
@@ -39,8 +40,8 @@ def catalog_path(language):
 
 # ------------------------------------------------------------------ extraction
 def python_files(root=ROOT):
-    found = [os.path.join(root, "InitGui.py")]
-    for folder, dirs, files in os.walk(os.path.join(root, "airplanedesign")):
+    found = []
+    for folder, dirs, files in os.walk(os.path.join(root, PACKAGE)):
         dirs[:] = [d for d in dirs if d != "__pycache__"]
         found += [os.path.join(folder, f) for f in files if f.endswith(".py")]
     return sorted(f for f in found if os.path.exists(f))
@@ -113,7 +114,7 @@ def extract_all(root=ROOT):
         found, skip = extract_python(path, root)
         messages += found
         skipped += skip
-    resources = os.path.join(root, "resources")
+    resources = os.path.join(root, PACKAGE, "resources")
     if os.path.isdir(resources):
         for name in sorted(os.listdir(resources)):
             if name.endswith(".ui"):
@@ -207,7 +208,7 @@ def update(languages, write=True, root=ROOT):
         print("warning: %s:%d translate() with a text that is not a constant: not extracted" % (rel, line), file=sys.stderr)
     changed = []
     for language in languages:
-        path = os.path.join(root, "translations", "AirPlaneDesign_%s.ts" % language)
+        path = os.path.join(root, PACKAGE, "translations", "AirPlaneDesign_%s.ts" % language)
         content = merge(messages, read_catalog(path))
         before = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
         if write:

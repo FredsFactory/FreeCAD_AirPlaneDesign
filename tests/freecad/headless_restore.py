@@ -24,7 +24,7 @@ from airplanedesign.modules.airPlaneWing.swpanelObject import PROPERTIES as SWPA
 from airplanedesign.modules.airPlaneWing.wpgroupObject import PROPERTIES as WPANEL_PROPERTIES
 
 failures = []
-PROFILE = os.path.join(ROOT, "wingribprofil", "naca", "naca2412.dat")
+PROFILE = os.path.join(ROOT, "freecad", "AirPlaneDesign", "wingribprofil", "naca", "naca2412.dat")
 
 
 def check(name, ok, detail: object = ""):

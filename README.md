@@ -4,7 +4,7 @@ The Airplane Design Workbench is an external [FreeCAD](https://www.freecad.org/)
 
 > **Warning:** This workbench is experimental. Testers and feedback are welcome.
 
-![The Airplane Design Workbench in FreeCAD: a three-panel wing with its ribs and structure in the 3D view, and the Wing panel docked on the right (here its Ribs tab)](resources/FreeCADScreenshot.png)
+![The Airplane Design Workbench in FreeCAD: a three-panel wing with its ribs and structure in the 3D view, and the Wing panel docked on the right (here its Ribs tab)](freecad/AirPlaneDesign/resources/FreeCADScreenshot.png)
 
 ### In motion
 
@@ -61,7 +61,7 @@ The workbench follows FreeCAD's language setting (**Preferences → General → 
 
 ## Development and releases
 
-See the [changelog](CHANGELOG.md) for release notes, the [development tools](scripts/README.md) for testing and debugging, the [improvement plan](docs/IMPROVEMENT_PLAN.md) for development history, and the [roadmap](docs/ROADMAP.md) for the planned versions (0.7 to 0.8.7). Scripts and AI clients use the stable [automation facade](airplanedesign/automation.py) (see the [skill](skills/airplanedesign-rib-thickness/SKILL.md)); the GUI scenarios are in `tests/freecad/scenarios/`.
+See the [changelog](CHANGELOG.md) for release notes, the [development tools](scripts/README.md) for testing and debugging, the [improvement plan](docs/IMPROVEMENT_PLAN.md) for development history, and the [roadmap](docs/ROADMAP.md) for the planned versions (0.7 to 0.8.7). Scripts and AI clients use the stable [automation facade](freecad/AirPlaneDesign/automation.py) (see the [skill](skills/airplanedesign-rib-thickness/SKILL.md)); the GUI scenarios are in `tests/freecad/scenarios/`.
 
 ## Feedback
 

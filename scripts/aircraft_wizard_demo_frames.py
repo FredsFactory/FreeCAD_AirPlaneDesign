@@ -55,7 +55,7 @@ CFG = CASES[CASE]
 
 # the French catalog of the disk, installed BEFORE the windows are made (a translator installed later changes the text of the standard buttons)
 translator = QtCore.QTranslator()
-translator.load(os.path.join(ROOT, "translations", "AirPlaneDesign_fr.qm"))
+translator.load(os.path.join(ROOT, "freecad", "AirPlaneDesign", "translations", "AirPlaneDesign_fr.qm"))
 QtCore.QCoreApplication.installTranslator(translator)
 
 from airplanedesign import live

@@ -13,7 +13,7 @@
         "/Applications/FreeCAD.app/Contents/Resources/Mod/Part",
         "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages",
         "/Users/frederic.nivoix/Library/Application Support/FreeCAD/Mod",
-        "./airplanedesign/modules/airPlaneWing"
+        "./freecad/AirPlaneDesign/modules/airPlaneWing"
     ],
     "python.analysis.autoImportCompletions": true,
     "python.analysis.typeCheckingMode": "basic",

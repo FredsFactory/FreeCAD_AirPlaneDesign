@@ -38,7 +38,7 @@ def create_auto_reload_icon():
 # Créer les fichiers d'icônes
 import os
 
-icons_dir = os.path.join(os.path.dirname(__file__), 'resources', 'icons')
+icons_dir = os.path.join(os.path.dirname(__file__), "freecad", "AirPlaneDesign", "resources", 'icons')
 
 # Créer le fichier reload.svg
 reload_svg_path = os.path.join(icons_dir, 'reload.svg')

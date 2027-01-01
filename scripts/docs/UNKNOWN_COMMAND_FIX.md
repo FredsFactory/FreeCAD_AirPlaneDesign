@@ -15,7 +15,7 @@ Les modules `reload_commands.py` et `reload_workbench.py` utilisent maintenant d
 
 ### 2. **Enregistrement explicite**
 
-Dans `InitGui.py`, les commandes sont maintenant enregistrées explicitement :
+Dans `freecad/AirPlaneDesign/init_gui.py`, les commandes sont maintenant enregistrées explicitement :
 
 ```python
 # Importer les commandes de rechargement pour le développement

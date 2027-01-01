@@ -27,7 +27,7 @@ def test_no_environment_or_key_file_is_tracked():
 def test_the_local_environment_file_is_ignored():
     if _tracked() is None:
         return
-    assert _git("check-ignore", "airplanedesign/.env.local").stdout.strip()
+    assert _git("check-ignore", "freecad/AirPlaneDesign/.env.local").stdout.strip()
 
 
 def test_editor_commands_use_the_environment_not_a_literal_proxy():

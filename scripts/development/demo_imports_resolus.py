@@ -5,7 +5,7 @@ Ce fichier montre comment les imports fonctionnent maintenant et teste l'autocom
 """
 
 # Import résolu - plus d'erreur Pylance !
-from freecad_imports import App, Console, Gui, Part
+from freecad.AirPlaneDesign.freecad_imports import App, Console, Gui, Part
 Vector = App.Vector
 
 def test_imports_resolus():
@@ -119,7 +119,7 @@ def exemple_avant_apres():
     print("   FreeCADGui.activeWorkbench()  # ← Pas d'autocomplétion")
     
     print("\n✅ APRÈS (sans erreurs, avec autocomplétion) :")
-    print("   from freecad_imports import App, Gui  # ← Pas d'erreur !")
+    print("   from freecad.AirPlaneDesign.freecad_imports import App, Gui  # ← Pas d'erreur !")
     print("   Gui.activeWorkbench()  # ← Autocomplétion complète !")
     print("   App.newDocument()      # ← Autocomplétion complète !")
 
@@ -134,7 +134,7 @@ def instructions_utilisation():
     print("   import FreeCAD")
     print("")
     print("2. Par :")
-    print("   from freecad_imports import App, Gui, Vector, Part, Console")
+    print("   from freecad.AirPlaneDesign.freecad_imports import App, Gui, Vector, Part, Console")
     print("")
     print("3. Puis utilisez :")
     print("   - App au lieu de FreeCAD")

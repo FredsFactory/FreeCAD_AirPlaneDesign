@@ -14,6 +14,8 @@ def debug_module_icon_paths():
         os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.dirname(plane_module_file)))
         ),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
@@ -25,6 +27,8 @@ def debug_module_icon_paths():
         os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.dirname(wing_module_file)))
         ),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
@@ -36,6 +40,8 @@ def debug_module_icon_paths():
         os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.dirname(wpanel_module_file)))
         ),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
@@ -47,7 +53,9 @@ def debug_module_icon_paths():
         os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.dirname(nacelle_module_file)))
         ),
-        "resources",
+        "freecad",
+    "AirPlaneDesign",
+    "resources",
     )
     apWB_icons_path = os.path.join(apWB_resources_path, "icons")
     nacelle_icon = os.path.join(apWB_icons_path, "nacelle.png")

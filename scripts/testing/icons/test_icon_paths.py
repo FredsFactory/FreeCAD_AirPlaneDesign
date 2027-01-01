@@ -16,6 +16,8 @@ def test_icon_paths():
     module_plane_path = os.path.join(base_path, "App", "modules", "airPlanePlane")
     icons_path_from_plane = os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(module_plane_path))),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
@@ -24,6 +26,8 @@ def test_icon_paths():
     module_wing_path = os.path.join(base_path, "App", "modules", "airPlaneWing")
     icons_path_from_wing = os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(module_wing_path))),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
@@ -33,14 +37,16 @@ def test_icon_paths():
     module_nacelle_path = os.path.join(base_path, "App", "modules", "airPlaneNacelle")
     icons_path_from_nacelle = os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(module_nacelle_path))),
+        "freecad",
+        "AirPlaneDesign",
         "resources",
         "icons",
     )
     nacelle_icon = os.path.join(icons_path_from_nacelle, "nacelle.png")
 
     # Test des icônes de rechargement
-    reload_icon = os.path.join(base_path, "resources", "icons", "reload.svg")
-    auto_reload_icon = os.path.join(base_path, "resources", "icons", "auto_reload.svg")
+    reload_icon = os.path.join(base_path, "freecad", "AirPlaneDesign", "resources", "icons", "reload.svg")
+    auto_reload_icon = os.path.join(base_path, "freecad", "AirPlaneDesign", "resources", "icons", "auto_reload.svg")
 
     icons_to_test = [
         ("plane.png", plane_icon),

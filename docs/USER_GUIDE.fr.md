@@ -59,7 +59,7 @@ Le menu **Air Plane Design** contient toutes les commandes, par groupes (le plan
 4. **Double-cliquez sur l'aile** pour changer son profil, sa forme en plan et ses nervures, et pour ajouter de la structure.
 5. **Double-cliquez sur une nervure** pour changer son profil ou lui donner une épaisseur.
 
-![Une aile faite avec l'assistant](../resources/WingResult.png)
+![Une aile faite avec l'assistant](../freecad/AirPlaneDesign/resources/WingResult.png)
 
 ## Créer un avion
 
@@ -185,11 +185,11 @@ Utilisez **Créer une nervure** et choisissez un profil dans la boîte :
 
 Un mauvais choix (sélection vide, dossier, code NACA faux, trop peu de points) est refusé par un message et rien n'est créé.
 
-![Boîte de création de nervure](../resources/RIBSGUI1.png)
+![Boîte de création de nervure](../freecad/AirPlaneDesign/resources/RIBSGUI1.png)
 
-![Générateur NACA](../resources/RibGUI.png)
+![Générateur NACA](../freecad/AirPlaneDesign/resources/RibGUI.png)
 
-L'atelier fournit des profils dans [`wingribprofil`](../wingribprofil/), dont l'[Eppler 205](../wingribprofil/e205.dat) et l'[Eppler 207](../wingribprofil/e207.dat). Pour ajouter un profil à la liste, placez son fichier `.dat` dans ce dossier.
+L'atelier fournit des profils dans [`wingribprofil`](../freecad/AirPlaneDesign/wingribprofil/), dont l'[Eppler 205](../freecad/AirPlaneDesign/wingribprofil/e205.dat) et l'[Eppler 207](../freecad/AirPlaneDesign/wingribprofil/e207.dat). Pour ajouter un profil à la liste, placez son fichier `.dat` dans ce dossier.
 
 ### Modifier une nervure
 

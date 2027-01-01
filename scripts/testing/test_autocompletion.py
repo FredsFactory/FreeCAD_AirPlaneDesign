@@ -6,7 +6,7 @@ Testez en tapant "App." ou "Vector." pour voir les suggestions d'autocomplétion
 """
 
 # Import pour l'autocomplétion
-from freecad_imports import App, Gui, Vector, Placement, Part, Draft, Console
+from freecad.AirPlaneDesign.freecad_imports import App, Gui, Vector, Placement, Part, Draft, Console
 
 def test_autocompletion():
     """

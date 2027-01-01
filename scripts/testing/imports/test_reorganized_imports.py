@@ -11,16 +11,16 @@ def test_imports():
 
     try:
         # Test de l'import principal qui posait problème
-        from airplanedesign.modules.airPlaneWing.airPlaneWPanel import WingPanel
+        from freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWPanel import WingPanel
 
         print("✅ airPlaneWPanel importé avec succès")
 
         # Test des autres imports
-        from airplanedesign.modules.airPlaneWing.airPlaneWingUI import WingEditorPanel
+        from freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWingUI import WingEditorPanel
 
         print("✅ airPlaneWingUI importé avec succès")
 
-        from airplanedesign.modules.airPlaneWing.airPlaneWing import Wing
+        from freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWing import Wing
 
         print("✅ airPlaneWing importé avec succès")
 

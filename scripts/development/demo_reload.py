@@ -5,7 +5,7 @@ Modifiez ce fichier pour tester le rechargement automatique !
 """
 
 # Import des modules FreeCAD avec autocomplétion (plus d'erreur d'import !)
-from freecad_imports import App, Console
+from freecad.AirPlaneDesign.freecad_imports import App, Console
 
 def demo_function():
     """Fonction de démonstration - modifiez ce message pour tester le rechargement"""

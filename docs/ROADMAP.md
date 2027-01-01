@@ -1,4 +1,4 @@
-# AirPlaneDesign — Roadmap V0.7 → V0.8.7
+# AirPlaneDesign — Roadmap V0.7 → V1.0
 
 *Status: **proposal to validate** (2026-12-21), reviewed adversarially (21 findings applied). Produced with the ecc `blueprint` skill. Each milestone splits into one-PR steps that can be verified alone; the detailed plan of a milestone is written in `docs/` when it starts (like `WIZARD_PLAN.md`). Starting point: release 0.6.2, [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md). English first, version française plus bas.*
 
@@ -16,10 +16,10 @@
 | **0.8.3** | Three-view underlays, scale | Medium–High | 0.8.1 | done 2026-12-25 |
 | **0.8.4** | Aircraft wizard: description, three views, wing + tail generation | Medium | 0.8.3 | released 2026-12-28, tag `V0.8.4` (8.4.4 to do) |
 | **0.8.4b** | Lighter structures (lightening holes in ribs and combs, remaining material), flaps and ailerons | Medium–High | 0.8.1, 0.8.4 | done 2026-12-28 (8.4b.5 and 8.4b.6 taken over by 0.8.6) |
-| **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 | to do |
+| **0.8.5** | Replace XFoil by flexfoil (Rust) | High | spike in 0.7; step 8.5.6 needs 0.8.1 | in progress: XFoil removed (8.5.6), spike started; backend to do |
 | **0.8.6** | Control surfaces (wing and tail), manufacturing tab: traditional build with building tabs, 3D printing, hot-wire cutting | High | 0.8.4 | in progress: 8.6.0 to 8.6.6 and 8.6.11 done (8.6.3 partly); 8.6.7 to 8.6.10 to do |
 | **0.8.7** | Fuselage (shape and structure) and recomputation of all model quantities | High | 0.8.3 | done 2026-12-31, **beta** (0.8.7-beta#3); open: 8.7.20 |
-| **0.9** | Wing as its own container (no more `App::Part`); conformity to the FreeCAD addon rules | High | 0.8.7 | to do |
+| **0.9** | Wing as its own container (no more `App::Part`); conformity to the FreeCAD addon rules | High | 0.8.7 | in progress: 9.1 done; 9.0 not started |
 | *1.0 (proposed)* | German + remaining messages | Low | 0.9 | proposed, not started |
 
 Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the milestone of the control surfaces and manufacturing (decided 2026-12-28).
@@ -177,12 +177,12 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 
 | Step | Content | Verification | Status |
 |------|---------|--------------|---|
-| 8.5.1 | *(7.9 postponed to here)* spike and go / no-go | decision document | to do |
+| 8.5.1 | *(7.9 postponed to here)* spike and go / no-go | decision document | in progress: technical go on macOS arm64 (2027-01-01); licence and decision document open |
 | 8.5.2 | **`analysis/` abstraction:** `Analyzer` interface (real polar over alpha, Cl / Cd / Cm, Reynolds, Mach); write a **characterisation test of the current XFoil first** (it is missing) | new tests, behaviour recorded | to do |
 | 8.5.3 | **flexfoil backend** behind the interface; lazy loading, clear message if missing | polar of a reference profile | to do |
 | 8.5.4 | **Parity** against a reference that exists: an external `xfoil` executable or published polars (not the x86_64 library, which does not run on arm64); differences and tolerances documented | table of differences in `docs/baseline/` | to do |
 | 8.5.5 | **Distribution:** wheels or binaries per platform, or install on demand (the Addon Manager does not install wheels); offline behaviour; `package.xml` | tested on macOS arm64 and one other platform | to do |
-| 8.5.6 | **XFoil removal:** delete `libxfoil.dylib`, `airplanedesign/xfoil/` and dead code; rib-editor button on `Analyzer` (needs the reshaped editor of 0.8.1) | no reference to `libxfoil`; `verify_all.py` green | to do |
+| 8.5.6 | **XFoil removal:** delete `libxfoil.dylib`, `airplanedesign/xfoil/` and dead code; rib-editor button on `Analyzer` (needs the reshaped editor of 0.8.1) | no reference to `libxfoil`; `verify_all.py` green | done 2027-01-01, before 8.5.2 to 8.5.5; no button until the backend exists |
 
 **Risks.** Shipping a Rust binary in a FreeCAD workbench; results will not equal XFoil's (decide the acceptable difference *before* removing it); if the spike is negative, fall back to phase 8.
 
@@ -260,7 +260,7 @@ Numbers 0.8.2 / 0.8.4 stay free for fixes between milestones; 0.8.6 is the miles
 | 9.1.3 | `package.xml` (e-mail, licence, icon, namespace, author, Python, readme) and `SECURITY.md` | done but the maintainer e-mail |
 | 9.1.4 | No more `sys.path` change; `getGlobalPlacement()` | done |
 | 9.1.5 | Cleaning: Ruff configured, silent `except`, colours, `resource.qrc`, `__del__`, `.gitattributes` | done |
-| 9.1.6 | Layout `freecad/AirPlaneDesign/`: the last step, on its own, with aliases for the class paths saved in documents | to do |
+| 9.1.6 | Layout `freecad/AirPlaneDesign/`: the last step, on its own, with aliases for the class paths saved in documents | done |
 
 ## V1.0 (proposed) — Full localisation
 
@@ -304,10 +304,10 @@ German; localisation phase 3 (messages of `core/profile`, `wizardBuild`, planfor
 | **0.8.3** | Plans 3 vues en calque, échelle | Moyen–Élevé | 0.8.1 | faite le 25/12/2026 |
 | **0.8.4** | Assistant de création d'un aéronef : description, trois vues, génération de l'aile et de l'empennage | Moyen | 0.8.3 | publiée le 28/12/2026, étiquette `V0.8.4` (8.4.4 à faire) |
 | **0.8.4b** | Structures allégées (évidements des nervures et des peignes, matière restante), volets et ailerons | Moyen–Élevé | 0.8.1, 0.8.4 | faite le 28/12/2026 (8.4b.5 et 8.4b.6 reprises par la 0.8.6) |
-| **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 | à faire |
+| **0.8.5** | Remplacer XFoil par flexfoil (Rust) | Élevé | spike en 0.7 ; l'étape 8.5.6 exige la 0.8.1 | en cours : XFoil retiré (8.5.6), spike commencé ; moteur à faire |
 | **0.8.6** | Gouvernes (aile et empennage), onglet Fabrication : construction classique avec talons, impression 3D, découpe au fil chaud | Élevé | 0.8.4 | en cours : 8.6.0 à 8.6.6 et 8.6.11 faites (8.6.3 en partie) ; 8.6.7 à 8.6.10 à faire |
 | **0.8.7** | Fuselage (forme et structure) et recalcul de toutes les grandeurs du modèle | Élevé | 0.8.3 | faite le 31/12/2026, **bêta** (0.8.7-beta#3) ; reste : 8.7.20 |
-| **0.9** | Aile conteneur d'elle-même (plus d'`App::Part`) ; conformité aux règles des addons FreeCAD | Élevé | 0.8.7 | à faire |
+| **0.9** | Aile conteneur d'elle-même (plus d'`App::Part`) ; conformité aux règles des addons FreeCAD | Élevé | 0.8.7 | en cours : 9.1 faite ; 9.0 non commencée |
 | *1.0 (proposé)* | Allemand + messages restants | Faible | 0.9 | proposé, non commencé |
 
 Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 0.8.6 est le jalon des gouvernes et de la fabrication (décidé le 28/12/2026).
@@ -465,12 +465,12 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 
 | Étape | Contenu | Vérification | État |
 |-------|---------|--------------|---|
-| 8.5.1 | *(7.9 reportée ici)* spike et go / no-go | document de décision | à faire |
+| 8.5.1 | *(7.9 reportée ici)* spike et go / no-go | document de décision | en cours : go technique sur macOS arm64 (01/01/2027) ; licence et document de décision à faire |
 | 8.5.2 | **Abstraction `analysis/` :** interface `Analyzer` (vraie polaire sur alpha, Cl / Cd / Cm, Reynolds, Mach) ; écrire d'abord un **test de caractérisation du XFoil actuel** (il manque) | nouveaux tests, comportement enregistré | à faire |
 | 8.5.3 | **Backend flexfoil** derrière l'interface ; chargement paresseux, message clair s'il manque | polaire d'un profil de référence | à faire |
 | 8.5.4 | **Parité** contre une référence qui existe : un exécutable `xfoil` externe ou des polaires publiées (pas la bibliothèque x86_64, qui ne tourne pas sur arm64) ; écarts et tolérances documentés | tableau d'écarts dans `docs/baseline/` | à faire |
 | 8.5.5 | **Distribution :** roues ou binaires par plateforme, ou installation à la demande (l'Addon Manager n'installe pas de roues) ; comportement hors ligne ; `package.xml` | testé sur macOS arm64 et une autre plateforme | à faire |
-| 8.5.6 | **Retrait de XFoil :** supprimer `libxfoil.dylib`, `airplanedesign/xfoil/` et le code mort ; bouton de l'éditeur de nervure branché sur `Analyzer` (demande l'éditeur refondu de la 0.8.1) | plus aucune référence à `libxfoil` ; `verify_all.py` vert | à faire |
+| 8.5.6 | **Retrait de XFoil :** supprimer `libxfoil.dylib`, `airplanedesign/xfoil/` et le code mort ; bouton de l'éditeur de nervure branché sur `Analyzer` (demande l'éditeur refondu de la 0.8.1) | plus aucune référence à `libxfoil` ; `verify_all.py` vert | faite le 01/01/2027, avant les 8.5.2 à 8.5.5 ; pas de bouton tant que le moteur manque |
 
 **Risques.** Distribuer un binaire Rust dans un workbench FreeCAD ; les résultats ne seront pas ceux de XFoil (décider l'écart acceptable *avant* de le retirer) ; si le spike est négatif, repli sur la phase 8.
 
@@ -548,7 +548,7 @@ Les numéros 0.8.2 / 0.8.4 restent libres pour les correctifs entre jalons ; la 
 | 9.1.3 | `package.xml` (e-mail, licence, icône, espace de noms, auteur, Python, readme) et `SECURITY.md` | faite sauf le courriel du mainteneur |
 | 9.1.4 | Plus de modification de `sys.path` ; `getGlobalPlacement()` | faite |
 | 9.1.5 | Nettoyage : Ruff configuré, `except` muets, couleurs, `resource.qrc`, `__del__`, `.gitattributes` | faite |
-| 9.1.6 | Structure `freecad/AirPlaneDesign/` : en dernier, seule, avec des alias pour les chemins de classes enregistrés dans les documents | à faire |
+| 9.1.6 | Structure `freecad/AirPlaneDesign/` : en dernier, seule, avec des alias pour les chemins de classes enregistrés dans les documents | faite |
 
 ## V1.0 (proposé) — Localisation complète
 

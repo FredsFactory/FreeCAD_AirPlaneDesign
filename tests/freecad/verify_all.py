@@ -43,7 +43,7 @@ def shape_rec(o):
 
 
 def fresh_modules():
-    for m in [m for m in sys.modules if m.split(".")[0] in PURGE]:
+    for m in [m for m in sys.modules if m.split(".")[0] in PURGE or m.startswith("freecad.AirPlaneDesign")]:
         del sys.modules[m]
 
 
@@ -104,8 +104,8 @@ check("pre-rename: save/reload identical", got2 == got and not inv2)
 xml = zipfile.ZipFile(out).read("Document.xml").decode()
 mods = sorted(set(re.findall(r'module="([^"]*)"', xml)))
 print("INFO module paths written by save:", mods)
-check("saved module paths are not the legacy 'App.' ones" if "airplanedesign" in sys.modules or any(m.startswith("airplanedesign") for m in mods) else "saved module paths (info)",
-      True if not any(m.startswith("airplanedesign") for m in mods) else not any(m.startswith("App.") for m in mods))
+check("saved module paths are the current ones, not the former 'App.' or 'airplanedesign.'",
+      not any(m.startswith(("App.", "airplanedesign.")) for m in mods), mods)
 
 # 3. rib baseline
 ref = json.load(open(BASE + "/docs/baseline/ribs_baseline.json"))
@@ -1115,7 +1115,7 @@ with quiet():
     wing = _WB6.buildWing(d, [{"span": 400, "root_chord": 250, "tip_chord": 200, "ribs": 2}], profile="NACA 2412")
     d.recompute(); _ST6.addStructureProperty(wing)
     spar = _ST6.addSpar(wing, "strip", orientation="chord"); _ST6.addComb(wing, chord=60.0); d.recompute()
-    qm = os.path.join(os.path.dirname(os.path.dirname(_AP.__file__)), "translations", "AirPlaneDesign_fr.qm")
+    qm = os.path.join(os.path.dirname(_AP.__file__), "translations", "AirPlaneDesign_fr.qm")
     translator = _Qc4.QTranslator()
     loaded = translator.load(qm)
     nostore = type("NoStore", (), {"get": lambda self: None, "set": lambda self, state: None})()

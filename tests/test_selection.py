@@ -95,6 +95,6 @@ def test_the_rib_command_takes_the_first_selected_rib_and_only_a_rib():
 
 def test_every_reason_has_a_message_the_commands_can_show():
     """The editing commands show the text of the reason they get: a reason without a text would raise at the click."""
-    source = (pathlib.Path(__file__).resolve().parent.parent / "airplanedesign" / "modules" / "airPlaneWing" / "editCommands.py").read_text(encoding="utf-8")
+    source = (pathlib.Path(__file__).resolve().parent.parent / "freecad" / "AirPlaneDesign" / "modules" / "airPlaneWing" / "editCommands.py").read_text(encoding="utf-8")
     for name in ("NO_SELECTION", "NOT_A_WING_PART", "NOT_A_RIB"):
         assert re.search(r"SEL\.%s:" % name, source), name

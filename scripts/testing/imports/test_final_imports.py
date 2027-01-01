@@ -16,13 +16,13 @@ def test_imports_final():
     os.chdir(base_path)
 
     modules_to_test = [
-        ("airplanedesign.modules.airPlaneWing.airPlanePanel", "airPlanePanel"),
-        ("airplanedesign.modules.airPlaneRib.airPlaneRib", "airPlaneRib"),
-        ("airplanedesign.modules.airPlanePlane.airPlanePlane", "airPlanePlane"),
-        ("airplanedesign.modules.airPlaneWing.airPlaneWPanel", "airPlaneWPanel"),
-        ("airplanedesign.modules.airPlaneWing.airPlaneWing", "airPlaneWing"),
-        ("airplanedesign.modules.airPlaneWing.airPlaneWingWizard", "airPlaneWingWizard"),
-        ("airplanedesign.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneNacelle"),
+        ("freecad.AirPlaneDesign.modules.airPlaneWing.airPlanePanel", "airPlanePanel"),
+        ("freecad.AirPlaneDesign.modules.airPlaneRib.airPlaneRib", "airPlaneRib"),
+        ("freecad.AirPlaneDesign.modules.airPlanePlane.airPlanePlane", "airPlanePlane"),
+        ("freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWPanel", "airPlaneWPanel"),
+        ("freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWing", "airPlaneWing"),
+        ("freecad.AirPlaneDesign.modules.airPlaneWing.airPlaneWingWizard", "airPlaneWingWizard"),
+        ("freecad.AirPlaneDesign.modules.airPlaneNacelle.airPlaneNacelle", "airPlaneNacelle"),
     ]
 
     all_success = True

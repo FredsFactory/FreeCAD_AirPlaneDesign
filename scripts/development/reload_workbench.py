@@ -7,13 +7,13 @@ import os
 
 
 def reload_workbench():
-    """Reload the workbench code (delegates to ``airplanedesign.live``).
+    """Reload the workbench code (delegates to ``freecad.AirPlaneDesign.live``).
 
     Commands are proxies that follow the reloaded code; documents that are
     already open keep their old object classes: re-open them.
     """
     try:
-        import airplanedesign.live as live
+        import freecad.AirPlaneDesign.live as live
     except ImportError:
         print("FreeCAD non disponible - rechargement en mode test")
         return False
