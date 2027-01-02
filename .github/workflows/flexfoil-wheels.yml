@@ -1,0 +1,84 @@
+name: flexfoil wheels
+
+# Builds the FlexFoil solver (roadmap 8.5.5) for the Python of FreeCAD: one abi3 wheel per platform, for Python 3.11
+# and later. Started by hand only. Nothing is published: the wheels stay as artifacts of the run. Do not add a release
+# step before the licence of FlexFoil is confirmed (it describes itself as a port of XFOIL, which is GPL).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # the published sources, pinned: a new version means a new URL and a new digest
+  SDIST_URL: https://files.pythonhosted.org/packages/a1/54/c3cff46b9202a78c6d358356c4d6efce7569b0749996ea48084923dae627/flexfoil-1.1.6.tar.gz
+  SDIST_SHA256: cf703b72fccc29c365dc6064a8f4608ee5f1b4889314265116edec22de8744b1
+  SDIST_DIR: flexfoil-1.1.6
+
+jobs:
+  wheel:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-arm64, runner: macos-15, interpreter: python }
+          - { platform: macos-x86_64, runner: macos-15-intel, interpreter: python }
+          - { platform: windows-x86_64, runner: windows-latest, interpreter: python }
+          - { platform: linux-x86_64, runner: ubuntu-latest, interpreter: python3.11 }
+          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, interpreter: python3.11 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Fetch and verify the sources
+        run: |
+          curl -fsSL --retry 3 -o sdist.tar.gz "$SDIST_URL"
+          python -c 'import hashlib,os,sys; d=hashlib.sha256(open("sdist.tar.gz","rb").read()).hexdigest(); sys.exit(0 if d==os.environ["SDIST_SHA256"] else "digest mismatch: "+d)'
+          tar -xzf sdist.tar.gz
+
+      - name: Drop the unused entries of the published lock
+        run: |
+          cp "$SDIST_DIR/Cargo.lock" published.lock
+          cargo metadata --format-version 1 --manifest-path "$SDIST_DIR/Cargo.toml" > /dev/null
+          python scripts/flexfoil/check_lock.py published.lock "$SDIST_DIR/Cargo.lock"
+
+      - name: Build the wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: v1.17.3
+          rust-toolchain: "1.101.0"
+          manylinux: auto
+          working-directory: ${{ env.SDIST_DIR }}
+          # abi3 is a feature of PyO3: the sources are built unchanged
+          args: --release --locked --features pyo3/abi3-py311 --interpreter ${{ matrix.interpreter }} --out dist
+
+      # the point of abi3: the wheel built with 3.11 must also run with the Python of a recent FreeCAD
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Check the wheel with Python 3.13
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python -m pip install numpy
+          python -m pip install --no-deps --target site "$SDIST_DIR"/dist/*.whl
+          python scripts/flexfoil/check_wheel.py site
+
+      - name: Write the digests
+        working-directory: ${{ env.SDIST_DIR }}/dist
+        run: python -c 'import glob,hashlib; [print(hashlib.sha256(open(f,"rb").read()).hexdigest()+"  "+f) for f in glob.glob("*.whl")]' | tee SHA256SUMS-${{ matrix.platform }}.txt
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: flexfoil-${{ matrix.platform }}
+          path: ${{ env.SDIST_DIR }}/dist/
+          if-no-files-found: error
+          retention-days: 7

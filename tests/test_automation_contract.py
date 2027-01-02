@@ -83,6 +83,7 @@ CONTRACT = {
     "split_fuselage_segment": "(fuselage, segment, document=None)",
     "duplicate_fuselage_segment": "(fuselage, segment, document=None)",
     "delete_fuselage_segment": "(fuselage, segment, document=None)",
+    "analyze_profile": "(profile, reynolds, alpha_start=-4.0, alpha_end=14.0, alpha_step=1.0, mach=0.0, ncrit=9.0, document=None)",
 }
 
 

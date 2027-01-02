@@ -19,7 +19,7 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
            "duplicate_fuselage_former", "move_fuselage_former", "regenerate_fuselage_formers", "move_fuselage_former_to_wing", "set_fuselage_manufacturing", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
-           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "analyze_profile", "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
 
 
 def _global_placement(obj):
@@ -1279,3 +1279,46 @@ def duplicate_fuselage_segment(fuselage, segment, document=None):
 def delete_fuselage_segment(fuselage, segment, document=None):
     """Remove a segment (the next one takes its length; the last one is cut off), as ONE undo step. Returns as ``list_fuselage_segments``."""
     return _edit_segments(fuselage, document, "removeSegment", int(segment))
+
+
+def _profile_spec(profile, document):
+    """The ``core.profile`` spec of ``profile``: a NACA code, the path of a ``.dat`` file, else the name of a rib."""
+    import os
+    import re
+
+    text = str(profile).strip()
+    code = re.fullmatch(r"(?:NACA)?\s*(\d{4,5})", text, re.IGNORECASE)
+    if code:
+        return {"source": "naca", "naca": code.group(1), "points": 60}
+    if text.lower().endswith(".dat"):
+        return {"source": "dat", "dat": text}
+    try:
+        doc = _document(document)
+        rib = _rib(doc, text)
+    except (ImportError, LookupError):
+        raise LookupError("unknown profile %r: give a NACA code, the path of a .dat file or the name of a rib" % text) from None
+    from freecad.AirPlaneDesign.modules.airPlaneRib import ribProfile
+
+    return ribProfile.specOfRib(rib)
+
+
+def analyze_profile(profile, reynolds, alpha_start=-4.0, alpha_end=14.0, alpha_step=1.0, mach=0.0, ncrit=9.0, document=None):
+    """Polar of a profile, computed by FlexFoil; nothing in the document changes. ``profile``: a NACA code (``"NACA 2412"``),
+    the path of a ``.dat`` file or the name of a rib (its blend with another profile is not taken into account);
+    ``reynolds``: on the chord; angles in degrees, ``alpha_end`` included. Returns ``{"ok", "profile", "reynolds", "mach",
+    "ncrit", "engine", "points": [{"alpha", "cl", "cd", "cm", "x_tr_upper", "x_tr_lower"}], "failed": [alphas that did not
+    converge], "cl_max", "cd_min" (None when no point converged)}``."""
+    try:
+        from freecad.AirPlaneDesign.analysis import analyzer
+        from freecad.AirPlaneDesign.core import profile as profiles
+
+        alphas = analyzer.sweep(alpha_start, alpha_end, alpha_step)
+        reynolds, mach, ncrit = analyzer.check_conditions(reynolds, mach, ncrit)
+        spec = _profile_spec(profile, document)
+        result = analyzer.FlexFoilAnalyzer().polar(profiles.points(spec), reynolds, alphas, mach, ncrit)
+        return {"ok": True, "profile": profiles.profile_name(spec), "reynolds": reynolds, "mach": mach, "ncrit": ncrit,
+                "engine": result["engine"], "points": result["points"], "failed": result["failed"],
+                "cl_max": max((p["cl"] for p in result["points"]), default=None),
+                "cd_min": min((p["cd"] for p in result["points"]), default=None)}
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)

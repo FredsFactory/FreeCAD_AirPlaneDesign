@@ -20,6 +20,7 @@ UI_MODULES = [
     "freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py",
     "freecad/AirPlaneDesign/modules/airPlaneStructure/structureEditor.py",
     "freecad/AirPlaneDesign/propertyform.py",
+    "freecad/AirPlaneDesign/analysis/polarDialog.py",
 ]
 ENUM_NAMES = {"SIDES", "KINDS", "ZMODES", "REFS", "BESIDE", "ORIENTATIONS", "KEY_ORIENTATIONS"}
 

@@ -352,6 +352,16 @@ class RibForm(QtWidgets.QWidget):
             scope_row.addWidget(b)
         outer.addWidget(scope_box)
 
+        polar_row = QtWidgets.QHBoxLayout()
+        self.polarButton = QtWidgets.QPushButton(translate("RibEditor", "Polar..."))
+        self.polarButton.setObjectName("polarButton")
+        self.polarButton.setAutoDefault(False)
+        self.polarButton.setToolTip(translate("RibEditor", "Lift and drag of the profile shown, computed by FlexFoil"))
+        self.polarButton.clicked.connect(self.showPolar)
+        polar_row.addWidget(self.polarButton)
+        polar_row.addStretch(1)
+        outer.addLayout(polar_row)
+
         self.applyButton = None
         if buttons:
             row = QtWidgets.QHBoxLayout()
@@ -368,6 +378,16 @@ class RibForm(QtWidgets.QWidget):
         self._load()
         self._scopeChanged()
         self.panel.refresh()
+
+    def showPolar(self):
+        """The polar of the profile as set in the panel, applied or not."""
+        from freecad.AirPlaneDesign.analysis.polarDialog import PolarDialog
+
+        problem = self.panel.error()
+        if problem:
+            QtWidgets.QMessageBox.warning(self, translate("RibEditor", "Polar..."), problem)
+            return
+        PolarDialog(self.panel.spec(), self).exec_()
 
     def __getattr__(self, name):
         # the profile widgets (nacaEdit, chordSpin, scene...) live in the panel

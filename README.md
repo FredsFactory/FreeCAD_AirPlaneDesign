@@ -49,6 +49,7 @@ See the [FreeCAD Addon Manager documentation](https://github.com/FreeCAD/FreeCAD
 
 See the [user guide](docs/USER_GUIDE.md) for ribs, profiles, cavity voids and development tools. More examples and tutorials:
 
+- [Installing FlexFoil for the profile polars](docs/FLEXFOIL.md) ([français](docs/FLEXFOIL.fr.md))
 - [Wing wizard tutorial](docs/WIZARD_TUTORIAL.md)
 - [Plans tutorial: an aircraft from its three views](docs/PLANS_TUTORIAL.md)
 - [Wing structure tutorial](docs/STRUCTURE_TUTORIAL.md)
