@@ -8,7 +8,7 @@ description: Change the thickness of a rib of an AirPlaneDesign wing and check t
 Two ways, the same result. **You write and diagnose; the script decides pass or fail** — read its `RESULT` JSON and
 `ALL OK` / `FAILED`, never judge from a screenshot.
 
-## 1. Without the interface — the facade (`airplanedesign/automation.py`, `API_VERSION` 1)
+## 1. Without the interface — the facade (`airplanedesign/automation.py`, `API_VERSION` 2)
 
 Call only these functions (names in, JSON out, `{"ok": false, "error": "..."}` for a wrong request, nothing half applied):
 

@@ -10,7 +10,7 @@
 
 ``model_quantities(plane)`` will join them with the fuselage (0.8.7)."""
 
-API_VERSION = 1
+API_VERSION = 2
 
 __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "apply_planform", "check_wing", "wing_quantities", "set_root_incidence", "set_wing_role", "wrap_wing_in_frame", "set_frame_placement", "set_wing_symmetry", "describe_plane", "set_panel_rib_thickness",
            "build_aircraft", "list_structure", "add_spar", "add_key", "add_comb", "add_lightening", "add_control_surface", "add_all_moving", "set_structure",
@@ -19,7 +19,8 @@ __all__ = ["API_VERSION", "create_wing", "list_panels", "set_rib_thickness", "ap
            "remove_building_tabs", "create_fuselage", "set_fuselage", "describe_fuselage", "fuselage_from_outlines", "propose_fuselage_outlines", "assemble_aircraft", "create_fuselage_structure", "describe_fuselage_structure", "export_fuselage_parts", "model_quantities", "set_model_data", "export_model_quantities", "list_fuselage_segments", "set_fuselage_segment", "split_fuselage_segment",
            "duplicate_fuselage_segment", "delete_fuselage_segment",
            "duplicate_fuselage_former", "move_fuselage_former", "regenerate_fuselage_formers", "move_fuselage_former_to_wing", "set_fuselage_manufacturing", "reinforce_fuselage_formers", "set_fuselage_building_tabs", "set_fuselage_hatch", "delete_fuselage_hatch",
-           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer"]
+           "set_fuselage_canopy", "delete_fuselage_canopy", "add_fuselage_former", "set_fuselage_former", "delete_fuselage_former", "set_fuselage_segment_formers", "make_fuselage_segment_former", "add_fuselage_stringer", "set_fuselage_stringer", "delete_fuselage_stringer",
+           "station_schedule", "section_coords_mm", "station_point", "station_points"]
 
 
 def _global_placement(obj):
@@ -1279,3 +1280,135 @@ def duplicate_fuselage_segment(fuselage, segment, document=None):
 def delete_fuselage_segment(fuselage, segment, document=None):
     """Remove a segment (the next one takes its length; the last one is cut off), as ONE undo step. Returns as ``list_fuselage_segments``."""
     return _edit_segments(fuselage, document, "removeSegment", int(segment))
+
+
+def _finite_number(value, name):
+    """``value`` as a float, refusing non-finite numbers (NaN, infinities)."""
+    import math
+
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("%s must be finite, got %r" % (name, value))
+    return number
+
+
+def _finite_result(answer):
+    """Refuse a computed result whose numbers overflowed to non-finite values."""
+    import json
+
+    try:
+        json.dumps(answer, allow_nan=False)
+    except ValueError:
+        raise ValueError("computed result is not finite")
+    return answer
+
+
+def station_schedule(root_chord_mm, tip_chord_mm, half_span_mm, root_twist_deg,
+                     tip_twist_deg, sweep_deg, n_stations=2):
+    """Straight-taper station schedule as plain JSON data (``API_VERSION`` 2: signatures and
+    result keys changed from the unreleased 1.x helpers):
+    ``{"ok", "stations": [{"station_mm", "x_ref_mm", "twist_deg", "sign", "chord_mm"}]}``,
+    root (``s = 0``) to tip (``s = half_span_mm``), starboard half (``sign`` 1.0). Workbench
+    frame: span along Y (``station_mm`` is the spanwise distance from the root), chord and
+    quarter-chord sweep along X (``x_ref_mm = tan(sweep_deg) * s``). Angles are in degrees and
+    the twist interpolates linearly from ``root_twist_deg`` to ``tip_twist_deg`` (the panel
+    ``TipTwist`` convention). ``n_stations >= 2`` samples the law inclusively at both ends; the
+    default returns the two end stations. Chords and half-span must be positive and every
+    number finite. Pure math: no document, no FreeCAD objects, every value a plain number."""
+    try:
+        import math
+
+        root_chord_mm = _finite_number(root_chord_mm, "root_chord_mm")
+        tip_chord_mm = _finite_number(tip_chord_mm, "tip_chord_mm")
+        half_span_mm = _finite_number(half_span_mm, "half_span_mm")
+        root_twist_deg = _finite_number(root_twist_deg, "root_twist_deg")
+        tip_twist_deg = _finite_number(tip_twist_deg, "tip_twist_deg")
+        sweep_deg = _finite_number(sweep_deg, "sweep_deg")
+        n_stations = _finite_number(n_stations, "n_stations")
+        if n_stations != int(n_stations) or n_stations < 2:
+            raise ValueError("n_stations must be an integer >= 2, got %r"
+                             % (n_stations,))
+        n_stations = int(n_stations)
+        if half_span_mm <= 0:
+            raise ValueError("half_span_mm must be > 0, got %r" % (half_span_mm,))
+        if root_chord_mm <= 0 or tip_chord_mm <= 0:
+            raise ValueError("chords must be > 0, got root %r tip %r"
+                             % (root_chord_mm, tip_chord_mm))
+        stations = []
+        for i in range(n_stations):
+            s = half_span_mm * i / (n_stations - 1)
+            stations.append({
+                "station_mm": s,
+                "x_ref_mm": math.tan(math.radians(sweep_deg)) * s,
+                "twist_deg": root_twist_deg + (tip_twist_deg - root_twist_deg)
+                * (s / half_span_mm),
+                "sign": 1.0,
+                "chord_mm": root_chord_mm + (tip_chord_mm - root_chord_mm)
+                * (s / half_span_mm),
+            })
+        return _finite_result({"ok": True, "stations": stations})
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def section_coords_mm(coords, chord_mm):
+    """Unit-chord section -> section-plane ``[u, v]`` mm pairs as plain JSON data
+    (``API_VERSION`` 2): ``{"ok", "points": [[u, v], ...]}`` with the quarter-chord point
+    as origin (``u = (x - 0.25) * chord``, ``v = z * chord``). ``coords`` is a list of ``[x, z]``
+    unit-chord pairs, trailing edge first, upper surface to the nose, lower surface back. A
+    duplicated closing point at a sharp trailing edge is dropped (1e-12 threshold). The chord
+    must be positive and every number finite. Pure math: no FreeCAD objects."""
+    try:
+        chord_mm = _finite_number(chord_mm, "chord_mm")
+        if chord_mm <= 0:
+            raise ValueError("chord_mm must be > 0, got %r" % (chord_mm,))
+        points = [[(_finite_number(x, "x") - 0.25) * chord_mm,
+                   _finite_number(z, "z") * chord_mm] for x, z in coords]
+        if len(points) > 1 and abs(points[0][0] - points[-1][0]) < 1e-12 \
+                and abs(points[0][1] - points[-1][1]) < 1e-12:
+            points.pop()
+        return _finite_result({"ok": True, "points": points})
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def _frame_point(station_mm, x_ref_mm, twist_deg, sign, u, v):
+    """Section-plane ``(u, v)`` mm -> global ``[x, y, z]`` mm for one station frame."""
+    import math
+
+    ca, sa = math.cos(math.radians(twist_deg)), math.sin(math.radians(twist_deg))
+    return [x_ref_mm + u * ca + v * sa, sign * station_mm, -u * sa + v * ca]
+
+
+def station_point(station_mm, x_ref_mm, twist_deg, sign, u, v):
+    """One section-plane ``(u, v)`` mm point -> global ``[x, y, z]`` mm as plain JSON data
+    (``API_VERSION`` 2): ``{"ok", "point": [x, y, z]}``. Workbench frame:
+    span along Y (``sign * station_mm``), chord along +X (aft) and thickness along +Z, rotated
+    by ``twist_deg`` (degrees) about the quarter-chord point ``(x_ref_mm, sign * station_mm, 0)``.
+    Every number must be finite. Pure math: no ``FreeCAD.Placement`` or ``Wire`` is returned."""
+    try:
+        return _finite_result({"ok": True, "point": _frame_point(
+            _finite_number(station_mm, "station_mm"),
+            _finite_number(x_ref_mm, "x_ref_mm"),
+            _finite_number(twist_deg, "twist_deg"),
+            _finite_number(sign, "sign"),
+            _finite_number(u, "u"), _finite_number(v, "v"))})
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)
+
+
+def station_points(station_mm, x_ref_mm, twist_deg, sign, points):
+    """Map a list of section-plane ``[u, v]`` mm pairs through one station frame, as plain JSON
+    data (``API_VERSION`` 2): ``{"ok", "points": [[x, y, z], ...]}``. Same
+    frame law as :func:`station_point`, applied to every pair in order. Every number must be
+    finite."""
+    try:
+        station_mm = _finite_number(station_mm, "station_mm")
+        x_ref_mm = _finite_number(x_ref_mm, "x_ref_mm")
+        twist_deg = _finite_number(twist_deg, "twist_deg")
+        sign = _finite_number(sign, "sign")
+        return _finite_result({"ok": True, "points": [_frame_point(
+            station_mm, x_ref_mm, twist_deg, sign,
+            _finite_number(u, "u"), _finite_number(v, "v")) for u, v in points]})
+    except Exception as exc:  # noqa: BLE001
+        return _fail(exc)

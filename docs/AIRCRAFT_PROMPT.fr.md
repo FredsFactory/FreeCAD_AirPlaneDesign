@@ -100,12 +100,15 @@ Contrôles et livrables
 |---|---|
 | Avion entier | `build_aircraft`, `aircraft_spec`, `describe_plane` |
 | Surfaces | `create_wing`, `apply_planform`, `set_root_incidence`, `set_wing_role`, `set_wing_symmetry`, `wrap_wing_in_frame`, `set_frame_placement`, `check_wing`, `wing_quantities` |
+| Repères de station (JSON) | `station_schedule`, `section_coords_mm`, `station_point`, `station_points` |
 | Tronçons et nervures | `list_panels`, `set_panel`, `insert_panel`, `duplicate_panel`, `delete_panel`, `set_rib`, `set_rib_thickness`, `set_panel_rib_thickness` |
 | Structure et parties mobiles | `list_structure`, `add_spar`, `add_key`, `add_comb`, `add_lightening`, `add_control_surface`, `add_all_moving`, `set_structure`, `duplicate_structure`, `move_structure`, `remove_structure` |
 | Fuselage | `create_fuselage`, `set_fuselage`, `describe_fuselage`, `fuselage_from_outlines`, `propose_fuselage_outlines`, `assemble_aircraft`, `list_fuselage_segments`, `set_fuselage_segment`, `split_fuselage_segment`, `duplicate_fuselage_segment`, `delete_fuselage_segment` |
 | Couples et lisses | `create_fuselage_structure`, `describe_fuselage_structure`, `add_fuselage_former`, `set_fuselage_former`, `delete_fuselage_former`, `set_fuselage_segment_formers`, `make_fuselage_segment_former` (un couple dans un tronçon ; demander avant de le refaire), `add_fuselage_stringer`, `set_fuselage_stringer`, `delete_fuselage_stringer`, `duplicate_fuselage_former`, `move_fuselage_former`, `reinforce_fuselage_formers`, `set_fuselage_building_tabs`, `set_fuselage_hatch`, `delete_fuselage_hatch`, `set_fuselage_canopy`, `delete_fuselage_canopy`, `move_fuselage_former_to_wing`, `regenerate_fuselage_formers` (supprime et refait les couples : à demander explicitement), `set_fuselage_manufacturing` |
 | Fabrication | `set_manufacturing`, `make_building_tabs`, `remove_building_tabs`, `export_parts`, `export_fuselage_parts` |
 | Grandeurs | `model_quantities`, `set_model_data`, `export_model_quantities` |
+
+Les repères de station utilisent le repère de l'atelier : envergure sur Y, corde et flèche du quart de corde sur X, angles en degrés, et torsion interpolée linéairement de la torsion à l'emplanture à celle à l'extrémité (`TipTwist`). Les nombres non finis et les cordes non positives sont refusés en JSON.
 
 ## Pas encore possible
 
