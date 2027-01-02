@@ -6,7 +6,7 @@ from airplanedesign import live
 
 COMMANDS = [c for _m, c in live.COMMAND_MODULES]
 MENU_ONLY = [c for _m, c in live.MENU_MODULES]
-INITGUI = (pathlib.Path(__file__).resolve().parent.parent / "InitGui.py").read_text(encoding="utf-8")
+INITGUI = (pathlib.Path(__file__).resolve().parent.parent / "freecad" / "AirPlaneDesign" / "init_gui.py").read_text(encoding="utf-8")
 
 
 ALL = COMMANDS + MENU_ONLY
@@ -90,7 +90,7 @@ def test_the_menu_and_toolbar_titles_are_translated_in_the_workbench_context():
     workbench's own context the French menu kept the English title."""
     import xml.etree.ElementTree as ET
 
-    root = ET.parse(pathlib.Path(__file__).resolve().parent.parent / "translations" / "AirPlaneDesign_fr.ts").getroot()
+    root = ET.parse(pathlib.Path(__file__).resolve().parent.parent / "freecad" / "AirPlaneDesign" / "translations" / "AirPlaneDesign_fr.ts").getroot()
     contexts = {c.findtext("name"): c for c in root.iter("context")}
     messages = {m.findtext("source"): m.findtext("translation") for m in contexts["Workbench"].iter("message")}
     for title in [t for t, _c in live.MENU_SUBMENUS] + [t for t, _c in live.TOOLBARS]:

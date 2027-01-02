@@ -14,7 +14,7 @@ def test_no_code_imports_the_addon():
     pattern = re.compile(r"^\s*(import|from)\s+CurvedShapes\b", re.MULTILINE)
     offenders = [
         str(path.relative_to(ROOT))
-        for path in list((ROOT / "airplanedesign").rglob("*.py")) + [ROOT / "InitGui.py"]
+        for path in list((ROOT / "freecad" / "AirPlaneDesign").rglob("*.py")) + [ROOT / "freecad" / "AirPlaneDesign" / "init_gui.py"]
         if pattern.search(path.read_text(encoding="utf-8", errors="ignore"))
     ]
     assert offenders == []
@@ -27,7 +27,7 @@ def test_the_addon_is_not_declared_as_a_dependency():
 
 def test_the_skin_helpers_live_in_the_workbench():
     """makeSurfaceSolid, makeFace and getNormal were copied from the addon."""
-    source = (ROOT / "airplanedesign/modules/airPlaneWing/panelGeometry.py").read_text(encoding="utf-8")
+    source = (ROOT / "freecad/AirPlaneDesign/modules/airPlaneWing/panelGeometry.py").read_text(encoding="utf-8")
     for name in ("def makeSurfaceSolid(", "def makeFace(", "def getNormal("):
         assert name in source
     assert "LGPL 2.1" in source  # the licence notice of the copied code is kept

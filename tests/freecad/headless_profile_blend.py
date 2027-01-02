@@ -32,7 +32,7 @@ ROWS = [
     {"span": 600, "root_chord": 250, "tip_chord": 200, "ribs": 3},
     {"span": 400, "tip_chord": 150, "ribs": 1},
 ]
-DAT = os.path.join(ROOT, "wingribprofil")
+DAT = os.path.join(ROOT, "freecad", "AirPlaneDesign", "wingribprofil")
 
 
 def check(name, ok, detail: object = ""):

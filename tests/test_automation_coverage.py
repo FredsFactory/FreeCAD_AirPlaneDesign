@@ -10,7 +10,7 @@ import pathlib
 from airplanedesign import automation as A
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PACKAGE = ROOT / "airplanedesign"
+PACKAGE = ROOT / "freecad" / "AirPlaneDesign"
 
 GUI = "interface only: opens a panel or writes what a form holds / interface seule"
 TODO = "not in the facade yet / pas encore dans la façade"

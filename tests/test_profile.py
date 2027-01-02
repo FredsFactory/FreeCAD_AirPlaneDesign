@@ -53,7 +53,7 @@ def test_dat_profile(tmp_path):
     import os
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path = os.path.join(root, "wingribprofil", "naca", "naca2412.dat")
+    path = os.path.join(root, "freecad", "AirPlaneDesign", "wingribprofil", "naca", "naca2412.dat")
     spec = dict(source="dat", dat=path)
     assert profile.validate(spec) is None
     stats = profile.stats(profile.points(spec))

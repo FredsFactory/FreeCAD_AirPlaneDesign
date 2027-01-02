@@ -27,7 +27,7 @@ NAME = "APD_VIDEO_DEMO"
 FINAL_VIEW = (0.4551, -0.2542, -0.4020, 0.7527)  # the camera of the last picture: three quarters from the front left, a little from above
 
 translator = QtCore.QTranslator()
-translator.load(os.path.join(ROOT, "translations", "AirPlaneDesign_fr.qm"))
+translator.load(os.path.join(ROOT, "freecad", "AirPlaneDesign", "translations", "AirPlaneDesign_fr.qm"))
 QtCore.QCoreApplication.installTranslator(translator)
 
 from airplanedesign import live

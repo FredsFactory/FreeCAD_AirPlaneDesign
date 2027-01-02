@@ -25,7 +25,7 @@ pip3 install debugpy
 
 ### 2. Configuration dans FreeCAD
 
-Le code de débogage est déjà configuré dans `InitGui.py`. Démarrez FreeCAD avec `AIRPLANEDESIGN_DEV=1`, par exemple via la tâche VS Code **Launch FreeCAD with Debug**, pour démarrer le serveur de débogage sur le port 5678.
+Le code de débogage est déjà configuré dans `freecad/AirPlaneDesign/init_gui.py`. Démarrez FreeCAD avec `AIRPLANEDESIGN_DEV=1`, par exemple via la tâche VS Code **Launch FreeCAD with Debug**, pour démarrer le serveur de débogage sur le port 5678.
 
 ## 🚀 Utilisation
 
@@ -66,7 +66,7 @@ if variable_name == "specific_value":
 
 ### Débogage avec attente de connexion
 
-Si vous voulez que FreeCAD attende la connexion du débogueur, décommentez cette ligne dans `InitGui.py` :
+Si vous voulez que FreeCAD attende la connexion du débogueur, décommentez cette ligne dans `freecad/AirPlaneDesign/init_gui.py` :
 ```python
 # debugpy.wait_for_client()
 ```
@@ -83,11 +83,11 @@ Si vous voulez que FreeCAD attende la connexion du débogueur, décommentez cett
 ```
 ⚠️ Erreur lors de l'initialisation du débogueur : [Errno 48] Address already in use
 ```
-**Solution** : Changez le port dans `InitGui.py` et `launch.json` (ex: 5679).
+**Solution** : Changez le port dans `freecad/AirPlaneDesign/init_gui.py` et `launch.json` (ex: 5679).
 
 ### VS Code ne se connecte pas
 1. Vérifiez que FreeCAD affiche le message d'attente du débogueur
-2. Vérifiez que le port est le même dans `InitGui.py` et `launch.json`
+2. Vérifiez que le port est le même dans `freecad/AirPlaneDesign/init_gui.py` et `launch.json`
 3. Redémarrez FreeCAD et VS Code
 
 ### Points d'arrêt ignorés
@@ -136,7 +136,7 @@ Pour recharger le workbench sans redémarrer FreeCAD après une modification :
 
 ## 📂 Fichiers de configuration
 
-- `InitGui.py` : Configuration du serveur de débogage
+- `freecad/AirPlaneDesign/init_gui.py` : Configuration du serveur de débogage
 - `.vscode/launch.json` : Configuration VS Code
 - [`scripts/development/install_debugpy.sh`](../development/install_debugpy.sh) : Script d'installation
 - `reload_workbench.py` : Module de rechargement

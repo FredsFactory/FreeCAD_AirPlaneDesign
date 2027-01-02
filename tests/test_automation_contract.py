@@ -94,11 +94,11 @@ def test_the_public_functions_and_their_parameters_are_pinned():
 
 
 def test_the_facade_has_no_qt_and_imports_freecad_only_when_called():
-    tree = ast.parse((ROOT / "airplanedesign" / "automation.py").read_text())
+    tree = ast.parse((ROOT / "freecad" / "AirPlaneDesign" / "automation.py").read_text())
     top = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     names = " ".join(ast.dump(n) for n in top)
     assert "FreeCAD" not in names and "PySide" not in names
-    assert "PySide" not in (ROOT / "airplanedesign" / "automation.py").read_text()
+    assert "PySide" not in (ROOT / "freecad" / "AirPlaneDesign" / "automation.py").read_text()
 
 
 def test_a_request_without_freecad_is_refused_in_json_not_raised():

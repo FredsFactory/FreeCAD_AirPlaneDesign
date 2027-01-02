@@ -98,7 +98,7 @@ def main():
 
         # Tester les imports via freecad_imports
         try:
-            from freecad_imports import App, Vector, Console
+            from freecad.AirPlaneDesign.freecad_imports import App, Vector, Console
 
             print("✅ freecad_imports.App - Module App via imports intelligents")
             print("✅ freecad_imports.Vector - Classe Vector via imports intelligents")
@@ -112,11 +112,11 @@ def main():
     # Test des modules du projet
     print(f"\n🛩️ Modules du Projet AirPlaneDesign:")
     project_modules = [
-        ("airplanedesign.modules.airPlaneRib.airPlaneAirFoil", "- Génération de profils"),
-        ("airplanedesign.modules.airPlaneRib.airPlaneAirFoilNaca", "- Profils NACA"),
+        ("freecad.AirPlaneDesign.modules.airPlaneRib.airPlaneAirFoil", "- Génération de profils"),
+        ("freecad.AirPlaneDesign.modules.airPlaneRib.airPlaneAirFoilNaca", "- Profils NACA"),
         ("airPlaneRib", "- Nervures d'aile"),
         ("airPlaneWing", "- Ailes"),
-        ("airplanedesign.modules.airPlaneNacelle.libAeroShapes", "- Formes aérodynamiques"),
+        ("freecad.AirPlaneDesign.modules.airPlaneNacelle.libAeroShapes", "- Formes aérodynamiques"),
     ]
 
     project_ok = 0

@@ -18,7 +18,14 @@ def test_core_imports_without_freecad():
         "        if name.split('.')[0] in ('FreeCAD','FreeCADGui','Part'):\n"
         "            raise ImportError('blocked ' + name)\n"
         "sys.meta_path.insert(0, Block())\n"
+        # a FreeCAD installed beside this Python (conda, as in CI) ships a ``freecad`` package that imports FreeCAD and comes
+        # before the ``freecad`` folder of the workbench: stand in for it, so that only the imports of core are tested
+        "import types\n"
+        "freecad = types.ModuleType('freecad')\n"
+        "freecad.__path__ = [%r]\n" % os.path.join(root, "freecad") +
+        "sys.modules['freecad'] = freecad\n"
         "import airplanedesign.core.naca, airplanedesign.core.airfoil_dat\n"
+        "assert 'FreeCAD' not in sys.modules\n"
         "print(len(airplanedesign.core.naca.naca_points('2412', 20)))\n"
     )
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)

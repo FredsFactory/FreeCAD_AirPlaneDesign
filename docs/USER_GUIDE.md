@@ -59,7 +59,7 @@ The **Air Plane Design** menu holds every command, in groups (the plane; create;
 4. **Double-click the wing** to change its profile, planform and ribs, and to add structure.
 5. **Double-click a rib** to change its profile or give it a thickness.
 
-![A wing made with the wizard](../resources/WingResult.png)
+![A wing made with the wizard](../freecad/AirPlaneDesign/resources/WingResult.png)
 
 ## Creating a plane
 
@@ -185,11 +185,11 @@ Use **Create a Rib** and choose an airfoil in the dialog:
 
 A wrong choice (an empty selection, a folder, a wrong NACA code, too few points) is refused with a message and nothing is created.
 
-![Rib creation dialog](../resources/RIBSGUI1.png)
+![Rib creation dialog](../freecad/AirPlaneDesign/resources/RIBSGUI1.png)
 
-![NACA generator](../resources/RibGUI.png)
+![NACA generator](../freecad/AirPlaneDesign/resources/RibGUI.png)
 
-The workbench includes profiles in [`wingribprofil`](../wingribprofil/), including [Eppler 205](../wingribprofil/e205.dat) and [Eppler 207](../wingribprofil/e207.dat). To add a profile to the list, place its `.dat` file in that directory.
+The workbench includes profiles in [`wingribprofil`](../freecad/AirPlaneDesign/wingribprofil/), including [Eppler 205](../freecad/AirPlaneDesign/wingribprofil/e205.dat) and [Eppler 207](../freecad/AirPlaneDesign/wingribprofil/e207.dat). To add a profile to the list, place its `.dat` file in that directory.
 
 ### Editing a rib
 

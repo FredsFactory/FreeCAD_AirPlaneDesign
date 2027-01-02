@@ -8,13 +8,13 @@
   <author>F. Nivoix</author>
   <license file="LICENSE">LGPL-2.1-or-later</license>
   <license file="LICENSE-MIT">MIT</license>
-  <icon>resources/icons/appicon.svg</icon>
+  <icon>freecad/AirPlaneDesign/resources/icons/appicon.svg</icon>
   <pythonmin>3.11</pythonmin>
   <url type="repository" branch="master">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign</url>
   <url type="readme">https://raw.githubusercontent.com/FredsFactory/FreeCAD_AirPlaneDesign/master/README.md</url>
   <url type="bugtracker">https://github.com/FredsFactory/FreeCAD_AirPlaneDesign/issues</url>
 
-  <!-- Required by wing panels (airplanedesign/modules/airPlaneWing/airPlaneWPanel.py) -->
+  <!-- Required by wing panels (freecad/AirPlaneDesign/modules/airPlaneWing/airPlaneWPanel.py) -->
   <!-- Used by the airfoil code -->
   <depend type="python">numpy</depend>
 
@@ -22,7 +22,7 @@
     <workbench>
       <classname>AirPlaneDesignWorkbench</classname>
       <subdirectory>./</subdirectory>
-      <icon>resources/icons/appicon.svg</icon>
+      <icon>freecad/AirPlaneDesign/resources/icons/appicon.svg</icon>
       <freecadmin>26.0.0</freecadmin>
     </workbench>
   </content>

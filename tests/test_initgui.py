@@ -4,7 +4,7 @@ the whole workbench silently fail to load ("name 'main_smWB_Icon' is not defined
 import ast
 import pathlib
 
-SOURCE = (pathlib.Path(__file__).resolve().parent.parent / "InitGui.py").read_text(encoding="utf-8")
+SOURCE = (pathlib.Path(__file__).resolve().parent.parent / "freecad" / "AirPlaneDesign" / "init_gui.py").read_text(encoding="utf-8")
 
 
 def test_module_names_used_in_functions_are_declared_global():

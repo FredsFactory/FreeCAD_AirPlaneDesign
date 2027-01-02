@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _api():
-    with open(os.path.join(ROOT, "airplanedesign", "automation.py"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "freecad", "AirPlaneDesign", "automation.py"), encoding="utf-8") as f:
         tree = ast.parse(f.read())
     return [node.name for node in tree.body if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")]
 

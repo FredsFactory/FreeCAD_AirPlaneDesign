@@ -4,7 +4,7 @@ import re
 
 from airplanedesign import colors
 
-ROOT = pathlib.Path(__file__).resolve().parents[1] / "airplanedesign"
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "freecad" / "AirPlaneDesign"
 
 
 def test_every_colour_the_code_uses_exists():

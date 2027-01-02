@@ -18,7 +18,7 @@ Done with the rules of the `freecad-addons` skill. The sections after this one a
 | Silent `except` (Bandit B110, 21) | intentional, marked `# nosec`, behaviour unchanged |
 | Ruff | configured in `pyproject.toml`; unused imports remain inside `try` blocks |
 | Drawing colours in `sheetWizard.py` | kept |
-| Layout `freecad/AirPlaneDesign/` (9.1.6) | **open**: paths of classes are saved in documents |
+| Layout `freecad/AirPlaneDesign/` (9.1.6) | done; `App`, `airplanedesign` and the root modules remain as aliases for saved documents and scripts |
 
 ## Audit du 01/01/2027 (étape 9.1.1), version 0.9.2
 
@@ -36,7 +36,7 @@ Fait avec les règles de la compétence `freecad-addons`.
 | `except` muets (Bandit B110, 21) | voulus, marqués `# nosec`, comportement inchangé |
 | Ruff | configuré dans `pyproject.toml` ; des imports inutilisés restent dans des blocs `try` |
 | Couleurs de dessin de `sheetWizard.py` | conservées |
-| Disposition `freecad/AirPlaneDesign/` (9.1.6) | **ouvert** : les chemins des classes sont enregistrés dans les documents |
+| Disposition `freecad/AirPlaneDesign/` (9.1.6) | faite ; `App`, `airplanedesign` et les modules de la racine restent comme alias pour les documents et les scripts |
 
 ## Overall: partial
 

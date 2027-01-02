@@ -34,7 +34,7 @@ class ReloadWorkbenchCommand:
         # Chemin vers les icônes - utiliser un chemin absolu
         current_dir = os.path.dirname(__file__)
         workbench_root = os.path.dirname(os.path.dirname(current_dir))
-        icons_path = os.path.join(workbench_root, "resources", "icons")
+        icons_path = os.path.join(workbench_root, "freecad", "AirPlaneDesign", "resources", "icons")
 
         return {
             "Pixmap": os.path.join(icons_path, "reload.svg"),
@@ -82,7 +82,7 @@ class ToggleAutoReloadCommand:
         # Chemin vers les icônes - utiliser un chemin absolu
         current_dir = os.path.dirname(__file__)
         workbench_root = os.path.dirname(os.path.dirname(current_dir))
-        icons_path = os.path.join(workbench_root, "resources", "icons")
+        icons_path = os.path.join(workbench_root, "freecad", "AirPlaneDesign", "resources", "icons")
 
         return {
             "Pixmap": os.path.join(icons_path, "auto_reload.svg"),

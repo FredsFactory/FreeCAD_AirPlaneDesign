@@ -15,11 +15,11 @@ import update_translations as U  # noqa: E402
 from airplanedesign import i18n  # noqa: E402
 
 UI_MODULES = [
-    "airplanedesign/modules/airPlaneWing/wizardDialog.py",
-    "airplanedesign/modules/airPlaneWing/wingEditor.py",
-    "airplanedesign/modules/airPlaneRib/ribEditor.py",
-    "airplanedesign/modules/airPlaneStructure/structureEditor.py",
-    "airplanedesign/propertyform.py",
+    "freecad/AirPlaneDesign/modules/airPlaneWing/wizardDialog.py",
+    "freecad/AirPlaneDesign/modules/airPlaneWing/wingEditor.py",
+    "freecad/AirPlaneDesign/modules/airPlaneRib/ribEditor.py",
+    "freecad/AirPlaneDesign/modules/airPlaneStructure/structureEditor.py",
+    "freecad/AirPlaneDesign/propertyform.py",
 ]
 ENUM_NAMES = {"SIDES", "KINDS", "ZMODES", "REFS", "BESIDE", "ORIENTATIONS", "KEY_ORIENTATIONS"}
 
@@ -32,12 +32,12 @@ def test_translate_returns_the_english_text_without_a_catalog():
 
 # ---------------------------------------------------------------- the extractor
 def project(tmp_path, source, ui=None):
-    (tmp_path / "airplanedesign").mkdir()
-    (tmp_path / "InitGui.py").write_text("")
-    (tmp_path / "airplanedesign" / "m.py").write_text(textwrap.dedent(source))
+    (tmp_path / "freecad" / "AirPlaneDesign").mkdir(parents=True)
+    (tmp_path / "freecad" / "AirPlaneDesign" / "init_gui.py").write_text("")
+    (tmp_path / "freecad" / "AirPlaneDesign" / "m.py").write_text(textwrap.dedent(source))
     if ui:
-        (tmp_path / "resources").mkdir()
-        (tmp_path / "resources" / "f.ui").write_text(ui)
+        (tmp_path / "freecad" / "AirPlaneDesign" / "resources").mkdir()
+        (tmp_path / "freecad" / "AirPlaneDesign" / "resources" / "f.ui").write_text(ui)
     return str(tmp_path)
 
 
@@ -108,7 +108,7 @@ def test_compiled_catalog_matches_the_source_catalog(tmp_path):
         pytest.skip("lrelease is not installed")
     out = tmp_path / "AirPlaneDesign_fr.qm"
     subprocess.run([tool, "-silent", U.catalog_path("fr"), "-qm", str(out)], check=True)
-    committed = os.path.join(ROOT, "translations", "AirPlaneDesign_fr.qm")
+    committed = os.path.join(ROOT, "freecad", "AirPlaneDesign", "translations", "AirPlaneDesign_fr.qm")
     assert out.read_bytes() == open(committed, "rb").read(), "the .qm is not the compiled .ts: rerun the update script"
 
 
@@ -116,7 +116,7 @@ def test_every_enumeration_value_is_marked_for_translation():
     catalog = U.read_catalog(U.catalog_path("fr"))
     marked = {source for (context, source, _c) in catalog if context == "PropertyValue"}
     values = set()
-    folder = os.path.join(ROOT, "airplanedesign", "modules", "airPlaneStructure")
+    folder = os.path.join(ROOT, "freecad", "AirPlaneDesign", "modules", "airPlaneStructure")
     for name in os.listdir(folder):
         if not name.endswith(".py"):
             continue
